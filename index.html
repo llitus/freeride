@@ -2226,7 +2226,7 @@ function drawMap(hov){
  c.restore()
 }
 const mmc=$('mm').getContext('2d');
-function drawMini(){const k=2.64,[px,py]=mp(P.p.x,P.p.z),W=312;mmc.save();mmc.clearRect(0,0,W,W);mmc.beginPath();mmc.arc(W/2,W/2,W/2,0,TAU);mmc.clip();mmc.fillStyle='#dfe8f3';mmc.fillRect(0,0,W,W);mmc.translate(W/2,W/2);mmc.rotate(PI+cs.yaw);mmc.translate(-px*k,-py*k);mmc.drawImage(miniBase,0,0,MW*k,MW*k);paintPeers(mmc,k,1);mmc.restore();
+function drawMini(){const k=2.64,[px,py]=mp(P.p.x,P.p.z),W=312;mmc.save();mmc.clearRect(0,0,W,W);mmc.beginPath();mmc.arc(W/2,W/2,W/2,0,TAU);mmc.clip();mmc.fillStyle='#dfe8f3';mmc.fillRect(0,0,W,W);mmc.translate(W/2,W/2);mmc.rotate(PI+cs.yaw);mmc.translate(-px*k,-py*k);mmc.drawImage(miniBase,0,0,MW*k,MW*k);paintPeers(mmc,k,1);mmc.restore();edgePeers(px,py,k,W);
  mmc.fillStyle='#ff3b30';mmc.strokeStyle='#fff';mmc.lineWidth=3;mmc.beginPath();mmc.moveTo(W/2,W/2-16);mmc.lineTo(W/2+11,W/2+13);mmc.lineTo(W/2,W/2+6);mmc.lineTo(W/2-11,W/2+13);mmc.closePath();mmc.fill();mmc.stroke()}
 let mapHov=null;
 function mapOn(){return $('map').classList.contains('on')}
@@ -2403,11 +2403,24 @@ function liveLabel(){
  $('online').textContent=txt+' · Z';$('online').classList.toggle('off',!netOK);
  $('liveMap').textContent='● '+txt
 }
+// Riders beyond the minimap's rim sit on the rim as small arrows pointing towards them.
+function edgePeers(px,py,k,W){
+ const a=PI+cs.yaw,ca=Math.cos(a),sa=Math.sin(a),R=W/2-12;
+ for(const [id,p] of peers){
+  const [x,z]=mp(p.pos.x,p.pos.z),dx=(x-px)*k,dz=(z-py)*k,sx=dx*ca-dz*sa,sy=dx*sa+dz*ca,d=Math.hypot(sx,sy);
+  if(d<R)continue;
+  const ux=sx/d,uy=sy/d,cx=W/2+ux*R,cy=W/2+uy*R,col=spec&&spec.id===id?'#ffda48':'#ff287c';
+  mmc.save();mmc.translate(cx,cy);mmc.rotate(Math.atan2(uy,ux));
+  mmc.beginPath();mmc.moveTo(12,0);mmc.lineTo(-3,-9);mmc.lineTo(-3,9);mmc.closePath();
+  mmc.lineWidth=5;mmc.strokeStyle='#07172b';mmc.stroke();mmc.fillStyle=col;mmc.fill();mmc.lineWidth=2;mmc.strokeStyle='#fff';mmc.stroke();
+  mmc.restore()
+ }
+}
 function paintPeers(c,k,scale){
  c.save();const used=[];
- for(const p of peers.values()){
+ for(const [id,p] of peers){
   const [x,z]=mp(p.pos.x,p.pos.z);
-  c.beginPath();c.arc(x*k,z*k,(k===1?10:8)/scale,0,TAU);c.strokeStyle='#07172b';c.lineWidth=5/scale;c.stroke();c.fillStyle='#ff287c';c.fill();c.strokeStyle='#fff';c.lineWidth=2.3/scale;c.stroke();
+  c.beginPath();c.arc(x*k,z*k,(k===1?10:8)/scale,0,TAU);c.strokeStyle='#07172b';c.lineWidth=5/scale;c.stroke();c.fillStyle=spec&&spec.id===id?'#ffda48':'#ff287c';c.fill();c.strokeStyle='#fff';c.lineWidth=2.3/scale;c.stroke();
   if(k===1){
    c.font='bold '+18/scale+'px Arial';c.textAlign='center';c.textBaseline='middle';
    const w=(p.name.length*11+23)/scale,h=26/scale,px=clamp(x,w/2+3,MW-w/2-3);
@@ -2532,7 +2545,7 @@ function netTick(now){
  if(now<nextSync)return;
  if(!peers.size&&!Object.keys(room.getPeers?.()||{}).length){nextSync=now+1000;return}
  const s=packet();sendState({s,n:riderName});
- nextSync=now+(s[14]?(mapOn()?250:110):700)
+ nextSync=now+(s[14]?(mapOn()?250:66):700)
 }
 function leaveMountain(){
  netEpoch++;netOK=false;
@@ -2586,11 +2599,11 @@ function beamTo(p){
 function liveFrame(now,dt){
  if(document.hidden)return;
  netTick(now);
- const f=1-Math.exp(-dt*13),viewer=spec&&peers.get(spec.id)?.pos||P.p;
+ const f=1-Math.exp(-dt*18),viewer=spec&&peers.get(spec.id)?.pos||P.p;
  for(const [id,p] of peers)try{
   if(now>p.expiry){removePeer(id,p);liveLabel();continue}
-  const s=p.s,t=clamp((now-p.at)*.001,0,.46);
-  p.pos.lerp(tv1.set(s[0]+s[3]*t,s[1]+s[4]*t,s[2]+s[5]*t),f);
+  const s=p.s,t=clamp((now-p.at)*.001,0,.4);
+  p.pos.lerp(tv1.set(s[0]+s[3]*t,s[1]+s[4]*t-(s[11]===1?.5*G*t*t:0),s[2]+s[5]*t),f);
   p.yaw+=wrapA(s[6]-p.yaw)*f;p.pitch+=wrapA(s[7]-p.pitch)*f;p.lean=lerp(p.lean,s[8],f);
   const near=p.pos.distanceTo(P.p),dist=spec?p.pos.distanceTo(viewer):near;
   if(dist>(p.model?245:220)){freeRider(p);continue}
