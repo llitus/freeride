@@ -1229,11 +1229,18 @@ function tunnelPanel(p,n,slot,side){
   const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.anisotropy=4;
   panels[slot]=new T.MeshBasicMaterial({map,toneMapped:false})
  }
- const yaw=Math.atan2(p.DX[n],p.DZ[n]),w=side*20.8;
- const panel=new T.Mesh(new T.PlaneGeometry(10.8,2.7),panels[slot]);
- panel.position.set(p.X[n]+p.DZ[n]*w,p.G[n]+5,p.Z[n]-p.DX[n]*w);
- panel.rotation.y=yaw+PI+side*1.03;scene.add(panel)
+ // A flat poster glued to the curved tunnel wall, facing the riders.
+ const lx=-p.DZ[n],lz=p.DX[n],x=p.X[n],z=p.Z[n],g0=gridH(x,z);
+ // Climb the wall until the poster clears the snow banked up against it.
+ let a=.12;for(;a<.9;a+=.04){const rr=27*Math.cos(a),wy=g0+3.5+15*Math.sin(a);if(wy-1.5>hAt(x+lx*side*rr*.93,z+lz*side*rr*.93)+.5)break}
+ const ca=Math.cos(a),sa=Math.sin(a),r=27*ca-.4;
+ const Zv=new V3(-side*lx*ca/27,-sa/15,-side*lz*ca/27).normalize(),Yv=new V3(-side*lx*27*sa,15*ca,-side*lz*27*sa).normalize(),Xv=new V3().crossVectors(Yv,Zv);
+ if(!posterGeo)posterGeo=new T.PlaneGeometry(10.8,2.7);
+ const panel=new T.Mesh(posterGeo,panels[slot]);
+ panel.position.set(x+lx*side*r,gridH(x,z)+3.5+15*sa,z+lz*side*r).addScaledVector(Zv,.12);
+ panel.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(Xv,Yv,Zv));scene.add(panel)
 }
+let posterGeo=null;
 
 function iceGalleries(){
  const p=PISTES[16],stone=new T.MeshStandardMaterial({vertexColors:true,roughness:.48,side:T.DoubleSide,flatShading:true});
@@ -1241,9 +1248,9 @@ function iceGalleries(){
  const sections=[[.045,123,0x60fbff],[.255,109,0x59ffb3],[.493,135,0xbf92ff],[.766,101,0xffb451]];
  for(const [u,length,color] of sections){
   const count=Math.floor(length/3),s0=Math.round(u*p.n),v=[],c=[],ids=[],lv=[],lc=[],li=[],glow=lin(color);
-  for(const [slot,offset] of [.23,.52,.79].entries()){
-   const n=s0+Math.round(count*offset);
-   tunnelPanel(p,n,slot,slot%2?1:-1)
+  for(let i=5,k=0;i<count-4;i+=6,k++){
+   const sec=sections.indexOf(sections.find(q=>q[0]===u));
+   tunnelPanel(p,s0+i,(k+sec)%3,k%2?1:-1)
   }
   const arch=(i,j,shrink=0)=>{
    const n=s0+i,x=p.X[n],z=p.Z[n],a=PI*j/16,r=(27-shrink)*Math.cos(a),y=gridH(x,z)+Math.sin(a)*(15-shrink)+(j===0||j===16?-3:3.5);
