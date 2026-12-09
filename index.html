@@ -516,17 +516,26 @@ function rawH(x,z){
   const mix=sstep(1240,2050,radius);
   h=lerp(h,alpineHorizon(x,z),mix)
  }
- // A crescent of three peaks across the northern valley, continuous with the horizon.
- if(z< -1080&&z> -2300){
-  const arc=1620-.00013*x*x,delta=-z-arc,span=arc-1080;
-  if(span>40){
-   const rise=sstep(0,1,(-z-1080)/span),fade=(1-sstep(1180,1510,Math.abs(x)))*(1-sstep(0,560,delta));
-   const ridge=686+68*Math.cos(x*.008)+38*Math.sin(x*.014)+19*noise(x*.011,z*.01)-Math.max(0,delta)*.36;
-   const bowl=212+(ridge-212)*clamp((-z-1080)/span,0,1);
-   h=lerp(h,bowl,fade*sstep(0,.29,rise))
-  }
- }
+ // The Nordbogen: a horseshoe of three peaks around a bowl that opens south to the valley.
+ if(z< -1060)h=lerp(h,arcH(x,z),arcW(x,z));
  return h}
+const ARC={x:40,z:-1120,R:500,in:480};
+function arcW(x,z){const dx=x-ARC.x,dz=z-ARC.z,r=Math.hypot(dx,dz),th=Math.atan2(dx,-dz);
+ return sstep(1060,1150,-z)*(1-sstep(ARC.R+150,ARC.R+420,r))*(1-sstep(1.75,2.05,Math.abs(th)))}
+// Three rocky peaks stand on the rim; the bowl inside is an even funnel for the runs.
+function arcPeaks(th){
+ const g=(c,w,a)=>a*Math.exp(-(((th-c)/w)**2));
+ return g(-.86,.2,175)+g(.36,.17,190)+g(1.05,.2,160)+g(-1.5,.25,40)+g(1.55,.25,35)
+}
+function arcH(x,z){
+ const dx=x-ARC.x,dz=z-ARC.z,r=Math.hypot(dx,dz),th=Math.atan2(dx,-dz),base=415+10*Math.sin(th*5.1)+12*noise(x*.005,z*.005),peak=arcPeaks(th);
+ const floor=floorH(x,z)+4+fbm(x*.004,z*.004,3)*8;
+ let t,rock;
+ if(r<ARC.R){const s=clamp((ARC.R-r)/ARC.in,0,1);t=floor+(base-floor)*Math.pow(1-s,1.5)+peak*Math.pow(1-s,4.5);rock=sstep(.35,.85,Math.pow(1-s,4.5)*peak/60)}
+ else{const e=r-ARC.R;t=base+peak*Math.exp(-e/160)-e*.5-e*e*.001;rock=sstep(.35,.85,peak/60)}
+ const ribs=ridged(x*.0068+5,z*.0068-2,4)-.45,gully=Math.abs(noise(x*.012+2,z*.012-7));
+ return t+(ribs*95-gully*28)*rock+(ridged(x*.0031,z*.0031,3)-.45)*40*rock+fbm(x*.008+3,z*.008,3)*(4+10*rock)
+}
 
 // Outlying massifs have broad asymmetric shoulders and independent saddles.
 // The river valley to the south stays open between the nearer spurs.
@@ -625,18 +634,18 @@ PISTES.push(
  {name:'Morgenlicht',key:'morgenlicht',natural:true,high:true,timed:1,groom:1,w:17,col:'#1974ba',label:'Ostflanke · S-Kurven am Waldrand',pts:[[750,-260],[733,-169],[781,-82],[811,7],[855,89],[827,176],[862,277],[826,364],[871,457],[913,547],[881,645],[914,739]]}
 );
 PISTES.push(
- {name:'Mondbogen',key:'arcWest',natural:true,high:true,timed:1,groom:1,w:17,col:'#7337a7',label:'Nordbogen · lange Westtraverse',pts:[[-805,-1520],[-690,-1463],[-581,-1438],[-550,-1372],[-430,-1330],[-363,-1268],[-201,-1224],[-115,-1155]]},
- {name:'Sichelgrat',key:'arcIce',natural:true,high:true,timed:1,groom:1,w:13,col:'#1c344f',label:'Nordbogen · steile Falllinie',pts:[[15,-1610],[72,-1549],[11,-1484],[-47,-1434],[13,-1348],[87,-1270],[49,-1212],[84,-1149]]},
- {name:'Kupferkar',key:'arcEast',natural:true,high:true,timed:1,groom:1,w:19,col:'#cd4936',label:'Nordbogen · weite Ostkurven',pts:[[828,-1519],[710,-1480],[646,-1403],[538,-1351],[439,-1296],[353,-1242],[234,-1190],[177,-1137]]}
+ {name:'Mondbogen',key:'arcWest2',high:true,timed:1,groom:1,w:17,grade:[.1,.28],bank:28,anchor:1,col:'#7337a7',label:'Nordbogen · lange Westtraverse unter dem Westgipfel',pts:[[-8,-1590],[-60,-1570],[-102,-1534],[-131,-1487],[-149,-1433],[-157,-1378],[-173,-1325],[-215,-1300],[-251,-1266],[-263,-1212],[-250,-1162],[-200,-1170],[-150,-1195],[-108,-1180],[-100,-1148]]},
+ {name:'Sichelgrat',key:'arcIce2',high:true,timed:1,groom:1,w:13,grade:[.28,.5],bank:28,anchor:1,col:'#1c344f',label:'Nordbogen · steile Falllinie durch die Mitte',pts:[[-12,-1593],[-34,-1542],[-27,-1487],[-12,-1433],[7,-1381],[30,-1340],[19,-1284],[21,-1228],[30,-1173],[64,-1145],[84,-1150]]},
+ {name:'Kupferkar',key:'arcEast2',high:true,timed:1,groom:1,w:19,grade:[.14,.36],bank:28,anchor:1,col:'#cd4936',label:'Nordbogen · weite Kurven um den Ostgipfel',pts:[[8,-1590],[50,-1553],[85,-1500],[124,-1460],[160,-1420],[205,-1395],[245,-1360],[262,-1320],[265,-1283],[277,-1235],[305,-1205],[322,-1170],[304,-1140],[270,-1105],[225,-1096],[180,-1112],[165,-1138]]}
 );
 // Difficulty colours: green, blue, red, purple, black. Yellow = ungroomed, pink = snowpark.
 const DIFF={gruen:['#1fae4b','Grün','leicht'],blau:['#2a78ff','Blau','mittel'],rot:['#e5383b','Rot','schwer'],lila:['#8e44d6','Lila','sehr schwer'],schwarz:['#15171c','Schwarz','Experten'],gelb:['#f2c514','Gelb','ungespurt'],pink:['#ff4fa3','Pink','Snowpark']};
 const DIFFORDER=Object.keys(DIFF);
 const RATING={Panorama:'gruen','Lärchenweg':'gruen',Sonnenbogen:'gruen',
- Wellenritt:'blau',Kristallpass:'blau',Silberwald:'blau',Morgenlicht:'blau',Mondbogen:'blau',
- 'Ridge Run':'rot',Tannenrausch:'rot',Donnergrat:'rot',Steinbock:'rot',Nordstern:'rot',Abendrot:'rot',Kupferkar:'rot',
+ Wellenritt:'blau',Kristallpass:'blau',Silberwald:'blau',Morgenlicht:'blau',Mondbogen:'blau',Kupferkar:'blau',
+ 'Ridge Run':'rot',Tannenrausch:'rot',Donnergrat:'rot',Steinbock:'rot',Nordstern:'rot',Abendrot:'rot',Sichelgrat:'rot',
  Spiralgrat:'lila','Drachenrücken':'lila',Schattengrat:'lila',
- 'North Couloir':'schwarz',Falkensturz:'schwarz',Eisbrecher:'schwarz',Wolfszahn:'schwarz',Adlerklamm:'schwarz',Falkengrat:'schwarz',Sichelgrat:'schwarz',
+ 'North Couloir':'schwarz',Falkensturz:'schwarz',Eisbrecher:'schwarz',Wolfszahn:'schwarz',Adlerklamm:'schwarz',Falkengrat:'schwarz',
  'West Face':'gelb',Wildbruch:'gelb',
  Snowpark:'pink',Flugschule:'pink',Gletscherpipe:'pink',Polarstern:'pink','Skyline Park':'pink',Adlerschanze:'pink'};
 PISTES.forEach(p=>{p.diff=RATING[p.name]||'rot';p.col=DIFF[p.diff][0];if(p.diff==='gelb')p.groom=0;p.label=p.label.replace(/^(Blau|Rot|Schwarz|Park|Freeride) · /,'')});
@@ -645,6 +654,7 @@ const LIFTS=[{name:'Summit Express',a:[-150,840],b:[-40,-205]},{name:'Nordbügel
 
 LIFTS.push({name:'Kesselbahn',a:[-989,797],b:[-1020,-429]},{name:'Ostbahn',a:[1019,876],b:[1014,-383]},{name:'Nordgratbahn',a:[15,-1070],b:[-984,-484]},{name:'Park Express',a:[-858,855],b:[-1110,-350]},{name:'Steinbockbahn',kind:'cabin',a:[145,-1010],b:[1048,-442]});
 LIFTS.push({name:'Bogenbahn',kind:'cabin',a:[99,-1110],b:[-12,-1622]});
+Object.assign(PISTES.find(p=>p.name==='Gletscherpipe'),{grade:[.22,.58],bank:46});
 function smoothArr(a,r){const b=Float32Array.from(a),n=a.length;for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.max(0,i-r);j<=Math.min(n-1,i+r);j++){s+=b[j];c++}a[i]=s/c}}
 function monotone(a,d){for(let i=1;i<a.length;i++)if(a[i]>a[i-1]-d)a[i]=a[i-1]-d}
 function pisteG(pi,s){const f=clamp(s/pi.ds,0,pi.n),i=Math.min(pi.n-1,f|0);return lerp(pi.G[i],pi.G[i+1],f-i)}
@@ -775,7 +785,11 @@ function evenGrade(pi,lo,hi){
  const tot=g.reduce((a,b)=>a+b,0);let a=-1,b=1;
  for(let k=0;k<50;k++){const c=(a+b)/2,s=g.reduce((s,x)=>s+clamp(x+c,lo,hi),0);if(s>tot)b=c;else a=c}
  const c=(a+b)/2,H=new Float32Array(n+1);H[0]=G[0];for(let i=0;i<n;i++)H[i+1]=H[i]-clamp(g[i]+c,lo,hi)*ds;
- let m=0;for(let i=0;i<=n;i++)m+=G[i]-H[i];m/=n+1;for(let i=0;i<=n;i++)G[i]=H[i]+m;smoothArr(G,6)
+ if(pi.anchor){
+  // Meet the untouched slope at both ends, so the run starts and finishes flush with the terrain.
+  const a=bil(HB,pi.X[0],pi.Z[0])-H[0],b=bil(HB,pi.X[n],pi.Z[n])-H[n];for(let i=0;i<=n;i++)G[i]=H[i]+a+(b-a)*i/n
+ }else{let m=0;for(let i=0;i<=n;i++)m+=G[i]-H[i];m/=n+1;for(let i=0;i<=n;i++)G[i]=H[i]+m}
+ smoothArr(G,6)
 }
 const SNOWBANK=new Uint8Array(NN);
 function genPistes(){
@@ -799,9 +813,9 @@ function genPistes(){
    }
    let j=0;for(const a of pools)for(let l=0;l<a.n;l++){pi.G[j]=a.sum/a.n-j*pi.ds*.055;j++}
    smoothArr(pi.G,4);
-   if(pi.name==='Gletscherpipe')evenGrade(pi,.22,.58)
+   if(pi.grade)evenGrade(pi,...pi.grade)
   }
-  tmpD.fill(1e9);const bw=pi.name==='Gletscherpipe'?46:23,R=pi.w+bw+1;
+  tmpD.fill(1e9);const bw=pi.bank||23,R=pi.w+bw+1;
   for(let i=0;i<n;i++){const ax=pi.X[i],az=pi.Z[i],bx=pi.X[i+1],bz=pi.Z[i+1],dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1;
    const x0=Math.max(0,Math.floor(gxOf(Math.min(ax,bx)-R))),x1=Math.min(N,Math.ceil(gxOf(Math.max(ax,bx)+R))),z0=Math.max(0,Math.floor(gxOf(Math.min(az,bz)-R))),z1=Math.min(N,Math.ceil(gxOf(Math.max(az,bz)+R)));
    for(let iz=z0;iz<=z1;iz++)for(let ix=x0;ix<=x1;ix++){const x=axis[ix],z=axis[iz],t=clamp(((x-ax)*dx+(z-az)*dz)/l2,0,1),ex=x-ax-dx*t,ez=z-az-dz*t,d=Math.sqrt(ex*ex+ez*ez),v=iz*NV+ix;
