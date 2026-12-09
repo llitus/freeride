@@ -86,10 +86,10 @@ Kein Build-Schritt: GitHub Pages liefert die Dateien so aus, wie sie im Repo lie
 | `js/render.js` | Renderer, Licht, Himmel, Schneematerial |
 | `js/world.js` | Geländemesh, Pisten, Kicker, Halfpipe, Rails, Bäume, Felsen |
 | `js/lifts.js` | Lifte, Stationen, Hütten |
-| `js/park.js` | Tore, Wälder, Tunnel mit Plakaten, Sprungschanze, Platzierung der Features |
+| `js/park.js` | Tore, Wälder, Tunnel mit hängenden Werbebannern, Sprungschanze, Platzierung der Features |
 | `js/effects.js` | Schneepartikel, Schneefall, Spuren |
 | `js/rider.js` | Outfits, Ausrüstung, Skelett, Ski und Snowboard |
-| `js/physics.js` | Steuerung, Fahren, Sprünge, Tricks, Stürze, Lifte, Simulation |
+| `js/physics.js` | Steuerung, Fahren, Sprünge, Tricks, Stürze, Tunnelwände, Lifte, Simulation |
 | `js/animation.js` | Pose (IK, Grabs) und Kameras |
 | `js/atmosphere.js` | Tageszeit und Ton |
 | `js/ui.js` | HUD, Karte, Minimap, Auswahlmenüs, Bauen, Name |
@@ -106,7 +106,7 @@ Dinge aus früheren Dateien zugreifen. Alles in Funktionen kann jede Datei nutze
 
 ## Version
 
-Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.3.0`).
+Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.3.1`).
 Jedes Update bekommt eine neue Nummer: kleine Updates +0.0.1, größere +0.1.0.
 Die Nummer steht nur in `index.html` (Anzeige und `?v=…` an allen Dateien, damit Browser
 nicht alte und neue Dateien mischen). Hochzählen geht mit einem einzigen Ersetzen in dieser Datei.

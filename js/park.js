@@ -23,7 +23,7 @@ function mountainWoods(kinds,mats){
 }
 const sponsors=[['z0nexSMP','#112635','#78f8b8','SERVER  /  01'],['BlueBull','#0b2884','#ffcb3d','ALPINE SERIES'],['torion969','#340d4c','#ff76be','FREERIDE CLUB']];
 const panels=[];
-function tunnelPanel(p,n,slot,side){
+function bannerMat(slot){
  if(!panels[slot]){
   const [name,bg,ink,line]=sponsors[slot],c=document.createElement('canvas');c.width=1024;c.height=256;
   const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,1024,256);
@@ -34,29 +34,59 @@ function tunnelPanel(p,n,slot,side){
   const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.anisotropy=4;
   panels[slot]=new T.MeshBasicMaterial({map,toneMapped:false})
  }
- // A flat poster glued to the curved tunnel wall, facing the riders.
- const lx=-p.DZ[n],lz=p.DX[n],x=p.X[n],z=p.Z[n],g0=gridH(x,z);
- // Climb the wall until the poster clears the snow banked up against it.
- let a=.12;for(;a<.9;a+=.04){const rr=27*Math.cos(a),wy=g0+3.5+15*Math.sin(a);if(wy-1.5>hAt(x+lx*side*rr*.93,z+lz*side*rr*.93)+.5)break}
- const ca=Math.cos(a),sa=Math.sin(a),r=27*ca-.4;
- const Zv=new V3(-side*lx*ca/27,-sa/15,-side*lz*ca/27).normalize(),Yv=new V3(-side*lx*27*sa,15*ca,-side*lz*27*sa).normalize(),Xv=new V3().crossVectors(Yv,Zv);
- if(!posterGeo)posterGeo=new T.PlaneGeometry(10.8,2.7);
- const panel=new T.Mesh(posterGeo,panels[slot]);
- panel.position.set(x+lx*side*r,gridH(x,z)+3.5+15*sa,z+lz*side*r).addScaledVector(Zv,.12);
- panel.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(Xv,Yv,Zv));scene.add(panel)
+ return panels[slot]
 }
-let posterGeo=null;
+// Tunnel arch (see iceGalleries): half width 27 m, crown 15 m above a 3.5 m high wall line.
+const ARCH={R:27,H:15,Y0:3.5};
+const archY=la=>ARCH.Y0+ARCH.H*Math.sqrt(Math.max(0,1-(la/ARCH.R)**2));
+// Banner hung across the tunnel from the crown on two chains, square to the run at that point.
+const BANNER={W:12,H:3,bar:13.6,anchor:6.1};
+let bannerGeo=null;
+function bannerGeos(){
+ if(bannerGeo)return bannerGeo;
+ const {W,H}=BANNER,front=new T.PlaneGeometry(W,H,24,6),pos=front.attributes.position;
+ // The cloth hangs from a stiff top bar and billows a little towards the middle of its lower edge.
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),t=(H/2-y)/H,u=1-(2*x/W)**2;pos.setY(i,y-H/2-.06*t*u);pos.setZ(i,.22*u*t*t+.05*Math.sin(PI*x/W*3)*t)}
+ front.computeVertexNormals();
+ // The back is the same cloth facing the other way, with the print mirrored so it reads correctly.
+ const back=front.clone(),uv=back.attributes.uv,idx=back.index.array;
+ for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
+ for(let i=0;i<idx.length;i+=3){const t=idx[i+1];idx[i+1]=idx[i+2];idx[i+2]=t}
+ const bar=new T.CylinderGeometry(.06,.06,W+.36,8);bar.rotateZ(PI/2);
+ const link=new T.TorusGeometry(.065,.019,5,10);link.scale(1,1.55,1);
+ const plate=new T.BoxGeometry(.5,.08,.5);
+ return bannerGeo={front,back,bar,link,plate}
+}
+function hangBanner(p,n,slot,parts){
+ const g=bannerGeos(),x=p.X[n],z=p.Z[n],dx=p.DX[n],dz=p.DZ[n],g0=gridH(x,z);
+ const yaw=Math.atan2(-dx,-dz),rx=Math.cos(yaw),rz=-Math.sin(yaw);
+ const grp=new T.Group();grp.position.set(x,g0+BANNER.bar,z);grp.rotation.y=yaw;
+ const mat=bannerMat(slot);
+ grp.add(new T.Mesh(g.front,mat),new T.Mesh(g.back,mat),new T.Mesh(g.bar,parts.metal));scene.add(grp);
+ // Two chains from the bar ends straight up to plates on the crown.
+ for(const s of [-1,1]){
+  const bx=x+rx*s*BANNER.W/2,bz=z+rz*s*BANNER.W/2,top=g0+archY(BANNER.W/2)-.12,bot=g0+BANNER.bar;
+  const ax=x+rx*s*BANNER.anchor,az=z+rz*s*BANNER.anchor,len=Math.hypot(top-bot,BANNER.anchor-BANNER.W/2);
+  const steps=Math.max(2,Math.round(len/.17));
+  for(let j=0;j<=steps;j++){const t=j/steps,q=new T.Quaternion().setFromEuler(new T.Euler(0,yaw+(j%2?PI/2:0),0));
+   parts.links.push(new T.Matrix4().compose(new V3(lerp(bx,ax,t),lerp(bot,top,t),lerp(bz,az,t)),q,new V3(1,1,1)))}
+  parts.plates.push(new T.Matrix4().makeRotationY(yaw).setPosition(ax,top+.08,az))
+ }
+}
+const TUNNELS=[];
 
 function iceGalleries(){
  const p=PISTES[16],stone=new T.MeshStandardMaterial({vertexColors:true,roughness:.48,side:T.DoubleSide,flatShading:true});
  const lights=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});
  const sections=[[.045,123,0x60fbff],[.255,109,0x59ffb3],[.493,135,0xbf92ff],[.766,101,0xffb451]];
+ const parts={links:[],plates:[],metal:new T.MeshStandardMaterial({color:lin('#9aa4ae'),metalness:.55,roughness:.38})};
  for(const [u,length,color] of sections){
   const count=Math.floor(length/3),s0=Math.round(u*p.n),v=[],c=[],ids=[],lv=[],lc=[],li=[],glow=lin(color);
-  for(let i=5,k=0;i<count-4;i+=6,k++){
-   const sec=sections.indexOf(sections.find(q=>q[0]===u));
-   tunnelPanel(p,s0+i,(k+sec)%3,k%2?1:-1)
-  }
+  // Banners hang between the light rings (every 7th arch) and keep clear of the portals.
+  const sec=sections.findIndex(q=>q[0]===u);
+  for(let i=10,k=0;i<count-6;i+=12,k++)hangBanner(p,s0+i,(k+sec)%3,parts);
+  {let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;for(let i=0;i<=count;i++){const n=s0+i;x0=Math.min(x0,p.X[n]);x1=Math.max(x1,p.X[n]);z0=Math.min(z0,p.Z[n]);z1=Math.max(z1,p.Z[n])}
+   TUNNELS.push({p,s0,count,bb:[x0-40,x1+40,z0-40,z1+40]})}
   const arch=(i,j,shrink=0)=>{
    const n=s0+i,x=p.X[n],z=p.Z[n],a=PI*j/16,r=(27-shrink)*Math.cos(a),y=gridH(x,z)+Math.sin(a)*(15-shrink)+(j===0||j===16?-3:3.5);
    return [x-p.DZ[n]*r,y,z+p.DX[n]*r]
@@ -79,6 +109,9 @@ function iceGalleries(){
   for(const [pos,col,index,mat] of [[v,c,ids,stone],[lv,lc,li,lights]]){
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(index);g.computeVertexNormals();scene.add(new T.Mesh(g,mat))
   }
+ }
+ for(const [list,geo] of [[parts.links,bannerGeos().link],[parts.plates,bannerGeos().plate]]){
+  const mesh=new T.InstancedMesh(geo,parts.metal,list.length);list.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.frustumCulled=false;scene.add(mesh)
  }
  // Arrows mark bends and remaining distance, including on the free ride.
  for(const r of PISTES){

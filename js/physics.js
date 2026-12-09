@@ -7,7 +7,7 @@ const AN={cr:.15,crV:0,phi:0,ctr:0,tuck:0,wob:0,brakeYaw:0,spinPitch:0,slide:0,g
 const K={},KP={},KR={};let started=false,paused=false,time=0,camMode=store.get('fs3d_cam',0),tod=1,snowing=false,buildOpen=false;
 
 function resetAir(){P.spaceGrab=false;P.airT=0;P.spin=0;P.spinV=0;P.spinSnap=null;P.flip=0;P.flipV=0;P.flipSnap=null;P.grab=-1;P.grabT=0;P.maxAlt=0}
-function teleport(x,z,yaw){liftBonus=0;hill.active=false;if(race)clearRace();x=clamp(x,-WORLD+15,WORLD-15);z=clamp(z,-WORLD+15,WORLD-15);P.mode='ski';P.p.set(x,hAt(x,z),z);P.v.set(0,0,0);P.yaw=yaw==null?downhillYaw(x,z):yaw;P.sw=false;P.brake=P.tuck=P.edge=P.steer=P.latA=AN.brakeYaw=AN.land=AN.phi=0;P.brakeSide=1;resetAir();P.crashT=0;P.charge=0;P.grind=null;P.lift=null;P.run=null;$('timer').style.display='none';
+function teleport(x,z,yaw){liftBonus=0;P.tun=null;hill.active=false;if(race)clearRace();x=clamp(x,-WORLD+15,WORLD-15);z=clamp(z,-WORLD+15,WORLD-15);P.mode='ski';P.p.set(x,hAt(x,z),z);P.v.set(0,0,0);P.yaw=yaw==null?downhillYaw(x,z):yaw;P.sw=false;P.brake=P.tuck=P.edge=P.steer=P.latA=AN.brakeYaw=AN.land=AN.phi=0;P.brakeSide=1;resetAir();P.crashT=0;P.charge=0;P.grind=null;P.lift=null;P.run=null;$('timer').style.display='none';
  P.start={x,z,yaw:P.yaw};trPrev[0]=trPrev[1]=null;P.prevX=x;P.prevZ=z;normalAt(x,z,P.n);AN.nrm.copy(P.n);groundQuat(P.yaw,P.n,rig.quaternion);AN.spinPitch=0;spinner.quaternion.identity();camSnap=true;closeMap()}
 function groundQuat(yaw,n,out){tv1.set(Math.sin(yaw),0,Math.cos(yaw));tv1.addScaledVector(n,-tv1.dot(n)).normalize();tv2.crossVectors(n,tv1).normalize();tm4.makeBasis(tv2,n,tv1);return out.setFromRotationMatrix(tm4)}
 
@@ -146,6 +146,34 @@ function collide(){const p=P.p,i0=Math.floor(p.x/CBS),j0=Math.floor(p.z/CBS);
   const sp=Math.hypot(P.v.x,P.v.z),nx=dx/(d||1),nz=dz/(d||1),into=-(P.v.x*nx+P.v.z*nz);
   if(into>7.5&&P.mode!=='crash'){crash('Hindernis erwischt');P.v.x*=.2;P.v.z*=.2}else if(into>0){P.v.x+=nx*into*1.3;P.v.z+=nz*into*1.3;P.v.multiplyScalar(.8)}
   p.x=o.x+nx*r;p.z=o.z+nz*r;if(sp>4)burst(6,p,P.v,2,.4)}}}
+// Tunnel shells are solid: whoever is inside stays inside (also under the roof), whoever is outside stays out.
+// Only the two open portals let riders in and out.
+function tunnelWalls(soft){
+ const p=P.p;let hit=null;
+ for(let t=0;t<TUNNELS.length&&!hit;t++){const T0=TUNNELS[t],b=T0.bb;if(p.x<b[0]||p.x>b[1]||p.z<b[2]||p.z>b[3])continue;
+  const r=T0.p;let best=Infinity,bi=0;
+  for(let i=0;i<=T0.count;i++){const n=T0.s0+i,d=(r.X[n]-p.x)**2+(r.Z[n]-p.z)**2;if(d<best){best=d;bi=i}}
+  const n=T0.s0+bi,along=(p.x-r.X[n])*r.DX[n]+(p.z-r.Z[n])*r.DZ[n];
+  if((bi===0&&along<0)||(bi===T0.count&&along>0))continue;
+  const lx=-r.DZ[n],lz=r.DX[n],la=(p.x-r.X[n])*lx+(p.z-r.Z[n])*lz;if(Math.abs(la)>36)continue;
+  hit={t,n,lx,lz,la,g:gridH(r.X[n],r.Z[n])}
+ }
+ if(!hit){P.tun=null;return}
+ const {t,lx,lz,la,g}=hit,yy=Math.max(0,p.y+1.1-g-ARCH.Y0),rho=Math.hypot(la/ARCH.R,yy/ARCH.H),inside=rho<1;
+ if(!P.tun||P.tun.t!==t){P.tun={t,inside};return}
+ if(inside===P.tun.inside)return;
+ let nx=lx*la/ARCH.R**2,ny=yy/ARCH.H**2,nz=lz*la/ARCH.R**2;const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
+ // Back to the side the rider came from, along the arch's radius: in from the walls and down from the
+ // roof when inside; out from the walls and up onto the roof when outside.
+ const dir=P.tun.inside?1:-1,s=(P.tun.inside?.985:1.015)/rho;
+ p.x+=lx*la*(s-1);p.z+=lz*la*(s-1);if(yy>0)p.y+=yy*(s-1);
+ const into=dir*(P.v.x*nx+P.v.y*ny+P.v.z*nz);
+ if(into>0){
+  if(!soft&&into>9&&P.mode!=='crash'){crash('Gegen die Tunnelwand');P.v.multiplyScalar(.25)}
+  else{P.v.x-=dir*nx*into*1.2;P.v.y-=dir*ny*into*1.2;P.v.z-=dir*nz*into*1.2;P.v.multiplyScalar(.9)}
+ }
+ if(Math.hypot(P.v.x,P.v.z)>4)burst(5,p,P.v,2,.4)
+}
 function checkGrind(){if(P.v.y>3)return;const p=P.p;for(const r of RAILS){if(Math.abs(p.x-r.mid.x)>r.len/2+3||Math.abs(p.z-r.mid.z)>r.len/2+3)continue;
  tv1.subVectors(p,r.a);const s=tv1.dot(r.dir);if(s<.15||s>r.len-.4)continue;tv2.copy(r.a).addScaledVector(r.dir,s);const dy=p.y-tv2.y,lat=Math.hypot(p.x-tv2.x,p.z-tv2.z);
  if(lat<r.hw+.2&&dy>-.34&&dy<.8){const u=P.v.dot(r.dir);if(u<1.2)continue;const rel=wrapA(P.yaw+(P.sw?PI:0)+(P.mode==='air'?P.spin:0)-Math.atan2(r.dir.x,r.dir.z));
@@ -208,7 +236,7 @@ function simulate(dt){
  const n=Math.max(1,Math.ceil(dt/.0075)),h=dt/n;
  for(let i=0;i<n;i++){const first=i===0;
   if(P.mode==='ski')stepSki(h,first&&pop);else if(P.mode==='air')stepAir(h,first&&pop);else if(P.mode==='grind')stepGrind(h,first&&pop);else if(P.mode==='crash')stepCrash(h);
-  if(P.mode==='ski'||P.mode==='air'){checkGrind();if(P.mode!=='grind')collide()}}
+  if(P.mode==='ski'||P.mode==='air'){checkGrind();if(P.mode!=='grind'){collide();tunnelWalls(false)}}else if(P.mode==='crash')tunnelWalls(true)}
  if(P.impact>1.6)AN.crV+=Math.min(3,P.impact*.07);P.impact=0;
  if(race)raceStep(dt);else{checkLifts();if(P.mode!=='lift')checkGates();if(P.run)P.run.t+=dt}if(P.comboT>0){P.comboT-=dt;if(P.comboT<=0)P.combo=0}
  if(hill.active)$('racebar').textContent='ADLERSCHANZE　 ·　 '+Math.max(0,Math.round(P.p.z-hill.z))+' m　 ·　 K 120　 ·　 Bestweite '+hill.best+' m';
