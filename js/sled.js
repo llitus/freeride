@@ -3,30 +3,57 @@
 // engine physics (called from stepSki), engine sound and a snow plume behind the track.
 const SLED_VMAX=100/3.6,isSled=()=>gear.board===2;
 const sledModel=(()=>{
- const g=new T.Group(),Y=-.95,M=(c,o={})=>new T.MeshStandardMaterial({color:lin(c),roughness:.45,metalness:.25,...o});
- const body=M(palette[gear.base]?palette[gear.base][1]:'#ff4735',{metalness:.35,roughness:.3}),trim=M(palette[gear.trim]?palette[gear.trim][1]:'#102741'),
-  dark=M('#1b1e24',{roughness:.8,metalness:.1}),steel=M('#aeb6c0',{metalness:.8,roughness:.25});
- const box=(w,h,l,m,x,y,z,rx=0,ry=0,rz=0)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,l),m);b.position.set(x,Y+y,z);b.rotation.set(rx,ry,rz);b.castShadow=true;g.add(b);return b};
- const cyl=(r,l,m,x,y,z,rx=0,rz=0)=>{const c=new T.Mesh(new T.CylinderGeometry(r,r,l,10),m);c.position.set(x,Y+y,z);c.rotation.set(rx,0,rz);g.add(c);return c};
- // Track tunnel with tread blocks, running boards, seat.
- box(.62,.42,2.0,dark,0,.3,-.55);for(let i=0;i<9;i++)box(.64,.06,.1,trim,0,.08,-1.45+i*.22);
- box(.9,.08,1.05,trim,0,.44,-.2);box(.16,.12,1.0,body,.44,.5,-.2);box(.16,.12,1.0,body,-.44,.5,-.2);
- box(.48,.2,1.05,dark,0,.82,-.45);box(.5,.08,.5,trim,0,.94,-.75);
- // Hood: three stacked, tilted panels in the base colour with stripes in the trim colour, windshield, lamp.
- box(.86,.42,.9,body,0,.66,.55,-.12);box(.7,.3,.7,body,0,.62,1.12,-.42);box(.52,.18,.42,body,0,.5,1.48,-.7);
- box(.12,.44,.92,trim,0,.68,.55,-.12);box(.88,.06,.3,trim,0,.86,.22,-.12);
- box(.7,.36,.04,M('#9fd8ff',{transparent:true,opacity:.45,metalness:.1,roughness:.05}),0,1.05,.2,-.55);
- box(.3,.1,.05,new T.MeshBasicMaterial({color:0xfff6c8,toneMapped:false}),0,.66,1.68,-.4);
- // Handlebar and front skis on struts.
- cyl(.025,.9,steel,0,1.12,.38,0,PI/2);cyl(.03,.34,steel,.2,.98,.38,.3);cyl(.03,.34,steel,-.2,.98,.38,.3);
- for(const s of [1,-1]){box(.16,.05,1.35,steel,s*.5,.05,1.15);box(.16,.05,.3,steel,s*.5,.12,1.86,-.5);cyl(.035,.42,steel,s*.5,.25,1.05,.2);box(.1,.16,.5,dark,s*.5,.4,.95)}
- // Tail light, twin exhausts and a snow flap at the back.
- box(.4,.08,.04,new T.MeshBasicMaterial({color:0xff2a2a,toneMapped:false}),0,.62,-1.56);box(.6,.3,.03,dark,0,.2,-1.58);
- for(const s of [1,-1])cyl(.05,.36,steel,s*.24,.5,-1.5,PI/2);
- g.visible=false;spinner.add(g);return {g,body,trim}
+ const g=new T.Group(),Y=-.95,M=(c,o={})=>new T.MeshStandardMaterial({color:lin(c),roughness:.4,metalness:.3,...o}),col=(i,d)=>palette[i]?palette[i][1]:d;
+ const body=M(col(gear.base,'#ff4735'),{metalness:.55,roughness:.2}),trim=M(col(gear.trim,'#102741'),{metalness:.35,roughness:.3}),
+  dark=M('#15171c',{roughness:.8,metalness:.1}),carbon=M('#262a31',{roughness:.3,metalness:.65}),steel=M('#d3dae2',{metalness:.95,roughness:.15}),
+  seatM=M('#1b1c21',{roughness:.55,metalness:.05}),glass=M('#1d2a36',{transparent:true,opacity:.55,metalness:.9,roughness:.04}),
+  lamp=new T.MeshBasicMaterial({color:0xeefcff,toneMapped:false}),red=new T.MeshBasicMaterial({color:0xff2333,toneMapped:false}),screen=new T.MeshBasicMaterial({color:0x37f2ff,toneMapped:false});
+ const add=(geo,m,x,y,z,rx=0,ry=0,rz=0,sh=true)=>{const o=new T.Mesh(geo,m);o.position.set(x,Y+y,z);o.rotation.set(rx,ry,rz);o.castShadow=sh;g.add(o);return o};
+ // Side profile in (z forward, y up), extruded across width w with rounded edges. [z,y] or [z,y,cz,cy] for a curve.
+ const prof=(pts,w,bev=.05)=>{const s=new T.Shape();pts.forEach(([z,y,cz,cy],i)=>!i?s.moveTo(z,y):cz===undefined?s.lineTo(z,y):s.quadraticCurveTo(cz,cy,z,y));
+  const d=Math.max(.005,w-2*bev),geo=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:10});geo.translate(0,0,-d/2);geo.rotateY(-PI/2);return geo};
+ const capG=(r,l,_c,seg)=>{const p=[];for(let i=0;i<=6;i++){const a=-PI/2+i/6*PI/2;p.push(new T.Vector2(Math.cos(a)*r+1e-4,-l/2+Math.sin(a)*r))}for(let i=0;i<=6;i++){const a=i/6*PI/2;p.push(new T.Vector2(Math.cos(a)*r+1e-4,l/2+Math.sin(a)*r))}return new T.LatheGeometry(p,seg)};
+ const bar=(a,b,r,m)=>{a=new V3(a[0],Y+a[1],a[2]);b=new V3(b[0],Y+b[1],b[2]);const c=new T.Mesh(new T.CylinderGeometry(r,r,a.distanceTo(b),8),m);
+  c.position.copy(a).add(b).multiplyScalar(.5);c.quaternion.setFromUnitVectors(new V3(0,1,0),b.sub(a).normalize());g.add(c);return c};
+ // Hood: one smooth wedge in the base colour, racing stripes and side flash in the trim colour, carbon belly pan.
+ add(prof([[.05,.42],[.05,.8],[.27,.93],[1.55,.52,.95,.97],[1.8,.34,1.78,.45],[1.62,.2,1.78,.2],[.3,.3]],.94,.07),body,0,0,0);
+ add(prof([[.29,.95],[1.5,.6,.95,.985],[1.47,.565],[.29,.91,.93,.945]],.2,.015),trim,0,0,0);
+ add(prof([[.07,.6],[1.58,.42,.9,.56],[1.64,.5],[1.0,.6,1.3,.56],[.1,.76]],.97,.01),trim,0,0,0);
+ add(prof([[.1,.33],[1.6,.22],[1.5,.1],[.25,.17]],.8,.03),carbon,0,0,0);
+ // Headlights like narrowed eyes, LED strip, intake.
+ for(const s of[1,-1]){add(new T.BoxGeometry(.26,.07,.06),lamp,s*.22,.46,1.78,-.6,s*.3,s*-.15,false)}
+ add(new T.BoxGeometry(.46,.03,.04),lamp,0,.3,1.83,-.5,0,0,false);add(new T.BoxGeometry(.4,.08,.05),dark,0,.24,1.72,-.3);
+ // Smoked, swept windshield, gauge screen, handlebar with hand guards.
+ {const s=new T.Shape();s.moveTo(-.38,0);s.lineTo(.38,0);s.quadraticCurveTo(.34,.3,.2,.45);s.lineTo(-.2,.45);s.quadraticCurveTo(-.34,.3,-.38,0);
+  add(new T.ExtrudeGeometry(s,{depth:.02,bevelEnabled:false}),glass,0,.9,.26,-.75,0,0,false)}
+ add(new T.BoxGeometry(.26,.12,.08),dark,0,1.0,.3,-.4);add(new T.PlaneGeometry(.2,.08),screen,0,1.0,.255,.4,PI,0,false);
+ bar([-.45,1.13,.36],[.45,1.13,.36],.025,steel);bar([.12,.92,.4],[.16,1.13,.36],.03,steel);bar([-.12,.92,.4],[-.16,1.13,.36],.03,steel);
+ for(const s of[1,-1])add(new T.BoxGeometry(.06,.14,.2),trim,s*.44,1.15,.45,.3,0,0);
+ // Tunnel with kicked-up tail, seat, running boards, track with wheels and lugs.
+ add(prof([[.1,.62],[-1.45,.62],[-1.75,.8],[-1.82,.74],[-1.56,.5],[.1,.42]],.72,.03),carbon,0,0,0);
+ {const sg=capG(.2,.78,4,12);sg.rotateX(PI/2);sg.scale(1.22,.55,1);add(sg,seatM,0,.8,-.5);
+  const pg=capG(.205,.78,4,12);pg.rotateX(PI/2);pg.scale(1.24,.12,1);add(pg,trim,0,.74,-.5)}
+ for(const s of[1,-1]){add(new T.BoxGeometry(.22,.04,1.1),dark,s*.47,.47,-.2);add(new T.BoxGeometry(.04,.1,1.1),body,s*.58,.5,-.2);bar([s*.3,.5,.3],[s*.56,.52,.3],.02,steel)}
+ {const tg=capG(.2,1.65,4,12);tg.rotateX(PI/2);tg.scale(1.45,1,1);add(tg,dark,0,.24,-.72)}
+ for(const z of[.05,-.72,-1.5])for(const s of[1,-1])add(new T.CylinderGeometry(.13,.13,.06,14),steel,s*.31,.24,z,0,0,PI/2);
+ for(let i=0;i<11;i++)add(new T.BoxGeometry(.56,.05,.07),carbon,0,.035,-1.5+i*.152,0,0,0,false);
+ // Front skis with curled tips on A-arms and coil-over shocks in the trim colour.
+ for(const s of[1,-1]){add(prof([[.5,.02],[1.72,.02],[2.04,.22,2.02,.02],[1.96,.24],[1.62,.07,1.88,.07],[.5,.07]],.17,.02),trim,s*.52,0,0);
+  add(new T.BoxGeometry(.05,.07,1.3),steel,s*.52,.0,1.1);
+  bar([s*.28,.32,.85],[s*.52,.3,1.05],.025,steel);bar([s*.28,.3,1.2],[s*.52,.3,1.05],.025,steel);bar([s*.52,.07,1.05],[s*.52,.34,1.05],.035,steel);
+  bar([s*.3,.62,.85],[s*.5,.3,1.02],.045,trim);bar([s*.3,.62,.85],[s*.5,.3,1.02],.018,steel)}
+ // Tail: red light bar, rear bumper, upswept exhausts with hot tips, snow flap.
+ add(new T.BoxGeometry(.5,.05,.04),red,0,.78,-1.82,-.5,0,0,false);bar([-.38,.7,-1.86],[.38,.7,-1.86],.03,steel);
+ for(const s of[1,-1]){bar([s*.22,.6,-1.45],[s*.26,.9,-1.82],.045,steel);add(new T.CylinderGeometry(.05,.05,.02,10),red,s*.26,.9,-1.82,-.9,0,0,false)}
+ add(new T.BoxGeometry(.66,.3,.03),dark,0,.25,-1.62);add(new T.BoxGeometry(.5,.05,.035),trim,0,.3,-1.64);
+ // Soft underglow in the trim colour.
+ const cv=document.createElement('canvas');cv.width=cv.height=64;{const x=cv.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64)}
+ const glowMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),color:lin(col(gear.trim,'#31e5e2')),transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
+ add(new T.PlaneGeometry(1.5,3.8),glowMat,0,.03,0,-PI/2,0,0,false);
+ g.visible=false;spinner.add(g);return {g,body,trim,glowMat}
 })();
 function showSled(){const on=isSled();sledModel.g.visible=on;
- if(palette[gear.base])sledModel.body.color.set(lin(palette[gear.base][1]));if(palette[gear.trim])sledModel.trim.color.set(lin(palette[gear.trim][1]))}
+ if(palette[gear.base])sledModel.body.color.set(lin(palette[gear.base][1]));if(palette[gear.trim]){const c=lin(palette[gear.trim][1]);sledModel.trim.color.set(c);sledModel.glowMat.color.set(c)}}
 // Engine: full power to 100 km/h on the flat and downhill; uphill the reachable speed drops with the grade
 // (about 75 km/h at 30 %, 55 km/h at 60 %). Without throttle the engine brakes gently.
 function sledDrive(h,sp,fV,gt,vt,acc,thr){
