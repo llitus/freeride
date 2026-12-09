@@ -72,13 +72,13 @@ function genPistes(){
    // Pool short uphill ripples symmetrically, keeping the original elevation of the massif.
    const pools=[];
    for(let j=0;j<=n;j++){
-    pools.push({sum:pi.G[j]+j*pi.ds*.055,n:1});
+    pools.push({sum:pi.G[j]+j*pi.ds*(pi.minGrade??.055),n:1});
     while(pools.length>1){
      const a=pools[pools.length-2],b=pools[pools.length-1];if(a.sum/a.n>=b.sum/b.n)break;
      a.sum+=b.sum;a.n+=b.n;pools.pop()
     }
    }
-   let j=0;for(const a of pools)for(let l=0;l<a.n;l++){pi.G[j]=a.sum/a.n-j*pi.ds*.055;j++}
+   let j=0;for(const a of pools)for(let l=0;l<a.n;l++){pi.G[j]=a.sum/a.n-j*pi.ds*(pi.minGrade??.055);j++}
    smoothArr(pi.G,4);
    if(pi.grade)evenGrade(pi,...pi.grade)
   }
