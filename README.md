@@ -106,12 +106,17 @@ Dinge aus früheren Dateien zugreifen. Alles in Funktionen kann jede Datei nutze
 
 ## Version
 
-Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.3.1`).
+Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.3.2`).
 Jedes Update bekommt eine neue Nummer: kleine Updates +0.0.1, größere +0.1.0.
-Die Nummer steht nur in `index.html` (Anzeige und `?v=…` an allen Dateien, damit Browser
+Die Nummer steht nur in `index.html` (`<meta name="version">`, Anzeige und `?v=…` an allen Dateien, damit Browser
 nicht alte und neue Dateien mischen). Hochzählen geht mit einem einzigen Ersetzen in dieser Datei.
 
 ## Lokal testen
 
 Die Datei `index.html` über einen lokalen Webserver öffnen, nicht per Doppelklick, z. B. mit `npx serve`.
 Lokal nutzt das Spiel einen eigenen Testraum und eigene Test-Bestenlisten, damit Tests nicht auf der echten Seite landen.
+
+## Update-Hinweis
+
+Während man spielt, fragt das Spiel jede Minute (und wenn der Tab wieder in den Vordergrund kommt)
+die aktuelle Seite ab. Ist dort eine neuere Version, erscheint im Chat ein Hinweis, die Seite neu zu laden.

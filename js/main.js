@@ -20,6 +20,24 @@ function perfTick(ms,now){
 // Test hook for local development only (never active on the real site).
 const DBG={freeze:false};
 if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__fs={DBG,perf,P,AN,K,SK,rig,cam,cs,peers,LIFTDATA,PISTES,get pipe(){return HALFPIPE},hAt,lbPublish,lbFetch,get camMode(){return camMode},set camMode(v){camMode=v}};
+// Update notice: every minute (and when the tab comes back) ask the server for the current page.
+// If its version differs from the one running here, say so once in the chat.
+const VERSION=document.querySelector('meta[name="version"]')?.content||'';
+let updSeen='',updBusy=false,updAt=0;
+async function checkUpdate(){
+ if(updBusy||!VERSION||!started||document.hidden)return;updBusy=true;updAt=performance.now();
+ try{
+  const r=await fetch('./?update='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+  const m=(await r.text()).match(/<meta name="version" content="([^"]+)"|Version (\d+\.\d+\.\d+)/),v=m&&(m[1]||m[2]);
+  if(v&&v!==VERSION&&v!==updSeen){
+   updSeen=v;const box=$('chatlog'),row=document.createElement('div');row.className='sys upd';
+   row.textContent='Update '+v+' ist da · Seite neu laden'+(touchOn?'':' (F5)')+', um es zu bekommen';box.appendChild(row);
+   while(box.children.length>7)box.firstChild.remove();toast('Neue Version '+v+' · Seite neu laden')
+  }
+ }catch(e){}finally{updBusy=false}
+}
+setInterval(checkUpdate,60000);
+addEventListener('visibilitychange',()=>{if(!document.hidden&&performance.now()-updAt>15000)checkUpdate()});
 function frame(now){requestAnimationFrame(frame);if(touchOn)tuiSync();let dt=Math.min(.085,(now-last)/1000);
  perfTick(now-last,now);last=now;if(started&&!naming)liveFrame(now,dt);if(picker||wardrobe||mapOn()){audioUpdate();return}
  if(naming||paused||helpOn())dt=0;time+=dt;

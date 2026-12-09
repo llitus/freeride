@@ -432,3 +432,4 @@ body.touch #chatlog{bottom:calc(190px + env(safe-area-inset-bottom,0px))}
 #help.wide .kgrid .keys{gap:5px 9px}
 @media(max-width:1000px){#help.wide .kgrid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){#help.wide .kgrid{grid-template-columns:1fr}#help .tips{grid-template-columns:1fr}}
+#chatlog div.sys.upd{border-left-color:#ffda48;color:#ffe9a3;font-style:normal;font-weight:700}
