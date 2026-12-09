@@ -10,7 +10,7 @@ function poseSkier(dt,actor){
  poseRider(dt,actor||{P,AN,SK,BONES,gear,deck,bootGaiters})
 }
 function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
- const m=P.mode==='lift'&&P.lift&&P.lift.kind!=='chair'?'ski':P.mode,sp=P.v.length(),air=m==='air',lift=m==='lift',crashM=m==='crash',grind=m==='grind',idle=m==='ski'&&sp<.3&&P.idleT>.6,ch=m==='ski'?P.charge:0,realAir=air&&(P.airT>.22||!P.ollie&&P.maxAlt>.5||P.ollie);
+ const m=P.mode==='lift'&&P.lift&&P.lift.kind!=='chair'?'ski':P.mode,sp=P.v.length(),air=m==='air',lift=m==='lift'||gear.board===2&&m!=='crash',crashM=m==='crash',grind=m==='grind',idle=m==='ski'&&sp<.3&&P.idleT>.6,ch=m==='ski'?P.charge:0,realAir=air&&(P.airT>.22||!P.ollie&&P.maxAlt>.5||P.ollie);
  let crT=.2,phiT=0,ctrT=0,tuckT=0,spread=0,leanT=0,windT=0;
  if(m==='ski'){crT=idle?.04:.22+Math.min(.12,sp*.005)+Math.abs(AN.phi)*.28+ch*.62+P.tuck*.58+P.brake*.2;phiT=clamp(Math.atan2(P.latA,G),-1.05,1.05);ctrT=-P.edge*.16-AN.brakeYaw*.8;
   if(ch>.02){windT=-P.pre.s*ch;leanT=P.pre.f*ch}}
@@ -22,12 +22,13 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
  AN.crV+=((crT-AN.cr)*110-AN.crV*15)*dt;AN.cr=clamp(AN.cr+AN.crV*dt,-.08,1);
  AN.phi=damp(AN.phi,phiT,7,dt);AN.ctr=damp(AN.ctr,ctrT,air?9:6,dt);AN.tuck=damp(AN.tuck,tuckT,air?10:14,dt);AN.wob*=Math.exp(-2.8*dt);AN.land*=Math.exp(-3*dt);
  AN.wind=damp(AN.wind,windT,ch>.02?6:12,dt);AN.lean=damp(AN.lean,leanT,8,dt);AN.pop*=Math.exp(-4*dt);
- AN.brakeYaw=damp(AN.brakeYaw,m==='ski'?P.brake*(gear.board?1.54:sstep(1.5,6,sp)*1.25)*P.brakeSide:0,8,dt);AN.slide=damp(AN.slide,grind?P.gSlide*PI/2:0,14,dt);
+ AN.brakeYaw=damp(AN.brakeYaw,m==='ski'&&gear.board!==2?P.brake*(gear.board?1.54:sstep(1.5,6,sp)*1.25)*P.brakeSide:0,8,dt);AN.slide=damp(AN.slide,grind?P.gSlide*PI/2:0,14,dt);
  AN.grabW=damp(AN.grabW,air&&P.grab>=0?1:0,12,dt);if(P.grab>=0)AN.grabK=P.grab;
  const cr=Math.max(0,AN.cr),phi=AN.phi,tk=AN.tuck,gw=AN.grabW,gp=GRABPT[AN.grabK],wb=Math.sin(time*11)*AN.wob,wd=AN.wind,ln=AN.lean;
  if(lift){pelv.set(0,.1,.06);pelQ.setFromEuler(te.set(-.05,0,0,'ZYX'))}
+ if(lift&&gear.board===2&&m!=='lift'){pelv.set(0,.93,-.32);pelQ.setFromEuler(te.set(-.12+.1*AN.tuck,0,-phi*.15,'ZYX'))}
  else{const hipY=.13+.86*(1-.5*cr);pelv.set(Math.sin(phi)*hipY*.9+wb*.04,Math.cos(phi)*hipY+tk*.05,-.03-.16*cr+tk*.06-ln*.05);pelQ.setFromEuler(te.set(.12+cr*.34+gw*.2+ln*.25,AN.ctr*.3+wd*.18,-phi*.55+wb*.15,'ZYX'))}
- const boarding=gear.board,lead=P.sw?-1:1;
+ const boarding=gear.board===1,lead=P.sw?-1:1;
  if(boarding){
   if(!lift){
    const bank=clamp(phi,-.76,.76),flex=clamp(cr,.06,1);
@@ -41,6 +42,7 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
  const grabPitch=gw*(AN.grabK===3?.55:AN.grabK===1?.3:0);
  for(let k=0;k<2;k++){const s=k?-1:1;
   if(lift){skP[k].set(s*.13,-.5,.48);skQ[k].setFromEuler(te.set(.22,0,0,'YXZ'))}
+  if(lift&&gear.board===2&&m!=='lift'){skP[k].set(s*.38,.5,.02);skQ[k].setFromEuler(te.set(0,0,0,'YXZ'))}
   else{const inside=Math.sign(phi)===s?1:0;skP[k].set(s*(.11+spread)+Math.sin(phi)*.1,tk*.52+gw*.06+(air||crashM?0:Math.abs(Math.sin(phi))*.05+inside*Math.abs(phi)*.09),inside*Math.abs(phi)*.12+tk*.1);skQ[k].setFromEuler(te.set(-tk*.12+grabPitch+ln*.15*tk,s*spread*.8,air||crashM?0:-phi*1.12,'YXZ'))}
   if(boarding){
    const b=bindings[k];
@@ -74,7 +76,7 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
   }
   tv4.subVectors(endP,ank[k]);SK.ski[k].position.copy(skP[k]).add(tv4);SK.ski[k].quaternion.copy(skQ[k])}
  const breath=idle?Math.sin(time*1.7)*.025:0,push=P.pushPh<1?Math.sin(P.pushPh*PI):0;
- const tPitch0=lift?-.08:.18+cr*.7+P.tuck*.28+tk*.38+gw*.3+push*.35+breath+ln*.4+(crashM?Math.sin(time*7)*.3:0),tPitch=air?Math.min(tPitch0,.95):tPitch0;
+ const tPitch0=lift?(gear.board===2&&m!=='lift'?.38:-.08):.18+cr*.7+P.tuck*.28+tk*.38+gw*.3+push*.35+breath+ln*.4+(crashM?Math.sin(time*7)*.3:0),tPitch=air?Math.min(tPitch0,.95):tPitch0;
  torQ.setFromEuler(te.set(tPitch,AN.ctr+wd*.55,-phi*.38+wb*.25,'ZYX'));
  if(boarding)torQ.multiply(tq1.setFromAxisAngle(UPV,.8*lead));
  lumP.set(0,LEN.lum,0).applyQuaternion(pelQ).add(pelv);cheP.set(0,LEN.chest,0).applyQuaternion(torQ).add(lumP);
@@ -94,7 +96,7 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
   if(air){const spn=Math.min(1,Math.abs(P.spinV)/5);hx=lerp(hx,s*.42,.55*(1-spn));hy=lerp(hy,.13,.55*(1-spn));hz=lerp(hz,.18,.55);hx=lerp(hx,s*.16,Math.max(tk*.5,spn*.7));hz=lerp(hz,.34,Math.max(tk*.5,spn*.6));if(P.toGround<.3){hz=lerp(hz,.42,.6);hy=lerp(hy,-.02,.6)}}
   hy+=AN.land*-.06;hz+=AN.land*.08;
   if(grind||crashM){hx=s*.5;hy=.09+(crashM?Math.sin(time*9+k*2)*.25:Math.sin(time*5+k)*.05);hz=.12}
-  if(lift){hx=s*.2;hy=-.23;hz=.32}
+  if(lift){hx=s*.2;hy=-.23;hz=.32}if(gear.board===2&&m!=='lift'){hx=s*.36;hy=.1;hz=.5}
   hx+=s*AN.wob*.22*Math.abs(Math.sin(time*10+k));hy+=AN.wob*.16*Math.sin(time*8+k);
   if(boarding&&!lift){hx=s*.63;hy=.02-cr*.2;hz=.15+phi*s*.14}
   hand.set(hx,hy,hz).applyMatrix4(chM);
@@ -127,7 +129,7 @@ function placeRig(dt){
   spinner.quaternion.identity();AN.spinPitch=0;return
  }
  rig.position.copy(P.p);
- if(m==='ski'){AN.nrm.lerp(P.n,1-Math.exp(-14*dt)).normalize();groundQuat(P.yaw+(P.sw&&!gear.board?PI:0)+(gear.board?0:AN.brakeYaw),AN.nrm,qT);if(gear.board)qT.multiply(tq1.setFromAxisAngle(UPV,AN.brakeYaw));rig.quaternion.slerp(qT,1-Math.exp(-20*dt));AN.spinPitch=damp(AN.spinPitch,0,11,dt);spinner.quaternion.setFromAxisAngle(XAX,AN.spinPitch)}
+ if(m==='ski'){AN.nrm.lerp(P.n,1-Math.exp(-14*dt)).normalize();groundQuat(P.yaw+(P.sw&&!gear.board?PI:0)+(gear.board?0:AN.brakeYaw),AN.nrm,qT);if(gear.board===1)qT.multiply(tq1.setFromAxisAngle(UPV,AN.brakeYaw));rig.quaternion.slerp(qT,1-Math.exp(-20*dt));AN.spinPitch=damp(AN.spinPitch,0,11,dt);spinner.quaternion.setFromAxisAngle(XAX,AN.spinPitch)}
  else if(m==='air'){qT.setFromAxisAngle(UPV,P.yaw+P.spin+(P.sw&&!gear.board?PI:0));rig.quaternion.slerp(qT,1-Math.exp(-30*dt));AN.spinPitch=P.flip+P.pitch;spinner.quaternion.setFromAxisAngle(XAX,AN.spinPitch)}
  else if(m==='grind'){const r=P.grind;tv1.copy(r.dir);tv2.crossVectors(UPV,tv1).normalize();tv3.crossVectors(tv1,tv2).normalize();tm4.makeBasis(tv2,tv3,tv1);qT.setFromRotationMatrix(tm4);tq1.setFromAxisAngle(UPV,AN.slide+(P.sw?PI:0));qT.multiply(tq1);rig.quaternion.slerp(qT,1-Math.exp(-25*dt));spinner.quaternion.identity();AN.spinPitch=0}
  else if(m==='crash'){qT.setFromAxisAngle(UPV,P.yaw);rig.quaternion.slerp(qT,1-Math.exp(-6*dt));

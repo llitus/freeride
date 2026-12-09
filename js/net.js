@@ -79,7 +79,7 @@ function makeRider(s,name){
   AN:{...AN,cr:.2,crV:0,phi:0,ctr:0,wob:0,land:0,grabW:0,grabK:0,lean:0,wind:0,tuck:0,slide:0,brakeYaw:0,pole:[0,0]},
   P:{v:new V3(),pre:{s:0,f:0},pushPh:1,poleT:2,airT:1,toGround:1,brakeSide:1}};
  actor.SK.head.children.forEach(o=>o.visible=true);
- actor.deck.visible=!!equipment.board;actor.bootGaiters.forEach(o=>o.visible=!!equipment.board);
+ actor.deck.visible=equipment.board===1;actor.bootGaiters.forEach(o=>o.visible=equipment.board===1);{const sl=get(sledModel.g);if(sl)sl.visible=equipment.board===2}
  actor.SK.ski.forEach(o=>o.visible=!equipment.board);actor.SK.cuff.forEach(o=>o.visible=!equipment.board);
  const label=textTex([name],'#0a1c32','#ffffff',512,104);
  const marker=new T.Sprite(new T.SpriteMaterial({map:label,transparent:true,opacity:.96,depthWrite:false,toneMapped:false}));

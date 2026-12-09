@@ -22,7 +22,7 @@ function stepSki(h,pop){
  if(load){if(P.charge===0){P.pre.s=0;P.pre.f=0;P.pre.g=-1}P.charge=Math.min(1,P.charge+h*1.5);P.pre.s=st;P.pre.f=(inU()?1:0)-(inD()?1:0);P.pre.g=grabKey()}
  P.steer=damp(P.steer,st*(load?.22:1),st?8:13,h);P.edge=damp(P.edge,P.steer,lerp(15,10,sstep(6,26,sp)),h);
  P.tuck=damp(P.tuck,inU()&&sp>2.5&&!inD()&&!load?1:0,5,h);P.brake=damp(P.brake,inD()&&!load?1:0,inD()?6.5:5,h);
- const grip=lerp(15,31,gr)*(1-.4*P.brake)*(gear.board?1.06:1),R=(lerp(10.5,14,pw)+P.tuck*9)*(gear.board?.86:1),pivot=lerp(2.0,1.4,pw)*(1-sstep(3,13,sp))+.3;
+ const grip=lerp(15,31,gr)*(1-.4*P.brake)*(gear.board===1?1.06:1),R=(lerp(10.5,14,pw)+P.tuck*9)*(gear.board===1?.86:1),pivot=lerp(2.0,1.4,pw)*(1-sstep(3,13,sp))+.3;
  const wmax=Math.min(2.4,Math.max(pivot,Math.min(sp/R,grip*1.15/Math.max(sp,.5)))),yr=P.edge*wmax;
  P.yaw+=yr*h;
  if(st&&st!==P.lastSteer){P.lastSteer=st;if(sp>4&&P.poleT>.5&&!load){P.poleT=0;P.poleSide=st}}
@@ -33,18 +33,18 @@ function stepSki(h,pop){
  const latC=clamp(vl/h,-grip,grip);acc.addScaledVector(lV,-latC);
  P.latA=damp(P.latA,clamp(sp*yr,-grip*1.1,grip*1.1)+(Math.abs(vl)>.3?-Math.sign(vl)*Math.min(4,Math.abs(vl)*3):0),14,h);
  P.skid=damp(P.skid,Math.min(1,Math.max(0,Math.abs(vl)-grip*h)*2.2+P.brake*sstep(2,8,sp)),8,h);
- P.skidT=P.skid>.8&&sp>19&&!P.brake?P.skidT+h:Math.max(0,P.skidT-h*2);if(P.skidT>1.35){P.skidT=0;crash('Verkantet');return}
- const Nf=G*Math.max(.25,n.y),mu=lerp(.032,.075,pw)+P.brake*(gear.board?1.18:.52)+P.skid*.06,cd=lerp(.0039,.0022,P.tuck)*(1+P.charge*.15);
+ P.skidT=P.skid>.8&&sp>19&&!P.brake?P.skidT+h:Math.max(0,P.skidT-h*2);if(P.skidT>1.35&&!isSled()){P.skidT=0;crash('Verkantet');return}
+ const Nf=G*Math.max(.25,n.y),mu=lerp(.032,.075,pw)+P.brake*(gear.board===1?1.18:gear.board?.8:.52)+P.skid*.06,cd=lerp(.0039,.0022,P.tuck)*(1+P.charge*.15);
  const dec=mu*Nf+cd*sp*sp+pw*.055*sp*(1-.5*sstep(10,24,sp)),vtl=vt.length();
  if(vtl>1e-4)acc.addScaledVector(vt,-Math.min(dec,vtl/h)/vtl);
- if(inU()&&!inD()&&!load&&sp<29)acc.addScaledVector(fV,3.8*(1-sp/29)+Math.max(0,1-sp/9)*(4+Math.max(0,-gt.dot(fV))));
- if(!inD()&&!load&&sp<7&&gr>.5&&gt.dot(fV)>-1.5)acc.addScaledVector(fV,(7-sp)*.7);
+ if(isSled())sledDrive(h,sp,fV,gt,vt,acc,inU()&&!inD());else if(inU()&&!inD()&&!load&&sp<29)acc.addScaledVector(fV,3.8*(1-sp/29)+Math.max(0,1-sp/9)*(4+Math.max(0,-gt.dot(fV))));
+ if(!isSled()&&!inD()&&!load&&sp<7&&gr>.5&&gt.dot(fV)>-1.5)acc.addScaledVector(fV,(7-sp)*.7);
  // Pumping the halfpipe: dropping down a transition keeps the speed up.
  if(HALFPIPE){const pl=pipeLocal(p.x,p.z);if(pl){const vtl2=Math.max(1,vt.length());
   if(v.y<-1&&sp<15&&Math.abs(pl.la)>PIPE.F*.5)acc.addScaledVector(vt,2.4/vtl2);
   if(sp>14)acc.addScaledVector(vt,-1.7*(sp-14)/vtl2)}}
- P.pushT-=h;if(inU()&&!inD()&&!load&&sp<6&&P.pushT<=0&&gt.dot(fV)>-1.2){v.addScaledVector(fV,1.7);P.pushT=.8;P.pushPh=0}
- if(gear.board&&inD()&&P.brake>.6&&sp<.5){v.set(0,0,0);P.idleT+=h}else if(sp<.3&&!st&&!inU()&&Math.abs(gt.dot(fV))<.25){v.set(0,0,0);P.idleT+=h}else{v.addScaledVector(acc,h);P.idleT=0}
+ P.pushT-=h;if(!isSled()&&inU()&&!inD()&&!load&&sp<6&&P.pushT<=0&&gt.dot(fV)>-1.2){v.addScaledVector(fV,1.7);P.pushT=.8;P.pushPh=0}
+ if(gear.board===1&&inD()&&P.brake>.6&&sp<.5){v.set(0,0,0);P.idleT+=h}else if(sp<.3&&!st&&!inU()&&Math.abs(gt.dot(fV))<.25){v.set(0,0,0);P.idleT+=h}else{v.addScaledVector(acc,h);P.idleT=0}
  if(pop&&P.charge>.04){const c=P.charge,lip=lipBonus(p,v,n),up=(1.1+1.75*c)*(.7+.3*Math.min(1,sp/14))+c*lip*Math.min(2.4,sp*.1);
   v.addScaledVector(n,up);P.charge=0;p.addScaledVector(v,h);takeoff(true);sfx.pop();AN.crV=-7-c*5;return}
  if(!load)P.charge=0;
@@ -92,7 +92,7 @@ function land(){
  if(vn>0)P.v.addScaledVector(n,vn);
  P.lastAir=P.airT;
  if(q>=1){crash(sr>=.62?'Überdreht':fr>=.85?'Flip nicht beendet':hard>=1?'Zu hart gelandet':'Grab zu lange gehalten');return}
- P.mode='ski';if(half%2!==0)P.sw=!P.sw;const hs=Math.hypot(P.v.x,P.v.z),res=P.spin-half*PI;if(hs>.5)P.yaw=Math.atan2(P.v.x,P.v.z)+res*.45;
+ P.mode='ski';if(half%2!==0)P.sw=!P.sw;if(isSled())P.sw=false;const hs=Math.hypot(P.v.x,P.v.z),res=P.spin-half*PI;if(hs>.5)P.yaw=Math.atan2(P.v.x,P.v.z)+res*.45;
  P.v.multiplyScalar(1-Math.min(.22,hard*.25+Math.max(0,vn-4)*.012));P.edge=P.steer=0;P.latA=0;
  AN.spinPitch=P.flip-fl*TAU+P.pitch;AN.crV+=Math.min(5.5,vn*.42)+(q>.5?1.2:0);AN.land=Math.min(1,vn/9);AN.wob=q>.6?(q-.35)*.8:0;P.impact=0;
  const quality=q<.42?'Clean':q<.75?'Solid':'Sketchy',qm=q<.42?1.25:q<.75?1:.6,small=P.airT<.25&&vn<3;
@@ -210,7 +210,7 @@ function liftCamera(dt){
 function boardLift(L){P.mode='lift';P.lift=L;P.liftS=12;P.yaw=Math.atan2(L.dx,L.dz);P.sw=false;P.charge=0;resetAir();P.tuck=P.edge=P.steer=P.brake=AN.brakeYaw=0;camSnap=true;stepLift(0);P.run=null;$('timer').style.display='none';$('racebar').textContent=L.name+' · '+liftType(L)+' · V Kamera · Leertaste vorspulen · X Bergstation';sfx.chime?.(1)}
 function inStation(L,x,z,m=0){const u=(x-L.ax)*L.dx+(z-L.az)*L.dz,v=(x-L.ax)*L.px+(z-L.az)*L.pz;return Math.abs(u)<6.5+m&&Math.abs(v)<4.5+m}
 function checkLifts(){if(P.mode!=='ski'&&P.mode!=='air')return;for(const L of LIFTDATA){if(inStation(L,P.p.x,P.p.z,1.6)&&P.p.y<hAt(L.ax,L.az)+7||P.mode==='ski'&&Math.hypot(P.p.x-L.load.x,P.p.z-L.load.z)<7&&P.v.length()<16){boardLift(L);return}}}
-function checkGates(){const x=P.p.x,z=P.p.z;for(const g of GATES){const a0=(P.prevX-g.x)*g.dx+(P.prevZ-g.z)*g.dz,a1=(x-g.x)*g.dx+(z-g.z)*g.dz,lat=Math.abs(-(x-g.x)*g.dz+(z-g.z)*g.dx);
+function checkGates(){const x=P.p.x,z=P.p.z;if(isSled()){P.prevX=x;P.prevZ=z;return}for(const g of GATES){const a0=(P.prevX-g.x)*g.dx+(P.prevZ-g.z)*g.dz,a1=(x-g.x)*g.dx+(z-g.z)*g.dz,lat=Math.abs(-(x-g.x)*g.dz+(z-g.z)*g.dx);
  if(g.p.k!==3&&a0<0&&a1>=0&&lat<g.w){if(g.k===0){P.run={p:g.p,t:0};$('timer').style.display='block';$('tName').textContent=g.p.name;const b=BEST[g.p.key];$('tBest').textContent=b?'Best '+fmtT(b):'Noch keine Bestzeit';sfx.chime(1)}
   else if(P.run&&P.run.p===g.p){const t=P.run.t,b=BEST[g.p.key],nb=!b||t<b;if(nb){BEST[g.p.key]=t;store.set('fs3d_best',BEST);lbPublish(g.p.key+'_4',t)}say(fmtT(t),nb?'Bestzeit auf '+g.p.name+'!':g.p.name+' · best '+fmtT(b));sfx.chime(4);P.run=null;setTimeout(()=>{if(!P.run&&!race)$('timer').style.display='none'},2600)}}}
  P.prevX=x;P.prevZ=z}

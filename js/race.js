@@ -35,7 +35,7 @@ function go(){releaseAll();
  Object.assign(P,{combo:0,comboT:0,steer:0,edge:0,skidT:0,brake:0,tuck:0,lastAir:0,pushT:0});
  stand();
  trickT=toastT=0;hudT=0;camShake=0;cs.triOK=false;
- $('racebar').style.display='block';if(mode===4)return;
+ $('racebar').style.display='block';if(mode===4)return;if(isSled()){toast('Rennen nur mit Ski oder Snowboard');return}
  const group=new T.Group();scene.add(group);
  race={id:Symbol(),p,group,s:9,t:0,next:0,hit:0,marks:[],base:P.score,idx:3,miss:0,peak:0,lead:64};
  const r=race;

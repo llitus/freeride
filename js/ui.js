@@ -204,7 +204,7 @@ function roster(){
  const size=innerHeight<560?3:innerHeight<740?6:9,pages=Math.max(1,Math.ceil(sorted.length/size));
  crewPage=clamp(crewPage,0,pages-1);
  const rows=sorted.slice(crewPage*size,crewPage*size+size);crewRows=rows;
- const own='<div class="crew me"><b>'+riderName+' · Du</b><span>'+steez.toLocaleString('de-DE')+' Steez · '+(gear.board?'Snowboard':'Ski')+'</span></div>';
+ const own='<div class="crew me"><b>'+riderName+' · Du</b><span>'+steez.toLocaleString('de-DE')+' Steez · '+['Ski','Snowboard','Schneemobil'][gear.board]+'</span></div>';
  const names=rows.map((p,i)=>'<div class="crew" data-n="'+i+'"><b>'+(i<9?'<kbd>'+(i+1)+'</kbd>':'')+p.name+'</b><span>'+p.s[26].toLocaleString('de-DE')+' Steez · '+(p.s[10]?'Snowboard':'Ski')+' · '+Math.round(p.pos.distanceTo(P.p))+' m'+(p.ping?' · '+p.ping+' ms':'')+'</span></div>').join('');
  $('pickcard').innerHTML='<small>FREERIDE　/　LIVE</small><h2>Am Berg · '+(sorted.length+1)+'</h2>'+own+names+
  '<p>'+(!netOK?(failures?'Keine Verbindung · neuer Versuch läuft …':'Verbindung zum Berg wird aufgebaut …'):!sorted.length?'Gerade bist du allein am Berg. Alle, die das Spiel öffnen, landen automatisch hier.':(pages>1?'W S blättern · '+(crewPage+1)+' / '+pages+' · ':'')+'1–9 zu einem Fahrer beamen · Y zuschauen')+'</p><footer><span>N Name ändern · T Chat</span><b>1–9 beamen</b><span>Z zurück</span></footer>'

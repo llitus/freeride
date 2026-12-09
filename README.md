@@ -143,7 +143,7 @@ Dinge aus früheren Dateien zugreifen. Alles in Funktionen kann jede Datei nutze
 
 ## Version
 
-Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.6.1`).
+Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.6.2`).
 Jedes Update bekommt eine neue Nummer: kleine Updates +0.0.1, größere +0.1.0.
 Die Nummer steht nur in `index.html` (`<meta name="version">`, Anzeige und `?v=…` an allen Dateien, damit Browser
 nicht alte und neue Dateien mischen). Hochzählen geht mit einem einzigen Ersetzen in dieser Datei.
@@ -157,3 +157,11 @@ Lokal nutzt das Spiel einen eigenen Testraum und eigene Test-Bestenlisten, damit
 
 Während man spielt, fragt das Spiel jede Minute (und wenn der Tab wieder in den Vordergrund kommt)
 die aktuelle Seite ab. Ist dort eine neuere Version, erscheint im Chat ein Hinweis, die Seite neu zu laden.
+
+## Schneemobil
+
+In der Ausrüstung (I) gibt es neben Ski und Snowboard das Schneemobil (`gear.board===2`, Code in `js/sled.js`).
+W gibt Gas bis 100 km/h, bergauf sinkt die erreichbare Geschwindigkeit mit der Steigung (etwa 70 km/h bei 20 %,
+60 km/h bei 45 %, gut 40 km/h im Steilhang); ohne Gas bremst der Motor sanft. Das Modell hängt am Fahrer und
+übernimmt Grund- und Kontrastfarbe, der Fahrer sitzt mit den Händen am Lenker. Zeitmessung und Rennen gelten nur für Ski
+und Snowboard.

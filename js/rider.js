@@ -37,11 +37,11 @@ const emblems=['','▲','ϟ','★','◆','✦','♛'];
 let gear={symbol:0,board:0,base:0,trim:3,style:0,...store.get('alpinGear7',{})};
 function cycleGear(dir){
  if(row===5){kitDraft.outfit=(kitDraft.outfit+OUTFITS.length+dir)%OUTFITS.length;return}
- const key=['board','base','trim','style','symbol'][row],n=[2,palette.length,palette.length,patterns.length,symbols.length][row];
+ const key=['board','base','trim','style','symbol'][row],n=[3,palette.length,palette.length,patterns.length,symbols.length][row];
  do{kitDraft[key]=(kitDraft[key]+n+dir)%n}while((row===1||row===2)&&kitDraft.base===kitDraft.trim)
 }
 function gearHint(){
- return ['Ski mit zwei Kanten oder Snowboard mit seitlichem Stand und kürzeren Carving-Schwüngen.','Wähle die Grundfarbe. Deine Auswahl bleibt beim Outfitwechsel erhalten.','Die Kontrastfarbe erscheint auf dem Belag und an den Spitzen.','Die Grafik ist in beiden Kameraperspektiven sichtbar.','Wähle ein Emblem für die Spitzen.','Dein Outfit. A D oder 1–9 wechseln, O zeigt alle Outfits groß.'][row]
+ return ['Ski mit zwei Kanten, Snowboard mit seitlichem Stand oder Schneemobil mit 100 km/h (W Gas, S Bremse; keine Zeitrennen).','Wähle die Grundfarbe. Deine Auswahl bleibt beim Outfitwechsel erhalten.','Die Kontrastfarbe erscheint auf dem Belag und an den Spitzen.','Die Grafik ist in beiden Kameraperspektiven sichtbar.','Wähle ein Emblem für die Spitzen.','Dein Outfit. A D oder 1–9 wechseln, O zeigt alle Outfits groß.'][row]
 }
 function design(u,t,k){
  switch(k.style){
@@ -56,7 +56,7 @@ function design(u,t,k){
  }
 }
 function gearPreview(){
- const k=kitDraft,a=palette[k.base],b=palette[k.trim],o=OUTFITS[k.outfit]||OUT,names=[k.board?'Snowboard':'Ski',a[0],b[0],patterns[k.style],symbols[k.symbol],(k.outfit+1)+' · '+o.name];
+ const k=kitDraft,a=palette[k.base],b=palette[k.trim],o=OUTFITS[k.outfit]||OUT,names=[['Ski','Snowboard','Schneemobil'][k.board],a[0],b[0],patterns[k.style],symbols[k.symbol],(k.outfit+1)+' · '+o.name];
  const slab=(y,h,i)=>{
   let ink='';
   for(let j=0;j<20;j++){
@@ -227,7 +227,7 @@ for(let k=0;k<2;k++){
 }
 const nearBoard=new T.Group();nearBoard.add(basePlate.clone(),topPlate.clone());nearScene.add(nearBoard);
 function showEquipment(){
- deck.visible=nearBoard.visible=!!gear.board;bootGaiters.forEach(m=>m.visible=!!gear.board);
+ deck.visible=nearBoard.visible=gear.board===1;bootGaiters.forEach(m=>m.visible=gear.board===1);if(typeof showSled==="function")showSled();
  for(let i=0;i<2;i++)SK.ski[i].visible=blades[i].visible=SK.cuff[i].visible=!gear.board;
  for(const m of SK.pole)m.visible=!gear.board
 }
@@ -237,7 +237,7 @@ function applyGear(k){
  const same=Object.keys(g).every(key=>g[key]===gear[key]);
  gear={symbol:0,...g};store.set('alpinGear7',gear);trPrev[0]=trPrev[1]=null;
  if(!same){repaint();showEquipment();photos.length=0;shots.length=0}
- toast((gear.board?'Snowboard':'Ski')+' · '+patterns[gear.style]+(changed?' · '+OUT.name:''))
+ toast(['Ski','Snowboard','Schneemobil'][gear.board]+' · '+patterns[gear.style]+(changed?' · '+OUT.name:''))
 }
 const blades=SK.ski.map(ski=>{const copy=ski.clone(false);for(const item of ski.children)if(!item.userData.boot)copy.add(item.clone());nearScene.add(copy);return copy});
 const markMats=emblems.map(glyph=>{
@@ -295,7 +295,7 @@ function renderSkis(){
  const bob=.0035*Math.sin(time*10)*speed+bounce+.032*P.charge+.025*P.tuck;
  const brake=air?0:AN.brakeYaw,turn=clamp(edge*.51+lean*.49,-1,1),fold=AN.tuck;
  const square=Math.abs(Math.sin(brake)),rail=P.mode==='grind'?AN.slide:0;
- nearBoard.visible=!!gear.board;
+ nearBoard.visible=gear.board===1;
  nearBoard.position.set(.03-turn*.083,-.565+bob+.064*fold-.047*square,-.49-.55*square-.2*Math.abs(rail));
  nearBoard.rotation.set(.025-.12*fold+AN.land*.074,PI+.115*(1-square)+turn*.235+brake+rail,turn*.38+brake*.145,'YXZ');
  blades.forEach((ski,i)=>{
