@@ -1,0 +1,270 @@
+// Freeride Summit · Gates, forests, tunnels with sponsor posters, piste dressing, ski jump and feature placement
+const GATES=[];
+function mountainWoods(kinds,mats){
+ for(const p of PISTES.slice(15)){
+  if(p.k===20)continue; // Keep the entire ski jump clear.
+  const list=[];
+  for(let i=0;i<p.n;i+=MOBILE?7:4){
+   const s=i*p.ds;
+   if(s<p.L*.35&&p.k!==17||Math.sin(i*.017)<-.35)continue;
+   for(const d of [-1,1]){
+    const off=d*(p.k===19?18+12*Math.sin(i*3+d):p.w+1+7*Math.sin(i*3+d)),x=p.X[i]-p.DZ[i]*off,z=p.Z[i]+p.DX[i]*off,y=hAt(x,z),size=1.25+.5*Math.cos(i*1.432);
+    if(EDGE[vIdx(x,z)]<-1&&(p.k!==19||ZONE[vIdx(x,z)]!==19))continue;
+    const M=new T.Matrix4().compose(new V3(x,y-.5,z),new T.Quaternion().setFromAxisAngle(UPV,i),new V3(size,size,size));
+    list.push(M);TREES.push(addCol(x,z,size*.48,y+7*size))
+   }
+  }
+  // Empty batches have no instanceColor buffer for the shared forest material.
+  if(!list.length)continue;
+  const mesh=new T.InstancedMesh(kinds[1],mats,list.length);
+  list.forEach((m,i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(1,1,1))});
+  mesh.frustumCulled=false;scene.add(mesh)
+ }
+}
+const sponsors=[['z0nexSMP','#112635','#78f8b8','SERVER  /  01'],['BlueBull','#0b2884','#ffcb3d','ALPINE SERIES'],['torion969','#340d4c','#ff76be','FREERIDE CLUB']];
+const panels=[];
+function tunnelPanel(p,n,slot,side){
+ if(!panels[slot]){
+  const [name,bg,ink,line]=sponsors[slot],c=document.createElement('canvas');c.width=1024;c.height=256;
+  const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,1024,256);
+  x.fillStyle=ink;x.fillRect(0,0,1024,10);x.fillRect(0,246,1024,10);
+  for(let i=0;i<3;i++){const a=26+42*i;x.beginPath();x.moveTo(a,66);x.lineTo(a+32,66);x.lineTo(a+89,128);x.lineTo(a+32,190);x.lineTo(a,190);x.lineTo(a+56,128);x.fill()}
+  x.textAlign='left';x.font='bold 32px Arial';x.fillText(line,230,62);
+  x.font='italic 900 142px Arial';x.fillStyle='white';x.fillText(name,219,201,770);
+  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.anisotropy=4;
+  panels[slot]=new T.MeshBasicMaterial({map,toneMapped:false})
+ }
+ // A flat poster glued to the curved tunnel wall, facing the riders.
+ const lx=-p.DZ[n],lz=p.DX[n],x=p.X[n],z=p.Z[n],g0=gridH(x,z);
+ // Climb the wall until the poster clears the snow banked up against it.
+ let a=.12;for(;a<.9;a+=.04){const rr=27*Math.cos(a),wy=g0+3.5+15*Math.sin(a);if(wy-1.5>hAt(x+lx*side*rr*.93,z+lz*side*rr*.93)+.5)break}
+ const ca=Math.cos(a),sa=Math.sin(a),r=27*ca-.4;
+ const Zv=new V3(-side*lx*ca/27,-sa/15,-side*lz*ca/27).normalize(),Yv=new V3(-side*lx*27*sa,15*ca,-side*lz*27*sa).normalize(),Xv=new V3().crossVectors(Yv,Zv);
+ if(!posterGeo)posterGeo=new T.PlaneGeometry(10.8,2.7);
+ const panel=new T.Mesh(posterGeo,panels[slot]);
+ panel.position.set(x+lx*side*r,gridH(x,z)+3.5+15*sa,z+lz*side*r).addScaledVector(Zv,.12);
+ panel.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(Xv,Yv,Zv));scene.add(panel)
+}
+let posterGeo=null;
+
+function iceGalleries(){
+ const p=PISTES[16],stone=new T.MeshStandardMaterial({vertexColors:true,roughness:.48,side:T.DoubleSide,flatShading:true});
+ const lights=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});
+ const sections=[[.045,123,0x60fbff],[.255,109,0x59ffb3],[.493,135,0xbf92ff],[.766,101,0xffb451]];
+ for(const [u,length,color] of sections){
+  const count=Math.floor(length/3),s0=Math.round(u*p.n),v=[],c=[],ids=[],lv=[],lc=[],li=[],glow=lin(color);
+  for(let i=5,k=0;i<count-4;i+=6,k++){
+   const sec=sections.indexOf(sections.find(q=>q[0]===u));
+   tunnelPanel(p,s0+i,(k+sec)%3,k%2?1:-1)
+  }
+  const arch=(i,j,shrink=0)=>{
+   const n=s0+i,x=p.X[n],z=p.Z[n],a=PI*j/16,r=(27-shrink)*Math.cos(a),y=gridH(x,z)+Math.sin(a)*(15-shrink)+(j===0||j===16?-3:3.5);
+   return [x-p.DZ[n]*r,y,z+p.DX[n]*r]
+  };
+  for(let i=0;i<=count;i++){
+   for(let j=0;j<=16;j++){
+    v.push(...arch(i,j));const tint=lin([0x164361,0x215772,0x1d4968,0x326885][(i*3+j*7)%4]);c.push(tint.r,tint.g,tint.b);
+    const k=i*17+j;if(i&&j)ids.push(k-18,k-17,k,k-18,k,k-1)
+   }
+   if(i%7===0||i===count){
+    const start=lv.length/3;
+    for(let j=0;j<=16;j++){
+     const m=arch(i,j,.44);
+     for(const t of [-.28,.28]){lv.push(m[0]+p.DX[s0+i]*t,m[1],m[2]+p.DZ[s0+i]*t);lc.push(glow.r,glow.g,glow.b)}
+     const k=start+2*j;if(j)li.push(k-2,k-1,k,k,k-1,k+1)
+    }
+   }
+   for(const j of [0,16]){const [x,y,z]=arch(i,j,.15);addCol(x,z,1.65,y+10)}
+  }
+  for(const [pos,col,index,mat] of [[v,c,ids,stone],[lv,lc,li,lights]]){
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(index);g.computeVertexNormals();scene.add(new T.Mesh(g,mat))
+  }
+ }
+ // Arrows mark bends and remaining distance, including on the free ride.
+ for(const r of PISTES){
+  if(r.natural)continue;
+  const posts=[],arrows=[],boards=[];
+  for(let s=42;s<r.L-50;s+=r.k===15?38:56){
+   const a=pisteAt(r,s),b=pisteAt(r,s+42),mid=pisteAt(r,s+23);
+   const lateral=t=>(t.x-a.x)*a.dz-(t.z-a.z)*a.dx;
+   const bend=lateral(b),side=Math.sign(bend);
+   if(Math.abs(bend)<2.4||side*lateral(mid)<.32)continue;
+   for(const sd of [side]){
+    const d=sd*(r.k===16?22:r.w-4),x=a.x-a.dz*d,z=a.z+a.dx*d;
+    const y=hAt(x,z),yaw=Math.atan2(a.dx,a.dz);
+    posts.push(new T.Matrix4().makeRotationY(yaw).setPosition(x,y+1.2,z));
+    {
+     boards.push(new T.Matrix4().makeRotationY(yaw).setPosition(x+.19*a.dx,y+2.7,z+.19*a.dz));
+     for(const sep of [-1,1])for(const h of [-1,1]){
+      const q=new T.Quaternion().setFromEuler(new T.Euler(0,yaw,-h*side*.68,'YXZ'));
+      arrows.push(new T.Matrix4().compose(new V3(x+sep*a.dz,y+2.7+h*.42,z-sep*a.dx),q,new V3(1,1,1)))
+     }
+    }
+   }
+  }
+  for(const [list,geo,col] of [[posts,new T.BoxGeometry(.32,2.8,.32),r.col],[boards,new T.BoxGeometry(4.35,2.38,.13),'#152944'],[arrows,new T.BoxGeometry(1.63,.42,.21),'#ffae22']]){
+   if(!list.length)continue;const mesh=new T.InstancedMesh(geo,new T.MeshBasicMaterial({color:lin(col),toneMapped:false}),list.length);
+   list.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.frustumCulled=false;scene.add(mesh)
+  }
+ }
+}
+function genPisteDressing(){
+ const pole=new T.CylinderGeometry(.072,.048,2.12,8);pole.translate(0,1.06,0);paintFlat(pole,'#ffffff');let tot=0;PISTES.forEach(p=>tot+=Math.ceil(p.L/36)*2+2);
+ const im=new T.InstancedMesh(pole,new T.MeshStandardMaterial({vertexColors:true,roughness:.5}),tot);im.frustumCulled=false;im.castShadow=true;let c=0;const mtx=new T.Matrix4();
+ PISTES.forEach(p=>{const col=new T.Color(p.diff==='gelb'?'#ff8a00':p.col).convertSRGBToLinear();for(let s=30;s<p.L-20;s+=36){const a=pisteAt(p,s);for(const sd of[1,-1]){const ww=p.diff==='gelb'?p.w*.45:p.w+1.5,x=a.x-a.dz*ww*sd,z=a.z+a.dx*ww*sd;if(featH(x,z)>.05)continue;mtx.makeTranslation(x,hAt(x,z)-.15,z);im.setMatrixAt(c,mtx);im.setColorAt(c++,col)}}});
+ im.count=c;scene.add(im);
+ const cap=new T.CylinderGeometry(.086,.086,.14,8);cap.translate(0,1.83,0);
+ const reflectors=new T.InstancedMesh(cap,new T.MeshBasicMaterial({color:0xfff9ea}),c);
+ reflectors.instanceMatrix=im.instanceMatrix;reflectors.frustumCulled=false;scene.add(reflectors);
+ PISTES.forEach(p=>{
+  if(p.natural){
+   for(const [k,s] of [[0,22],[1,p.L-26]]){const a=pisteAt(p,s);GATES.push({p,k,x:a.x,z:a.z,dx:a.dx,dz:a.dz,w:p.w+2})}
+   return
+  }
+  const s0=14,a=pisteAt(p,s0);
+  const sg=new T.Group(),sx=a.x-a.dz*(p.w+3),sz=a.z+a.dx*(p.w+3),post=new T.Mesh(new T.CylinderGeometry(.06,.06,3.2,6),MAT_STEEL);post.position.y=1.6;sg.add(post);
+  const plate=new T.Mesh(new T.PlaneGeometry(2.6,1.3),new T.MeshBasicMaterial({map:textTex([p.name,diffName(p)],p.col,p.diff==='gelb'?'#1a1404':'#fff',520,260),side:T.DoubleSide,toneMapped:false}));plate.position.y=3;sg.add(plate);
+  sg.position.set(sx,hAt(sx,sz),sz);sg.rotation.y=Math.atan2(a.dx,a.dz)+PI;scene.add(sg);
+  if(!p.timed)return;
+  [[22,'START'],[p.L-26,'ZIEL']].forEach(([s,label],k)=>{const g=pisteAt(p,s),ww=p.key==='powder'?14:p.w+1,gg=new T.Group(),hh=hAt(g.x,g.z);
+   for(const sd of[1,-1]){const x=g.x-g.dz*ww*sd,z=g.z+g.dx*ww*sd,pm=new T.Mesh(new T.CylinderGeometry(.35,.42,4.4,12),new T.MeshStandardMaterial({color:lin(p.key==='black'?'#2b2f36':p.col),roughness:.5}));pm.position.set(x,hAt(x,z)+2.2-.2,z);pm.castShadow=true;scene.add(pm);addCol(x,z,.5,hAt(x,z)+4)}
+   const ban=new T.Mesh(new T.PlaneGeometry(ww*2,1.6),new T.MeshBasicMaterial({map:textTex([label,p.name],p.col,p.diff==='gelb'?'#1a1404':'#fff',1024,200),side:T.DoubleSide,toneMapped:false}));
+   ban.position.set(g.x,hh+3.8,g.z);ban.rotation.y=Math.atan2(g.dx,g.dz)+PI;scene.add(ban);GATES.push({p,k,x:g.x,z:g.z,dx:g.dx,dz:g.dz,w:ww+2})})})}
+
+// The approach, take-off table and landing all share the terrain height sampler.
+const hill={x:299,z:-65,active:false,best:store.get('adlerPB',0),last:0};
+function buildHill(add){
+ const {x,z}=hill;
+ const ramp=orientFeat('jump',x,z,0,1,-57,2,10,(xx,zz)=>{
+  const d=zz-z;if(d< -56||d>.1)return 0;
+  const u=(d+56)/56;
+  return 10.1*u*u*u*(1-sstep(5.6,9,Math.abs(xx-x)))
+ },.32);
+ add(ramp);
+ const steel=new T.MeshStandardMaterial({color:0x233d57,roughness:.52});
+ const red=new T.MeshBasicMaterial({color:0xef3344,toneMapped:false}),blue=new T.MeshBasicMaterial({color:0x1265b8,toneMapped:false});
+ const pieces=new Map();
+ function beam(a,b,w,h,mat){
+  const center=a.clone().lerp(b,.5),q=new T.Quaternion().setFromUnitVectors(new V3(0,0,1),b.clone().sub(a).normalize());
+  if(!pieces.has(mat))pieces.set(mat,[]);
+  pieces.get(mat).push(new T.Matrix4().compose(center,q,new V3(w,h,a.distanceTo(b)+.03)))
+ }
+ function point(dx,d,h){return new V3(x+dx,hAt(x+dx,z+d)+h,z+d)}
+ for(const side of [-1,1]){
+  for(let d=-168;d<0;d+=3){
+   const l=side*5.45;
+   beam(point(l,d,.44),point(l,d+3,.44),.35,.96,d< -30?steel:red);
+   beam(point(l,d,.97),point(l,d+3,.97),.38,.13,blue);
+   for(const u of [.31,4.7])beam(point(side*u,d,.04),point(side*u,d+3,.04),u<1?.095:.18,.06,blue);
+   if(d%6===0&&d>=-48)beam(point(l,d,.2),new V3(x+l,gridH(x+l,z+d)-.6,z+d),.55,.55,steel)
+  }
+  for(let d=40;d<=180;d+=5){
+   const mat=d===120?red:blue,wide=d%20===0;
+   beam(point(side*16,d,.1),point(side*(wide?9:13),d,.1),wide?.55:.24,.15,mat);
+   if(wide){
+    const flag=new T.Mesh(new T.PlaneGeometry(5.4,2.4),new T.MeshBasicMaterial({map:textTex([d===120?'K 120':d+' m'],d===120?'#e32239':'#103854','#ffffff',320,140),side:T.DoubleSide,toneMapped:false}));
+    flag.position.copy(point(side*16,d,1.58));flag.rotation.y=PI;scene.add(flag);
+    beam(point(side*16,d,0),point(side*16,d,1.4),.15,.15,steel)
+   }
+  }
+ }
+ for(const d of [100,120,140])for(let i=-14;i<14;i++)beam(point(i,d,.07),point(i+1,d,.07),.46,.12,d===120?red:blue);
+ for(const [mat,items] of pieces){
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),mat,items.length);
+  items.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.frustumCulled=false;scene.add(mesh)
+ }
+}
+function genFeatures(){
+ const add=f=>{regFeat(f);return f},all=[];
+ buildHill(f=>all.push(add(f)));
+ {const pp=PISTES.find(p=>p.name==='Gletscherpipe');if(pp){const a=pisteAt(pp,100),b=pisteAt(pp,pp.L-60),dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz);HALFPIPE=add(mkPipe(a.x,a.z,dx/L,dz/L,L));all.push(HALFPIPE)}}
+ const red=PISTES[1],blk=PISTES[2],blu=PISTES[0],park=PISTES[3],pow=PISTES[4];
+ [.15,.36,.58,.8].forEach(u=>{const a=pisteAt(red,u*red.L);all.push(add(mkRoller(a.x,a.z,a.dx,a.dz,1.5,18,red.w)))});
+ for(let s=90,i=0;s<red.L-80;s+=105,i++){const a=pisteAt(red,s),sd=i%2?1:-1,o=red.w-2.5,ang=sd*-.22,dx=a.dx*Math.cos(ang)-a.dz*Math.sin(ang),dz=a.dz*Math.cos(ang)+a.dx*Math.sin(ang);all.push(add(mkJump(a.x-a.dz*o*sd,a.z+a.dx*o*sd,dx,dz,1.15,5.5,0,0,2.2)))}
+ [[.32,70,.6],[.74,55,.55]].forEach(([u,L,A])=>{const a=pisteAt(blk,u*blk.L);all.push(add(mkMoguls(a.x,a.z,a.dx,a.dz,L,blk.w,A)))});
+ [.53].forEach(u=>{const a=pisteAt(blk,u*blk.L);all.push(add(mkRoller(a.x,a.z,a.dx,a.dz,2.4,22,blk.w)))});
+ [.2,.45,.7,.88].forEach(u=>{const a=pisteAt(blu,u*blu.L);all.push(add(mkRoller(a.x,a.z,a.dx,a.dz,.9,24,blu.w)))});
+ [[.2,16,4],[.42,-18,6.5],[.64,14,3.5],[.86,-16,5]].forEach(([u,o,kh])=>{const a=pisteAt(pow,u*pow.L);all.push(add(mkCliff(a.x-a.dz*o,a.z+a.dx*o,a.dx,a.dz,kh,7)))});
+ for(let i=0;i<24;i++){const s=150+rnd()*(pow.L-220),a=pisteAt(pow,s),o=(rnd()*2-1)*24,x=a.x-a.dz*o,z=a.z+a.dx*o;all.push(add(mkPillow(x,z,1.2+rnd()*1.6,3.5+rnd()*3)))}
+ const free=(x,z,r)=>EDGE[vIdx(x,z)]>r&&!nearLift(x,z,r)&&Math.abs(x)<WORLD-40&&Math.abs(z)<WORLD-40;
+ [[-330,-560],[-250,-700],[-420,-640],[300,-560],[380,-690],[260,-760],[-480,120],[-150,260],[-540,420],[620,150],[640,420],[560,620],[-600,640],[-120,40],[330,-80],[-380,-260],[720,-520],[-700,-560]].forEach(([x,z],i)=>{
+  if(!free(x,z,20))return;const y=downhillYaw(x,z),dx=Math.sin(y),dz=Math.cos(y);all.push(add(i%3===2?mkCliff(x,z,dx,dz,3+rnd()*3.5,8+rnd()*6):mkLip(x,z,dx,dz,1.6+rnd()*1.4,12+rnd()*6,6+rnd()*6)))});
+ [[-300,-640,16],[340,-640,12],[600,300,8],[-620,300,8]].forEach(([cx,cz,n])=>{for(let i=0;i<n;i++){const x=cx+(rnd()-.5)*140,z=cz+(rnd()-.5)*140;if(free(x,z,8))all.push(add(mkPillow(x,z,1.1+rnd()*1.7,3.5+rnd()*3.5)))}});
+ for(const p of PISTES.slice(5)){
+  if(p.natural)continue;
+  const at=s=>pisteAt(p,s*p.L);
+  if(p.k===24)for(const u of [.31,.59]){const a=at(u);all.push(add(mkCliff(a.x,a.z,a.dx,a.dz,3.8,7)))}
+  if(p.k===25)for(const [i,u] of [.16,.29,.43,.58,.7,.86].entries()){
+   const a=at(u),o=i%2?7:-7;all.push(add(mkRoller(a.x-a.dz*o,a.z+a.dx*o,a.dx,a.dz,1.9,19,6)))
+  }
+  if(p.k===26)for(const u of [.21,.48,.73]){const a=at(u);all.push(add(mkJump(a.x,a.z,a.dx,a.dz,2.4,16,10,19,7)))}
+  if(p.k===27)for(const [i,u] of [.17,.36,.53,.78].entries()){
+   const a=at(u);all.push(add(i%2?mkMoguls(a.x,a.z,a.dx,a.dz,40,12,.56):mkJump(a.x-6*a.dz,a.z+6*a.dx,a.dx,a.dz,2.6,15,12,18,5)))
+  }
+  if(p.k===21)for(const u of [.23,.62,.78]){
+   const a=at(u);all.push(add(mkMoguls(a.x,a.z,a.dx,a.dz,34,11,.49)))
+  }
+  if(p.k===23)for(const [i,u] of [.22,.44,.47,.74].entries()){
+   const a=at(u);all.push(add(mkRoller(a.x,a.z,a.dx,a.dz,i===1?2.3:1.55,21,13)))
+  }
+  if(p.k===17){
+   for(let i=0,s=130;s<p.L-150;i++,s+=205){
+    const a=pisteAt(p,s),side=i%2?1:-1;
+    if(i%4===1||i%4===3){
+     for(const off of [-11,11])mkRail(off*side>0?'box':'rail',a.x-off*a.dz,a.z+off*a.dx,a.dx,a.dz,14+i%6,.7);
+     all.push(add(mkRoller(a.x,a.z,a.dx,a.dz,1.2,21,4)))
+    }else if(i%4===0){
+     for(const off of [-14,14]){all.push(add(mkJump(a.x-off*a.dz,a.z+off*a.dx,a.dx,a.dz,off*side>0?3.7:2.1,17,13,22,6)))}
+    }else{all.push(add(mkJump(a.x,a.z,a.dx,a.dz,3.1+i%3*.45,19,16,25,10)))}
+   }
+  }
+  if(p.k===18)for(const u of [.12,.37,.56,.7,.9]){
+   const a=at(u);all.push(add(mkMoguls(a.x,a.z,a.dx,a.dz,66,16,.52)))
+  }
+  if(p.k===15){
+   const stone=new T.MeshStandardMaterial({vertexColors:true,roughness:.94});
+   // Keep the gates clear. The central outcrops offer two lines, the pairs alternate.
+   for(const [i,[s,off]] of [[249,0],[411,-5],[526,5],[852,0],[1078,5],[1186,-5]].entries()){
+    if(s>p.L-100)continue;
+    const a=pisteAt(p,s);
+    for(const delta of [0,off?Math.sign(off)*5:2.6]){
+     const l=off+delta,x=a.x-a.dz*l,z=a.z+a.dx*l,y=hAt(x,z),r=delta?2.45:3.35;
+     const rock=new T.Mesh(rockGeo(i+13+delta),stone);
+     rock.scale.set(r,r*1.35,r);rock.position.set(x,y+.12,z);rock.castShadow=true;scene.add(rock);
+     addCol(x,z,r*.94,y+r*1.08)
+    }
+   }
+   for(const [s,l] of [[615,8],[962,-8]]){
+    const a=pisteAt(p,s);all.push(add(mkJump(a.x-a.dz*l,a.z+a.dx*l,a.dx,a.dz,2.6,14,9,16,5.5)))
+   }
+   for(const s of [709,735,761]){
+    const a=pisteAt(p,s);all.push(add(mkRoller(a.x,a.z,a.dx,a.dz,1.35,20,16)))
+   }
+  }
+  if(p.k===12)for(const [i,u] of [.26,.53,.79].entries()){
+   const a=at(u),l=i%2?4:-4;all.push(add(mkCliff(a.x-a.dz*l,a.z+a.dx*l,a.dx,a.dz,2.6+i,5)))}
+  if(p.k===13)for(const [i,u] of [.14,.195,.39,.44,.62,.675,.82,.88].entries()){
+   const a=at(u);all.push(add(mkRoller(a.x,a.z,a.dx,a.dz,i%2?1.1:1.9,23,16)))}
+  if(p.k===14){
+   for(const [i,u] of [.13,.52,.84].entries()){
+    const a=at(u);mkRail(i===1?'rail':'box',a.x,a.z,a.dx,a.dz,11+i,.56)}
+   for(const u of [.3,.68])for(const side of [-1,1]){
+    const a=at(u),l=side*10;all.push(add(mkJump(a.x-a.dz*l,a.z+a.dx*l,a.dx,a.dz,side<0?1.85:3.35,14,10,18,4.5)))}
+  }
+  if(p.k===19)for(let s=150,i=0;s<p.L-120;s+=106,i++){
+   const a=pisteAt(p,s),o=Math.sin(i*3.74)*19,x=a.x-a.dz*o,z=a.z+a.dx*o;
+   all.push(add(i%4===0?mkCliff(x,z,a.dx,a.dz,4.5,8):mkPillow(x,z,2+i%3,7)))}
+  if(p.k===7)for(const [i,u] of [.14,.37,.6,.82].entries()){
+   const a=at(u);all.push(add(mkJump(a.x,a.z,a.dx,a.dz,i===1?10:2.3+i*.48,i===1?31:14+i*2,12,20,i===1?15:8)))}
+  if(p.k===5||p.k===9||p.k===6)for(const u of (p.k===5?[.19,.26,.61,.68]:p.k===6?[.22,.52,.82]:[.14,.33,.5,.69,.84])){
+   const a=at(u);all.push(add(mkRoller(a.x,a.z,a.dx,a.dz,p.k===5?1.8:1.1,25,p.w-2)))}
+  if(p.k===8)for(const u of [.24,.56,.81]){const a=at(u);all.push(add(mkMoguls(a.x,a.z,a.dx,a.dz,43,13,.53)))}
+  if(p.k===10)for(const u of [.27,.63]){const a=at(u);all.push(add(mkCliff(a.x,a.z,a.dx,a.dz,3.6,6)))}
+ }
+ const PJ={s:[1.6,7,6,9,4],m:[2.4,9.5,9,14,5],l:[3.4,13,13,20,6],xl:[4.6,16,18,26,7]};
+ const items=[[34,'box',0,9,.45],[78,'rail',-7,12,.85],[78,'box',7,10,.45],[126,'j',-7,'s'],[126,'j',7,'m'],[182,'rail',0,16,.9],[232,'j',0,'l'],[296,'box',-8,11,.45],[296,'rail',8,13,.85],[360,'j',0,'xl'],[440,'j',-7,'m'],[440,'j',8,'s'],[505,'rail',0,14,.9],[560,'box',0,10,.45]];
+ const ovs=[];all.forEach(f=>ovs.push(f));const pk=Math.min(1,(park.L-40)/600);
+ items.forEach(([s0,t,o,a,b])=>{const s=s0*pk,c=pisteAt(park,s),x=c.x-c.dz*o,z=c.z+c.dx*o;if(t==='j'){const p=PJ[a];ovs.push(add(mkJump(x,z,c.dx,c.dz,p[0],p[1],p[2],p[3],p[4])))}else mkRail(t,x,z,c.dx,c.dz,a,b)});
+ ovs.forEach(buildOverlay)}
+
+

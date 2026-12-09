@@ -1,0 +1,55 @@
+// Freeride Summit · Outfit wardrobe and photos
+let wardrobe=false,photos=[],neutral=[];
+function captureNeutral(){
+ showEquipment();
+ placeRig(.016);poseSkier(.016);rig.updateMatrixWorld(true);
+ rig.traverse(o=>neutral.push([o,o.position.clone(),o.quaternion.clone(),o.visible]))
+}
+function takePhotos(){
+ if(photos.length)return;
+ const studio=new T.Scene(),camera=new T.OrthographicCamera(-.86,.86,1.15,-1.15,.01,20);
+ const key=new T.DirectionalLight(0xfff5ea,2.15),rim=new T.DirectionalLight(0xbdeaff,1.7);
+ key.position.set(3,5,4);rim.position.set(-3,2,-4);
+ studio.add(new T.HemisphereLight(0xf2f8ff,0xa6bad0,1.45),key,rim);
+ camera.position.set(2.45,2,5);camera.lookAt(0,.86,0);
+ const W=450,H=600,rt=new T.WebGLRenderTarget(W,H,{encoding:T.sRGBEncoding}),pixels=new Uint8Array(W*H*4);
+ const saved=neutral.map(([o])=>[o,o.position.clone(),o.quaternion.clone(),o.visible]);
+ const prior=OUT,old=renderer.getRenderTarget(),bg=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
+ const restore=arr=>arr.forEach(([o,p,q,v])=>{o.position.copy(p);o.quaternion.copy(q);o.visible=v});
+ try{
+  restore(neutral);showEquipment();studio.add(rig);rig.position.set(0,0,0);rig.quaternion.identity();spinner.quaternion.identity();
+  renderer.setClearColor(0,0);renderer.setRenderTarget(rt);
+  for(let i=0;i<OUTFITS.length;i++){
+   OUT=OUTFITS[i];repaint();renderer.render(studio,camera);
+   renderer.readRenderTargetPixels(rt,0,0,W,H,pixels);
+   const shot=document.createElement('canvas');shot.width=W;shot.height=H;
+   const ctx=shot.getContext('2d'),img=ctx.createImageData(W,H);
+   for(let j=0;j<H;j++)img.data.set(pixels.subarray(j*W*4,(j+1)*W*4),(H-j-1)*W*4);
+   ctx.putImageData(img,0,0);photos.push(shot);
+   const t=$('kits').querySelectorAll('canvas')[i];t.getContext('2d').drawImage(shot,92,12,266,274,0,0,t.width,t.height)
+  }
+ }finally{renderer.setRenderTarget(old);renderer.setClearColor(bg,alpha);rt.dispose();scene.add(rig);restore(saved);OUT=prior;repaint();rig.updateMatrixWorld(true)}
+}
+$('kits').innerHTML=OUTFITS.map((o,i)=>'<button data-o="'+i+'" class="look"><kbd>'+(i+1)+'</kbd><canvas width="216" height="222"></canvas><span>'+o.name+'</span></button>').join('');
+function wearKit(i){OUT=OUTFITS[i];store.set('fs3d_kit',i);repaint()}
+const shots=[];
+function outfitShot(i){if(!photos.length)takePhotos();return shots[i]||(shots[i]=photos[i]?photos[i].toDataURL('image/png'):'')}
+function setKit(i){
+ wearKit(i);
+ $('kitn').textContent=OUT.name;
+ $('colors').innerHTML=[OUT.jacket,OUT.yoke,OUT.pants,OUT.helmet].map(c=>'<i style="background:'+c+'"></i>').join('');
+ document.querySelectorAll('.look').forEach((b,j)=>{b.classList.toggle('worn',i===j);b.setAttribute('aria-pressed',String(i===j))});
+ if(photos[i]){const c=$('full').getContext('2d');c.clearRect(0,0,450,600);c.drawImage(photos[i],0,0)}
+}
+function dress(on){
+ releaseAll();wardrobe=on;
+ if(on){$('help').classList.remove('on');takePhotos();setKit(OUTFITS.indexOf(OUT))}
+ $('closet').classList.toggle('on',on)
+}
+function clothesKey(c){
+ if(c==='KeyG'){dress(false);openPicker('mode');return}
+ if(['KeyI','KeyO','KeyF','Escape','Enter','Space'].includes(c)){dress(false);openPicker('gear');row=5;drawPicker();return}
+ if(c==='KeyM'){dress(false);openMap();return}
+ const n=Number(c.slice(-1)),move={KeyW:-3,KeyS:3,KeyA:-1,KeyD:1,ArrowUp:-3,ArrowDown:3,ArrowLeft:-1,ArrowRight:1}[c];
+ if(n>=1&&n<=9)setKit(n-1);else if(move)setKit((OUTFITS.indexOf(OUT)+move+9)%9)
+}

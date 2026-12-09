@@ -1,0 +1,185 @@
+// Freeride Summit · Rider pose (IK, grabs), rig placement and cameras
+const pelv=new V3(),hip=new V3(),ank=[new V3(),new V3()],knee=new V3(),endP=new V3(),hand=new V3(),elb=new V3(),tip=new V3(),hint=new V3(),shw=new V3(),skP=[new V3(),new V3()],skQ=[new T.Quaternion(),new T.Quaternion()],torQ=new T.Quaternion(),pelQ=new T.Quaternion();
+const lumP=new V3(),cheP=new V3(),chM=new T.Matrix4(),one=new V3(1,1,1),tmpA=new V3(),tmpB=new V3(),ahint=new V3();
+function ik2(a,c,l1,l2,hn,outK,outE){tv1.subVectors(c,a);let d=tv1.length();if(d<1e-6)tv1.set(0,-1,0);else tv1.multiplyScalar(1/d);d=clamp(d,Math.abs(l1-l2)+.02,l1+l2-.003);
+ const ca=(l1*l1+d*d-l2*l2)/(2*l1*d),sa=Math.sqrt(Math.max(0,1-ca*ca));tv2.copy(hn).addScaledVector(tv1,-hn.dot(tv1));if(tv2.lengthSq()<1e-8)tv2.set(0,0,1);tv2.normalize();
+ outK.copy(a).addScaledVector(tv1,ca*l1).addScaledVector(tv2,sa*l1);outE.copy(a).addScaledVector(tv1,d)}
+// [hand side, ski, x, y, z on that ski]: Mute, Tail, Safety, Japan.
+const GRABPT=[[1,1,0,.1,.26],[-1,1,0,.1,-.55],[-1,1,-.07,.09,.0],[1,1,.05,.1,.16]];
+function poseSkier(dt,actor){
+ poseRider(dt,actor||{P,AN,SK,BONES,gear,deck,bootGaiters})
+}
+function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
+ const m=P.mode==='lift'&&P.lift&&P.lift.kind!=='chair'?'ski':P.mode,sp=P.v.length(),air=m==='air',lift=m==='lift',crashM=m==='crash',grind=m==='grind',idle=m==='ski'&&sp<.3&&P.idleT>.6,ch=m==='ski'?P.charge:0,realAir=air&&(P.airT>.22||!P.ollie&&P.maxAlt>.5||P.ollie);
+ let crT=.2,phiT=0,ctrT=0,tuckT=0,spread=0,leanT=0,windT=0;
+ if(m==='ski'){crT=idle?.04:.22+Math.min(.12,sp*.005)+Math.abs(AN.phi)*.28+ch*.62+P.tuck*.58+P.brake*.2;phiT=clamp(Math.atan2(P.latA,G),-1.05,1.05);ctrT=-P.edge*.16-AN.brakeYaw*.8;
+  if(ch>.02){windT=-P.pre.s*ch;leanT=P.pre.f*ch}}
+ else if(air){const spinning=Math.abs(P.spinV)>2,flipping=Math.abs(P.flipV)>1.5;tuckT=realAir&&P.airT>.12?Math.min(1,.3+(P.grab>=0?.65:0)+(flipping?.6:0)+(spinning?.15:0)):0;if(P.toGround<.22)tuckT*=.15;
+  crT=realAir?.24+AN.tuck*.3+(P.grab>=0?.22:0):.25;ctrT=spinning?clamp(P.spinV*.06,-.45,.45):0;leanT=flipping?clamp(P.flipV*.06,-.3,.3):0}
+ else if(grind){crT=.36;ctrT=-AN.slide*.95}
+ else if(crashM){crT=.5;spread=.24}
+ else if(lift){crT=0}
+ AN.crV+=((crT-AN.cr)*110-AN.crV*15)*dt;AN.cr=clamp(AN.cr+AN.crV*dt,-.08,1);
+ AN.phi=damp(AN.phi,phiT,7,dt);AN.ctr=damp(AN.ctr,ctrT,air?9:6,dt);AN.tuck=damp(AN.tuck,tuckT,air?10:14,dt);AN.wob*=Math.exp(-2.8*dt);AN.land*=Math.exp(-3*dt);
+ AN.wind=damp(AN.wind,windT,ch>.02?6:12,dt);AN.lean=damp(AN.lean,leanT,8,dt);AN.pop*=Math.exp(-4*dt);
+ AN.brakeYaw=damp(AN.brakeYaw,m==='ski'?P.brake*(gear.board?1.54:sstep(1.5,6,sp)*1.25)*P.brakeSide:0,8,dt);AN.slide=damp(AN.slide,grind?P.gSlide*PI/2:0,14,dt);
+ AN.grabW=damp(AN.grabW,air&&P.grab>=0?1:0,12,dt);if(P.grab>=0)AN.grabK=P.grab;
+ const cr=Math.max(0,AN.cr),phi=AN.phi,tk=AN.tuck,gw=AN.grabW,gp=GRABPT[AN.grabK],wb=Math.sin(time*11)*AN.wob,wd=AN.wind,ln=AN.lean;
+ if(lift){pelv.set(0,.1,.06);pelQ.setFromEuler(te.set(-.05,0,0,'ZYX'))}
+ else{const hipY=.13+.86*(1-.5*cr);pelv.set(Math.sin(phi)*hipY*.9+wb*.04,Math.cos(phi)*hipY+tk*.05,-.03-.16*cr+tk*.06-ln*.05);pelQ.setFromEuler(te.set(.12+cr*.34+gw*.2+ln*.25,AN.ctr*.3+wd*.18,-phi*.55+wb*.15,'ZYX'))}
+ const boarding=gear.board,lead=P.sw?-1:1;
+ if(boarding){
+  if(!lift){
+   const bank=clamp(phi,-.76,.76),flex=clamp(cr,.06,1);
+   pelv.set(.42*Math.sin(bank)-lead*(.04+flex*.09),.971-.263*flex-.105*Math.abs(bank)+tk*.1,-.027*lead+tk*.065);
+   pelQ.setFromEuler(te.set(.055+flex*.12,1.39*lead,-bank*.48,'ZXY'))
+  }else pelQ.multiply(tq1.setFromAxisAngle(UPV,1.39*lead));
+  const roll=air||lift?0:clamp(-phi*.72-AN.brakeYaw*.23,-.63,.63);
+  deck.position.set(0,lift?-.5:.15*Math.abs(Math.sin(roll))+tk*.32+gw*.035,lift?.48:tk*.08);
+  deck.rotation.set(lift?.22:-tk*.13+ln*.12,P.sw?PI:0,roll,'ZXY')
+ }
+ const grabPitch=gw*(AN.grabK===3?.55:AN.grabK===1?.3:0);
+ for(let k=0;k<2;k++){const s=k?-1:1;
+  if(lift){skP[k].set(s*.13,-.5,.48);skQ[k].setFromEuler(te.set(.22,0,0,'YXZ'))}
+  else{const inside=Math.sign(phi)===s?1:0;skP[k].set(s*(.11+spread)+Math.sin(phi)*.1,tk*.52+gw*.06+(air||crashM?0:Math.abs(Math.sin(phi))*.05+inside*Math.abs(phi)*.09),inside*Math.abs(phi)*.12+tk*.1);skQ[k].setFromEuler(te.set(-tk*.12+grabPitch+ln*.15*tk,s*spread*.8,air||crashM?0:-phi*1.12,'YXZ'))}
+  if(boarding){
+   const b=bindings[k];
+   skP[k].copy(b.position).applyQuaternion(deck.quaternion).add(deck.position);
+   skQ[k].copy(deck.quaternion).multiply(b.quaternion);
+   ank[k].copy(ankleSockets[k]).applyQuaternion(skQ[k]).add(skP[k])
+  }else ank[k].set(0,.11,-.02).applyQuaternion(skQ[k]).add(skP[k])
+ }
+ if(boarding){
+  // Constrain the pelvis rather than sliding the feet out of the bindings.
+  for(let n=0;n<4;n++)for(let k=0;k<2;k++){
+   hip.set((k?-1:1)*LEN.hipX,LEN.hipY,0).applyQuaternion(pelQ).add(pelv);
+   const v=tmpA.subVectors(ank[k],hip),l=v.length();
+   if(l>.838)pelv.addScaledVector(v,(l-.838)/l)
+  }
+ }
+ if(!lift&&!boarding)for(let it=0;it<2;it++){let ex=0;for(let k=0;k<2;k++){hip.set((k?-1:1)*LEN.hipX,LEN.hipY,0).applyQuaternion(pelQ).add(pelv);ex=Math.max(ex,hip.distanceTo(ank[k])-(LEN.th+LEN.sh-.008))}if(ex>0)pelv.y-=ex*1.05}
+ BONES[BI.pel].position.copy(pelv);BONES[BI.pel].quaternion.copy(pelQ);
+ for(let k=0;k<2;k++){const s=k?-1:1;hip.set(s*LEN.hipX,LEN.hipY,0).applyQuaternion(pelQ).add(pelv);
+  hint.set(s*.12,lift?.8:.12+tk*.5,1).applyQuaternion(skQ[k]);ik2(hip,ank[k],LEN.th,LEN.sh,hint,knee,endP);
+  tmpA.subVectors(knee,hip).normalize();tmpB.copy(hint).addScaledVector(tmpA,-hint.dot(tmpA));setBone(BI.th[k],hip,knee,tmpB,BONES);
+  tmpA.subVectors(endP,knee).normalize();tmpB.copy(hint).addScaledVector(tmpA,-hint.dot(tmpA));setBone(BI.sh[k],knee,endP,tmpB,BONES);
+  if(boarding){
+   // Flexible outer cuff overlaps the boot and the bottom of the trouser mesh.
+   const boot=bootGaiters[k],to=tmpA.subVectors(knee,ank[k]).normalize();
+   boot.position.copy(ank[k]).addScaledVector(to,.075);
+   boot.quaternion.setFromUnitVectors(UPV,to);boot.scale.y=.182
+  }else{
+   const c=SK.cuff[k];cufF.set(0,0,1).applyQuaternion(skQ[k]);
+   frameMat(cufM,endP,cufD.subVectors(knee,endP),cufF);cufM.decompose(c.position,c.quaternion,cufS)
+  }
+  tv4.subVectors(endP,ank[k]);SK.ski[k].position.copy(skP[k]).add(tv4);SK.ski[k].quaternion.copy(skQ[k])}
+ const breath=idle?Math.sin(time*1.7)*.025:0,push=P.pushPh<1?Math.sin(P.pushPh*PI):0;
+ const tPitch0=lift?-.08:.18+cr*.7+P.tuck*.28+tk*.38+gw*.3+push*.35+breath+ln*.4+(crashM?Math.sin(time*7)*.3:0),tPitch=air?Math.min(tPitch0,.95):tPitch0;
+ torQ.setFromEuler(te.set(tPitch,AN.ctr+wd*.55,-phi*.38+wb*.25,'ZYX'));
+ if(boarding)torQ.multiply(tq1.setFromAxisAngle(UPV,.8*lead));
+ lumP.set(0,LEN.lum,0).applyQuaternion(pelQ).add(pelv);cheP.set(0,LEN.chest,0).applyQuaternion(torQ).add(lumP);
+ BONES[BI.che].position.copy(cheP);BONES[BI.che].quaternion.copy(torQ);chM.compose(cheP,torQ,one);
+ AN.look=damp(AN.look,idle?Math.sin(time*.45)*.7:air?-AN.ctr*.6:-P.steer*.28-wd*.4,3,dt);
+ SK.head.rotation.set(-tPitch*.75+(air?.2:0)+(lift?.1:0)+AN.land*.15,-AN.ctr*.7-wd*.5+AN.look,phi*.22,'YXZ');
+ if(boarding)SK.head.rotation.y=-.8*lead-AN.ctr-wd*.55-P.steer*.08-AN.brakeYaw*.8;
+ const ain=Math.abs(phi);
+ for(let k=0;k<2;k++){const s=k?-1:1,inside=Math.sign(phi)===s&&ain>.08?1:0;
+  shw.set(s*LEN.shX,LEN.shY,-.01).applyMatrix4(chM);
+  let hx=s*.26,hy=-.03-cr*.04,hz=.37;
+  if(idle){hx=s*.3;hy=-.15;hz=.2}
+  if(m==='ski'){hz+=P.tuck*.06;hy+=P.tuck*.1;hx-=s*P.tuck*.13;hx+=s*Math.sin(time*6.5+k*PI)*.012*Math.min(1,sp/12);
+   hy+=inside?-ain*.1:ain*.06;hz+=inside?ain*.06:-ain*.05;hx+=s*ain*.05;
+   hz+=-s*wd*.22;hx+=s*Math.abs(wd)*.05;hy+=ln*.08;hy-=ch*.05;hz+=ch*.05}
+  if(push){hz+=lerp(.22,-.3,P.pushPh)*1.2*push;hy+=lerp(.15,-.12,P.pushPh)}
+  if(air){const spn=Math.min(1,Math.abs(P.spinV)/5);hx=lerp(hx,s*.42,.55*(1-spn));hy=lerp(hy,.13,.55*(1-spn));hz=lerp(hz,.18,.55);hx=lerp(hx,s*.16,Math.max(tk*.5,spn*.7));hz=lerp(hz,.34,Math.max(tk*.5,spn*.6));if(P.toGround<.3){hz=lerp(hz,.42,.6);hy=lerp(hy,-.02,.6)}}
+  hy+=AN.land*-.06;hz+=AN.land*.08;
+  if(grind||crashM){hx=s*.5;hy=.09+(crashM?Math.sin(time*9+k*2)*.25:Math.sin(time*5+k)*.05);hz=.12}
+  if(lift){hx=s*.2;hy=-.23;hz=.32}
+  hx+=s*AN.wob*.22*Math.abs(Math.sin(time*10+k));hy+=AN.wob*.16*Math.sin(time*8+k);
+  if(boarding&&!lift){hx=s*.63;hy=.02-cr*.2;hz=.15+phi*s*.14}
+  hand.set(hx,hy,hz).applyMatrix4(chM);
+  const pk=m==='ski'&&P.poleT<.45&&P.poleSide===s?Math.sin(P.poleT/.45*PI):0;AN.pole[k]=pk;if(pk)hand.addScaledVector(tv4.set(0,-.05,.13).applyQuaternion(torQ),pk);
+  if(gw>.01&&AN.grabK===3&&gp[0]!==s)hand.lerp(tv4.set(s*.55,.5,-.08).applyMatrix4(chM),gw);
+  if(gw>.01&&gp[0]===s){const sk=gp[1];tv4.set(gp[2],gp[3],gp[4]).applyQuaternion(skQ[sk]).add(SK.ski[sk].position);hand.lerp(tv4,gw)}
+  ahint.set(s*.75,-.4,-.6).applyQuaternion(torQ);ik2(shw,hand,LEN.ua,LEN.fa,ahint,elb,endP);
+  tmpA.subVectors(elb,shw).normalize();tmpB.copy(ahint).addScaledVector(tmpA,-ahint.dot(tmpA));setBone(BI.ua[k],shw,elb,tmpB,BONES);
+  tmpA.subVectors(endP,elb).normalize();tmpB.copy(ahint).addScaledVector(tmpA,-ahint.dot(tmpA));setBone(BI.fa[k],elb,endP,tmpB,BONES);
+  tmpA.subVectors(endP,elb).normalize();const gp0=tv4.copy(endP).addScaledVector(tmpA,.075);
+  tip.set(s*.1,-.82,-.55).normalize().applyQuaternion(torQ).multiplyScalar(1.12).add(gp0);
+  if(idle)tip.set(s*.44,0,.2);else if(pk)tip.lerp(tv3.set(s*.42,.02,.72),pk);
+  if(push)tip.lerp(tv3.set(s*.3,0,lerp(.35,-.6,P.pushPh)),push);
+  if(lift)tip.set(s*.32,-1.15,.55);if(air||grind||crashM)tip.set(s*.35,-.55,-.85).normalize().applyQuaternion(torQ).multiplyScalar(1.12).add(gp0);
+  SK.pole[k].position.copy(gp0);tv3.subVectors(tip,gp0).normalize();SK.pole[k].quaternion.setFromUnitVectors(DOWNV,tv3)}}
+
+const cufM=new T.Matrix4(),cufD=new V3(),cufF=new V3(),cufS=new V3();
+const qT=new T.Quaternion();let liftYaw=0;
+function placeRig(dt){
+ const m=P.mode;
+ for(const [kind,f] of Object.entries(fleet))f.player.visible=m==='lift'&&P.lift.kind===kind;
+ if(m==='lift'){
+  const L=P.lift,model=fleet[L.kind].player;
+  liftYaw=Math.atan2(L.dx,L.dz);model.position.copy(P.p);model.rotation.set(0,liftYaw,0);
+  rig.position.copy(P.p);rig.quaternion.copy(model.quaternion);
+  if(L.kind==='tow'){
+   groundQuat(liftYaw,normalAt(P.p.x,P.p.z,tv4),rig.quaternion);
+   towStem(model,cableY(L,P.liftS)-P.p.y)
+  }else if(L.kind==='chair')rig.position.add(tv1.set(L.dx*.1,.06,L.dz*.1));
+  spinner.quaternion.identity();AN.spinPitch=0;return
+ }
+ rig.position.copy(P.p);
+ if(m==='ski'){AN.nrm.lerp(P.n,1-Math.exp(-14*dt)).normalize();groundQuat(P.yaw+(P.sw&&!gear.board?PI:0)+(gear.board?0:AN.brakeYaw),AN.nrm,qT);if(gear.board)qT.multiply(tq1.setFromAxisAngle(UPV,AN.brakeYaw));rig.quaternion.slerp(qT,1-Math.exp(-20*dt));AN.spinPitch=damp(AN.spinPitch,0,11,dt);spinner.quaternion.setFromAxisAngle(XAX,AN.spinPitch)}
+ else if(m==='air'){qT.setFromAxisAngle(UPV,P.yaw+P.spin+(P.sw&&!gear.board?PI:0));rig.quaternion.slerp(qT,1-Math.exp(-30*dt));AN.spinPitch=P.flip+P.pitch;spinner.quaternion.setFromAxisAngle(XAX,AN.spinPitch)}
+ else if(m==='grind'){const r=P.grind;tv1.copy(r.dir);tv2.crossVectors(UPV,tv1).normalize();tv3.crossVectors(tv1,tv2).normalize();tm4.makeBasis(tv2,tv3,tv1);qT.setFromRotationMatrix(tm4);tq1.setFromAxisAngle(UPV,AN.slide+(P.sw?PI:0));qT.multiply(tq1);rig.quaternion.slerp(qT,1-Math.exp(-25*dt));spinner.quaternion.identity();AN.spinPitch=0}
+ else if(m==='crash'){qT.setFromAxisAngle(UPV,P.yaw);rig.quaternion.slerp(qT,1-Math.exp(-6*dt));
+  if(P.crashT>.6){const w=P.tw.length();if(w>1e-3){tq1.setFromAxisAngle(tv1.copy(P.tw).multiplyScalar(1/w),w*dt);P.crashQ.premultiply(tq1)}}else P.crashQ.slerp(tq2.identity(),1-Math.exp(-7*dt));spinner.quaternion.copy(P.crashQ)}}
+
+const fpQ=new T.Quaternion(),FPOFF=new T.Quaternion().setFromEuler(new T.Euler(-.2,PI,0,'YXZ'));let fpSnap=true;
+let camShake=0,camSnap=true;const cs={yaw:0,look:new V3(),tri:new V3(),triOK:false,sl:0};
+function specCam(dt){
+ const p=peers.get(spec.id);
+ if(!p||!p.s){const list=specList();if(list.length){spec.id=list[0];spec.snap=true;specBar()}else stopSpec();return}
+ const s=p.s,hs=Math.hypot(s[3],s[5]),dir=hs>2?Math.atan2(s[3],s[5]):p.yaw;
+ spec.yaw=spec.snap||spec.yaw==null?dir:spec.yaw+wrapA(dir-spec.yaw)*(1-Math.exp(-2.5*dt));
+ const fx=Math.sin(spec.yaw),fz=Math.cos(spec.yaw),d=6.5+hs*.05;
+ tv1.set(p.pos.x-fx*d,p.pos.y+2.6+hs*.02,p.pos.z-fz*d);
+ const gy=hAt(tv1.x,tv1.z)+1;if(tv1.y<gy)tv1.y=gy;
+ tv2.set(p.pos.x+fx*3,p.pos.y+1,p.pos.z+fz*3);
+ if(spec.snap){cam.position.copy(tv1);spec.look.copy(tv2);spec.snap=false}
+ else{cam.position.lerp(tv1,1-Math.exp(-6*dt));spec.look.lerp(tv2,1-Math.exp(-10*dt))}
+ cam.lookAt(spec.look);cam.fov=damp(cam.fov,58+clamp(hs*.3,0,16),4,dt);cam.updateProjectionMatrix();partU.uScale.value=innerHeight*.5/Math.tan(cam.fov*PI/360)
+}
+function updateCam(dt){
+ if(DBG.cam){cam.position.copy(P.p).add(DBG.cam);cam.lookAt(P.p.x,P.p.y+(DBG.ly??.75),P.p.z);cam.fov=DBG.fov||40;cam.updateProjectionMatrix();return}
+ if(spec){specCam(dt);return}
+ if(P.mode==='lift'){liftCamera(dt);return}
+ const p=P.p,v=P.v,hs=Math.hypot(v.x,v.z),air=P.mode==='air'&&P.airT>.3;
+ if(camMode===3){
+ // Keep route guidance in travel coordinates. The eyes follow the skier's stance.
+ const travel=hs>1?Math.atan2(v.x,v.z):P.yaw;
+ cs.yaw=camSnap?travel:cs.yaw+wrapA(travel-cs.yaw)*(1-Math.exp(-14*dt));
+ const riding=(P.mode==='ski'||P.mode==='air'||P.mode==='grind');
+ const facing=riding&&!gear.board?P.yaw+(P.sw?PI:0):travel;
+ const slope=P.mode==='air'?Math.atan2(v.y*Math.cos(facing-travel),Math.max(12,hs)):Math.atan2(hAt(p.x+Math.sin(facing)*9,p.z+Math.cos(facing)*9)-p.y,9);
+ cs.pitch=camSnap||!Number.isFinite(cs.pitch)?clamp(slope,-.93,.58):damp(cs.pitch,clamp(slope,-.93,.58),6,dt);
+ cam.position.set(p.x,p.y+1.53-.23*P.tuck,p.z);const trick=P.mode==='air';
+ // Compose the skier's yaw and somersault in local axes, keeping the horizon unlocked.
+ const spin=trick?P.spin:0,flip=trick?P.flip:0;
+ fpQ.setFromEuler(te.set(cs.pitch-.13-flip,facing+PI+spin,-P.edge*.055,'YXZ'));
+ if(camSnap||fpSnap||trick)cam.quaternion.copy(fpQ);
+ else cam.quaternion.slerp(fpQ,1-Math.exp(-19*dt));
+ fpSnap=false;camSnap=false;cam.fov=62;cam.updateProjectionMatrix();return}
+fpSnap=true;let ty=hs>1.5?Math.atan2(v.x,v.z):P.yaw+(P.mode==='ski'&&P.sw&&hs<1.5?0:0);
+ if(camSnap)cs.yaw=ty;cs.yaw+=wrapA(ty-cs.yaw)*(1-Math.exp(-(air?1.4:P.mode==='crash'?.8:3)*dt));
+ const fx=Math.sin(cs.yaw),fz=Math.cos(cs.yaw);let fov=60;const tp=tv1,la=tv2;let k=7;
+ {const sb=P.mode==='air'?0:Math.max(0,(hAt(p.x-fx*6,p.z-fz*6)-hAt(p.x,p.z))/6);cs.sl=camSnap?sb:damp(cs.sl,Math.min(1.2,sb),2.5,dt)}
+ if(camMode===0){const s=cs.sl,d=(5.3+hs*.06+(air?1.2:0))/(1+s*1.1),hh=1.9+hs*.02+(air?.9:0)+s*d*.8;tp.set(p.x-fx*d,p.y+hh,p.z-fz*d);la.set(p.x+fx*3.5,p.y+.95-s*1.4,p.z+fz*3.5);fov=60+clamp(hs*.42,0,22)-s*8}
+ else if(camMode===1){const s=cs.sl,d=(3.1+hs*.03)/(1+s*1.1);tp.set(p.x-fx*d+fz*.7,p.y+.95+s*d*.85,p.z-fz*d-fx*.7);la.set(p.x+fx*2,p.y+.85-s*.9,p.z+fz*2);fov=66+clamp(hs*.4,0,22)-s*8;k=10}
+ else if(camMode===2){const d=cs.tri.distanceTo(p),beh=(p.x-cs.tri.x)*fx+(p.z-cs.tri.z)*fz;if(!cs.triOK||d>70||beh>26){const sd=rnd()<.5?1:-1,ah=30+hs*1.1;let x=p.x+fx*ah+fz*sd*(8+rnd()*6),z=p.z+fz*ah-fx*sd*(8+rnd()*6);cs.tri.set(x,hAt(x,z)+1.4+rnd()*3,z);cs.triOK=true}
+  tp.copy(cs.tri);la.set(p.x,p.y+.9,p.z);fov=clamp(2*Math.atan(3.6/Math.max(1,d))*180/PI,12,55);k=1e3}
+ else{tp.set(0,.105,.1).applyMatrix4(SK.head.matrixWorld);SK.head.getWorldQuaternion(fpQ).multiply(FPOFF);la.set(tp.x+fx*10,tp.y-1.6,tp.z+fz*10);fov=80;k=70}
+ if(camSnap){cam.position.copy(tp);cs.look.copy(la);camSnap=false}else{cam.position.lerp(tp,1-Math.exp(-k*dt));cs.look.lerp(la,1-Math.exp(-(camMode===3?40:12)*dt))}
+ const gy=hAt(cam.position.x,cam.position.z)+(camMode===3?.2:.7);if(cam.position.y<gy)cam.position.y=gy;
+ const sh=camShake+(P.mode==='ski'?Math.max(0,hs-16)*.002+(1-P.snowG)*hs*.0012:0);camShake*=Math.exp(-5*dt);
+ if(camMode===3){if(fpSnap){cam.quaternion.copy(fpQ);fpSnap=false}else cam.quaternion.slerp(fpQ,1-Math.exp(-(P.mode==='crash'?5:17)*dt))}else{cam.lookAt(cs.look);fpSnap=true}if(sh>0&&camMode!==2){cam.rotateX((noise(time*23,1)*sh)*.12);cam.rotateY(noise(time*19,7)*sh*.12)}
+ cam.fov=damp(cam.fov,clamp(fov*.87,20,66),camMode===2?20:4,dt);cam.updateProjectionMatrix();partU.uScale.value=innerHeight*.5/Math.tan(cam.fov*PI/360)}
+

@@ -1,0 +1,331 @@
+// Freeride Summit · Outfits, gear, rider skeleton, skis, snowboard and first-person parts
+const OUTFITS=[
+ {name:'Ember',jacket:'#d8432a',yoke:'#20283a',acc:'#ffc93a',pants:'#232a38',helmet:'#f1efea',ski:'#15181e',skiAcc:'#ffc93a',boot:'#2b303a',pack:'#20283a',glove:'#1b1e24',gaiter:'#2e3747',frame:'#16181d'},
+ {name:'Glacier',jacket:'#1597b2',yoke:'#eef3f8',acc:'#0f2238',pants:'#e9eef4',helmet:'#0f2238',ski:'#f2f2f0',skiAcc:'#1597b2',boot:'#e6ebf1',pack:'#0f2238',glove:'#0f2238',gaiter:'#0f2238',frame:'#eef3f8'},
+ {name:'Moss',jacket:'#5f7a35',yoke:'#e6decb',acc:'#ee8a2d',pants:'#3b3229',helmet:'#ee8a2d',ski:'#2c2520',skiAcc:'#ee8a2d',boot:'#3b3229',pack:'#e6decb',glove:'#2a241e',gaiter:'#e6decb',frame:'#2a241e'}];
+[
+ ['Gipfelrot','#eb202c','#fff4e1','#cf1726','#f53339','#fff4e1'],
+ ['Kobalt','#1757ed','#111e42','#0c183f','#256ef4','#f5aa27'],
+ ['Himbeere','#fa3283','#f5f5f7','#361d45','#fafafa','#fa3283'],
+ ['Sonnenstrahl','#ffbe05','#202d45','#223049','#ffc21e','#fff5b3'],
+ ['Retro','#08c3c3','#f62aa2','#483ba7','#ffffff','#ee4baf'],
+ ['Polarlicht','#101827','#b4ed25','#141720','#101722','#b4ed25']
+].forEach(([name,jacket,yoke,pants,helmet,acc])=>OUTFITS.push({...OUTFITS[0],name,jacket,yoke,pants,helmet,acc,pack:yoke,skiAcc:acc,frame:helmet,ski:pants}));
+let OUT=OUTFITS[clamp(store.get('fs3d_kit',0),0,8)];
+const BODY=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.02}),SKIN=new T.MeshStandardMaterial({color:lin('#d79f82'),roughness:.72}),
+ SHELL=new T.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.05}),
+ CLOTH=new T.MeshStandardMaterial({vertexColors:true,roughness:.7,metalness:0,skinning:true}),
+ LENS=new T.MeshStandardMaterial({color:lin('#ff9d2e'),roughness:.08,metalness:.85,emissive:lin('#6a2c00'),emissiveIntensity:.5}),POLEM=new T.MeshStandardMaterial({color:lin('#cfd5dc'),roughness:.3,metalness:.5});
+// A cool reflected sky rim gives fabric and goggles shape against the snow.
+CLOTH.onBeforeCompile=shader=>{
+ shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+ float rimCloth=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+ totalEmissiveRadiance+=vec3(.09,.15,.23)*rimCloth;`)
+};
+LENS.onBeforeCompile=shader=>{
+ shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+ vec3 mirrorRay=reflect(-normalize(vViewPosition),normal);
+ float ridge=.11*sin(mirrorRay.x*11.)+.04*sin(mirrorRay.x*26.);
+ totalEmissiveRadiance+=mix(vec3(.12,.025,.014),vec3(.92,.44,.09),smoothstep(ridge-.06,ridge+.08,mirrorRay.y))+.44*vec3(1.,.73,.35)*smoothstep(.93,.99,mirrorRay.y);`)
+};
+const palette=[['Nachtblau','#102741'],['Gletscher','#31e5e2'],['Glutrot','#ff4735'],['Zitrone','#ffda32'],['Violett','#9653fa'],['Schnee','#f4f9ff'],['Pink','#ff3986'],['Moos','#5ed38d']];
+palette.push(['Mandarine','#ff8525'],['Lagune','#018ba0'],['Anthrazit','#262634'],['Flieder','#c7adff'],['Limette','#baf529'],['Kirschrot','#96113c'],['Sand','#f4c996'],['Eisblau','#86c4ff']);
+const patterns=['Rennstreifen','Blockfarben','Blitz','Zickzack','Zebra','Doppelkante','Schachbrett','Welle'];
+const symbols=['Ohne','Gipfel','Blitz','Stern','Raute','Kompass','Krone'];
+const emblems=['','▲','ϟ','★','◆','✦','♛'];
+
+let gear={symbol:0,board:0,base:0,trim:3,style:0,...store.get('alpinGear7',{})};
+function cycleGear(dir){
+ if(row===5){kitDraft.outfit=(kitDraft.outfit+OUTFITS.length+dir)%OUTFITS.length;return}
+ const key=['board','base','trim','style','symbol'][row],n=[2,palette.length,palette.length,patterns.length,symbols.length][row];
+ do{kitDraft[key]=(kitDraft[key]+n+dir)%n}while((row===1||row===2)&&kitDraft.base===kitDraft.trim)
+}
+function gearHint(){
+ return ['Ski mit zwei Kanten oder Snowboard mit seitlichem Stand und kürzeren Carving-Schwüngen.','Wähle die Grundfarbe. Deine Auswahl bleibt beim Outfitwechsel erhalten.','Die Kontrastfarbe erscheint auf dem Belag und an den Spitzen.','Die Grafik ist in beiden Kameraperspektiven sichtbar.','Wähle ein Emblem für die Spitzen.','Dein Outfit. A D oder 1–9 wechseln, O zeigt alle Outfits groß.'][row]
+}
+function design(u,t,k){
+ switch(k.style){
+  case 0:return t>.65||t>.49&&t<.55;
+  case 1:return t>.38;
+  case 2:return t+u*.094>.53||t+u*.094>.32&&t+u*.094<.4;
+  case 3:return (t+.079*Math.abs(u))%.21<.094;
+  case 4:return (t+u*.069+.024*Math.cos(4*u+t*17))%.145<.065;
+  case 5:return Math.abs(u)>.57||t>.73;
+  case 6:return (Math.floor(t*9)+Math.floor((u+1)*2))%2===0;
+  case 7:return Math.cos(13*t+2.25*u)>.08
+ }
+}
+function gearPreview(){
+ const k=kitDraft,a=palette[k.base],b=palette[k.trim],o=OUTFITS[k.outfit]||OUT,names=[k.board?'Snowboard':'Ski',a[0],b[0],patterns[k.style],symbols[k.symbol],(k.outfit+1)+' · '+o.name];
+ const slab=(y,h,i)=>{
+  let ink='';
+  for(let j=0;j<20;j++){
+   let start=-1;
+   for(let q=0;q<=180;q++){
+    const on=q<180&&design((j+.5)/10-1,Math.abs((q+.5)/90-1)*(k.board?.79:.87),k);
+    if(on&&start<0)start=q;
+    if(!on&&start>=0){ink+='M'+start+' '+j+'h'+(q-start)+'v1h-'+(q-start)+'Z';start=-1}
+   }
+  }
+  return '<g transform="translate(24 '+y+')"><clipPath id="deck'+i+'"><rect width="452" height="'+h+'" rx="'+h/2+'"/></clipPath><g clip-path="url(#deck'+i+')"><rect width="452" height="'+h+'" fill="'+a[1]+'"/><path shape-rendering="crispEdges" fill="'+b[1]+'" transform="scale(2.5112 '+h/20+')" d="'+ink+'"/>'+[160,292].map((x,j)=>'<rect x="'+(x-12)+'" y="'+h*.12+'" width="24" height="'+h*.76+'" rx="5" fill="#142030" stroke="#bfcbd8" stroke-width="2" transform="rotate('+(k.board?(j?15:-15):0)+' '+x+' '+h/2+')"/>').join('')+(k.symbol?'<circle cx="376" cy="'+h/2+'" r="'+h*.42+'" fill="#111e36" stroke="white"/><text x="376" y="'+h*.71+'" text-anchor="middle" fill="white" style="font:bold '+h*.62+'px Arial">'+emblems[k.symbol]+'</text>':'')+'</g></g>'
+ };
+ const top=row===5?'<div class="kitshot"><img alt="" src="'+outfitShot(k.outfit)+'"><span>'+[o.jacket,o.yoke,o.pants,o.helmet].map(c=>'<i style="background:'+c+'"></i>').join('')+'</span></div>':'<svg viewBox="0 0 500 122">'+(k.board?slab(22,78,0):slab(21,32,0)+slab(69,32,1))+'</svg>';
+ return top+['Sportart','Grundfarbe','Akzent','Design','Symbol','Outfit'].map((name,i)=>'<div class="pickrow '+(row===i?'on':'')+'"><b>'+name+'</b><em>'+(i===1||i===2?'<i class="chip" style="background:'+palette[i===1?k.base:k.trim][1]+'"></i>':i===5?'<i class="chip" style="background:'+o.jacket+'"></i>':'')+'‹　'+names[i]+'　›</em></div>').join('')
+}
+function deckColor(x,y,z,kit,gear){
+ if(y<-.009)return '#101923';
+ return palette[design(x/(gear.board?.15:.051),Math.abs(z),gear)?gear.trim:gear.base][1]
+}
+const PAINTS=[];
+const okey=(k,o)=>k[0]==='#'?k:o[k];
+function paint(g,fn,kit=OUT,equipment=gear){const p=g.attributes.position,old=g.attributes.color,c=old?old.array:new Float32Array(p.count*3),col=new T.Color();for(let i=0;i<p.count;i++){col.set(okey(fn(p.getX(i),p.getY(i),p.getZ(i),kit,equipment),kit)).convertSRGBToLinear();c[i*3]=col.r;c[i*3+1]=col.g;c[i*3+2]=col.b}if(old)old.needsUpdate=true;else g.setAttribute('color',new T.BufferAttribute(c,3))}
+function part(g,fn,mat=BODY){paint(g,fn);PAINTS.push([g,fn]);const m=new T.Mesh(g,mat);m.castShadow=true;return m}
+const SKINKEYS=[];let skinGeo=null;
+function repaint(){updateMarks();PAINTS.forEach(([g,fn])=>paint(g,fn));if(skinGeo){const a=skinGeo.attributes.color,col=new T.Color();SKINKEYS.forEach((k,i)=>{col.set(okey(k,OUT)).convertSRGBToLinear();a.setXYZ(i,col.r,col.g,col.b)});a.needsUpdate=true}}
+function skiGeo(){const g=new T.BoxGeometry(.105,.022,1.74,8,1,104),p=g.attributes.position;
+ for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const u=z/.87;x*=.84+.16*u*u;if(u>.7){const t=(u-.7)/.3;y+=t*t*.12;x*=1-t*t*.5}if(u<-.82){const t=(-u-.82)/.18;y+=t*t*.06;x*=1-t*t*.4}p.setXYZ(i,x,y,z)}
+ g.computeVertexNormals();return g}
+
+const rig=new T.Group(),spinner=new T.Group(),skel=new T.Group();rig.add(spinner);spinner.position.y=.95;spinner.add(skel);skel.position.y=-.95;scene.add(rig);
+const SK={},BONES=[],BINV=[],LEN={th:.43,sh:.42,ua:.29,fa:.27,ank:.11,hipX:.095,hipY:-.05,lum:.1,chest:.09,shX:.185,shY:.24,neck:.36};
+const BI={pel:0,che:1,th:[2,4],sh:[3,5],ua:[6,8],fa:[7,9]};
+const fx1=new V3(),fy1=new V3(),fz1=new V3(),fm1=new T.Matrix4();
+function frameMat(out,a,dir,hint){fy1.copy(dir).normalize();fz1.copy(hint).addScaledVector(fy1,-hint.dot(fy1));if(fz1.lengthSq()<1e-8)fz1.set(0,0,1).addScaledVector(fy1,-fy1.z);fz1.normalize();fx1.crossVectors(fy1,fz1);return out.makeBasis(fx1,fy1,fz1).setPosition(a)}
+function setBone(i,a,b,hint,BONES){frameMat(fm1,a,tv4.subVectors(b,a),hint);const B=BONES[i];B.position.copy(a);B.quaternion.setFromRotationMatrix(fm1)}
+{
+ const seg=MOBILE?12:16,P3=[],KEY=[],SI=[],SW=[],IDX=[],v=new V3();
+ const tube=(prof,bind,ns,wfn,cfn,capA,capB)=>{const base=P3.length/3,R=prof.length;
+  for(let r=0;r<R;r++){const[y,rx,rz,zc,pe]=prof[r],[b0,b1,w]=wfn(y);for(let i=0;i<ns;i++){const a=i/ns*TAU,sa=Math.sin(a),ca=Math.cos(a),e=2/(pe||2);
+   const px=Math.sign(sa)*Math.pow(Math.abs(sa),e)*rx,pz=Math.sign(ca)*Math.pow(Math.abs(ca),e)*rz+(zc||0);v.set(px,y,pz).applyMatrix4(bind);P3.push(v.x,v.y,v.z);KEY.push(cfn(y,px,pz,r));SI.push(b0,b1,0,0);SW.push(1-w,w,0,0)}}
+  for(let r=0;r<R-1;r++)for(let i=0;i<ns;i++){const a=base+r*ns+i,b=base+r*ns+(i+1)%ns,c=a+ns,d=b+ns;IDX.push(a,b,c,b,d,c)}
+  const cap=(r,up)=>{const[y,,,zc]=prof[r],[b0,b1,w]=wfn(y),ci=P3.length/3;v.set(0,y+(up?.004:-.004),zc||0).applyMatrix4(bind);P3.push(v.x,v.y,v.z);KEY.push(cfn(y,0,0,r));SI.push(b0,b1,0,0);SW.push(1-w,w,0,0);
+   for(let i=0;i<ns;i++){const a=base+r*ns+i,b=base+r*ns+(i+1)%ns;up?IDX.push(ci,a,b):IDX.push(ci,b,a)}};
+  if(capA)cap(0,false);if(capB)cap(R-1,true)};
+ for(let i=0;i<10;i++){const b=new T.Bone();skel.add(b);BONES.push(b)}
+ const M=new T.Matrix4(),UPd=new V3(0,1,0),DN=new V3(0,-1,0),FW=new V3(0,0,1),BK=new V3(0,0,-1),O=new V3();
+ const bindOf=(i,m)=>{BINV[i]=m.clone().invert()};
+ bindOf(BI.pel,new T.Matrix4());bindOf(BI.che,new T.Matrix4().makeTranslation(0,LEN.lum+LEN.chest,0));
+
+ tube([[-.15,.07,.06,-.01,2],[-.11,.15,.115,-.01,2.2],[-.075,.168,.126,-.008,2.3],[-.075,.186,.14,-.006,2.4],[-.055,.186,.14,-.005,2.4],[-.055,.186,.14,-.005,2.4],[.03,.188,.138,0,2.4],[.12,.176,.13,.003,2.4],[.25,.178,.132,.006,2.5],[.35,.188,.136,.005,2.6],[.425,.2,.132,0,2.8],[.425,.2,.132,0,2.8],[.47,.204,.126,-.006,2.9],[.505,.186,.114,-.01,2.6],[.535,.14,.1,-.006,2.2],[.56,.088,.088,.004,2],[.615,.08,.082,.008,2]],
+  M.identity(),seg+4,y=>[BI.pel,BI.che,sstep(.08,.27,y)],(y,x,z,r)=>r<3?'pants':r<5?'acc':r<11?'jacket':'yoke',true,false);
+ for(const s of[1,-1]){const a=new V3(s*LEN.shX,LEN.lum+LEN.chest+LEN.shY,-.01),bm=frameMat(new T.Matrix4(),a,DN,BK);
+  const iu=BI.ua[s>0?0:1],ifa=BI.fa[s>0?0:1];bindOf(iu,bm);bindOf(ifa,bm.clone().multiply(new T.Matrix4().makeTranslation(0,LEN.ua,0)));
+  tube([[-.035,.042,.042,0,2],[0,.064,.066,0,2],[.07,.064,.064,0,2],[.11,.062,.062,0,2],[.11,.062,.062,0,2],[.135,.061,.061,0,2],[.135,.061,.061,0,2],[.17,.058,.058,0,2],[.27,.052,.053,0,2],[.33,.053,.052,0,2],[.43,.049,.048,0,2],[.5,.05,.049,0,2],[.5,.054,.053,0,2],[.55,.057,.056,0,2]],
+   bm,seg,y=>y<.1?[BI.che,iu,sstep(-.035,.09,y)]:[iu,ifa,sstep(.22,.36,y)],(y,x,z,r)=>r>=12?'glove':r<4?'yoke':r<6?'acc':'jacket',true,true)}
+ for(const s of[1,-1]){const a=new V3(s*LEN.hipX,LEN.hipY,0),bm=frameMat(new T.Matrix4(),a,DN,FW);
+  const it=BI.th[s>0?0:1],is=BI.sh[s>0?0:1];bindOf(it,bm);bindOf(is,bm.clone().multiply(new T.Matrix4().makeTranslation(0,LEN.th,0)));
+  tube([[-.05,.066,.066,-.01,2],[0,.084,.086,-.005,2],[.1,.096,.1,0,2],[.25,.089,.093,.004,2],[.37,.078,.084,.01,2],[.43,.075,.083,.012,2],[.5,.071,.076,.006,2],[.6,.073,.077,0,2],[.64,.077,.08,0,2],[.64,.077,.08,0,2],[.66,.078,.081,0,2],[.66,.078,.081,0,2],[.72,.084,.087,0,2],[.745,.082,.085,0,2]],
+   bm,seg,y=>y<.14?[BI.pel,it,sstep(-.05,.14,y)]:[it,is,sstep(.33,.52,y)],(y,x,z,r)=>r<9?'pants':r<11?'acc':'gaiter',true,true)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P3,3));g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(P3.length),3));
+ g.setAttribute('skinIndex',new T.Uint16BufferAttribute(SI,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(SW,4));g.setIndex(IDX);g.computeVertexNormals();
+ skinGeo=g;KEY.forEach(k=>SKINKEYS.push(k));
+ const body=new T.SkinnedMesh(g,CLOTH);body.frustumCulled=false;body.castShadow=true;skel.add(body);body.bind(new T.Skeleton(BONES,BINV),new T.Matrix4());SK.body=body;
+ const che=BONES[BI.che];
+ const pk=new T.SphereGeometry(1,12,10);pk.scale(.14,.19,.065);pk.translate(0,.16,-.16);const pack=part(pk,(x,y,z)=>y>.3?'acc':'pack');che.add(pack);
+ const hd=new T.Group();hd.position.set(0,LEN.neck-.015,.012);che.add(hd);SK.head=hd;
+ const face=new T.Mesh(new T.SphereGeometry(.086,16,12).scale(.9,1.12,1),SKIN);face.position.set(0,.105,.018);face.castShadow=true;hd.add(face);
+ const buff=new T.CylinderGeometry(.084,.072,.1,18,1,false);buff.translate(0,.045,.012);hd.add(part(buff,()=>'gaiter'));
+ const hel=new T.SphereGeometry(.128,22,14,0,TAU,0,PI*.52);hel.scale(1,1,1.13);hel.translate(0,.118,-.006);
+ hd.add(part(hel,(x,y,z)=>Math.abs(x)<.018&&y>.2?'acc':(y>.235&&Math.abs(x)<.06&&z>-.02&&z<.07&&Math.abs(Math.abs(x)-.035)<.009)?'#1a1d22':'helmet',SHELL));
+ const skirt=new T.CylinderGeometry(.13,.122,.075,20,1,true,.95,TAU-1.9);skirt.scale(1,1,1.13);skirt.translate(0,.087,-.006);hd.add(part(skirt,(x,y,z)=>y<.056?'#1a1d22':'helmet',SHELL));
+ const brim=new T.CylinderGeometry(.134,.132,.018,18,1,true,-1.05,2.1);brim.scale(1,1,1.13);brim.translate(0,.128,-.004);hd.add(part(brim,()=>'helmet',SHELL));
+ const fr=new T.CylinderGeometry(.137,.134,.062,22,1,true,-1.2,2.4);fr.scale(1,1,1.13);fr.translate(0,.093,-.004);hd.add(part(fr,()=>'frame',SHELL));
+ const ln=new T.CylinderGeometry(.1395,.1365,.046,22,1,true,-1.08,2.16);ln.scale(1,1,1.13);ln.translate(0,.094,-.004);const lens=new T.Mesh(ln,LENS);hd.add(lens);
+ const st=new T.CylinderGeometry(.133,.131,.032,20,1,true,1.15,TAU-2.3);st.scale(1,1,1.13);st.translate(0,.094,-.006);hd.add(part(st,(x,y,z)=>Math.abs(y-.094)<.005?'#f4f6f8':'acc'));
+ const lamp=new T.SpotLight(0xfff2d8,0,70,.45,.55,1.3);lamp.position.set(0,.22,.14);const lt=new T.Object3D();lt.position.set(0,-.6,8);hd.add(lamp,lt);lamp.target=lt;SK.lamp=lamp;
+ SK.hand=[],SK.pole=[],SK.ski=[],SK.cuff=[];
+ for(const s of[1,-1]){
+  const fa=BONES[BI.fa[s>0?0:1]],gl=new T.Group();gl.position.set(0,LEN.fa,0);fa.add(gl);SK.hand.push(gl);
+  const cuff=new T.CylinderGeometry(.058,.05,.085,12);cuff.translate(0,.005,0);gl.add(part(cuff,()=>'glove'));
+  const mit=new T.SphereGeometry(1,12,10);mit.scale(.044,.066,.038);mit.translate(0,.08,.006);gl.add(part(mit,()=>'glove'));
+  const th=new T.CylinderGeometry(.016,.019,.06,8);th.rotateZ(s*.6);th.translate(s*-.035,.065,.022);gl.add(part(th,()=>'glove'));
+  const pg=new T.Group(),shaft=part(new T.CylinderGeometry(.011,.005,1.16,12,52).translate(0,-.58,0),(x,y)=>y< -1.09?'#aab8ca':y<-.22&&y>-.265||y<-.32&&y>-.35?'acc':y<-.35?'#394657':'#1a202c',SHELL);
+  const grip=part(new T.CylinderGeometry(.021,.016,.155,16,16).translate(0,-.02,0),(x,y)=>y>.038?'acc':'#16181d');
+  const basket=part(new T.TorusGeometry(.042,.006,6,16).rotateX(PI/2).translate(0,-1.045,0),()=>'#232936');
+  const hub=part(new T.CylinderGeometry(.036,.015,.022,12).translate(0,-1.045,0),()=>'#323942');
+  const sling=new T.CatmullRomCurve3([new V3(0,.045,0),new V3(s*.062,.03,.03),new V3(s*.054,-.074,.039),new V3(0,-.065,.01)]);
+  pg.add(shaft,grip,basket,hub,part(new T.TubeGeometry(sling,14,.005,6,false),()=>'gaiter'));skel.add(pg);SK.pole.push(pg);
+  const sg=new T.Group();skel.add(sg);SK.ski.push(sg);
+  const sk=part(skiGeo(),deckColor,SHELL);sk.position.y=.013;sg.add(sk);const beforeBoot=sg.children.length;
+  const shell=new T.CylinderGeometry(.5,.5,1,12,1);shell.rotateX(PI/2);shell.scale(.118,.12,.315);shell.translate(0,.088,-.005);sg.add(part(shell,(x,y,z)=>y<.045?'#16181d':'boot',SHELL));
+  const toe=new T.BoxGeometry(.1,.03,.05);toe.translate(0,.045,.165);sg.add(part(toe,()=>'#16181d'));
+  for(const section of sg.children.slice(beforeBoot))section.userData.boot=true;
+  // The upper cuff hinges at the ankle and follows the shin, so the leg always stays inside the boot.
+  const cu=new T.Group();skel.add(cu);SK.cuff.push(cu);
+  const cf=new T.CylinderGeometry(.075,.086,.25,14);cf.translate(0,.085,-.006);cu.add(part(cf,()=>'boot',SHELL));
+  const strap=new T.CylinderGeometry(.08,.082,.032,14,1,true);strap.translate(0,.18,-.004);cu.add(part(strap,()=>'acc'));
+  [.02,.075,.13].forEach(y=>{const b=new T.BoxGeometry(.12,.014,.024);b.translate(0,y,.075+y*.05);cu.add(part(b,()=>'#c9ced6',SHELL))});
+  const bnd=new T.BoxGeometry(.09,.035,.12);bnd.translate(0,.035,.21);sg.add(part(bnd,()=>'#3a3f47'));const bnd2=new T.BoxGeometry(.09,.045,.13);bnd2.translate(0,.04,-.22);sg.add(part(bnd2,()=>'#3a3f47'))}
+ // Padded shell seams, dual shoulder straps and an avalanche pack.
+ const detail=(parent,g,key,x,y,z,rot=0,material=BODY)=>{
+  const mesh=part(g,()=>key,material);mesh.position.set(x,y,z);mesh.rotation.z=rot;parent.add(mesh);return mesh
+ };
+ for(const side of [-1,1]){
+  detail(che,new T.BoxGeometry(.035,.34,.026),'pack',side*.112,.17,.113,side*.12);
+  detail(che,new T.BoxGeometry(.034,.07,.02),'acc',side*.11,.205,.133);
+  detail(che,new T.BoxGeometry(.023,.307,.035),'acc',side*.096,.16,-.204,side*.07);
+  detail(che,new T.SphereGeometry(1,16,10).scale(.044,.109,.045),'gaiter',side*.126,.125,-.163);
+  const pad=detail(hd,new T.CylinderGeometry(.056,.051,.036,20),'gaiter',side*.112,.071,-.014);pad.rotation.z=PI/2;
+  detail(hd,new T.BoxGeometry(.012,.017,.065),'acc',side*.132,.071,-.015);
+  for(let j=0;j<3;j++)detail(hd,new T.SphereGeometry(1,10,6).scale(.009,.006,.023),'#192137',side*.052,.237,-.054+j*.045)
+ }
+ detail(che,new T.BoxGeometry(.013,.31,.013),'acc',0,.17,.147);
+ detail(che,new T.SphereGeometry(1,22,12).scale(.106,.102,.036),'yoke',0,.135,-.219);
+ for(let j=0;j<2;j++)detail(che,new T.BoxGeometry(.077,.015,.013),'acc',0,.112+j*.044,-.256);
+ detail(che,new T.TorusGeometry(.136,.026,10,32),'yoke',0,.291,-.025).rotation.x=PI/2;
+ for(const [i,sg] of SK.ski.entries()){
+  const side=i?1:-1;
+  for(const sign of [-1,1]){
+   const path=new T.CatmullRomCurve3(Array.from({length:36},(_,k)=>{const z=-.82+k*.0475,u=z/.87,t=Math.max(0,(u-.7)/.3);
+    return new V3(sign*.052*(.84+.16*u*u)*(1-t*t*.49),.013+.12*t*t,z)}));
+   detail(sg,new T.TubeGeometry(path,36,.004,6,false),'#c7d8e9',0,0,0,0,SHELL)
+  }
+  for(let j=0;j<4;j++)detail(sg,new T.BoxGeometry(.083,.004,.025),j%2?'acc':'#f3f6fa',0,.026,.39+j*.052,0,SHELL).rotation.y=side*.22;
+  detail(sg,new T.BoxGeometry(.031,.005,.20),'yoke',0,.028,.32,0,SHELL);
+  detail(sg,new T.BoxGeometry(.079,.028,.057),'acc',0,.067,.242,0,SHELL)
+ }
+
+}
+
+// Near-field perspective pass uses the same curved ski meshes and materials as the skier.
+const nearScene=new T.Scene(),nearCam=new T.PerspectiveCamera(62,1,.025,6);
+// One curved twin-tip deck with steel edges and two angled boot bindings.
+const deck=new T.Group(),bindings=[],ankleSockets=[],bootGaiters=[];skel.add(deck);
+function boardShape(w,h){
+ const g=new T.BoxGeometry(w,h,1.58,16,1,112),p=g.attributes.position;
+ for(let i=0;i<p.count;i++){
+  const z=p.getZ(i),t=Math.abs(z)/.79,r=Math.max(0,(t-.81)/.19);
+  p.setXYZ(i,p.getX(i)*(.87+.16*t*t)*Math.sqrt(1-.99*r*r),p.getY(i)+r*r*.105,z)
+ }
+ g.computeVertexNormals();return g
+}
+const basePlate=part(boardShape(.335,.017),()=>'#a5bacd',SHELL);basePlate.position.y=.011;deck.add(basePlate);
+const topPlate=part(boardShape(.326,.012),deckColor,SHELL);topPlate.position.y=.025;deck.add(topPlate);
+// Bindings, boot sockets and the inverse-kinematics targets use one local frame.
+for(let k=0;k<2;k++){
+ const boot=new T.Group(),side=k?-1:1;
+ boot.position.set(0,.031,-side*.254);boot.rotation.y=PI/2+side*(k?.29:.22);
+ deck.add(boot);bindings.push(boot);
+ function piece(g,key,y,z=0,rx=0){
+  const m=part(g,(_x,_y,_z,_o,e)=>key==="trim"?palette[e.trim][1]:key,SHELL);m.position.set(0,y,z);m.rotation.x=rx;boot.add(m);return m
+ }
+ piece(new T.BoxGeometry(.152,.023,.292),'#18202d',.012);
+ const sole=new T.CylinderGeometry(1,1,.031,20);sole.scale(.075,1,.149);
+ piece(sole,'#0e1520',.037);
+ const toe=new T.SphereGeometry(1,18,12);toe.scale(.073,.064,.144);piece(toe,'boot',.091,.002);
+ const upper=new T.CylinderGeometry(.076,.071,.152,18);upper.scale(.94,1,1.08);piece(upper,'boot',.145,-.047,.17);
+ const heel=new T.CylinderGeometry(.086,.08,.146,14,1,true,PI*.56,PI*.88);heel.scale(1,1,.91);
+ piece(heel,'#202938',.125,-.059,.18);
+ for(const [z,y,angle] of [[.082,.141,.32],[-.008,.173,.58]]){
+  const band=new T.CylinderGeometry(.078,.078,.04,16,1,true,-1.45,2.9);
+  piece(band,'#293849',y-.065,z,angle-PI/2);
+  piece(new T.BoxGeometry(.086,.018,.037),"trim",y,z,angle)
+ }
+ const socket=new V3(0,.151,-.044);ankleSockets.push(socket);
+ const gaiter=part(new T.CylinderGeometry(.087,.071,1,16),(_x,y)=>y<-.24?'boot':'gaiter',BODY);
+ skel.add(gaiter);bootGaiters.push(gaiter)
+}
+const nearBoard=new T.Group();nearBoard.add(basePlate.clone(),topPlate.clone());nearScene.add(nearBoard);
+function showEquipment(){
+ deck.visible=nearBoard.visible=!!gear.board;bootGaiters.forEach(m=>m.visible=!!gear.board);
+ for(let i=0;i<2;i++)SK.ski[i].visible=blades[i].visible=SK.cuff[i].visible=!gear.board;
+ for(const m of SK.pole)m.visible=!gear.board
+}
+function applyGear(k){
+ const {outfit,...g}=k,changed=OUTFITS[outfit]&&OUTFITS[outfit]!==OUT;
+ if(changed)wearKit(outfit);
+ const same=Object.keys(g).every(key=>g[key]===gear[key]);
+ gear={symbol:0,...g};store.set('alpinGear7',gear);trPrev[0]=trPrev[1]=null;
+ if(!same){repaint();showEquipment();photos.length=0;shots.length=0}
+ toast((gear.board?'Snowboard':'Ski')+' · '+patterns[gear.style]+(changed?' · '+OUT.name:''))
+}
+const blades=SK.ski.map(ski=>{const copy=ski.clone(false);for(const item of ski.children)if(!item.userData.boot)copy.add(item.clone());nearScene.add(copy);return copy});
+const markMats=emblems.map(glyph=>{
+ const c=document.createElement('canvas');c.width=c.height=256;
+ const x=c.getContext('2d');x.fillStyle='#101e32';x.beginPath();x.arc(128,128,122,0,TAU);x.fill();x.lineWidth=9;x.strokeStyle='#ffffff';x.stroke();
+ x.fillStyle='white';x.textAlign='center';x.textBaseline='middle';x.font='bold 172px Arial,sans-serif';x.fillText(glyph,128,136,188);
+ const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.anisotropy=4;
+ return new T.MeshBasicMaterial({map,alphaTest:.5,toneMapped:false})
+});
+const badges=[];
+function applyMark(m,index){m.material=markMats[index||0];m.visible=!!index}
+function updateMarks(){for(const m of badges)applyMark(m,gear.symbol)}
+for(const parent of [...SK.ski,...blades,deck,nearBoard]){
+ const snowboard=parent===deck||parent===nearBoard,d=snowboard?.195:.087;
+ const badge=new T.Mesh(new T.PlaneGeometry(d,d),markMats[0]);
+ badge.userData.emblem=true;badge.position.set(0,snowboard?.033:.031,snowboard?.52:.548);
+ badge.rotation.x=-PI/2;badge.rotateZ(PI);parent.add(badge);badges.push(badge)
+}
+updateMarks();
+
+const rimLight=new T.DirectionalLight(0xffdfbd,2.15);rimLight.position.set(-2,3,-2);
+nearScene.add(rimLight,new T.HemisphereLight(0xe0f3ff,0x849abe,1.08));
+// The close camera has its own articulated sleeves, boots and pole grips.
+const povHands=[];
+function closePart(parent,g,key,x=0,y=0,z=0,material=BODY){
+ const m=part(g,()=>key,material);m.position.set(x,y,z);parent.add(m);return m
+}
+for(const side of [-1,1]){
+ const hand=new T.Group(),pole=new T.Group();nearScene.add(hand);hand.add(pole);povHands.push({hand,pole,side});
+ const path=new T.CatmullRomCurve3([new V3(.18*side,-.23,.37),new V3(.084*side,-.084,.18),new V3(.03*side,-.029,.064)]);
+ closePart(hand,new T.TubeGeometry(path,16,.077,18,false),'jacket');
+ for(const [z,r,key,w] of [[.11,.079,'yoke',.054],[.077,.077,'acc',.013],[.057,.068,'gaiter',.032]]){
+  const ring=closePart(hand,new T.CylinderGeometry(r,r*.97,w,20),key,side*z*.45,-z*.43,z);
+  ring.quaternion.setFromUnitVectors(UPV,new V3(side*.45,-.43,1).normalize())
+ }
+ const oval=(x,y,z,rx,ry,rz,key)=>closePart(hand,new T.SphereGeometry(1,18,12).scale(rx,ry,rz),key,x*side,y,z);
+ oval(.009,0,.012,.059,.068,.064,'glove');
+ oval(.018,.021,.037,.053,.048,.045,'gaiter');
+ for(let i=0;i<4;i++)oval(-.008,.038-i*.024,-.036,.051-i*.003,.017,.025,'glove');
+ oval(-.043,.017,.003,.022,.044,.026,'glove').rotation.z=side*.51;
+ oval(.005,.047,.068,.023,.007,.008,'acc');
+ closePart(pole,new T.CylinderGeometry(.019,.016,.155,18),'#162130',0,-.006,-.025);
+ closePart(pole,new T.CylinderGeometry(.023,.021,.013,18),'acc',0,.068,-.025);
+ closePart(pole,new T.SphereGeometry(1,16,8).scale(.022,.008,.022),'#28333d',0,.076,-.025);
+ closePart(pole,new T.CylinderGeometry(.009,.005,1.04,12),'#394455',0,-.599,-.025,SHELL);
+ for(const d of [.104,.135,.285])closePart(pole,new T.CylinderGeometry(.01,.01,.014,14),'acc',0,-d,-.025);
+ const strap=new T.CatmullRomCurve3([new V3(0,.06,-.02),new V3(side*.058,.048,.014),new V3(side*.086,.008,.075),new V3(side*.055,-.075,.07),new V3(0,-.064,-.02)]);
+ closePart(pole,new T.TubeGeometry(strap,22,.006,6,false),'#182330');
+}
+function renderSkis(){
+ if(camMode!==3||spec||P.mode==='lift'&&P.lift.kind!=='tow'||P.mode==='crash')return;
+ nearCam.aspect=cam.aspect;nearCam.updateProjectionMatrix();
+ const edge=P.edge,air=P.mode==='air',speed=clamp(P.v.length()/32,0,1),lean=clamp(AN.phi,-1,1);
+ const bounce=AN.land*.047+Math.sin(time*8)*AN.wob*.014;
+ const bob=.0035*Math.sin(time*10)*speed+bounce+.032*P.charge+.025*P.tuck;
+ const brake=air?0:AN.brakeYaw,turn=clamp(edge*.51+lean*.49,-1,1),fold=AN.tuck;
+ const square=Math.abs(Math.sin(brake)),rail=P.mode==='grind'?AN.slide:0;
+ nearBoard.visible=!!gear.board;
+ nearBoard.position.set(.03-turn*.083,-.565+bob+.064*fold-.047*square,-.49-.55*square-.2*Math.abs(rail));
+ nearBoard.rotation.set(.025-.12*fold+AN.land*.074,PI+.115*(1-square)+turn*.235+brake+rail,turn*.38+brake*.145,'YXZ');
+ blades.forEach((ski,i)=>{
+  const sign=i?1:-1,inside=Math.max(0,sign*turn),push=P.pushPh<1?Math.sin(PI*P.pushPh):0;
+  ski.visible=!gear.board;
+  ski.position.set(sign*(.142+fold*.058+P.brake*.053)-turn*.059,-.565+bob+inside*.043+fold*.064+sign*.003*Math.sin(time*14)*speed,-.47-sign*turn*.095-sign*push*.061-.18*square);
+  ski.rotation.set(.008-.095*fold+.065*AN.land+speed*.006*Math.cos(time*9+i),PI-sign*(hill.active?.21:.045)+turn*.19+brake*.44+rail*.56+sign*AN.grabW*.15,-turn*.55+sign*.035,'YXZ')
+ });
+ for(let i=0;i<2;i++){
+  const {hand,pole,side}=povHands[i],plant=AN.pole[i],swing=Math.sin(time*5+i*PI)*speed;
+  hand.visible=!gear.board;pole.visible=!gear.board;
+  const reach=gear.board?.508:.457;
+  hand.position.set(side*nearCam.aspect*reach-.049*turn,-(gear.board?.447:.389)+bob*.55+.025*swing+.069*plant+.045*side*turn-.067*P.tuck,-.91-.11*plant+.035*swing);
+  hand.rotation.set(.12+.21*plant,side*.18,-side*(gear.board?.69:.29)+turn*.3,'YXZ');
+  pole.rotation.set(.42+plant*.64,-side*.1,side*.44+turn*.16);
+ }
+ renderer.autoClear=false;renderer.clearDepth();renderer.render(nearScene,nearCam);renderer.autoClear=true
+
+}
+const footprint=new T.Mesh(new T.PlaneGeometry(1.6,2.7),new T.ShaderMaterial({
+ transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-2,
+ uniforms:{power:{value:.28}},
+ vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec2 v;uniform float power;void main(){vec2 p=v-.5;gl_FragColor=vec4(.047,.105,.19,power*(1.-smoothstep(.015,.245,dot(p,p))));}'
+}));
+footprint.geometry.rotateX(-PI/2);scene.add(footprint);
+function contactShade(){
+ const x=P.p.x,z=P.p.z,y=hAt(x,z),above=Math.max(0,P.p.y-y);
+ footprint.visible=above<3&&P.mode!=='lift'&&camMode!==3;
+ if(!footprint.visible)return;
+ footprint.position.set(x,y+.045,z);groundQuat(P.yaw,normalAt(x,z,tv4),footprint.quaternion);
+ footprint.material.uniforms.power.value=.33*(1-sstep(.04,3,above));footprint.scale.setScalar(1+above*.3)
+}

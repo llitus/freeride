@@ -1,0 +1,265 @@
+// Freeride Summit · Live multiplayer over Trystero (WebRTC, Nostr signaling), chat and beaming
+// ---------------------------------------------------------------------------------------------
+// Multiplayer without an own server (works on GitHub Pages).
+// Browsers find each other through public Nostr relays (Trystero) and then talk directly via
+// WebRTC. Everyone is always live and rides in one shared room on the same mountain.
+// Messages: 'st' = rider state (27 numbers + name), 'chat' = text message.
+// Everything received is validated, other players can never run code here.
+// ---------------------------------------------------------------------------------------------
+const NET_LIBS=['https://cdn.jsdelivr.net/npm/trystero@0.27.0/+esm','https://esm.sh/trystero@0.27.0'];
+// Local test copies (localhost) meet in their own space, so tests never show up on the real mountain.
+const NET_APP=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'freeride-summit-lokal-test':'freeride-summit-multiplayer-v1',PUBLIC_ROOM='berg',MAX_PEERS=40;
+const ROOM=PUBLIC_ROOM;
+const NAME_RE=/^[A-Za-z0-9ÄÖÜäöüß_-]{1,16}$/;
+const peers=new Map(),greeted=new Set();
+let nextSync=0,netEpoch=0,netOK=false,failures=0,mapTick=0;
+let room=null,connecting=false,retryAt=0,pingAt=0,sendState=null,sendChat=null;
+function liveLabel(){
+ const txt=!netOK?(failures?'Verbinde neu …':'Verbinde …'):peers.size?peers.size+' weitere '+(peers.size===1?'Person':'Personen'):'Allein am Berg';
+ if(picker==='crew')roster();
+ $('online').textContent=txt+' · Z';$('online').classList.toggle('off',!netOK);
+ $('liveMap').textContent='● '+txt
+}
+// Riders beyond the minimap's rim sit on the rim as small arrows pointing towards them.
+function edgePeers(px,py,k,W){
+ const a=PI+cs.yaw,ca=Math.cos(a),sa=Math.sin(a),R=W/2-12;
+ for(const [id,p] of peers){
+  const [x,z]=mp(p.pos.x,p.pos.z),dx=(x-px)*k,dz=(z-py)*k,sx=dx*ca-dz*sa,sy=dx*sa+dz*ca,d=Math.hypot(sx,sy);
+  if(d<R)continue;
+  const ux=sx/d,uy=sy/d,cx=W/2+ux*R,cy=W/2+uy*R,col=spec&&spec.id===id?'#ffda48':'#ff287c';
+  mmc.save();mmc.translate(cx,cy);mmc.rotate(Math.atan2(uy,ux));
+  mmc.beginPath();mmc.moveTo(12,0);mmc.lineTo(-3,-9);mmc.lineTo(-3,9);mmc.closePath();
+  mmc.lineWidth=5;mmc.strokeStyle='#07172b';mmc.stroke();mmc.fillStyle=col;mmc.fill();mmc.lineWidth=2;mmc.strokeStyle='#fff';mmc.stroke();
+  mmc.restore()
+ }
+}
+function paintPeers(c,k,scale){
+ c.save();const used=[];
+ for(const [id,p] of peers){
+  const [x,z]=mp(p.pos.x,p.pos.z);
+  c.beginPath();c.arc(x*k,z*k,(k===1?10:8)/scale,0,TAU);c.strokeStyle='#07172b';c.lineWidth=5/scale;c.stroke();c.fillStyle=spec&&spec.id===id?'#ffda48':'#ff287c';c.fill();c.strokeStyle='#fff';c.lineWidth=2.3/scale;c.stroke();
+  if(k===1){
+   c.font='bold '+18/scale+'px Arial';c.textAlign='center';c.textBaseline='middle';
+   const w=(p.name.length*11+23)/scale,h=26/scale,px=clamp(x,w/2+3,MW-w/2-3);
+   for(const shift of [-27,27,-57,57,-87,87]){
+    const py=z+shift/scale;
+    if(py<h/2||py>MW-h/2||used.some(([a,b,r])=>Math.abs(a-px)<(r+w)/2&&Math.abs(b-py)<h+1))continue;
+    used.push([px,py,w]);c.fillStyle='#061d34f2';c.fillRect(px-w/2,py-h/2,w,h);c.fillStyle='#fff';c.fillText(p.name,px,py,w-6);break
+   }
+  }
+ }
+ c.restore()
+}
+// A separate skeleton and color buffers per rider. Never recolor the local rig.
+const paintRules=new Map(PAINTS);
+function makeRider(s,name){
+ const root=new T.Group(),nodes=new Map(),owned=new Map(),kit=OUTFITS[s[9]];
+ const equipment={board:s[10],trim:s[13],base:s[15],style:s[16],symbol:s[25]};
+ function copy(src){
+  const dst=src.clone(false);nodes.set(src,dst);if(src.userData.emblem)applyMark(dst,equipment.symbol);
+  const g=src.geometry;
+  if(g&&(g===skinGeo||paintRules.has(g))){
+   if(!owned.has(g)){
+    const geo=g.clone();owned.set(g,geo);
+    if(g===skinGeo){
+     const attr=geo.attributes.color,col=new T.Color();
+     SKINKEYS.forEach((key,i)=>{col.set(okey(key,kit)).convertSRGBToLinear();attr.setXYZ(i,col.r,col.g,col.b)})
+    }else paint(geo,paintRules.get(g),kit,equipment)
+   }
+   dst.geometry=owned.get(g)
+  }
+  for(const child of src.children)if(!child.isLight)dst.add(copy(child));
+  return dst
+ }
+ const body=copy(spinner),get=o=>nodes.get(o),bones=BONES.map(get),skin=get(SK.body);
+ const skeleton=new T.Skeleton(bones,BINV.map(m=>m.clone()));
+ skin.bind(skeleton,new T.Matrix4());root.add(body);
+ const actor={BONES:bones,SK:{head:get(SK.head),ski:SK.ski.map(get),cuff:SK.cuff.map(get),pole:SK.pole.map(get),body:skin},
+  deck:get(deck),bootGaiters:bootGaiters.map(get),gear:equipment,
+  AN:{...AN,cr:.2,crV:0,phi:0,ctr:0,wob:0,land:0,grabW:0,grabK:0,lean:0,wind:0,tuck:0,slide:0,brakeYaw:0,pole:[0,0]},
+  P:{v:new V3(),pre:{s:0,f:0},pushPh:1,poleT:2,airT:1,toGround:1,brakeSide:1}};
+ actor.SK.head.children.forEach(o=>o.visible=true);
+ actor.deck.visible=!!equipment.board;actor.bootGaiters.forEach(o=>o.visible=!!equipment.board);
+ actor.SK.ski.forEach(o=>o.visible=!equipment.board);actor.SK.cuff.forEach(o=>o.visible=!equipment.board);
+ const label=textTex([name],'#0a1c32','#ffffff',512,104);
+ const marker=new T.Sprite(new T.SpriteMaterial({map:label,transparent:true,opacity:.96,depthWrite:false,toneMapped:false}));
+ root.add(marker);scene.add(root);return {root,body,marker,actor,owned,skeleton}
+}
+function freeRider(p){
+ const m=p.model;if(!m)return;
+ scene.remove(m.root);m.owned.forEach(g=>g.dispose());m.skeleton.dispose?.();
+ m.marker.material.map.dispose();m.marker.material.dispose();p.model=null
+}
+function removePeer(id,p){freeRider(p);peers.delete(id)}
+const smallInt=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max;
+function validState(s){
+ return Array.isArray(s)&&s.length===27&&s.every(Number.isFinite)&&s.every(v=>Math.abs(v)<1e10)&&
+  smallInt(s[9],OUTFITS.length-1)&&smallInt(s[10],1)&&smallInt(s[11],7)&&smallInt(s[12],1)&&
+  smallInt(s[13],63)&&smallInt(s[14],1)&&smallInt(s[15],63)&&smallInt(s[16],63)&&smallInt(s[20],8)&&
+  smallInt(s[24],1)&&smallInt(s[25],63)&&s[26]>=0
+}
+// One state message from one peer. Peers vanish on leave or after 6 s of silence.
+function acceptPeer(id,d,now=performance.now()){
+ if(!d||typeof d!=='object')return;
+ const s=d.s,name=d.n;
+ if(typeof name!=='string'||!NAME_RE.test(name)||!validState(s))return;
+ let p=peers.get(id);
+ if(!p){
+  if(peers.size>=MAX_PEERS)return;
+  p={pos:new V3(s[0],s[1],s[2]),yaw:s[6],pitch:s[7],lean:s[8],ping:0,chat:[]};peers.set(id,p);
+  if(!greeted.has(id)){greeted.add(id);sysMsg(name+' ist am Berg');sfx.chime?.(1)}
+  p.name=name;liveLabel()
+ }
+ if(p.name!==name){sysMsg(p.name+' heißt jetzt '+name)}
+ p.name=name;const type=[name,s[9],s[10],s[13],s[15],s[16],s[25]].join('/');
+ if(p.type!==type)freeRider(p);
+ if(p.pos.distanceToSquared(tv1.set(s[0],s[1],s[2]))>55*55){p.pos.copy(tv1);p.yaw=s[6];p.pitch=s[7]}
+ p.type=type;p.s=s;p.at=now-Math.min(180,p.ping?p.ping*.5:60);p.expiry=now+6000
+}
+function packet(){
+ const moving=!(waiting||paused||mapOn()||picker||wardrobe||done||helpOn()||spec);
+ const v=moving?P.v:ZERO_LIVE,air=P.mode==='air';
+ return [P.p.x,P.p.y,P.p.z,v.x,v.y,v.z,wrapA(P.yaw+(P.sw&&!gear.board?PI:0)+(air?P.spin:0)),air?wrapA(P.flip+P.pitch):0,clamp(P.edge,-1,1),OUTFITS.indexOf(OUT),+gear.board,air?1:P.mode==='lift'?(P.lift.kind==='tow'?6:P.lift.kind==='cabin'?7:3):P.mode==='grind'?4:P.mode==='crash'?5:0,+P.sw,gear.trim,+moving,
+ gear.base,gear.style,...[P.tuck,P.charge,P.brake].map(v=>Math.round(clamp(v,0,1)*100)),air?P.grab+1:0,
+ ...[P.latA,P.spinV,P.flipV].map(v=>Math.round(clamp(v,-40,40))+40),+(P.brakeSide>0),gear.symbol||0,steez].map(n=>Math.round(n*100)/100)
+}
+const ZERO_LIVE=new V3();
+async function loadNet(){
+ for(const url of NET_LIBS){try{const lib=await import(url);if(lib.joinRoom)return lib}catch{}}
+ throw Error('Multiplayer-Bibliothek nicht erreichbar')
+}
+async function connect(){
+ connecting=true;const epoch=netEpoch;
+ try{
+  const lib=await loadNet();
+  if(epoch!==netEpoch)return;
+  const r=lib.joinRoom({appId:NET_APP},ROOM);room=r;
+  const st=r.makeAction('st'),ch=r.makeAction('chat');
+  sendState=(d,target)=>{st.send(d,target?{target}:undefined).catch(()=>{})};
+  sendChat=t=>{ch.send(t).catch(()=>{})};
+  st.onMessage((d,{peerId})=>{if(room===r)acceptPeer(peerId,d)});
+  ch.onMessage((d,{peerId})=>{if(room===r)gotChat(peerId,d)});
+  // Newcomers get our state right away, so they see us without waiting for the next tick.
+  r.onPeerJoin(({peerId})=>{if(room===r&&riderName)sendState({s:packet(),n:riderName},peerId)});
+  r.onPeerLeave(({peerId})=>{
+   if(room!==r)return;const p=peers.get(peerId);greeted.delete(peerId);
+   if(p){sysMsg(p.name+' hat den Berg verlassen');removePeer(peerId,p);liveLabel()}
+  });
+  r.onError(e=>{if(e&&e.code==='relay-failed'&&room===r){netOK=false;failures++;liveLabel()}});
+  netOK=true;failures=0;nextSync=0
+ }catch{
+  if(epoch===netEpoch){netOK=false;failures++;retryAt=performance.now()+Math.min(30000,2000*2**failures)}
+ }finally{connecting=false;liveLabel()}
+}
+// Called every frame: connect lazily (only after a name was chosen) and send our state.
+function netTick(now){
+ if(naming||!riderName)return;
+ if(!room){if(!connecting&&now>=retryAt)connect();return}
+ if(now>=pingAt&&peers.size){
+  pingAt=now+3000;
+  for(const [id,p] of peers)room.ping(id).then(ms=>{if(Number.isFinite(ms))p.ping=Math.max(1,Math.round(ms))}).catch(()=>{})
+ }
+ if(now<nextSync)return;
+ if(!peers.size&&!Object.keys(room.getPeers?.()||{}).length){nextSync=now+1000;return}
+ const s=packet();sendState({s,n:riderName});
+ nextSync=now+(s[14]?(mapOn()?250:66):700)
+}
+function leaveMountain(){
+ netEpoch++;netOK=false;
+ const r=room;room=null;sendState=sendChat=null;
+ if(r)r.leave().catch(()=>{});
+ for(const [id,p] of peers)removePeer(id,p);
+ greeted.clear();liveLabel()
+}
+
+addEventListener('pagehide',()=>{if(room)leaveMountain()});
+addEventListener('pageshow',()=>{nextSync=0;retryAt=0});
+
+// ---- Chat --------------------------------------------------------------------------------------
+let chatOpen=false,myChat=[];
+function cleanText(t){return typeof t==='string'?t.replace(/[\u0000-\u001f\u007f​-‏‪-‮]/g,'').trim().slice(0,120):''}
+function chatLine(name,text,cls){
+ const box=$('chatlog'),row=document.createElement('div');if(cls)row.className=cls;
+ if(name){const b=document.createElement('b');b.textContent=name+': ';row.appendChild(b)}
+ row.appendChild(document.createTextNode(text));box.appendChild(row);
+ while(box.children.length>7)box.firstChild.remove();
+ setTimeout(()=>row.classList.add('old'),11000)
+}
+function sysMsg(t){chatLine('',t,'sys')}
+function gotChat(id,d){
+ const p=peers.get(id),t=cleanText(d);if(!p||!t)return;
+ const now=performance.now();p.chat=p.chat.filter(x=>now-x<5000);if(p.chat.length>=6)return;p.chat.push(now);
+ chatLine(p.name,t)
+}
+function openChat(){
+ releaseAll();chatOpen=true;$('chatbar').hidden=false;$('chatlog').classList.add('open');
+ const f=$('chatIn');f.value='';f.focus()
+}
+function closeChat(){chatOpen=false;$('chatbar').hidden=true;$('chatlog').classList.remove('open');$('chatIn').blur();releaseAll()}
+function submitChat(){
+ const t=cleanText($('chatIn').value);closeChat();if(!t)return;
+ const now=performance.now();myChat=myChat.filter(x=>now-x<5000);
+ if(myChat.length>=5){toast('Nicht so schnell · kurz warten');return}myChat.push(now);
+ chatLine(riderName,t,'me');
+ if(!sendChat)toast('Noch nicht verbunden');else if(!peers.size)toast('Gerade ist niemand sonst am Berg');else sendChat(t)
+}
+$('chatIn').addEventListener('blur',()=>{if(chatOpen)setTimeout(()=>{if(chatOpen&&document.activeElement!==$('chatIn'))closeChat()},150)});
+
+// ---- Beamen, Einladen, Raum ----------------------------------------------------------------------
+function beamTo(p){
+ if(!p||!p.s)return;
+ closePicker();resumePlay();releaseAll();$('help').classList.remove('on');$('bp').classList.remove('on');buildOpen=false;
+ const x=p.pos.x+Math.cos(p.yaw)*3,z=p.pos.z-Math.sin(p.yaw)*3;
+ const start=P.start;teleport(x,z,p.yaw);P.start=start;stand(zoneInfo()?.name||'Freies Gelände');
+ toast('Zu '+p.name+' gebeamt')
+}
+function liveFrame(now,dt){
+ if(document.hidden)return;
+ netTick(now);
+ const f=1-Math.exp(-dt*18),viewer=spec&&peers.get(spec.id)?.pos||P.p;
+ for(const [id,p] of peers)try{
+  if(now>p.expiry){removePeer(id,p);liveLabel();continue}
+  const s=p.s,t=clamp((now-p.at)*.001,0,.4);
+  p.pos.lerp(tv1.set(s[0]+s[3]*t,s[1]+s[4]*t-(s[11]===1?.5*G*t*t:0),s[2]+s[5]*t),f);
+  p.yaw+=wrapA(s[6]-p.yaw)*f;p.pitch+=wrapA(s[7]-p.pitch)*f;p.lean=lerp(p.lean,s[8],f);
+  const near=p.pos.distanceTo(P.p),dist=spec?p.pos.distanceTo(viewer):near;
+  if(dist>(p.model?245:220)){freeRider(p);continue}
+  if(!p.model)p.model=makeRider(s,p.name);
+  const {root,body,marker}=p.model;
+  root.visible=(spec||near>1.18)&&p.pos.distanceTo(cam.position)>.95;
+  const range=p.pos.distanceTo(cam.position);
+  marker.visible=range<220;
+  const w=clamp(range*2*Math.tan(cam.fov*PI/360)*158/innerHeight,.72,68);
+  marker.scale.set(w,w*.203,1);marker.position.y=2.15+w*.115;root.position.copy(p.pos);
+  if(!s[11]||s[11]===6){
+   root.position.y=hAt(p.pos.x,p.pos.z);
+   groundQuat(p.yaw,normalAt(p.pos.x,p.pos.z,tv4),root.quaternion);if(s[10])root.quaternion.multiply(tq1.setFromAxisAngle(UPV,p.model.actor.AN.brakeYaw))
+  }else root.quaternion.setFromAxisAngle(UPV,p.yaw);
+  body.rotation.set(p.pitch,0,0,'YXZ');
+  const kind=s[11]===7?'cabin':s[11]===6?'tow':s[11]===3?'chair':'';
+  if(kind!==p.model.transport){
+   if(p.model.vehicle)root.remove(p.model.vehicle);
+   p.model.transport=kind;p.model.vehicle=null;
+   if(kind){
+    const vehicle=fleet[kind].player.clone();
+    vehicle.visible=true;vehicle.position.set(0,0,0);vehicle.quaternion.identity();root.add(vehicle);p.model.vehicle=vehicle
+   }
+  }
+  if(kind==='tow'){
+   const v=p.model.vehicle;
+   v.quaternion.copy(root.quaternion).invert().multiply(tq1.setFromAxisAngle(UPV,p.yaw));
+   const L=LIFTDATA.find(l=>l.kind==='tow'&&Math.abs((p.pos.x-l.ax)*l.px+(p.pos.z-l.az)*l.pz)<10);
+   if(L)towStem(v,cableY(L,(p.pos.x-L.ax)*L.dx+(p.pos.z-L.az)*L.dz)-root.position.y)
+  }
+  if(kind==='cabin')marker.position.y+=.76;
+  const a=p.model.actor;
+  a.SK.pole.forEach(o=>o.visible=!a.gear.board);
+  a.P.v.set(s[3],s[4],s[5]);
+  Object.assign(a.P,{mode:['ski','air','air','lift','grind','crash','ski','ski'][s[11]],sw:!!s[12],idleT:1,
+   edge:p.lean,steer:p.lean,gSlide:p.lean,brakeSide:s[24]?1:-1,tuck:s[17]/100,charge:s[18]/100,
+   brake:s[19]/100,grab:s[20]-1,latA:s[21]-40,spinV:s[22]-40,flipV:s[23]-40});
+  poseSkier(Math.min(dt,.05),a)
+ }catch(err){console.warn('Live-Fahrer entfernt',err);removePeer(id,p);liveLabel()}
+ if(mapOn()&&now-mapTick>90){drawMap();mapTick=now}
+}
+

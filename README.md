@@ -70,6 +70,41 @@ Unplausible Werte (z. B. unmöglich schnelle Zeiten) werden beim Anzeigen aussor
 Die Bildschärfe passt sich automatisch an: Solange das Gerät flüssig läuft, wird schärfer gerendert,
 bei Ruckeln wird die Auflösung gesenkt. Auf Handys sind Bäume, Felsen und Schatten sparsamer.
 
+## Aufbau
+
+Kein Build-Schritt: GitHub Pages liefert die Dateien so aus, wie sie im Repo liegen.
+
+| Datei | Inhalt |
+|---|---|
+| `index.html` | Seitenaufbau (Menüs, HUD, Overlays) und die Liste der Skripte |
+| `css/style.css` | Alle Styles |
+| `js/vendor/three.min.js` | three.js (unverändert) |
+| `js/core.js` | Hilfsfunktionen, Zufall, Noise |
+| `js/terrain.js` | Bergform, Höhenraster, Pisten- und Liftdefinitionen |
+| `js/render.js` | Renderer, Licht, Himmel, Schneematerial |
+| `js/world.js` | Geländemesh, Pisten, Kicker, Halfpipe, Rails, Bäume, Felsen |
+| `js/lifts.js` | Lifte, Stationen, Hütten |
+| `js/park.js` | Tore, Wälder, Tunnel mit Plakaten, Sprungschanze, Platzierung der Features |
+| `js/effects.js` | Schneepartikel, Schneefall, Spuren |
+| `js/rider.js` | Outfits, Ausrüstung, Skelett, Ski und Snowboard |
+| `js/physics.js` | Steuerung, Fahren, Sprünge, Tricks, Stürze, Lifte, Simulation |
+| `js/animation.js` | Pose (IK, Grabs) und Kameras |
+| `js/atmosphere.js` | Tageszeit und Ton |
+| `js/ui.js` | HUD, Karte, Minimap, Auswahlmenüs, Bauen, Name |
+| `js/net.js` | Live-Mehrspieler, Chat, Beamen |
+| `js/input.js` | Tastenbelegung, Hilfe, Lautstärke, Zuschauen, Tastatur und Touch |
+| `js/wardrobe.js` | Kleiderschrank |
+| `js/race.js` | Spielablauf: Modi, Start, Rennen, Ziel |
+| `js/leaderboards.js` | Weltweite Bestenlisten |
+| `js/main.js` | Adaptive Auflösung, Bildschleife, Laden |
+
+Die Skripte sind normale (keine Modul-)Skripte und teilen sich einen globalen Namensraum.
+Sie laufen in der Reihenfolge aus `index.html`; Code, der beim Laden sofort läuft, darf nur auf
+Dinge aus früheren Dateien zugreifen. Alles in Funktionen kann jede Datei nutzen.
+
+Nach Änderungen die Versionsnummer `?v=…` an den Dateien in `index.html` hochzählen,
+damit Browser nicht alte und neue Dateien mischen.
+
 ## Lokal testen
 
 Die Datei `index.html` über einen lokalen Webserver öffnen, nicht per Doppelklick, z. B. mit `npx serve`.

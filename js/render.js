@@ -1,0 +1,89 @@
+// Freeride Summit · Renderer, lights, sky, stars and snow materials
+const renderer=new T.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,MOBILE?1.25:1.6));renderer.setSize(innerWidth,innerHeight);
+renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,innerWidth/innerHeight,.1,12000);
+scene.fog=new T.FogExp2(0xcfe0f2,.00016);
+const hemi=new T.HemisphereLight(0xbdd6ff,0xf4f7ff,.8);scene.add(hemi);
+const sun=new T.DirectionalLight(0xfff1dc,2.6);sun.castShadow=true;sun.shadow.mapSize.set(MOBILE?1024:2048,MOBILE?1024:2048);
+{const s=sun.shadow.camera;s.left=s.bottom=-36;s.right=s.top=36;s.near=1;s.far=700;s.updateProjectionMatrix()}
+sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;scene.add(sun,sun.target);
+const SPARK={value:1};
+
+const skyU={top:{value:new T.Color()},hor:{value:new T.Color()},sunDir:{value:new V3(0,1,0)},sunCol:{value:new T.Color()},night:{value:0}};
+const sky=new T.Mesh(new T.SphereGeometry(10000,32,16),new T.ShaderMaterial({uniforms:skyU,side:T.BackSide,depthWrite:false,fog:false,
+ vertexShader:'varying vec3 vDir;void main(){vec4 w=modelMatrix*vec4(position,1.);vDir=w.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*w;}',
+ fragmentShader:`uniform vec3 top,hor,sunCol,sunDir;uniform float night;varying vec3 vDir;
+float cloudHash(vec2 q){vec3 p=fract(vec3(q.xyx)*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+float cloudField(vec2 p){
+ vec2 a=floor(p),u=fract(p);u=u*u*(3.-2.*u);
+ return mix(mix(cloudHash(a),cloudHash(a+vec2(1.,0.)),u.x),mix(cloudHash(a+vec2(0.,1.)),cloudHash(a+1.),u.x),u.y);
+}
+void main(){vec3 d=normalize(vDir);float h=d.y;vec3 c=mix(hor,top,pow(clamp(h,0.,1.),.42));c=mix(c,hor*.82,clamp(-h*5.,0.,1.));
+float s=max(dot(d,sunDir),0.);
+if(h>.018){
+ vec2 p=d.xz/(h+.08)*vec2(2.6,4.4);
+ mat2 turn=mat2(1.73,1.12,-1.12,1.73);
+ float n=.54*cloudField(p)+.255*cloudField(turn*p)+.14*cloudField(turn*turn*p)+.065*cloudField(turn*turn*turn*p);
+ float density=smoothstep(.49,.74,n)*smoothstep(.018,.19,h);
+ vec3 light=mix(hor*.77,sunCol*1.35,.27+pow(s,5.)*.65);
+ c=mix(c,light,density*(.67-.46*night));
+ c+=sunCol*pow(s,13.)*.24*(1.-night);
+}
+c+=sunCol*(pow(s,6.)*.22+pow(s,60.)*.35)*(1.-night*.75);c+=sunCol*smoothstep(.99955,.9998,s)*mix(9.,1.6,night);
+gl_FragColor=vec4(c,1.);
+#include <tonemapping_fragment>
+#include <encodings_fragment>
+}`}));
+sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
+const stars=(()=>{const n=1600,p=new Float32Array(n*3);for(let i=0;i<n;i++){const a=rnd()*TAU,y=.05+rnd()*.95,r=Math.sqrt(1-y*y);p.set([Math.cos(a)*r*9000,y*9000,Math.sin(a)*r*9000],i*3)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));const m=new T.Points(g,new T.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false,fog:false,transparent:true,opacity:.85}));m.visible=false;m.frustumCulled=false;scene.add(m);return m})();
+
+function snowMat(offset){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0});
+ if(offset){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-6}
+ m.onBeforeCompile=s=>{s.uniforms.sparkle=SPARK;
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aCord;varying vec3 vCord;varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCord=aCord;vWp=(modelMatrix*vec4(position,1.)).xyz;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+uniform float sparkle;varying vec3 vCord;varying vec3 vWp;
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}`)
+  .replace('#include <color_fragment>',`#include <color_fragment>
+float cdist=length(vViewPosition);
+vec2 slopeUV=vWp.xz+vWp.y*vec2(.24,-.36);
+float nz=vn2(slopeUV*.23)*.45+vn2(slopeUV*1.7)*.35+vn2(slopeUV*6.1)*.2;
+float drift=vn2(slopeUV*vec2(.052,.37)+nz*.75);
+float blueShade=(1.-vCord.z)*(.12*drift+.08*nz);
+diffuseColor.rgb*=mix(vec3(.79,.875,1.),vec3(1.),.38+blueShade*2.7);
+float strata=sin(vWp.y*1.27+vn2(slopeUV*.093)*7.);
+diffuseColor.rgb*=1.+.115*strata*(1.-smoothstep(.25,.55,diffuseColor.b));
+diffuseColor.rgb*=.935+.1*nz;
+vec2 stripeDir=normalize(vec2(-vCord.y,vCord.x)+vec2(.0001));
+float cs=sin(dot(vWp.xz,stripeDir)*7.5);
+diffuseColor.rgb*=1.-vCord.z*.03*cs*smoothstep(2.,7.,cdist)*(1.-smoothstep(14.,45.,cdist));`)
+  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+float closeSnow=1.-smoothstep(6.,34.,cdist);
+if(closeSnow>.001){
+ float ripple=vn2(slopeUV*vec2(3.2,12.))-0.5;
+ float grain=vn2(vWp.xz*34.)-.5;
+ float groove=sin(dot(vWp.xz,stripeDir)*35.)*(1.-smoothstep(4.,15.,cdist));
+ vec2 bump=mix(vec2(ripple*.11,grain*.071),stripeDir*groove*.055+vec2(grain*.04),vCord.z);
+ normal=normalize(normal+mat3(viewMatrix)*vec3(bump.x,0.,bump.y)*closeSnow);
+}`)
+  .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+vec2 sc=mod(floor(vWp.xz*22.),997.)+vec2(17.,31.);
+float spk=fract(sin(dot(sc,vec2(12.9898,78.233)))*43758.5453);
+totalEmissiveRadiance+=vec3(step(.996,spk)*(.45+.55*pow(abs(dot(normal,normalize(vViewPosition))),2.))*smoothstep(1.5,4.,cdist)*(1.-smoothstep(5.,24.,cdist))*1.4*sparkle);`)};
+ return m}
+const TERRMAT=snowMat(false),OVMAT=snowMat(true);
+
+const C_SNOW=lin('#f7fbff'),C_SNOW2=lin('#c9daef'),C_GROOM=lin('#f3f8ff'),C_ROCK=lin('#6e6a66'),C_ROCK2=lin('#45413e'),C_FOREST=lin('#d3deec'),C_ICE=lin('#dfe9f5');
+function tcolor(arr,o,x,z,h,ny,gr,dn){const n1=noise(x*.045,z*.045),n2=noise(x*.19+5,z*.19-3),t=.5+.5*n2;
+ const rock=sstep(.31,.47,1-ny+n1*.1)*(1-.35*sstep(.2,.7,noise(x*.11-9,z*.11+4)));
+ let r=lerp(C_SNOW.r,C_SNOW2.r,.25+.35*n1),g=lerp(C_SNOW.g,C_SNOW2.g,.25+.35*n1),b=lerp(C_SNOW.b,C_SNOW2.b,.25+.35*n1);
+ r=lerp(r,C_GROOM.r,gr);g=lerp(g,C_GROOM.g,gr);b=lerp(b,C_GROOM.b,gr);
+ r=lerp(r,C_FOREST.r,dn*.55);g=lerp(g,C_FOREST.g,dn*.55);b=lerp(b,C_FOREST.b,dn*.55);
+ const k=rock*(1-sstep(.62,.9,n2+ny*.3)*.25);r=lerp(r,lerp(C_ROCK.r,C_ROCK2.r,t),k);g=lerp(g,lerp(C_ROCK.g,C_ROCK2.g,t),k);b=lerp(b,lerp(C_ROCK.b,C_ROCK2.b,t),k);
+ arr[o]=r;arr[o+1]=g;arr[o+2]=b}
+function forestDensity(x,z,h){const n=fbm(x*.0055+11,z*.0055-4,3);return sstep(-.14,.16,n)*(1-sstep(300,390,h))*(1-sstep(.18,.42,noise(x*.0032-7,z*.0032+3)))*(1-sstep(1160,1230,Math.max(Math.abs(x),Math.abs(z))))}
+
