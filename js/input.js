@@ -25,7 +25,7 @@ function openHelp(){
  h.classList.add('on')
 }
 function setTouch(on){
- touchOn=on;store.set('fs3d_touch',on);document.body.classList.toggle('touch',on);
+ touchOn=on;store.set('fs3d_touch2',on);document.body.classList.toggle('touch',on);
  joyRelease();$('tgrid').classList.remove('on');toast(on?'Touch-Steuerung an · B':'Touch-Steuerung aus · B')
 }
 function closeHelp(){$('help').classList.remove('on');helpKind=''}

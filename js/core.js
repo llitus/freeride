@@ -8,8 +8,8 @@ const MOBILE=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 const MAPID=typeof MAP_ID==='string'?MAP_ID:'',MAPKEYS=['fs3d_best','alpine_records','fs3d_build','adlerPB'],mk=k=>MAPKEYS.includes(k)?k+MAPID:k;
 const store={get(k,d){try{const v=localStorage.getItem(mk(k));return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(mk(k),JSON.stringify(v))}catch(e){}}};
 // Touch controls are an option (B). They start on only for phones and tablets without a mouse.
-const TOUCH_DEFAULT=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;
-let touchOn=!!store.get('fs3d_touch',TOUCH_DEFAULT);
+const TOUCH_DEFAULT=navigator.maxTouchPoints>0&&(matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||Math.min(screen.width,screen.height)<900);
+let touchOn=!!store.get('fs3d_touch2',TOUCH_DEFAULT);
 document.body.classList.toggle('touch',touchOn);
 const V3=T.Vector3,UPV=new V3(0,1,0),DOWNV=new V3(0,-1,0),XAX=new V3(1,0,0);
 const tv1=new V3(),tv2=new V3(),tv3=new V3(),tv4=new V3(),tq1=new T.Quaternion(),tq2=new T.Quaternion(),tm4=new T.Matrix4(),te=new T.Euler();
