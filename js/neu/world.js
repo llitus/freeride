@@ -2,7 +2,7 @@
 function genBase(){for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++)HB[iz*NV+ix]=rawH(axis[ix],axis[iz])}
 function contourRoute(pi,k){
  const pts=pi.pts.map(([x,z])=>new V3(x,0,z));
- return pts; // Every run comes pre-planned along the terrain (tools/resort-planner.js).
+ if(k<15||pi.natural||pi.ext)return pts; // New runs come pre-planned along the terrain.
  const height=k>=24?rawH:(x,z)=>bil(HB,x,z);
  // Choose a line within each bend, balancing downhill grade and cross-slope excavation.
  const rows=pts.map((p,i)=>{
@@ -58,10 +58,12 @@ function genPistes(){
   for(let iz=z0;iz<=z1;iz++)for(let ix=x0;ix<=x1;ix++){const v=iz*NV+ix,x=axis[ix],z=axis[iz],t=clamp(((x-ax)*dx+(z-az)*dz)/l2,0,1),ex=x-ax-dx*t,ez=z-az-dz*t,d=Math.sqrt(ex*ex+ez*ez);
    if(d<tmpD[v]){tmpD[v]=d;tmpS[v]=(i+t*(j-i))*pi.ds}}}};
  PISTES.forEach((pi,k)=>{
-
+  // Before the first new run: keep the old snow surface, old trees, rocks and houses decide their places on it.
+  if(pi.ext&&!EDGE0){EDGE0=EDGE.slice();HGO=new Float32Array(NN);blend(SUMW,SUMWG,MAXW,HGO)}
   const c=new T.CatmullRomCurve3(contourRoute(pi,k),false,'centripetal');if(pi.high)c.arcLengthDivisions=1400;const L=c.getLength(),n=Math.max(8,Math.round(L/3)),sp=c.getSpacedPoints(n);
   Object.assign(pi,{k,L,n,ds:L/n,X:new Float32Array(n+1),Z:new Float32Array(n+1),DX:new Float32Array(n+1),DZ:new Float32Array(n+1),G:new Float32Array(n+1)});
   for(let i=0;i<=n;i++){pi.X[i]=sp[i].x;pi.Z[i]=sp[i].z}
+  keepApart(pi);
   for(let i=0;i<=n;i++){const a=Math.max(0,i-1),b=Math.min(n,i+1),dx=pi.X[b]-pi.X[a],dz=pi.Z[b]-pi.Z[a],l=Math.hypot(dx,dz)||1;pi.DX[i]=dx/l;pi.DZ[i]=dz/l;pi.G[i]=bil(HB,pi.X[i],pi.Z[i])}
   // Natural runs keep their slope: they hold the neighbours' banks off with a bank of untouched ground.
   if(pi.natural){tmpD.fill(1e9);scan(pi,pi.w+31,1);for(let v=0;v<NN;v++){const d=tmpD[v];if(d<1e8){const t=(d-pi.w)/30;if(t<1)bankAdd(v,t,1-smoother(t),HB[v])}}return}
@@ -93,7 +95,13 @@ function genPistes(){
   // The wide bank: a coarser pass only lowers the distances found above, so they stay true near the run.
   if(soft){bankWidths(pi);scan(pi,pi.w+BANKMAX+1,4);for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const u=tmpS[v],i=Math.min(pi.n,Math.round(u/pi.ds)),x=axis[v%NV],z=axis[(v/NV)|0],o=-(x-pi.X[i])*pi.DZ[i]+(z-pi.Z[i])*pi.DX[i],B=o>0?pi.BL[i]:pi.BR[i];
     const t=(d-pi.w)/B;if(t>=1)continue;bankAdd(v,t,(1-smoother(t))*(pi.ext?extCarve(v):1),pisteG(pi,u))}}});
-
+ if(!HGO){EDGE0=EDGE.slice();HGO=new Float32Array(NN);blend(SUMW,SUMWG,MAXW,HGO)}
+ // Old surface: the old relaxation around the old runs, then its slopes.
+ {const fr=[],an=new Float32Array(NN);for(let j=1;j<N;j++)for(let i=1;i<N;i++){const v=j*NV+i,e=EDGE0[v];if(e<=0||e>29)continue;fr.push(v);an[v]=.015+.24*sstep(2,27,e)}
+  for(let pass=0;pass<16;pass++)for(const v of fr){const avg=.25*(HGO[v-1]+HGO[v+1]+HGO[v-NV]+HGO[v+NV]);HGO[v]+=1.45*(avg+(HB[v]-avg)*an[v]-HGO[v])}
+  TGXO=new Float32Array(NN);TGZO=new Float32Array(NN);
+  for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++){const v=iz*NV+ix,xa=Math.max(0,ix-1),xb=Math.min(N,ix+1),za=Math.max(0,iz-1),zb=Math.min(N,iz+1);
+   TGXO[v]=(HGO[iz*NV+xb]-HGO[iz*NV+xa])/(axis[xb]-axis[xa]);TGZO[v]=(HGO[zb*NV+ix]-HGO[za*NV+ix])/(axis[zb]-axis[za])}}
  // Run beds keep their exact surface; everything beside them follows the soft banks.
  blend(SUMW,SUMWG,MAXW,HG);const BK=new Float32Array(NN);for(let v=0;v<NN;v++)BK[v]=SE[v]>0?HB[v]+SED[v]/SE[v]:HB[v];
  for(let v=0;v<NN;v++)if(EDGE[v]>0)HG[v]=BK[v];
@@ -113,11 +121,13 @@ function genPistes(){
  for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++){const v=iz*NV+ix,xa=Math.max(0,ix-1),xb=Math.min(N,ix+1),za=Math.max(0,iz-1),zb=Math.min(N,iz+1);
   TGX[v]=(HG[iz*NV+xb]-HG[iz*NV+xa])/(axis[xb]-axis[xa]);TGZ[v]=(HG[zb*NV+ix]-HG[za*NV+ix])/(axis[zb]-axis[za])}}
 
+// Snapshot of the old run edges: old trees and rocks are placed as before, new runs only clear them afterwards.
+// EDGE0 holds the edges before any new run; new runs only reshape the snow outside the old box.
+let EDGE_OLD=null,EDGE0=null,HGO=null,TGXO=null,TGZO=null;
 // GEDGE: signed distance to the edge of groomed snow (negative inside). The shader draws the groomed edge from it.
-
 const GEDGE=new Float32Array(NN).fill(1e9);
-// No protected areas any more: every run shapes its surroundings.
-function extCarve(v){return 1}
+// Inside the old box, new runs may only shape the empty outer band far away from every old run.
+function extCarve(v){const x=axis[v%NV],z=axis[(v/NV)|0],R=Math.max(Math.abs(x),Math.abs(z));return Math.max(sstep(OW+15,OW+120,R),EDGE0?sstep(1250,1330,R)*sstep(90,170,EDGE0[v]):0)}
 function markNaturalRuns(){
  const list=PISTES.filter(p=>p.natural);
  const mark=(p,E,all)=>{
@@ -128,22 +138,24 @@ function markNaturalRuns(){
    for(let ix=Math.floor(gxOf(x-r));ix<=Math.ceil(gxOf(x+r));ix++){
     const v=iz*NV+ix,d=Math.hypot(axis[ix]-x,axis[iz]-z)-p.w;
     if(d>3||E[v]<=d)continue;
-    E[v]=d;if(d<GEDGE[v])GEDGE[v]=d;if(!all)continue;
+    E[v]=d;if(!all)continue;if(d<GEDGE[v])GEDGE[v]=d;
     ZONE[v]=p.k;
     const w=1-sstep(-2,1,d);
     if(w>GROOM[v]){GROOM[v]=w;CORD.set([p.DX[j],p.DZ[j],w],3*v)}
    }
   }
  };
- for(const p of list)mark(p,EDGE,true)
+ for(const p of list.filter(p=>!p.ext)){mark(p,EDGE,true);if(EDGE0)mark(p,EDGE0,false)}
+ EDGE_OLD=EDGE0||EDGE.slice();EDGE0=null;
+ for(const p of list.filter(p=>p.ext))mark(p,EDGE,true)
 }
 let terrain;
 function genTerrainMesh(){
  const pos=new Float32Array(NN*3),nor=new Float32Array(NN*3);
  for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++){const v=iz*NV+ix,x=axis[ix],z=axis[iz],h=HG[v],l=Math.hypot(TGX[v],1,TGZ[v]),ny=1/l;
   pos[v*3]=x;pos[v*3+1]=h;pos[v*3+2]=z;nor[v*3]=-TGX[v]/l;nor[v*3+1]=ny;nor[v*3+2]=-TGZ[v]/l;
-  // Groomed snow is drawn by the shader from GEDGE; near runs the snow never turns to rock.
-  const dn=EDGE[v]>4?forestDensity(x,z,h):0;DENS[v]=dn;tcolor(TCOL,v*3,x,z,h,lerp(Math.max(ny,.95),ny,sstep(6,34,EDGE[v])),0,dn,Math.max(Math.abs(x),Math.abs(z))>CORE);
+  // Groomed snow is drawn per pixel by the shader from GEDGE; next to a run the snow never turns to rock.
+  const dn=EDGE[v]>4?forestDensity(x,z,h):0;DENS[v]=dn;tcolor(TCOL,v*3,x,z,h,SNOWBANK[v]?Math.max(ny,.95):lerp(Math.max(ny,.95),ny,sstep(6,34,EDGE[v])),0,dn,Math.max(Math.abs(x),Math.abs(z))>OW);
   // Broad occlusion at bowls and forest edges survives the mobile shadow fallback.
   let shelter=0;
   for(let off=4;off<=32;off*=2){
@@ -201,7 +213,10 @@ function genRing(){
  g.setAttribute('color',new T.BufferAttribute(cc,3));g.setAttribute('aCord',new T.Float32BufferAttribute(cor,3));
  const m=new T.Mesh(g,snowMat(false));m.frustumCulled=false;scene.add(m);
  const tn=MOBILE?1500:4000,ftg=new T.ConeGeometry(4,16,6);ftg.translate(0,8,0);paintFlat(ftg,'#1f3a2c');
-
+ // The old world drew its distant forest from the shared random stream; replay those draws so
+ // every later placement (jumps, trees, rocks, chalets) lands exactly where it always did.
+ {let c=0;for(let i=0;i<tn*8&&c<tn;i++){const a=rnd()*TAU,r=1000+rnd()*2600,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<OW+10&&Math.abs(z)<OW+10)continue;const h=baseH(x,z);if(h>330||fbm(x*.004,z*.004,2)<-.05)continue;
+  const e=.35,sl=Math.hypot(baseH(x+e*20,z)-baseH(x-e*20,z),baseH(x,z+e*20)-baseH(x,z-e*20))/(e*40);if(sl>.7)continue;rnd();rnd();c++}}
  const far=new T.InstancedMesh(ftg,new T.MeshStandardMaterial({vertexColors:true,roughness:.9}),tn);let c=0;
  withSeed(424242,()=>{for(let i=0;i<tn*8&&c<tn;i++){const a=rnd()*TAU,r=WORLD+60+rnd()*3200,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<WORLD+40&&Math.abs(z)<WORLD+40)continue;const h=rawH(x,z);if(h>480||fbm(x*.004,z*.004,2)<-.05)continue;
   const e=.35,sl=Math.hypot(rawH(x+e*20,z)-rawH(x-e*20,z),rawH(x,z+e*20)-rawH(x,z-e*20))/(e*40);if(sl>.7)continue;const s=.7+rnd()*.8;
@@ -313,16 +328,29 @@ function rockGeo(seed){const g=new T.IcosahedronGeometry(1,1),p=g.attributes.pos
  g.computeVertexNormals();return mergeGeos([[g,(x,y,z,ny)=>ny>.55?'#eef3fa':(noise(x*3+seed,z*3)>0?'#5a5550':'#3c3835')]])}
 
 let TREES=[];const treeMeshes=[],TREE_TILES=[];
+// Old placements are judged against the old world (old run edges, old jumps, old lifts), so they
+// draw exactly the same random numbers as before. Anything new only removes them afterwards.
+const featHOld=(x,z)=>{const a=FBIN.get(bkey(Math.floor(x/FBS),Math.floor(z/FBS)));if(!a)return 0;let h=0;for(let i=0;i<a.length;i++)if(!a[i].ext)h+=a[i].fn(x,z);return h};
+const densOld=v=>EDGE_OLD[v]===EDGE[v]&&OH()[v]===HG[v]?DENS[v]:EDGE_OLD[v]>4?forestDensity(axis[v%NV],axis[Math.floor(v/NV)],OH()[v]):0;
+// Old placements read the old snow surface (identical wherever the new runs did not reshape it).
+const OH=()=>HGO||HG,OSL=v=>HGO?Math.hypot(TGXO[v],TGZO[v]):Math.hypot(TGX[v],TGZ[v]);
 function farTreeGeo(){const g=new T.ConeGeometry(1.95,7.4,6,2);g.translate(0,4.1,0);const p=g.attributes.position,a=new Float32Array(p.count*3),lo=lin('#173c31'),hi=lin('#9fb6c4');
  for(let i=0;i<p.count;i++){const t=clamp((p.getY(i)-.6)/7.4,0,1),k=t>.55?.55+.45*sstep(.55,1,t):t*.55;a[i*3]=lerp(lo.r,hi.r,k);a[i*3+1]=lerp(lo.g,hi.g,k);a[i*3+2]=lerp(lo.b,hi.b,k)}
  g.setAttribute('color',new T.BufferAttribute(a,3));return g}
-// Woods: one seeded stream over the whole world. No trees on runs, at lifts, in the village or on steep rock.
-const nearVillage=(x,z,r=430)=>Math.hypot(x-RESORT.village[0],z-RESORT.village[1])<r;
 function genTrees(){
- const NT=MOBILE?5000:16000,TS=500,TL=Math.ceil(2*WORLD/TS),mats=MOBILE?new T.MeshLambertMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.85});
+ const NT=MOBILE?2400:7000,NTX=MOBILE?2600:9000,TS=500,TL=Math.ceil(2*WORLD/TS),mats=MOBILE?new T.MeshLambertMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.85});
  const kinds=[treeGeo(0),treeGeo(1)],farG=farTreeGeo(),L=[[],[]],mtx=new T.Matrix4(),q=new T.Quaternion();
- withSeed(91731,()=>{for(let i=0,n=0;i<NT*24&&n<NT;i++){const x=(rnd()*2-1)*(WORLD-12),z=(rnd()*2-1)*(WORLD-12),v=vIdx(x,z);
-  if(EDGE[v]<4||rnd()>DENS[v]*.9)continue;const h=HG[v],sl=Math.hypot(TGX[v],TGZ[v]);if(sl>.85||featH(x,z)>.01||nearLift(x,z,9)||nearVillage(x,z))continue;
+ for(let i=0,made=0;i<NT*16&&made<NT;i++){const x=(rnd()*2-1)*(OW-12),z=(rnd()*2-1)*(OW-12),v=vIdx(x,z),E=EDGE_OLD[v];
+  const glade=ZONE[v]===4&&E>-22;let d=densOld(v);if(glade)d=Math.max(d,.35*(1-sstep(330,420,OH()[v])));
+  if(E<(glade?-24:4)&&!glade)continue;if(glade&&E<-24)continue;if(rnd()>d*.9)continue;
+  const h=HG[v],sl=OSL(v);if(sl>.85||featHOld(x,z)>.01)continue;if(nearLift(x,z,9,true)||(z>845&&Math.abs(x)<420))continue;
+  const k=rnd()<.62?0:1,s=.65+rnd()*.9;q.setFromEuler(te.set((rnd()-.5)*.06,rnd()*TAU,(rnd()-.5)*.06));
+  const m=new T.Matrix4().compose(new V3(x,h-.15,z),q.clone(),new V3(s,s*(.85+rnd()*.35),s)),c=.88+rnd()*.14;made++;
+  if(EDGE[v]<EDGE_OLD[v]&&EDGE[v]<4||featH(x,z)>.01||nearLift(x,z,9))continue;
+  L[k].push({x,z,m,c});TREES.push(addCol(x,z,.38*s+.15,h+6*s))}
+ // Woods of the new massifs: their own random stream, a higher tree line and no trees on runs.
+ withSeed(91731,()=>{for(let i=0,n=0;i<NTX*24&&n<NTX;i++){const x=(rnd()*2-1)*(WORLD-12),z=(rnd()*2-1)*(WORLD-12);if(Math.max(Math.abs(x),Math.abs(z))<OW)continue;
+  const v=vIdx(x,z);if(EDGE[v]<4||rnd()>DENS[v]*.9)continue;const h=HG[v],sl=Math.hypot(TGX[v],TGZ[v]);if(sl>.85||featH(x,z)>.01||nearLift(x,z,9))continue;
   const k=rnd()<.6?0:1,s=.7+rnd()*.95;q.setFromEuler(te.set((rnd()-.5)*.06,rnd()*TAU,(rnd()-.5)*.06));
   L[k].push({x,z,m:new T.Matrix4().compose(new V3(x,h-.15,z),q.clone(),new V3(s,s*(.85+rnd()*.35),s)),c:.86+rnd()*.16});TREES.push(addCol(x,z,.38*s+.15,h+6*s));n++}});
  // Tiles of 500 m: close tiles show the full trees, distant tiles a light cone in the same place.
@@ -352,20 +380,69 @@ function genTrees(){
  mountainWoods(kinds,mats);
  const rmat=MOBILE?new T.MeshLambertMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.92,flatShading:true}),RN=MOBILE?320:800,RNX=MOBILE?280:760;
  const rocks=[rockGeo(1),rockGeo(7)].map(g=>{const m=new T.InstancedMesh(g,rmat,RN+RNX);m.castShadow=!MOBILE;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m});
- const clear=(x,z,e,r)=>!(EDGE[vIdx(x,z)]<e||featH(x,z)>.01||nearLift(x,z,r)||nearVillage(x,z,300)),put=[0,0];
- // Rocks: steep faces, high shoulders and a few boulders in the woods, never on or next to a run.
- withSeed(55117,()=>{for(let i=0,n=0;i<90000&&n<(RN+RNX)*2;i++){const x=(rnd()*2-1)*(WORLD-8),z=(rnd()*2-1)*(WORLD-8);
-  const v=vIdx(x,z),sl=Math.hypot(TGX[v],TGZ[v]),hh=HG[v];if(!clear(x,z,14,10))continue;const high=hh>800&&rnd()<.25;if(!(sl>.62||high||rnd()<.03))continue;
+ // rc counts as the old world did (it steers the old random draws); put is where rocks really go.
+ const rc=[0,0],put=[0,0],clear=(x,z,e,r)=>!(EDGE[vIdx(x,z)]<e||featH(x,z)>.01||nearLift(x,z,r));
+ // Short bands of exposed, snow-capped strata follow the contour on high shoulders.
+ for(let i=0;i<480;i++){
+  const x=1130*Math.sin(i*53.47),z=-358+355*Math.cos(i*13.97),v=vIdx(x,z);
+  if(OH()[v]<394||EDGE_OLD[v]<24||OSL(v)<.43)continue;
+  const yaw=HGO?Math.atan2(TGXO[v],TGZO[v]):Math.atan2(TGX[v],TGZ[v]),k=i%2;
+  for(let j=-2;j<=2;j++){
+   const X=x+Math.cos(yaw)*j*8,Z=z-Math.sin(yaw)*j*8,o=vIdx(X,Z);
+   if(EDGE_OLD[o]<21||nearLift(X,Z,21,true)||rc[k]>RN*.29)continue;
+   const h=gridH(X,Z),r=7+4*Math.cos(j*.88+i*.3);rc[k]++;if(EDGE[o]<21||nearLift(X,Z,21))continue;
+   q.setFromEuler(te.set(.14,yaw,-.13,'YXZ'));
+   mtx.compose(tv1.set(X,h-r*.29,Z),q,tv2.set(9,r*1.72,5.6));
+   rocks[k].setMatrixAt(put[k]++,mtx);addCol(X,Z,5.8,h+r)
+  }
+ }
+ for(let i=0;i<40000&&rc[0]+rc[1]<RN*2;i++){const x=(rnd()*2-1)*(OW-8),z=(rnd()*2-1)*(OW-8),v=vIdx(x,z),sl=OSL(v),hh=OH()[v];
+  if(EDGE_OLD[v]<6||featHOld(x,z)>.01||nearLift(x,z,8,true))continue;const high=hh>430&&rnd()<.25;if(!(sl>.62||high||rnd()<.04))continue;const k=rnd()<.5?0:1;if(rc[k]>=RN)continue;
+  const s=sl>.62||high?1.2+rnd()*rnd()*7:.6+rnd()*1.6,h=HG[v];q.setFromEuler(te.set(rnd()*.5,rnd()*TAU,rnd()*.5));mtx.compose(tv1.set(x,h-s*.35,z),q,tv2.set(s*(1+rnd()*.6),s*(.6+rnd()*.5),s*(1+rnd()*.6)));rc[k]++;
+  if(clear(x,z,14,10)){rocks[k].setMatrixAt(put[k]++,mtx);addCol(x,z,s*.85,h+s*.45)}}
+ // Rocks of the new massifs: steep faces, high shoulders and a few boulders in the woods.
+ withSeed(55117,()=>{for(let i=0,n=0;i<60000&&n<RNX*2;i++){const x=(rnd()*2-1)*(WORLD-8),z=(rnd()*2-1)*(WORLD-8);if(Math.max(Math.abs(x),Math.abs(z))<OW)continue;
+  const v=vIdx(x,z),sl=Math.hypot(TGX[v],TGZ[v]),hh=HG[v];if(!clear(x,z,14,10))continue;const high=hh>600&&rnd()<.25;if(!(sl>.62||high||rnd()<.03))continue;
   const k=rnd()<.5?0:1;if(put[k]>=RN+RNX)continue;const s=sl>.62||high?1.4+rnd()*rnd()*8:.6+rnd()*1.6;
   q.setFromEuler(te.set(rnd()*.5,rnd()*TAU,rnd()*.5));mtx.compose(tv1.set(x,hh-s*.35,z),q,tv2.set(s*(1+rnd()*.6),s*(.6+rnd()*.5),s*(1+rnd()*.6)));rocks[k].setMatrixAt(put[k]++,mtx);addCol(x,z,s*.85,hh+s*.45);n++}});
- rocks.forEach((m,k)=>m.count=put[k])}
+ rocks.forEach((m,k)=>m.count=put[k]);EDGE_OLD=HGO=TGXO=TGZO=null}
 // Distant tree tiles swap to light cones.
 const TREE_FAR=MOBILE?380:620;
 function treeLOD(p){for(const t of TREE_TILES){const dx=Math.max(t.x0-p.x,0,p.x-t.x1),dz=Math.max(t.z0-p.z,0,p.z-t.z1),f=Math.hypot(dx,dz)>TREE_FAR+(t.f?-40:40);if(f!==t.f){t.f=f;t.near.visible=!f;t.far.visible=f}}
  for(const f of EXTF){const v=Math.hypot(f.cx-p.x,f.cz-p.z)<TREE_FAR;if(f.mesh.visible!==v)f.mesh.visible=v}}
 
 // Start and finish gates: where no other run is close, so gates of runs sharing a station do not overlap.
-function gateS(p,s,dir){
- const clear=t=>{const a=pisteAt(p,t);return PISTES.every(q=>{if(q===p)return true;for(let j=0;j<=q.n;j+=2)if(Math.hypot(q.X[j]-a.x,q.Z[j]-a.z)<p.w+q.w+6)return false;return true})};
- for(let t=s;t>10&&t<p.L-10&&Math.abs(t-s)<p.L*.4;t+=dir*6)if(clear(t))return t;return s}
+function gateS(p,s,dir){return s}
 const finS=p=>p._fin??(p._fin=gateS(p,p.L-26,-1));
+// Runs never run on top of each other: where a run follows an earlier one too closely, it is pushed sideways,
+// smoothly and only there. A real crossing (the other run changes sides) stays a crossing. Near either run's
+// start or end (stations, junctions) nothing moves. RUNHASH holds the earlier runs' centre lines.
+const RUNHASH=new Map(),RH=40,KEEP_GAP=8,KEEP_END=120,CROSSINGS=[];
+function keepApart(pi){
+ const n=pi.n,ds=pi.ds,X=pi.X,Z=pi.Z,off=new Float32Array(n+1),dir=new Int8Array(n+1),dirId=[];
+ const nearest=(x,z)=>{let best=null,bd=1e9;const cx=Math.floor(x/RH),cz=Math.floor(z/RH);
+  for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const l=RUNHASH.get((cx+a)+'|'+(cz+b));if(l)for(const p of l){const d=Math.hypot(p.x-x,p.z-z)-p.w;if(d<bd){bd=d;best=p}}}return best&&{p:best,d:bd}};
+ const nrm=i=>{const a=Math.max(0,i-1),b=Math.min(n,i+1),tx=X[b]-X[a],tz=Z[b]-Z[a],tl=Math.hypot(tx,tz)||1;return [-tz/tl,tx/tl]};
+ // Conflict stretches, one direction each: the side the other run is left on at both ends, or none for a short crossing.
+ const hit=new Array(n+1).fill(null);
+ for(let i=0;i<=n;i++){const s=i*ds;if(s<KEEP_END||s>pi.L-KEEP_END)continue;const q=nearest(X[i],Z[i]);if(!q||q.p.end||q.d>=pi.w+KEEP_GAP)continue;
+  const [nx,nz]=nrm(i);hit[i]={id:q.p.id,side:Math.sign((X[i]-q.p.x)*nx+(Z[i]-q.p.z)*nz)||1}}
+ for(let i=0;i<=n;){if(!hit[i]){i++;continue}let j=i;while(j<n&&hit[j+1]&&hit[j+1].id===hit[i].id)j++;
+  const pad=Math.round(30/ds),a=Math.max(0,i-pad),b=Math.min(n,j+pad),side=p=>{const q=nearest(X[p],Z[p]);if(!q||q.p.id!==hit[i].id)return hit[i].side;const [nx,nz]=nrm(p);return Math.sign((X[p]-q.p.x)*nx+(Z[p]-q.p.z)*nz)||1};
+  // A long, flat crossing becomes a short one: the run keeps to the side it leaves on for the whole stretch.
+  const sa=side(a),sb=side(b),long=(j-i)*ds>60;if(sa===sb||long)for(let k=i;k<=j;k++){dir[k]=sb;dirId[k]=hit[i].id}else CROSSINGS.push([pi.name,hit[i].id,Math.round(X[i]),Math.round(Z[i])]);i=j+1}
+ for(let pass=0;pass<8;pass++){
+  const push=new Float32Array(n+1);let any=false;
+  for(let i=0;i<=n;i++){if(!dir[i])continue;const [nx,nz]=nrm(i),q=nearest(X[i]+nx*off[i],Z[i]+nz*off[i]);if(!q)continue;
+   // Pushed into a third run: step back, so a run squeezed between two ends up in the middle.
+   const need=pi.w+KEEP_GAP-q.d;if(need<=.5)continue;push[i]=Math.min(need,12)*dir[i]*(q.p.id===dirId[i]?1:-.5);any=true}
+  if(!any)break;
+  // Spread each push over ±90 m so the run bends gently, then fade it out towards start and end.
+  const R=Math.round(90/ds),sm=new Float32Array(n+1);
+  for(let i=0;i<=n;i++)if(push[i])for(let j=Math.max(0,i-R);j<=Math.min(n,i+R);j++){const w=smoother(1-Math.abs(j-i)/R)*push[i];if(Math.abs(w)>Math.abs(sm[j]))sm[j]=w}
+  for(let i=0;i<=n;i++){const s=i*ds;off[i]+=sm[i]*sstep(KEEP_END*.5,KEEP_END,Math.min(s,pi.L-s))}
+ }
+ const N2=[];for(let i=0;i<=n;i++)N2.push(nrm(i));
+ for(let i=0;i<=n;i++){X[i]+=N2[i][0]*off[i];Z[i]+=N2[i][1]*off[i]}
+ for(let i=0;i<=n;i+=2){const s=i*ds,k=Math.floor(X[i]/RH)+'|'+Math.floor(Z[i]/RH);if(!RUNHASH.has(k))RUNHASH.set(k,[]);RUNHASH.get(k).push({x:X[i],z:Z[i],w:pi.w,id:pi.name,end:s<KEEP_END||s>pi.L-KEEP_END})}
+}

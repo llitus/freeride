@@ -100,10 +100,7 @@ function tcolor(arr,o,x,z,h,ny,gr,dn,soft){const n1=noise(x*.045,z*.045),n2=soft
  r=lerp(r,C_FOREST.r,dn*.55);g=lerp(g,C_FOREST.g,dn*.55);b=lerp(b,C_FOREST.b,dn*.55);
  const k=rock*(1-sstep(.62,.9,n2+ny*.3)*.25);r=lerp(r,lerp(C_ROCK.r,C_ROCK2.r,t),k);g=lerp(g,lerp(C_ROCK.g,C_ROCK2.g,t),k);b=lerp(b,lerp(C_ROCK.b,C_ROCK2.b,t),k);
  arr[o]=r;arr[o+1]=g;arr[o+2]=b}
-// Woods: patches in the lower basin, thinning out towards the tree line at ~620 m, none in the village.
-function forestDensity(x,z,h){const n=fbm(x*.0055+11,z*.0055-4,3);
- return sstep(-.16,.15,n)*(1-sstep(520,640,h+40*noise(x*.004,z*.004)))*(1-sstep(.2,.45,noise(x*.0032-7,z*.0032+3)))*sstep(380,560,Math.hypot(x-RESORT.village[0],z-RESORT.village[1]))}
-function forestDensityOld(x,z,h){const n=fbm(x*.0055+11,z*.0055-4,3),R=Math.max(Math.abs(x),Math.abs(z));
+function forestDensity(x,z,h){const n=fbm(x*.0055+11,z*.0055-4,3),R=Math.max(Math.abs(x),Math.abs(z));
  if(R<=OW)return sstep(-.14,.16,n)*(1-sstep(300,390,h))*(1-sstep(.18,.42,noise(x*.0032-7,z*.0032+3)))*(1-sstep(1160,1230,R));
  // New valleys lie higher, so the tree line climbs; the woods start with a ragged edge beyond the old border.
  return sstep(-.18,.14,n)*(1-sstep(430,540,h))*(1-sstep(.2,.45,noise(x*.0032-7,z*.0032+3)))*sstep(0,1,(R-OW-40+110*noise(x*.0041+2,z*.0041-6))/300)}

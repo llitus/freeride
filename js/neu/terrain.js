@@ -1,12 +1,136 @@
-// Freeride Summit · Height grid, feature registry, piste and lift definitions (new terrain system)
-// The grid is uniform over the whole resort (±CORE) and only grows coarser in a thin rim to the world edge.
-// Runs therefore get the same fine detail everywhere. Their routes come from tools/resort-planner.js (stored in resort-data.js).
-const rawH=landH,OW=-1e4; // OW: no protected old area any more (old code paths treat everything as "new").
-const WORLD=3000,CORE=2640,INNER=MOBILE?976:1464,BAND=MOBILE?24:36,N=INNER+2*BAND,CELL=2*CORE/INNER,NV=N+1,NN=NV*NV;
-const BDL=(2*(WORLD-CORE)/BAND-2*CELL)/(BAND-1),bandD=j=>CELL*j+BDL*j*(j-1)/2;
-function bandG(d){let j=Math.floor((-(CELL-BDL/2)+Math.sqrt((CELL-BDL/2)**2+2*BDL*d))/BDL);j=clamp(j,0,BAND-1);if(j<BAND-1&&bandD(j+1)<=d)j++;else if(j>0&&bandD(j)>d)j--;return j+(d-bandD(j))/(CELL+BDL*j)}
-const gxOf=x=>x<-CORE?BAND-bandG(-CORE-x):x>CORE?N-BAND+bandG(x-CORE):BAND+(x+CORE)/CELL;
-const axis=Float64Array.from({length:NV},(_,i)=>i<BAND?-CORE-bandD(BAND-i):i>N-BAND?CORE+bandD(i-N+BAND):-CORE+(i-BAND)*CELL);
+// Freeride Summit · Mountain shape, height grid, feature registry, piste and lift definitions
+// The old world inside ±1720 m: unchanged, so every existing run, jump and tree stays where it was.
+function baseH(x,z){
+ const fl=floorH(x,z);let m=0;
+ for(let r=0;r<RIDGES.length;r++){const R=RIDGES[r],iw=2.2/R.w;let best=0;
+  for(let i=0;i<R.s.length;i++){const s=R.s[i];if(x<s[7]||x>s[8]||z<s[9]||z>s[10])continue;let t=((x-s[0])*s[3]+(z-s[1])*s[4])*s[6];t=t<0?0:t>1?1:t;
+   const ex=x-s[0]-s[3]*t,ez=z-s[1]-s[4]*t,u=Math.sqrt(ex*ex+ez*ez)*iw,rel=s[2]+s[5]*t-fl;if(rel<=0)continue;const c=rel*(1+u)*Math.exp(-u);if(c>best)best=c}
+  if(best>0)m=m>0?smax(m,best,70):best}
+ let h=fl+m;
+ const hi=sstep(260,560,h);
+ h+=hi*(ridged(x*.0026+3.1,z*.0026-1.7,4)-.45)*80;
+ h+=fbm(x*.0021,z*.0021,3)*40+fbm(x*.009+7,z*.009,3)*7+noise(x*.03-4,z*.03+9)*1.6;
+ const tm=sstep(.12,.42,noise(x*.0035+20,z*.0035-11))*.45;
+ if(tm>0){const t=h/26,f=Math.floor(t);h=lerp(h,(f+sstep(.3,.72,t-f))*26,tm)}
+ const radius=Math.max(Math.abs(x),Math.abs(z));
+ if(radius>1240){
+  const mix=sstep(1240,2050,radius);
+  h=lerp(h,alpineHorizon(x,z),mix)
+ }
+ // The Nordbogen: a horseshoe of three peaks around a bowl that opens south to the valley.
+ if(z< -1060)h=lerp(h,arcH(x,z),arcW(x,z));
+ return h}
+const ARC={x:40,z:-1120,R:500,in:480};
+function arcW(x,z){const dx=x-ARC.x,dz=z-ARC.z,r=Math.hypot(dx,dz),th=Math.atan2(dx,-dz);
+ return sstep(1060,1150,-z)*(1-sstep(ARC.R+150,ARC.R+420,r))*(1-sstep(1.75,2.05,Math.abs(th)))}
+// Three rocky peaks stand on the rim; the bowl inside is an even funnel for the runs.
+function arcPeaks(th){
+ const g=(c,w,a)=>a*Math.exp(-(((th-c)/w)**2));
+ return g(-.86,.2,175)+g(.36,.17,190)+g(1.05,.2,160)+g(-1.5,.25,40)+g(1.55,.25,35)
+}
+function arcH(x,z){
+ const dx=x-ARC.x,dz=z-ARC.z,r=Math.hypot(dx,dz),th=Math.atan2(dx,-dz),base=415+10*Math.sin(th*5.1)+12*noise(x*.005,z*.005),peak=arcPeaks(th);
+ const floor=floorH(x,z)+4+fbm(x*.004,z*.004,3)*8;
+ let t,rock;
+ if(r<ARC.R){const s=clamp((ARC.R-r)/ARC.in,0,1);t=floor+(base-floor)*Math.pow(1-s,1.5)+peak*Math.pow(1-s,4.5);rock=sstep(.35,.85,Math.pow(1-s,4.5)*peak/60)}
+ else{const e=r-ARC.R;t=base+peak*Math.exp(-e/160)-e*.5-e*e*.001;rock=sstep(.35,.85,peak/60)}
+ const ribs=ridged(x*.0068+5,z*.0068-2,4)-.45,gully=Math.abs(noise(x*.012+2,z*.012-7));
+ return t+(ribs*95-gully*28)*rock+(ridged(x*.0031,z*.0031,3)-.45)*40*rock+fbm(x*.008+3,z*.008,3)*(4+10*rock)
+}
+
+// Outlying massifs have broad asymmetric shoulders and independent saddles.
+// The river valley to the south stays open between the nearer spurs.
+const spires=[
+ [-3010,-690,1150,1590,1130],[-3120,580,905,1290,1070],[-2540,1650,645,1290,900],
+ [-2130,-2040,920,1160,1620],[-1330,-3060,1370,1590,1680],[100,-2690,816,1340,1300],
+ [1590,-3310,1610,1950,1660],[2850,-1890,1030,1330,1560],[3150,-520,1350,1470,1800],
+ [2530,1140,770,1090,1310],[3210,2150,1020,1580,1500],[-1730,3140,791,1480,1350],
+ [1440,3650,835,1470,1440],[210,4960,1190,2070,1790],[-3290,4400,1510,2200,1950],
+ [-4670,2190,1560,1960,2650],[4500,3630,1780,2250,1850],[4910,-2800,1860,2520,2410],
+ [-4720,-3940,1980,2370,2810],[-340,-5260,1900,2970,2170]
+];
+function alpineHorizon(x,z){
+ const wx=x+fbm(x*.00068+14,z*.00068,3)*240,wz=z+fbm(x*.00063,z*.00063+27,3)*224;
+ let mass=0;
+ for(const [cx,cz,peak,w,d] of spires){
+  const u=(wx-cx)/w,v=(wz-cz)/d;
+  if(Math.abs(u)>1.65||Math.abs(v)>1.65)continue;
+  const r=Math.sqrt(u*u+v*v);
+  const relief=peak*Math.pow(Math.max(0,1-r*.78),1.42);
+  mass=smax(mass,relief,38)
+ }
+ const valley=42+36*fbm(x*.0014,z*.0014,3);
+ const angle=Math.atan2(wx,wz),range=Math.hypot(x,z);
+ const distant=sstep(4350,6700,range)*(850+420*Math.sin(angle*7)+260*Math.cos(angle*13));
+ const base=Math.max(mass,distant),rough=sstep(25,930,base);
+ const ribs=ridged(wx*.00125,wz*.00125,4)-.63;
+ const gullies=Math.abs(noise(wx*.0042+12,wz*.0042));
+ return valley+base+(32+rough*188)*ribs-rough*78*gullies+fbm(wx*.006,wz*.006,3)*(16+rough*37)
+}
+
+// ── The wider range ──────────────────────────────────────────────────────────
+// Four new massifs grow around the old valley, each with its own character:
+//  Gamskar (west): a broad massif with open powder bowls under the Gamsspitze.
+//  Weißgrat (north-west): the highest summit, steep faces and a glacier bowl.
+//  Hochkogel (east): a sharp peak with forested spurs and the rounder Kogelkopf.
+//  Sonnleiten (south-east): a low wooded dome for long, easy cruising.
+// The north-east valley and the low hills in the south-west stay free for later.
+// Ridges: [x,z,height,width] polylines. Width grows with relief, so the flanks stay rideable and only the summits turn to rock.
+const OW=1720,XR=[
+ {p:[[-2760,-1060,815,380],[-2600,-740,770,400],[-2520,-420,935,460],[-2560,-20,790,420],[-2700,430,610,400],[-2610,900,420,380],[-2700,1350,260,360]]},
+ {p:[[-2520,-420,935,420],[-2200,-560,700,330],[-1880,-580,470,300],[-1480,-545,489,300]]},
+ {p:[[-2520,-420,935,360],[-2260,-90,690,330],[-2080,260,470,310],[-2000,640,250,300],[-2080,980,110,300]]},
+ {p:[[-2520,-420,935,380],[-2930,-300,720,380],[-3400,-260,600,420]]},
+ {p:[[-2760,-1060,815,360],[-2500,-1380,700,330],[-2280,-1650,540,300],[-1980,-1800,560,300]]},
+ {p:[[-1980,-1800,560,300],[-1740,-2100,780,330],[-1380,-2560,1105,420],[-920,-2760,880,400],[-450,-2980,700,420],[150,-3220,640,450]]},
+ {p:[[-1380,-2560,1105,380],[-1260,-2180,840,330],[-1080,-1920,610,300],[-760,-1800,420,280]]},
+ {p:[[1480,-470,490,300],[1800,-640,450,300],[2110,-870,610,360],[2480,-1180,885,430],[2780,-1330,760,420],[3250,-1440,650,450]]},
+ {p:[[2480,-1180,885,380],[2360,-1640,700,350],[2120,-2040,540,330],[1820,-2360,440,330]]},
+ {p:[[2480,-1180,885,400],[2600,-660,700,360],[2620,-160,560,340],[2760,250,625,380],[2680,700,430,360],[2500,1120,300,360]]},
+ {p:[[2110,-870,610,320],[2060,-450,450,300],[2080,10,290,290],[1960,420,150,280]]},
+ {p:[[2500,1120,300,420],[2100,1900,455,520],[1440,2160,225,450],[900,2440,130,420]]},
+ {p:[[2100,1900,455,480],[2260,2640,300,460],[2520,3220,240,460]]},
+ {p:[[760,-2560,520,380],[1150,-2740,470,360]]},
+ {p:[[-2700,1350,260,380],[-2010,2230,285,420],[-1240,2740,230,420],[-600,3170,200,420]]}
+];
+const extFloor=(x,z)=>25+.085*clamp(900-z,-500,3900)+.000016*x*x+fbm(x*.0011+3,z*.0011-8,3)*45;
+XR.forEach(r=>{r.p.forEach(q=>{q[3]=Math.max(q[3],1.3*(q[2]-extFloor(q[0],q[1])))});r.s=[];
+ for(let i=0;i<r.p.length-1;i++){const[a,b,c,w0]=r.p[i],[d,e,f,w1]=r.p[i+1],dx=d-a,dz=e-b,l2=dx*dx+dz*dz,wm=Math.max(w0,w1)*3.2;r.s.push([a,b,c,dx,dz,f-c,1/l2,Math.min(a,d)-wm,Math.max(a,d)+wm,Math.min(b,e)-wm,Math.max(b,e)+wm,w0,w1-w0])}});
+function extH(x,z){
+ const fl=extFloor(x,z),wx=x+130*fbm(x*.0013+4.1,z*.0013-2.7,3),wz=z+130*fbm(x*.0013-6.3,z*.0013+8.8,3);let m=0;
+ for(let r=0;r<XR.length;r++){const S=XR[r].s;let best=0;
+  for(let i=0;i<S.length;i++){const s=S[i];if(wx<s[7]||wx>s[8]||wz<s[9]||wz>s[10])continue;let t=((wx-s[0])*s[3]+(wz-s[1])*s[4])*s[6];t=t<0?0:t>1?1:t;
+   const ex=wx-s[0]-s[3]*t,ez=wz-s[1]-s[4]*t,u=Math.sqrt(ex*ex+ez*ez)*2.2/(s[11]+s[12]*t),rel=s[2]+s[5]*t-fl;if(rel<=0)continue;const c=rel*(1+u)*Math.exp(-u);if(c>best)best=c}
+  if(best>0)m=m>0?smax(m,best,90):best}
+ // Foothills: the mass rises gradually away from the old border.
+ m*=lerp(.62,1,sstep(0,1300,Math.hypot(Math.max(0,Math.abs(x)-OW),Math.max(0,Math.abs(z)-OW))));
+ let h=fl+m;
+ h+=sstep(430,840,h)*(ridged(x*.0031+7.3,z*.0031+2.2,4)-.45)*120;
+ return h+fbm(x*.0024+5,z*.0024-9,3)*36+fbm(x*.01-3,z*.01+4,3)*8+noise(x*.033,z*.033)*1.5}
+// Seam: the smoothed height difference along the old border is carried outward and fades.
+const PER=8*OW;let SEAM=null;
+function borderOf(x,z){const px=clamp(x,-OW,OW),pz=clamp(z,-OW,OW);let s;if(pz<=-OW)s=px+OW;else if(px>=OW)s=3*OW+pz;else if(pz>=OW)s=5*OW-px;else s=7*OW-pz;return{s,d:Math.hypot(x-px,z-pz)}}
+function borderPt(s){s=((s%PER)+PER)%PER;const q=Math.floor(s/(2*OW)),f=s-q*2*OW;return q===0?[f-OW,-OW]:q===1?[OW,f-OW]:q===2?[OW-f,OW]:[-OW,OW-f]}
+function seamAt(s){
+ if(!SEAM){const n=PER/10,raw=new Float32Array(n);for(let i=0;i<n;i++){const [x,z]=borderPt(i*10);raw[i]=baseH(x,z)-extH(x,z)}
+  SEAM=new Float32Array(n);for(let i=0;i<n;i++){let a=0,c=0;for(let j=-12;j<=12;j++){const w=13-Math.abs(j);a+=raw[(i+j+n)%n]*w;c+=w}SEAM[i]=a/c}}
+ const n=SEAM.length,f=s/10,i=Math.floor(f);return lerp(SEAM[(i%n+n)%n],SEAM[((i+1)%n+n)%n],f-i)}
+function rawH(x,z){const R=Math.max(Math.abs(x),Math.abs(z));if(R<=OW)return baseH(x,z);
+ const q=borderOf(x,z),fade=800+260*noise(q.s*.0021+3.3,.5),far=sstep(WORLD-150,WORLD+900,R);
+ let h=extH(x,z)+seamAt(q.s)*(1-sstep(0,fade,q.d));const w=sstep(0,230,q.d);
+ if(w<1)h=lerp(baseH(x,z),h,w);
+ return far>0?lerp(h,alpineHorizon(x,z),far):h}
+
+// Keep the old grid exact inside 1720 m; a graded band (cells growing outward) carries the new range to ±3000 m.
+// Grid: the old core keeps its cells (±960 m, then ±1240 m); from there to CORE the cells stay as fine as in the
+// core, so the outer areas get no steps or hard corners. Only the last band up to WORLD grows coarser.
+// N is a multiple of 32, so every terrain chunk divides evenly into its detail levels.
+const WORLD=3000,CORE=2640,INNER=MOBILE?384:576,OLD=MOBILE?72:96,BAND=MOBILE?24:36,FC=MOBILE?5.4:3.4,EXT=(()=>{const e=Math.round((CORE-1240)/FC),n=INNER+2*(BAND+OLD+e);return e+((32-n%32)%32)/2})(),
+ RIM=BAND+OLD+EXT,N=INNER+2*RIM,CELL=1920/INNER,OUTCELL=280/OLD,FAR=(CORE-1240)/EXT,NV=N+1,NN=NV*NV;
+const BDL=(2*(WORLD-CORE)/BAND-2*FAR)/(BAND-1),bandD=j=>FAR*j+BDL*j*(j-1)/2;
+function bandG(d){let j=Math.floor((-(FAR-BDL/2)+Math.sqrt((FAR-BDL/2)**2+2*BDL*d))/BDL);j=clamp(j,0,BAND-1);if(j<BAND-1&&bandD(j+1)<=d)j++;else if(j>0&&bandD(j)>d)j--;return j+(d-bandD(j))/(FAR+BDL*j)}
+const gxOf=x=>x<-CORE?BAND-bandG(-CORE-x):x>CORE?N-BAND+bandG(x-CORE):x<-1240?BAND+(x+CORE)/FAR:x>1240?N-BAND-(CORE-x)/FAR:x<-960?RIM+(x+960)/OUTCELL:x>960?N-RIM+(x-960)/OUTCELL:RIM+(x+960)/CELL;
+const axis=Float64Array.from({length:NV},(_,i)=>i<BAND?-CORE-bandD(BAND-i):i>N-BAND?CORE+bandD(i-N+BAND):i<BAND+EXT?-CORE+(i-BAND)*FAR:i>N-BAND-EXT?CORE-(N-BAND-i)*FAR:i<RIM?-1240+(i-BAND-EXT)*OUTCELL:i>N-RIM?1240-(N-BAND-EXT-i)*OUTCELL:(i-RIM)*CELL-960);
 const HB=new Float32Array(NN),HG=new Float32Array(NN),TGX=new Float32Array(NN),TGZ=new Float32Array(NN),GROOM=new Float32Array(NN),ZONE=new Int8Array(NN).fill(-1),EDGE=new Float32Array(NN).fill(1e9),CORD=new Float32Array(NN*3),TCOL=new Float32Array(NN*3),DENS=new Float32Array(NN);
 function gridH(x,z){let gx=gxOf(x),gz=gxOf(z);gx=clamp(gx,0,N-1e-4);gz=clamp(gz,0,N-1e-4);const ix=gx|0,iz=gz|0,fx=gx-ix,fz=gz-iz,i=iz*NV+ix,ha=HG[i],hb=HG[i+1],hc=HG[i+NV],hd=HG[i+NV+1];
  return fx+fz<=1?ha+(hb-ha)*fx+(hc-ha)*fz:hd+(hc-hd)*(1-fx)+(hb-hd)*(1-fz)}
@@ -24,7 +148,6 @@ function normalAt(x,z,out,e=.35){const hx=hAt(x+e,z)-hAt(x-e,z),hz=hAt(x,z+e)-hA
 const groomAt=(x,z)=>bil(GROOM,x,z);
 function downhillYaw(x,z){const gx=hAt(x+1.5,z)-hAt(x-1.5,z),gz=hAt(x,z+1.5)-hAt(x,z-1.5);return Math.atan2(-gx,-gz)}
 
-// Runs: names, themes and widths stay; the routes come from the planner (RESORT.routes).
 const PISTES=[
  {key:'blue',name:'Panorama',label:'Blue piste · south-west valley',col:'#2a78ff',w:22,groom:1,timed:1,pts:[[-70,-215],[-160,-175],[-250,-115],[-300,-20],[-260,80],[-330,180],[-400,280],[-340,400],[-250,500],[-300,620],[-200,720],[-110,800]]},
  {key:'red',name:'Ridge Run',label:'Red piste · east valley',col:'#e5383b',w:16,groom:1,timed:1,pts:[[500,-300],[460,-200],[500,-90],[430,20],[470,130],[400,240],[440,360],[370,470],[400,580],[320,690],[230,790]]},
@@ -106,15 +229,17 @@ const RATING={Panorama:'gruen','Lärchenweg':'gruen',Sonnenbogen:'gruen',
  ['Ostbach','Talweg zurück zur Ostbahn','gruen',14,0,[[1590,523],[1550,570],[1490,630],[1423,690],[1363,730],[1299,777],[1250,828],[1201,868],[1137,885],[1068,877],[1030,870]]],
  ['Kogeltal','Talweg nach Sonnleiten','gruen',16,0,[[1790,330],[1750,388],[1701,430],[1639,472],[1590,523],[1550,577],[1512,635],[1483,697],[1459,768],[1451,835],[1470,918],[1477,977],[1470,1057],[1468,1123],[1457,1192],[1450,1268],[1450,1328],[1450,1350]]],
  ['Sonnleiten','Breiter Sonnenhang bis zur Ostbahn','gruen',24,0,[[2200,1960],[2220,1898],[2237,1820],[2231,1740],[2200,1667],[2169,1607],[2160,1531],[2160,1462],[2151,1393],[2129,1320],[2120,1242],[2118,1173],[2098,1102],[2063,1033],[2040,960],[2018,880],[1980,800],[1940,723],[1891,663],[1822,632],[1762,643],[1711,678],[1640,705],[1562,725],[1493,747],[1420,780],[1340,820],[1267,860],[1198,891],[1127,898],[1067,887],[1040,880]]],
- ['Fuchsweg','Schmale Kurven durch den Südhang','rot',11,0,[]]
-].forEach(([name,label,diff,w,nat],i)=>{RATING[name]=diff;const p={name,label,w,pts:[],key:'ext'+i,col:'#fff',groom:1,timed:1,high:true,ext:true};if(nat)p.natural=true;PISTES.push(p)});
+ ['Fuchsweg','Schmale Kurven durch den Südhang','rot',11,0,[[2190,1950],[2194,1870],[2167,1813],[2110,1782],[2037,1750],[1963,1785],[1875,1769],[1817,1730],[1770,1690],[1728,1643],[1677,1583],[1630,1512],[1590,1453],[1528,1390],[1477,1359],[1450,1350]]]
+].forEach(([name,label,diff,w,nat,pts],i)=>{RATING[name]=diff;const p={name,label,w,pts,key:'ext'+i,col:'#fff',groom:1,timed:1,high:true,ext:true};if(nat)p.natural=true;PISTES.push(p)});
 PISTES.forEach(p=>{p.diff=RATING[p.name]||'rot';p.col=DIFF[p.diff][0];if(p.diff==='gelb')p.groom=0;p.label=p.label.replace(/^(Blau|Rot|Schwarz|Park|Freeride) · /,'')});
 const diffName=p=>DIFF[p.diff][1]+' · '+DIFF[p.diff][2];
-// Lifts: same names and kinds as before, new lines from the planner.
-const LIFTS=RESORT.lifts.map(l=>({...l}));
+const LIFTS=[{name:'Summit Express',a:[-150,840],b:[-40,-205]},{name:'Nordbügel',kind:'tow',a:[150,-870],b:[45,-305]},{name:'Peak Three Lift',a:[270,840],b:[505,-290]},{name:'Westgondel',kind:'cabin',a:[-780,800],b:[-590,-330]},{name:'Parkbügel',kind:'tow',a:[110,830],b:[180,230]}];
+
+LIFTS.push({name:'Kesselbahn',a:[-989,797],b:[-1020,-429]},{name:'Ostbahn',a:[1019,876],b:[1014,-383]},{name:'Nordgratbahn',a:[15,-1070],b:[-984,-484]},{name:'Park Express',a:[-858,855],b:[-1110,-350]},{name:'Steinbockbahn',kind:'cabin',a:[145,-1010],b:[1048,-442]});
+LIFTS.push({name:'Bogenbahn',kind:'cabin',a:[99,-1110],b:[-12,-1622]});
+// Lifts of the new areas. Each valley station collects the runs of its area.
+LIFTS.push({name:'Gamskarbahn',kind:'cabin',ext:1,a:[-1735,880],b:[-2325,-375]},{name:'Gletscherbahn',kind:'cabin',ext:1,a:[-800,-1310],b:[-1310,-2415]},{name:'Bachlift',ext:1,a:[-735,-1235],b:[-665,-985]},{name:'Hochkogelbahn',kind:'cabin',ext:1,a:[1805,345],b:[2405,-1045]},{name:'Kogellift',ext:1,a:[1865,410],b:[2585,160]},{name:'Sonnleitenbahn',ext:1,a:[1470,1365],b:[2190,1965]});
 Object.assign(PISTES.find(p=>p.name==='Gletscherpipe'),{grade:[.22,.58],bank:46});
-// Routes and the remaining special flags. Banked traverses of the old north arc now get soft banks like every run.
-PISTES.forEach(p=>{const r=RESORT.routes[p.name];p.pts=r?r.map(([x,z])=>[x,z]):[[0,2100],[0,2140]];if(p.bank&&p.name!=='Gletscherpipe')delete p.bank;delete p.anchor});
 function smoothArr(a,r){const b=Float32Array.from(a),n=a.length;for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.max(0,i-r);j<=Math.min(n-1,i+r);j++){s+=b[j];c++}a[i]=s/c}}
 function monotone(a,d){for(let i=1;i<a.length;i++)if(a[i]>a[i-1]-d)a[i]=a[i-1]-d}
 function pisteG(pi,s){const f=clamp(s/pi.ds,0,pi.n),i=Math.min(pi.n-1,f|0);return lerp(pi.G[i],pi.G[i+1],f-i)}
