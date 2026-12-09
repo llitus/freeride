@@ -277,7 +277,7 @@ body.touch.playing #touch{display:block}body.playing #tools{display:grid;grid-te
 #tui{display:none}
 body.touch #tui{display:block;position:fixed;inset:0;z-index:200;pointer-events:none}
 body.touch.tmap #tui{display:none}
-body.touch #riderName,body.touch #chatIn,body.touch #nameGo,#tui .tb,#tui #joy,body.touch #map,body.touch #map *,body.touch [data-action],body.touch #lbBox,body.touch #lbPanel,body.touch #ready{pointer-events:auto!important}
+body.touch .crew[data-n],body.touch #riderName,body.touch #chatIn,body.touch #nameGo,#tui .tb,#tui #joy,body.touch #map,body.touch #map *,body.touch [data-action],body.touch #lbBox,body.touch #lbPanel,body.touch #ready{pointer-events:auto!important}
 #tui .tb{position:fixed;right:calc(var(--x,20px) + env(safe-area-inset-right,0px));bottom:calc(var(--y,20px) + env(safe-area-inset-bottom,0px));width:62px;height:62px;display:grid;place-items:center;border-radius:50%;background:#0a2440c4;border:1.5px solid #ffffff8f;color:#fff;font:800 12px/1.05 'Barlow Condensed',sans-serif;letter-spacing:.04em;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #tui .tb.on{background:#ffda48;color:#041328;border-color:#ffda48}
 #tui #tJump{--x:20px;--y:22px;width:94px;height:94px;font-size:16px;background:#ff8a1fd9}
@@ -2494,7 +2494,7 @@ function roster(){
  crewPage=clamp(crewPage,0,pages-1);
  const rows=sorted.slice(crewPage*size,crewPage*size+size);crewRows=rows;
  const own='<div class="crew me"><b>'+riderName+' · Du</b><span>'+steez.toLocaleString('de-DE')+' Steez · '+(gear.board?'Snowboard':'Ski')+'</span></div>';
- const names=rows.map((p,i)=>'<div class="crew"><b>'+(i<9?'<kbd>'+(i+1)+'</kbd>':'')+p.name+'</b><span>'+p.s[26].toLocaleString('de-DE')+' Steez · '+(p.s[10]?'Snowboard':'Ski')+' · '+Math.round(p.pos.distanceTo(P.p))+' m'+(p.ping?' · '+p.ping+' ms':'')+'</span></div>').join('');
+ const names=rows.map((p,i)=>'<div class="crew" data-n="'+i+'"><b>'+(i<9?'<kbd>'+(i+1)+'</kbd>':'')+p.name+'</b><span>'+p.s[26].toLocaleString('de-DE')+' Steez · '+(p.s[10]?'Snowboard':'Ski')+' · '+Math.round(p.pos.distanceTo(P.p))+' m'+(p.ping?' · '+p.ping+' ms':'')+'</span></div>').join('');
  $('pickcard').innerHTML='<small>FREERIDE　/　LIVE</small><h2>Am Berg · '+(sorted.length+1)+'</h2>'+own+names+
  '<p>'+(!netOK?(failures?'Keine Verbindung · neuer Versuch läuft …':'Verbindung zum Berg wird aufgebaut …'):!sorted.length?'Gerade bist du allein am Berg. Alle, die das Spiel öffnen, landen automatisch hier.':(pages>1?'W S blättern · '+(crewPage+1)+' / '+pages+' · ':'')+'1–9 zu einem Fahrer beamen · Y zuschauen')+'</p><footer><span>N Name ändern · T Chat</span><b>1–9 beamen</b><span>Z zurück</span></footer>'
 }
@@ -2982,7 +2982,8 @@ if(MOBILE){
  tap($('zoom'),()=>mapKey('KeyZ'));tap($('mx'),()=>closeMap());tap($('fly'),()=>mapKey('KeyF'));
  tap($('pins'),e=>{const b=e.target.closest('button[data-i]');if(!b)return;const i=+b.dataset.i;if(!cursor&&pin===i)mapKey('KeyF');else focusPin(i)});
  document.querySelectorAll('[data-action]').forEach(b=>tap(b,()=>{vkey(b.dataset.action,true);vkey(b.dataset.action,false)}));
- tap($('ready'),()=>{if(waiting){vkey('KeyW',true);setTimeout(()=>vkey('KeyW',false),120)}})
+ tap($('ready'),()=>{if(waiting){vkey('KeyW',true);setTimeout(()=>vkey('KeyW',false),120)}});
+ tap($('pickcard'),e=>{const r=e.target.closest('.crew[data-n]');if(r&&picker==='crew'){const p=crewRows[+r.dataset.n];if(p)beamTo(p)}})
 }
 addEventListener('blur',()=>{releaseAll();if(started&&!naming&&!picker&&!waiting&&!wardrobe&&!done&&!paused&&!mapOn()&&!helpOn()&&!spec)uiKey('KeyP')});
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
