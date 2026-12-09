@@ -259,6 +259,21 @@ body.touch.playing #touch{display:block}body.playing #tools{display:grid;grid-te
 #touch b{font-family:Arial,sans-serif}
 #mapc #tip{line-height:1.45}
 #help .keys{font-size:14px}
+#lbBox{margin:16px 0 14px;max-height:48vh;overflow:auto}#lbBox:empty{display:none}
+.lb{list-style:none;margin:8px 0 0;padding:0;font-size:15px}
+.lb li{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:5px 9px;border-radius:8px}
+.lb li:nth-child(odd){background:#ffffff0c}
+.lb li b{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#ffffff1c;font-size:12px}
+.lb li:nth-child(1) b{background:#ffd23f;color:#1b1503}.lb li:nth-child(2) b{background:#cfd8e3;color:#16202b}.lb li:nth-child(3) b{background:#d98c4e;color:#1d1007}
+.lb li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb li em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--hot);font-weight:700}
+.lb li.me{background:#ffcf3a26;box-shadow:inset 0 0 0 2px var(--hot)}
+.lb li.gap{display:block;text-align:center;background:none;opacity:.55;padding:2px}
+.lbh{font:700 13px 'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#a9c0d8}
+.lbnone{opacity:.72;padding:8px 2px;font-size:14px}
+.lbsub{opacity:.75;margin:-4px 0 12px;font-size:14px}
+.lbown{margin-top:12px;font-size:14px;opacity:.9}.lbown b{color:var(--hot)}
+#lbPanel{max-height:58vh;overflow:auto}
 #ready{position:fixed;left:50%;bottom:7.5%;transform:translateX(-50%);display:none;align-items:center;flex-direction:column;gap:8px;z-index:4}
 #trail{padding:7px 14px;background:#071d36dd;color:white;font:bold 14px Arial;border-radius:6px;white-space:nowrap}
 #kick{border:none;border-radius:6px;padding:10px 23px;cursor:pointer;font:italic 800 25px 'Barlow Condensed',sans-serif;background:#ffdb42;color:#101b29;box-shadow:0 3px 12px #12233355}
@@ -452,7 +467,7 @@ body.touch.playing #touch{display:block}body.playing #tools{display:grid;grid-te
 </div>
 <div id="ready"><div id="trail"></div><button id="kick">Losfahren <kbd>W</kbd></button></div>
 <div id="racebar" class="panel"></div>
-<div id="finish"><section><div class="eyebrow" id="resultLabel"></div><strong id="result"></strong><div id="breakdown"></div><div id="again"><button class="btn" data-action="KeyR">Nochmal · R</button><button class="btn" data-action="KeyM">Karte · M</button></div></section></div>
+<div id="finish"><section><div class="eyebrow" id="resultLabel"></div><strong id="result"></strong><div id="breakdown"></div><div id="lbBox"></div><div id="again"><button class="btn" data-action="KeyR">Nochmal · R</button><button class="btn" data-action="KeyM">Karte · M</button><button class="btn" data-action="KeyL">Alle Listen · L</button></div></section></div>
 <div id="load"><div class="lt">FREERIDE</div><div class="lb"><i id="lbar"></i></div><div class="lm" id="lmsg">Loading three.js</div></div>
 <script>/**
  * @license
@@ -1925,7 +1940,7 @@ function land(){
  const hard=Math.max(0,vn-6.5)/(hill.active?17:13),q=Math.max(sr/.62,fr/.85,hard,P.grab>=0?.8:0);
  if(vn>0)P.v.addScaledVector(n,vn);
  P.lastAir=P.airT;
- if(q>=1){crash(sr>=.62?'Überdreht':fr>=.85?'Flip nicht beendet':hard>=1?'Zu hart gelandet':'Held the grab too long');return}
+ if(q>=1){crash(sr>=.62?'Überdreht':fr>=.85?'Flip nicht beendet':hard>=1?'Zu hart gelandet':'Grab zu lange gehalten');return}
  P.mode='ski';if(half%2!==0)P.sw=!P.sw;const hs=Math.hypot(P.v.x,P.v.z),res=P.spin-half*PI;if(hs>.5)P.yaw=Math.atan2(P.v.x,P.v.z)+res*.45;
  P.v.multiplyScalar(1-Math.min(.22,hard*.25+Math.max(0,vn-4)*.012));P.edge=P.steer=0;P.latA=0;
  AN.spinPitch=P.flip-fl*TAU+P.pitch;AN.crV+=Math.min(5.5,vn*.42)+(q>.5?1.2:0);AN.land=Math.min(1,vn/9);AN.wob=q>.6?(q-.35)*.8:0;P.impact=0;
@@ -1942,7 +1957,7 @@ function land(){
   hill.active=false;const dist=Math.round((P.p.z-hill.z)*2)/2;
   if(dist>0&&Math.abs(P.p.x-hill.x)<20){
    hill.last=dist;const pb=dist>hill.best;
-   if(pb){hill.best=dist;store.set('adlerPB',dist)}
+   if(pb){hill.best=dist;store.set('adlerPB',dist);lbPublish('adler',dist)}
    say(dist.toFixed(1).replace('.',',')+' m',(pb?'Persönliche Bestweite':'Bestweite '+hill.best+' m')+' · K 120')
   }else toast('Außerhalb des Aufsprunghangs')
  }
@@ -2018,7 +2033,7 @@ function inStation(L,x,z,m=0){const u=(x-L.ax)*L.dx+(z-L.az)*L.dz,v=(x-L.ax)*L.p
 function checkLifts(){if(P.mode!=='ski'&&P.mode!=='air')return;for(const L of LIFTDATA){if(inStation(L,P.p.x,P.p.z,1.6)&&P.p.y<hAt(L.ax,L.az)+7||P.mode==='ski'&&Math.hypot(P.p.x-L.load.x,P.p.z-L.load.z)<7&&P.v.length()<16){boardLift(L);return}}}
 function checkGates(){const x=P.p.x,z=P.p.z;for(const g of GATES){const a0=(P.prevX-g.x)*g.dx+(P.prevZ-g.z)*g.dz,a1=(x-g.x)*g.dx+(z-g.z)*g.dz,lat=Math.abs(-(x-g.x)*g.dz+(z-g.z)*g.dx);
  if(g.p.k!==3&&a0<0&&a1>=0&&lat<g.w){if(g.k===0){P.run={p:g.p,t:0};$('timer').style.display='block';$('tName').textContent=g.p.name;const b=BEST[g.p.key];$('tBest').textContent=b?'Best '+fmtT(b):'Noch keine Bestzeit';sfx.chime(1)}
-  else if(P.run&&P.run.p===g.p){const t=P.run.t,b=BEST[g.p.key],nb=!b||t<b;if(nb){BEST[g.p.key]=t;store.set('fs3d_best',BEST)}say(fmtT(t),nb?'Bestzeit auf '+g.p.name+'!':g.p.name+' · best '+fmtT(b));sfx.chime(4);P.run=null;setTimeout(()=>{if(!P.run&&!race)$('timer').style.display='none'},2600)}}}
+  else if(P.run&&P.run.p===g.p){const t=P.run.t,b=BEST[g.p.key],nb=!b||t<b;if(nb){BEST[g.p.key]=t;store.set('fs3d_best',BEST);lbPublish(g.p.key+'_4',t)}say(fmtT(t),nb?'Bestzeit auf '+g.p.name+'!':g.p.name+' · best '+fmtT(b));sfx.chime(4);P.run=null;setTimeout(()=>{if(!P.run&&!race)$('timer').style.display='none'},2600)}}}
  P.prevX=x;P.prevZ=z}
 const BEST=store.get('fs3d_best',{});
 const fmtT=t=>{const c=Math.round(t*100);return Math.floor(c/6000)+':'+String(Math.floor(c/100)%60).padStart(2,'0')+'.'+String(c%100).padStart(2,'0')};
@@ -2742,12 +2757,12 @@ function liveFrame(now,dt){
 const KEYMAP=[
  ['Fahren',[['W','Gas geben · losfahren'],['S','Bremsen'],['A D','Lenken'],['Leertaste','Halten lädt den Sprung, loslassen springt'],['X','Zurück zur Piste'],['R','Neustart'],['P','Pause']]],
  ['In der Luft',[['A D','Drehen'],['W S','Flip vor · zurück'],['Leertaste','Mute Grab'],['Q','Tail Grab'],['F','Safety Grab'],['Shift','Japan Grab'],['','Grabs gehen mit jedem Spin und Flip. Vor der Landung loslassen.']]],
- ['Menüs',[['M','Karte · Pisten und Lifte'],['G','Spielmodus'],['I','Ausrüstung und Outfit'],['B','Bauen · 1–5 setzen · Z zurück'],['V','Kamera'],['K','Tageszeit'],['N','Schnee'],['U','Lautstärke']]],
+ ['Menüs',[['M','Karte · Pisten und Lifte'],['G','Spielmodus'],['I','Ausrüstung und Outfit'],['L','Bestenlisten · A D Strecke · W S Modus'],['B','Bauen · 1–5 setzen · Z zurück'],['V','Kamera'],['K','Tageszeit'],['N','Schnee'],['U','Lautstärke']]],
  ['Live',[['T','Chat'],['Z','Spielerliste · 1–9 beamen'],['Y','Zuschauen · nochmal Y nächster Fahrer'],['E','Diese Übersicht'],['H','Hilfe']]]
 ];
 const HELPTEXT=[
  ['Lifte','Fahr einfach in das Haus der Talstation. Leertaste spult die Fahrt vor.'],
- ['Rennen','Fahr durch ein Starttor oder wähle auf der Karte (M) eine Piste und mit G den Modus. Im Ziel siehst du die Bestenliste dieser Strecke.'],
+ ['Rennen','Fahr durch ein Starttor oder wähle auf der Karte (M) eine Piste und mit G den Modus. Im Ziel siehst du die weltweite Bestenliste dieser Strecke, L zeigt alle Listen.'],
  ['Sprünge','Leertaste halten und an der Kante loslassen. In der Luft mit A D drehen, mit W S flippen und mit Leertaste, Q, F oder Shift greifen.'],
  ['Rails','A D für Boardslides, Leertaste zum Abspringen.'],
  ['Pisten','Grün leicht · Blau mittel · Rot schwer · Lila sehr schwer · Schwarz Experten · Gelb ungespurt · Pink Snowpark'],
@@ -2826,6 +2841,7 @@ function uiKey(c){
  if(wardrobe){clothesKey(c);return}
  if(mapOn()){mapKey(c);return}
  if(!started)return;
+ if(helpOn()&&helpKind==='lb'){boardsKey(c);return}
  if(helpOn()){
   if(c==='KeyE'&&helpKind!=='keys')openHelp('keys');
   else if(c==='KeyH'&&helpKind!=='help')openHelp('help');
@@ -2842,6 +2858,7 @@ function uiKey(c){
  if(c==='KeyU'){openPicker('sound');return}
  if(c==='KeyZ'&&!buildOpen){openCrew();return}
  if(c==='KeyT'&&!done){openChat();return}
+ if(c==='KeyL'){openBoards();return}
  if(done){if(['KeyR','Enter','KeyJ'].includes(c))go();else if(c==='Escape')openMap();return}
  if(c==='KeyY'){spectate();return}
  if(c==='KeyR'){
@@ -3019,13 +3036,136 @@ function raceHUD(){
  const angle=wrapA((target?Math.atan2(target.x-P.p.x,target.z-P.p.z):Math.atan2(dx,dz))-(waiting?P.yaw:cs.yaw));
  $('racebar').textContent=(Math.abs(angle)>1.8?(angle>0?'↶ Umkehren':'↷ Umkehren'):angle>.1?'◀ Links':angle<-.1?'Rechts ▶':'▲ Geradeaus')+'　'+Math.round(target?ahead:Math.hypot(dx,dz))+' m bis '+(mark?'zum Tor':'ins Ziel')+'　'
 }
+// ---- Worldwide leaderboards on public Nostr relays ----
+// Every rider signs their best per board with a key kept in this browser (kind 30078, one replaceable event per board).
+const LB_RELAYS=['wss://nos.lol','wss://nostr.mom','wss://relay.primal.net','wss://relay.snort.social','wss://relay.damus.io','wss://relay.nostr.net'];
+const LB_LIBS=['https://cdn.jsdelivr.net/npm/nostr-tools@2.7.2/+esm','https://esm.sh/nostr-tools@2.7.2'];
+const LB_APP=NET_APP==='freeride-summit-multiplayer-v1'?'freeride-summit-lb1':'freeride-summit-lokal-test';
+const escH=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const hexOf=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join(''),bytesOf=s=>Uint8Array.from(s.match(/../g),h=>parseInt(h,16));
+let NT=null,lbMe=null,lbSteezSent=0;const lbCache={};
+async function lbLib(){
+ if(NT)return NT;
+ for(const u of LB_LIBS){try{const m=await import(u);if(m.finalizeEvent&&m.verifyEvent){NT=m;return m}}catch{}}
+ throw new Error('offline')
+}
+async function lbSigner(){
+ const m=await lbLib();
+ if(!lbMe){let s=store.get('fs3d_lbkey','');if(!/^[0-9a-f]{64}$/.test(s)){s=hexOf(m.generateSecretKey());store.set('fs3d_lbkey',s)}const sk=bytesOf(s);lbMe={sk,pk:m.getPublicKey(sk)}}
+ return lbMe
+}
+function lbSocket(url,msg,onMsg,ms){
+ return new Promise(ok=>{let ws=null;const t=setTimeout(()=>done(null),ms);
+  function done(v){clearTimeout(t);try{ws&&ws.close()}catch{}ok(v)}
+  try{ws=new WebSocket(url)}catch{return done(null)}
+  ws.onopen=()=>ws.send(JSON.stringify(msg));
+  ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}const r=onMsg(d);if(r!==undefined)done(r)};
+  ws.onerror=()=>done(null)})
+}
+const lbHigher=b=>b==='steez'||b==='adler'||/_2$/.test(b);
+function lbPiste(b){const i=b.lastIndexOf('_');return i>0?PISTES.find(p=>p.key===b.slice(0,i)):null}
+function lbValid(b,v){
+ if(!isFinite(v)||v<=0)return false;
+ if(b==='steez')return v<=2147483647;if(b==='adler')return v<=400;if(/_2$/.test(b))return v<=5e6;
+ const p=lbPiste(b);return v<3600&&(!p||p.L/v<46)
+}
+function lbFormat(b,v){
+ if(b==='steez')return Math.round(v).toLocaleString('de-DE')+' Steez';
+ if(b==='adler')return v.toFixed(1).replace('.',',')+' m';
+ return /_2$/.test(b)?Math.round(v).toLocaleString('de-DE')+' Pkt.':fmtT(v)
+}
+async function lbPublish(b,v){
+ if(!riderName||!lbValid(b,v))return false;
+ try{
+  const m=await lbLib(),k=await lbSigner();
+  const ev=m.finalizeEvent({kind:30078,created_at:Math.floor(Date.now()/1000),tags:[['d',LB_APP+':'+b],['t',LB_APP+'-'+b]],content:JSON.stringify({n:riderName,v,g:gear.board?1:0})},k.sk);
+  const ok=await Promise.all(LB_RELAYS.map(u=>lbSocket(u,['EVENT',ev],d=>d[0]==='OK'&&d[1]===ev.id?!!d[2]:undefined,7000)));
+  const rows=lbCache[b];if(rows){const r=rows.find(r=>r.pk===k.pk);if(r){r.v=v;r.name=riderName}else rows.push({pk:k.pk,name:riderName,v,g:gear.board?1:0});rows.sort((x,y)=>lbHigher(b)?y.v-x.v:x.v-y.v)}
+  return ok.some(Boolean)
+ }catch{return false}
+}
+async function lbFetch(b){
+ const m=await lbLib();await lbSigner();const seen=new Map();
+ await Promise.all(LB_RELAYS.map(u=>lbSocket(u,['REQ','lb',{kinds:[30078],'#t':[LB_APP+'-'+b],limit:500}],d=>{
+  if(d[0]==='EVENT'&&d[2]&&typeof d[2].pubkey==='string'){const e=d[2],o=seen.get(e.pubkey);if(!o||o.created_at<e.created_at)seen.set(e.pubkey,e)}
+  if(d[0]==='EOSE'||d[0]==='CLOSED')return true},7000)));
+ const rows=[];
+ for(const e of seen.values()){
+  try{
+   if(e.kind!==30078||!e.tags.some(t=>t[0]==='d'&&t[1]===LB_APP+':'+b)||!m.verifyEvent(e))continue;
+   const c=JSON.parse(e.content),v=Number(c.v);if(!lbValid(b,v))continue;
+   rows.push({pk:e.pubkey,name:String(c.n||'?').slice(0,16),v,g:c.g?1:0})
+  }catch{}
+ }
+ rows.sort((x,y)=>lbHigher(b)?y.v-x.v:x.v-y.v);lbCache[b]=rows;return rows
+}
+function lbList(b,rows,limit){
+ if(!rows)return '<div class="lbnone">Keine Verbindung zur weltweiten Bestenliste.</div>';
+ if(!rows.length)return '<div class="lbnone">Noch keine Einträge. Der erste Platz ist frei.</div>';
+ const me=lbMe&&lbMe.pk,mine=rows.findIndex(r=>r.pk===me);
+ const row=(r,i)=>'<li'+(r.pk===me?' class="me"':'')+'><b>'+(i+1)+'</b><span>'+escH(r.name)+(r.pk===me?' · Du':'')+'</span><em>'+lbFormat(b,r.v)+'</em></li>';
+ return '<ol class="lb">'+rows.slice(0,limit).map(row).join('')+(mine>=limit?'<li class="gap">· · ·</li>'+row(rows[mine],mine):'')+'</ol>'+(rows.length>limit?'<div class="lbnone">'+rows.length+' Fahrer auf dieser Liste</div>':'')
+}
+// Load the board, add the rider's own result if it beats their entry, then show it in box.
+async function lbShow(box,b,title,score){
+ const token={};box.lbToken=token;
+ box.innerHTML='<div class="lbh">'+escH(title)+'</div><div class="lbnone">Weltweite Bestenliste lädt …</div>';
+ let rows=null;try{rows=await lbFetch(b)}catch{}
+ if(box.lbToken!==token)return;
+ if(rows&&score!=null&&riderName&&lbValid(b,score)){
+  const mine=rows.find(r=>r.pk===lbMe.pk);
+  if(!mine||(lbHigher(b)?score>mine.v:score<mine.v)){
+   if(mine){mine.v=score;mine.name=riderName}else rows.push({pk:lbMe.pk,name:riderName,v:score,g:gear.board?1:0});
+   rows.sort((x,y)=>lbHigher(b)?y.v-x.v:x.v-y.v);lbPublish(b,score)
+  }
+ }
+ box.innerHTML='<div class="lbh">'+escH(title)+'</div>'+lbList(b,rows,box.id==='lbBox'?10:15)
+}
+// L: browse every board. A D change the run, W S the mode.
+const LB_MODES=['Abfahrt','Slalom','Trick-Session','Lawinenflucht','Freies Fahren · Torzeit'];
+let lbView={i:0,m:0};
+function lbBoards(){return ['steez','adler',...PIN_ORDER.filter(i=>i<PISTES.length&&PISTES[i].timed)]}
+function lbMine(b){
+ if(b==='steez')return steez||null;if(b==='adler')return hill.best||null;
+ const p=lbPiste(b);if(!p)return null;if(/_4$/.test(b))return BEST[p.key]||null;return records[b]??null
+}
+function openBoards(){
+ releaseAll();closeHelp();helpKind='lb';
+ const list=lbBoards(),cur=race?race.p:current(),i=list.indexOf(PISTES.indexOf(cur));
+ lbView={i:i<0?0:i,m:race?mode:mode===4?4:mode};
+ $('help').classList.remove('wide');$('help').classList.add('on');drawBoards()
+}
+function drawBoards(){
+ const list=lbBoards(),it=list[lbView.i],h=$('help');
+ let b,title,sub;
+ if(it==='steez'){b='steez';title='Steez · alle Fahrer';sub='Gesammelter Steez aus allen Tricks'}
+ else if(it==='adler'){b='adler';title='Adlerschanze · Weite';sub='Weitester Sprung über die K-120-Schanze'}
+ else{const p=PISTES[it];b=p.key+'_'+lbView.m;title=p.name+' · '+LB_MODES[lbView.m];sub=diffName(p)+' · '+(p.L/1000).toFixed(2).replace('.',',')+' km'}
+ const mine=lbMine(b);
+ h.innerHTML='<h2>Bestenlisten</h2><div class="lbsub">'+escH(sub)+'</div><div id="lbPanel"></div>'+
+  '<div class="lbown">Dein Rekord: <b>'+(mine==null?'–':lbFormat(b,mine))+'</b></div>'+
+  '<p class="hfoot"><kbd>A</kbd> <kbd>D</kbd> Strecke · '+(typeof it==='number'?'<kbd>W</kbd> <kbd>S</kbd> Modus · ':'')+'<kbd>L</kbd> schließen</p>';
+ lbShow($('lbPanel'),b,title,mine)
+}
+function boardsKey(c){
+ const n=lbBoards().length,it=lbBoards()[lbView.i];
+ if(c==='KeyA'||c==='ArrowLeft')lbView.i=(lbView.i+n-1)%n;
+ else if(c==='KeyD'||c==='ArrowRight')lbView.i=(lbView.i+1)%n;
+ else if((c==='KeyW'||c==='ArrowUp')&&typeof it==='number')lbView.m=(lbView.m+4)%5;
+ else if((c==='KeyS'||c==='ArrowDown')&&typeof it==='number')lbView.m=(lbView.m+1)%5;
+ else if(['KeyL','Escape','KeyX','Enter','KeyE','KeyH'].includes(c)){closeHelp();if(c==='KeyE'||c==='KeyH')openHelp(c==='KeyE'?'keys':'help');return}
+ else return;
+ drawBoards()
+}
+setInterval(()=>{if(riderName&&steez>lbSteezSent&&!document.hidden){lbSteezSent=steez;lbPublish('steez',steez)}},150000);
 function finishRun(lost){
  const r=race,pts=P.score-r.base,score=mode===2?pts:r.t+r.miss*3,key=keyOf(),best=records[key],win=!lost&&(best==null||(mode===2?score>best:score<best));
  if(win){records[key]=score;store.set('alpine_records',records)}
  $('resultLabel').textContent=r.p.name+'  /  '+modes[mode][0];
  $('result').textContent=lost?'Eingeholt!':valueOfRun(score);
  $('breakdown').textContent=(lost?Math.round(r.s)+' m geschafft':win?'Neuer Rekord!':'Rekord  '+valueOfRun(best))+'  ·  '+(mode===1?r.hit+' Tore, '+r.miss*3+' s Strafe':mode===3&&!lost?Math.round(r.lead)+' m Vorsprung':Math.round(r.peak)+' km/h Spitze');
- $('finish').style.display='flex';done=paused=true;if(!lost)sfx.chime(5)
+ $('finish').style.display='flex';done=paused=true;if(!lost)sfx.chime(5);
+ lbShow($('lbBox'),key,'Weltweit · '+r.p.name+' · '+LB_MODES[mode],lost?null:score)
 }
 function raceStep(dt){
  const r=race,p=r.p,x=P.p.x,z=P.p.z;r.t+=dt;
@@ -3067,7 +3207,7 @@ addEventListener('keydown',unlock,{once:true});
 let slowFrames=0,last=performance.now();
 // Test hook for local development only (never active on the real site).
 const DBG={freeze:false};
-if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__fs={DBG,P,AN,K,SK,rig,cam,cs,peers,LIFTDATA,PISTES,get pipe(){return HALFPIPE},hAt,get camMode(){return camMode},set camMode(v){camMode=v}};
+if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__fs={DBG,P,AN,K,SK,rig,cam,cs,peers,LIFTDATA,PISTES,get pipe(){return HALFPIPE},hAt,lbPublish,lbFetch,get camMode(){return camMode},set camMode(v){camMode=v}};
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.085,(now-last)/1000);
  if(dt>.045&&slowFrames>=0&&++slowFrames===22){
   renderer.setPixelRatio(Math.min(.88,devicePixelRatio));renderer.shadowMap.enabled=false;
