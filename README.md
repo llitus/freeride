@@ -94,6 +94,11 @@ Das Gelände ist in 8 × 8 Stücke geteilt, entfernte Stücke werden mit gröber
 Das Raster wird nach außen hin weiter. Entfernte Bäume sind einfache Kegel, entfernte neue Kicker werden ausgeblendet.
 Auf Handys ist das Raster insgesamt gröber und die Detailstufen wechseln früher.
 
+Pistenränder: Das Pistenbett selbst bleibt exakt so, wie es berechnet ist. Daneben läuft eine weiche Böschung
+ins Gelände aus. Je tiefer die Piste ins Gelände schneidet, desto breiter ist sie (26–56 m pro Seite).
+Wo mehrere Pisten nah beieinander liegen, bestimmt die nächste Piste die Form. Tiefschneeabfahrten bleiben unberührt.
+Bäume, Felsen und Häuser im alten Gebiet werden weiter auf dem alten Gelände ausgewürfelt, damit sie an denselben Stellen stehen.
+
 ## Aufbau
 
 Kein Build-Schritt: GitHub Pages liefert die Dateien so aus, wie sie im Repo liegen.
@@ -128,7 +133,7 @@ Dinge aus früheren Dateien zugreifen. Alles in Funktionen kann jede Datei nutze
 
 ## Version
 
-Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.4.1`).
+Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.4.2`).
 Jedes Update bekommt eine neue Nummer: kleine Updates +0.0.1, größere +0.1.0.
 Die Nummer steht nur in `index.html` (`<meta name="version">`, Anzeige und `?v=…` an allen Dateien, damit Browser
 nicht alte und neue Dateien mischen). Hochzählen geht mit einem einzigen Ersetzen in dieser Datei.

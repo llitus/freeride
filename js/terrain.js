@@ -239,6 +239,5 @@ Object.assign(PISTES.find(p=>p.name==='Gletscherpipe'),{grade:[.22,.58],bank:46}
 function smoothArr(a,r){const b=Float32Array.from(a),n=a.length;for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.max(0,i-r);j<=Math.min(n-1,i+r);j++){s+=b[j];c++}a[i]=s/c}}
 function monotone(a,d){for(let i=1;i<a.length;i++)if(a[i]>a[i-1]-d)a[i]=a[i-1]-d}
 function pisteG(pi,s){const f=clamp(s/pi.ds,0,pi.n),i=Math.min(pi.n-1,f|0);return lerp(pi.G[i],pi.G[i+1],f-i)}
-function pisteHC(pi,s){const f=clamp(s/pi.ds,0,pi.n),i=Math.min(pi.n-1,f|0);return lerp(pi.HC[i],pi.HC[i+1],f-i)}
 function pisteAt(pi,s){const i=clamp(Math.round(s/pi.ds),0,pi.n);return{x:pi.X[i],z:pi.Z[i],dx:pi.DX[i],dz:pi.DZ[i]}}
 
