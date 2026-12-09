@@ -128,7 +128,7 @@ Dinge aus früheren Dateien zugreifen. Alles in Funktionen kann jede Datei nutze
 
 ## Version
 
-Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.4.0`).
+Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.4.1`).
 Jedes Update bekommt eine neue Nummer: kleine Updates +0.0.1, größere +0.1.0.
 Die Nummer steht nur in `index.html` (`<meta name="version">`, Anzeige und `?v=…` an allen Dateien, damit Browser
 nicht alte und neue Dateien mischen). Hochzählen geht mit einem einzigen Ersetzen in dieser Datei.

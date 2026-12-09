@@ -52,6 +52,7 @@ function genPistes(){
   for(let i=0;i<=n;i++){pi.X[i]=sp[i].x;pi.Z[i]=sp[i].z}
   for(let i=0;i<=n;i++){const a=Math.max(0,i-1),b=Math.min(n,i+1),dx=pi.X[b]-pi.X[a],dz=pi.Z[b]-pi.Z[a],l=Math.hypot(dx,dz)||1;pi.DX[i]=dx/l;pi.DZ[i]=dz/l;pi.G[i]=bil(HB,pi.X[i],pi.Z[i])}
   if(pi.natural)return;
+  if(pi.ext){pi.HC=Float32Array.from(pi.G);smoothArr(pi.HC,6)}
   if(pi.groom){
    smoothArr(pi.G,7);smoothArr(pi.G,7);
    // Pool short uphill ripples symmetrically, keeping the original elevation of the massif.
@@ -67,22 +68,23 @@ function genPistes(){
    smoothArr(pi.G,4);
    if(pi.grade)evenGrade(pi,...pi.grade)
   }
-  tmpD.fill(1e9);const bw=pi.bank||23,R=pi.w+bw+1;
+  // New runs on the coarser outer grid get a wide, soft bank and keep part of the slope's side tilt.
+  tmpD.fill(1e9);const bw=pi.bank||(pi.ext?50:23),R=pi.w+bw+1;
   for(let i=0;i<n;i++){const ax=pi.X[i],az=pi.Z[i],bx=pi.X[i+1],bz=pi.Z[i+1],dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1;
    const x0=Math.max(0,Math.floor(gxOf(Math.min(ax,bx)-R))),x1=Math.min(N,Math.ceil(gxOf(Math.max(ax,bx)+R))),z0=Math.max(0,Math.floor(gxOf(Math.min(az,bz)-R))),z1=Math.min(N,Math.ceil(gxOf(Math.max(az,bz)+R)));
    for(let iz=z0;iz<=z1;iz++)for(let ix=x0;ix<=x1;ix++){const x=axis[ix],z=axis[iz],t=clamp(((x-ax)*dx+(z-az)*dz)/l2,0,1),ex=x-ax-dx*t,ez=z-az-dz*t,d=Math.sqrt(ex*ex+ez*ez),v=iz*NV+ix;
     if(d<tmpD[v]){tmpD[v]=d;tmpS[v]=(i+t)*pi.ds}}}
-  for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const ed=d-pi.w;if(bw>23&&d<pi.w+bw)SNOWBANK[v]=1;
+  for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const ed=d-pi.w;if(bw>23&&!pi.ext&&d<pi.w+bw)SNOWBANK[v]=1;
    if(ed<3&&ed<EDGE[v])ZONE[v]=k;if(ed<EDGE[v])EDGE[v]=ed;
-   if(pi.groom){const w=(1-sstep(pi.w,pi.w+bw,d))*(pi.ext?extCarve(v):1),u=tmpS[v],wall=pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u)+wall+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0);SUMW[v]+=w;SUMWG[v]+=w*g;if(w>MAXW[v])MAXW[v]=w;
-    const gw=pi.k===19?0:1-sstep(pi.w-2,pi.w+1,d);if(gw>GROOM[v]){GROOM[v]=gw;const ii=Math.min(pi.n,Math.round(tmpS[v]/pi.ds));CORD[v*3]=pi.DX[ii];CORD[v*3+1]=pi.DZ[ii];CORD[v*3+2]=gw}}}});
+   if(pi.groom){const u=tmpS[v],w=pi.ext?(1-sstep(pi.w-4,pi.w+bw,d))*extCarve(v):1-sstep(pi.w,pi.w+bw,d),tilt=pi.ext?.35*(HB[v]-pisteHC(pi,u)):0,wall=pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u)+wall+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0)+tilt;SUMW[v]+=w;SUMWG[v]+=w*g;if(w>MAXW[v])MAXW[v]=w;
+    const cs=pi.ext?.6*(axis[Math.min(N,v%NV+1)]-axis[v%NV]):0,gw=pi.k===19?0:1-sstep(pi.w-2-cs,pi.w+1+cs,d);if(gw>GROOM[v]){GROOM[v]=gw;const ii=Math.min(pi.n,Math.round(tmpS[v]/pi.ds));CORD[v*3]=pi.DX[ii];CORD[v*3+1]=pi.DZ[ii];CORD[v*3+2]=gw}}}});
  for(let v=0;v<NN;v++){const b=1-MAXW[v];HG[v]=SUMW[v]>0?(HB[v]*b+SUMWG[v])/(b+SUMW[v]):HB[v]}
  // Fit a single continuous snow surface around the fixed runs and traverses.
  const free=new Uint32Array(NN),anchor=new Float32Array(NN);
  let count=0;
  for(let j=1;j<N;j++)for(let i=1;i<N;i++){
-  const v=j*NV+i,e=EDGE0&&extCarve(v)===0?EDGE0[v]:EDGE[v];if(e<=0||e>29)continue;
-  free[count++]=v;anchor[v]=.015+.24*sstep(2,27,e);
+  const v=j*NV+i,old=EDGE0&&extCarve(v)===0,e=old?EDGE0[v]:EDGE[v],far=!old&&EDGE0&&extCarve(v)>0;if(e<=0||e>(far?60:29))continue;
+  free[count++]=v;anchor[v]=far?.015+.24*sstep(4,56,e):.015+.24*sstep(2,27,e);
  }
  for(let pass=0;pass<16;pass++){
   for(let i=0;i<count;i++){
