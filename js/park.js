@@ -75,9 +75,10 @@ function hangBanner(p,n,slot,parts){
 }
 const TUNNELS=[];
 
-function iceGalleries(p=PISTES[16],sections=[[.045,123,0x60fbff],[.255,109,0x59ffb3],[.493,135,0xbf92ff],[.766,101,0xffb451]]){
- const stone=new T.MeshStandardMaterial({vertexColors:true,roughness:.48,side:T.DoubleSide,flatShading:true});
+function iceGalleries(){
+ const p=PISTES[16],stone=new T.MeshStandardMaterial({vertexColors:true,roughness:.48,side:T.DoubleSide,flatShading:true});
  const lights=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});
+ const sections=[[.045,123,0x60fbff],[.255,109,0x59ffb3],[.493,135,0xbf92ff],[.766,101,0xffb451]];
  const parts={links:[],plates:[],metal:new T.MeshStandardMaterial({color:lin('#9aa4ae'),metalness:.55,roughness:.38})};
  for(const [u,length,color] of sections){
   const count=Math.floor(length/3),s0=Math.round(u*p.n),v=[],c=[],ids=[],lv=[],lc=[],li=[],glow=lin(color);
@@ -342,43 +343,4 @@ function genExtFeatures(){
    const y=downhillYaw(x,z);add(mkLip(x,z,Math.sin(y),Math.cos(y),1.6+rnd()*1.4,12+rnd()*6,6+rnd()*6));n++}
   all.forEach(buildOverlay);EXTF.push(...all.filter(f=>f.mesh))
  })
-}
-
-// Surprises on the runs of 1.6.0. Own random stream, so nothing older moves.
-function genNewRunFeatures(){
- const P={};PISTES.forEach(p=>{if(p.fresh)P[p.name]=p});if(!P.Sturmgrat)return;
- withSeed(16016,()=>{
-  const all=[],add=f=>{f.ext=true;regFeat(f);all.push(f)};
-  const at=(p,u,o=0)=>{const a=pisteAt(p,u*p.L);return {x:a.x-a.dz*o,z:a.z+a.dx*o,dx:a.dx,dz:a.dz}};
-  const roll=(p,u,kh,L)=>{const a=at(p,u);add(mkRoller(a.x,a.z,a.dx,a.dz,kh,L,p.w-1))};
-  const jump=(p,u,kh)=>{const a=at(p,u);add(mkJump(a.x,a.z,a.dx,a.dz,kh,kh*5.5,kh*3.8,kh*7,6))};
-  const cliff=(p,u,kh,o=0)=>{const a=at(p,u,o);add(mkCliff(a.x,a.z,a.dx,a.dz,kh,6))};
-  const mog=(p,u,L)=>{const a=at(p,u);add(mkMoguls(a.x,a.z,a.dx,a.dz,L,p.w-1,.52))};
-  const side=(p,u,sd,kh)=>{const a=at(p,u,sd*(p.w-3)),ang=sd*-.25,dx=a.dx*Math.cos(ang)-a.dz*Math.sin(ang),dz=a.dz*Math.cos(ang)+a.dx*Math.sin(ang);add(mkLip(a.x,a.z,dx,dz,kh,10,4.5))};
-  // Sturmgrat: rock steps straight down the fall line. Polarlicht: two kickers before the ice grottoes.
-  {const p=P.Sturmgrat;cliff(p,.25,3);mog(p,.42,40);cliff(p,.6,3.5,-3);cliff(p,.78,2.5,3)}
-  {const p=P.Polarlicht;jump(p,.15,2.4);jump(p,.85,2.6)}
-  {const p=P.Zirbenpfad;[.2,.45,.7].forEach(u=>roll(p,u,.9,18))}
-  {const p=P.Felsentor;mog(p,.55,36);side(p,.75,1,1.5)}
-  {const p=P.Wolkenhang;for(let i=0;i<26;i++){const a=at(p,.08+rnd()*.84,(rnd()*2-1)*(p.w-4));add(mkPillow(a.x,a.z,1.1+rnd()*1.6,3.5+rnd()*3))}}
-  {const p=P.Gipfelschlange;side(p,.3,-1,1.5);side(p,.6,1,1.5);roll(p,.85,1.1,22)}
-  {const p=P.Hasenweg;[.12,.24,.36,.48,.6,.72,.84].forEach(u=>roll(p,u,.7,22))}
-  {const p=P.Kurvenkönig;jump(p,.5,1.8)}
-  all.forEach(buildOverlay);EXTF.push(...all.filter(f=>f.mesh))
- });
- // Polarlicht runs through two ice grottoes, like the Kristallpass.
- iceGalleries(P.Polarlicht,[[.32,96,0x7fd8ff],[.6,84,0x9dffea]]);
- // Felsentor: two stone arches span the run. Zirbenpfad: a tight lane through dense stone pines.
- const rmat=MOBILE?new T.MeshLambertMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.92,flatShading:true});
- // Each arch: two tall pillars and a curved bow of overlapping blocks between them.
- const rock=new T.InstancedMesh(rockGeo(7),rmat,22),m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler();let r=0;
- for(const u of [.3,.62]){const p=P.Felsentor,a=pisteAt(p,u*p.L),y=Math.atan2(a.dx,a.dz),h=hAt(a.x,a.z),span=p.w+6;
-  for(const sd of [1,-1]){const x=a.x-a.dz*span*sd,z=a.z+a.dx*span*sd,g=hAt(x,z);q.setFromEuler(e.set(0,y+sd,0));m.compose(new V3(x,g+7,z),q,new V3(6.5,17,6.5));rock.setMatrixAt(r++,m);addCol(x,z,5.5,g+22)}
-  for(let i=0;i<=6;i++){const t=i/3-1,x=a.x-a.dz*span*t*.92,z=a.z+a.dx*span*t*.92,top=h+13+7*(1-t*t);
-   q.setFromEuler(e.set(0,y,Math.atan(14*t/span)+.2*Math.sin(i*2.3),"YXZ"));m.compose(new V3(x,top,z),q,new V3(7.5,4.5+.8*Math.cos(i),5.5));rock.setMatrixAt(r++,m)}}
- rock.count=r;rock.castShadow=!MOBILE;rock.receiveShadow=true;rock.frustumCulled=false;rock.setColorAt&&[...Array(r)].forEach((_,i)=>rock.setColorAt(i,new T.Color(1,1,1)));scene.add(rock);
- {const p=P.Zirbenpfad,geo=treeGeo(0),list=[];
-  for(let s=p.L*.12;s<p.L*.88;s+=8){const a=pisteAt(p,s);for(const sd of [1,-1]){const d=sd*(p.w+3+2.5*Math.sin(s*.13+sd));const x=a.x-a.dz*d,z=a.z+a.dx*d;if(featH(x,z)>.2)continue;
-   const sc=1.05+.3*Math.cos(s*.7+sd),y=hAt(x,z);list.push(new T.Matrix4().compose(new V3(x,y-.15,z),new T.Quaternion().setFromAxisAngle(UPV,s),new V3(sc,sc*1.1,sc)));TREES.push(addCol(x,z,.66,y+7))}}
-  const tm=new T.InstancedMesh(geo,treeMeshes[0].material,list.length);list.forEach((a,i)=>{tm.setMatrixAt(i,a);tm.setColorAt(i,new T.Color(.92,.92,.92))});tm.castShadow=!MOBILE;tm.frustumCulled=false;scene.add(tm)}
 }

@@ -109,16 +109,6 @@ Seit 1.5.0:
   `js/main.js`. So verschiebt eine Änderung am Gelände nichts anderes.
 - `MAP_ID` in `index.html` trennt Rekorde, Bauten, Bestenlisten und Online-Räume je Kartenstand. Ein neuer Wert startet sie neu.
 
-Seit 1.6.0: acht Pisten und drei Lifte in den vorher leeren Ecken (Liste nach `NEWRUN_INFO` in `js/terrain.js`, Merkmal
-`fresh`). Sie hängen hinten an `PISTES` und `LIFTS`, damit alle älteren Pisten und ihre Nummern unverändert bleiben.
-- Nordostbecken (Nordostbahn): Sturmgrat (schwarz, Felsstufen), Polarlicht (rot, zwei Eisgrotten), Zirbenpfad (blau, enge Waldschneise).
-- Nordwestgipfel (Wolkenbahn): Felsentor (lila, zwei Felsbögen), Wolkenhang (gelb, Pillows), Gipfelschlange (blau).
-- Südwesthügel (Hügellift): Hasenweg (grün, Wellen), Kurvenkönig (rot, enge Kurven).
-- Die Linien wurden entlang des Geländes gesucht (Gefälle je Schwierigkeit, wenig Querneigung, kein Gegenanstieg,
-  mindestens 60 m Abstand zu anderen Pisten). `minGrade` erlaubt neuen Pisten flachere Stücke, ohne Damm oder Einschnitt.
-- Die Besonderheiten baut `genNewRunFeatures` in `js/park.js` mit eigenem Zufallsstrom; `iceGalleries(p,sections)` baut
-  Eisgrotten jetzt für jede Piste.
-
 ## Aufbau
 
 Kein Build-Schritt: GitHub Pages liefert die Dateien so aus, wie sie im Repo liegen.
@@ -153,7 +143,7 @@ Dinge aus früheren Dateien zugreifen. Alles in Funktionen kann jede Datei nutze
 
 ## Version
 
-Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.6.0`).
+Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.6.1`).
 Jedes Update bekommt eine neue Nummer: kleine Updates +0.0.1, größere +0.1.0.
 Die Nummer steht nur in `index.html` (`<meta name="version">`, Anzeige und `?v=…` an allen Dateien, damit Browser
 nicht alte und neue Dateien mischen). Hochzählen geht mit einem einzigen Ersetzen in dieser Datei.
