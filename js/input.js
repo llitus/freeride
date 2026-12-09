@@ -1,30 +1,32 @@
 // Freeride Summit · Key map, help, sound, spectator, keyboard and touch controls
 // ---- Keys: only letters, digits, Space and Shift --------------------------------------------------
 const KEYMAP=[
- ['Fahren',[['W','Gas geben · losfahren'],['S','Bremsen'],['A D','Lenken'],['Leertaste','Halten lädt den Sprung, loslassen springt'],['X','Zurück zur Piste'],['R','Neustart'],['P','Pause']]],
+ ['Fahren',[['W','Gas geben · losfahren'],['S','Bremsen'],['A D','Lenken'],['Leertaste','Halten lädt Sprung, loslassen springt'],['X','Zurück zur Piste'],['R','Neustart'],['P','Pause']]],
  ['In der Luft',[['A D','Drehen'],['W S','Flip vor · zurück'],['Leertaste','Mute Grab'],['Q','Tail Grab'],['F','Safety Grab'],['Shift','Japan Grab'],['','Grabs gehen mit jedem Spin und Flip. Vor der Landung loslassen.']]],
- ['Menüs',[['M','Karte · Pisten und Lifte'],['G','Spielmodus'],['I','Ausrüstung und Outfit'],['L','Bestenlisten · A D Strecke · W S Modus'],['B','Bauen · 1–5 setzen · Z zurück'],['V','Kamera'],['K','Tageszeit'],['N','Schnee'],['U','Lautstärke']]],
- ['Live',[['T','Chat'],['Z','Spielerliste · 1–9 beamen'],['Y','Zuschauen · nochmal Y nächster Fahrer'],['E','Diese Übersicht'],['H','Hilfe']]]
+ ['Menüs',[['M','Karte · Pisten und Lifte'],['G','Spielmodus'],['I','Ausrüstung'],['O','Outfit wechseln'],['L','Bestenlisten'],['C','Bauen · 1–5 · Z weg'],['U','Lautstärke']]],
+ ['Live & Ansicht',[['T','Chat'],['Z','Spieler · 1–9 beamen'],['Y','Zuschauen · Y nächster'],['V','Kamera'],['K','Tageszeit'],['N','Schneefall'],['B','Touch-Steuerung an/aus'],['H','Diese Hilfe']]]
 ];
 const HELPTEXT=[
- ['Lifte','Fahr einfach in das Haus der Talstation. Leertaste spult die Fahrt vor.'],
- ['Rennen','Fahr durch ein Starttor oder wähle auf der Karte (M) eine Piste und mit G den Modus. Im Ziel siehst du die weltweite Bestenliste dieser Strecke, L zeigt alle Listen.'],
- ['Sprünge','Leertaste halten und an der Kante loslassen. In der Luft mit A D drehen, mit W S flippen und mit Leertaste, Q, F oder Shift greifen.'],
+ ['Lifte','Fahr in das Haus der Talstation. Leertaste spult die Fahrt vor.'],
+ ['Rennen','Fahr durch ein Starttor oder wähle mit M eine Piste und mit G den Modus. Im Ziel kommt die weltweite Bestenliste.'],
  ['Rails','A D für Boardslides, Leertaste zum Abspringen.'],
- ['Pisten','Grün leicht · Blau mittel · Rot schwer · Lila sehr schwer · Schwarz Experten · Gelb ungespurt · Pink Snowpark'],
- ['Steez','Jeder Trick bringt Steez. Unter einem Lift zählt er doppelt. Dein Steez und deine Rekorde bleiben gespeichert.'],
- ['Live','Alle fahren auf demselben Berg. T Chat · Z Spielerliste · Y zuschauen.']
+ ['Steez','Jeder Trick bringt Steez, unter einem Lift doppelt. Steez und Rekorde bleiben gespeichert.']
 ];
 let helpKind='';
 const helpOn=()=>$('help').classList.contains('on');
 function keyCaps(k){return k?k.split(' ').map(x=>'<kbd>'+x+'</kbd>').join(' '):''}
-function openHelp(kind){
- releaseAll();helpKind=kind;const h=$('help');
- h.classList.toggle('wide',kind==='keys');
- h.innerHTML=kind==='keys'
-  ?'<h2>Alle Tasten</h2><div class="kgrid">'+KEYMAP.map(([t,rows])=>'<section><h3>'+t+'</h3><div class="keys">'+rows.map(([k,d])=>'<span>'+keyCaps(k)+'</span><span>'+d+'</span>').join('')+'</div></section>').join('')+'</div><p class="hfoot"><kbd>E</kbd> schließen · <kbd>H</kbd> Hilfe</p>'
-  :'<h2>Hilfe</h2><div class="keys">'+HELPTEXT.map(([t,d])=>'<span><b>'+t+'</b></span><span>'+d+'</span>').join('')+'</div><p class="hfoot"><kbd>H</kbd> schließen · <kbd>E</kbd> alle Tasten</p>';
+// H: every key in four groups, then a few short tips and the piste colours.
+function openHelp(){
+ releaseAll();helpKind='help';const h=$('help');h.classList.add('wide');
+ h.innerHTML='<header class="hhead"><h2>Hilfe</h2><span><kbd>H</kbd> schließen</span></header>'
+  +'<div class="kgrid">'+KEYMAP.map(([t,rows])=>'<section><h3>'+t+'</h3><div class="keys">'+rows.map(([k,d])=>k?'<span>'+keyCaps(k)+'</span><span>'+d+'</span>':'<span class="knote">'+d+'</span>').join('')+'</div></section>').join('')+'</div>'
+  +'<div class="tips">'+HELPTEXT.map(([t,d])=>'<p><b>'+t+'</b>'+d+'</p>').join('')+'</div>'
+  +'<div class="pdots"><b>Pisten</b>'+DIFFORDER.map(k=>'<span><i style="background:'+DIFF[k][0]+'"></i>'+DIFF[k][1]+' · '+DIFF[k][2]+'</span>').join('')+'</div>';
  h.classList.add('on')
+}
+function setTouch(on){
+ touchOn=on;store.set('fs3d_touch',on);document.body.classList.toggle('touch',on);
+ joyRelease();$('tgrid').classList.remove('on');toast(on?'Touch-Steuerung an · B':'Touch-Steuerung aus · B')
 }
 function closeHelp(){$('help').classList.remove('on');helpKind=''}
 function openCrew(){releaseAll();closeHelp();picker='crew';crewPage=0;$('picker').hidden=false;roster()}
@@ -78,8 +80,8 @@ function stopSpec(){
 function specKey(c){
  if(c==='KeyY'){spectate();return true}
  if(['KeyX','KeyR','KeyW','KeyS','KeyP','Escape'].includes(c)){stopSpec();return true}
- if(['KeyM','KeyG','KeyI','KeyB'].includes(c)){stopSpec();return false}
- return !['KeyT','KeyZ','KeyE','KeyH','KeyU','KeyK','KeyN','KeyV'].includes(c)
+ if(['KeyM','KeyG','KeyI','KeyO','KeyC'].includes(c)){stopSpec();return false}
+ return !['KeyT','KeyZ','KeyH','KeyU','KeyK','KeyN','KeyV','KeyB'].includes(c)
 }
 function uiKey(c){
  if(naming)return;
@@ -89,18 +91,18 @@ function uiKey(c){
  if(!started)return;
  if(helpOn()&&helpKind==='lb'){boardsKey(c);return}
  if(helpOn()){
-  if(c==='KeyE'&&helpKind!=='keys')openHelp('keys');
-  else if(c==='KeyH'&&helpKind!=='help')openHelp('help');
-  else if(['KeyE','KeyH','KeyX','KeyP','Escape','Enter'].includes(c))closeHelp();
+  if(['KeyH','KeyX','KeyP','Escape','Enter'].includes(c))closeHelp();
   else if(c==='KeyM'){closeHelp();openMap()}
+  else if(c==='KeyB')setTouch(!touchOn);
   return
  }
+ if(c==='KeyB'){setTouch(!touchOn);return}
  if(spec&&specKey(c))return;
- if(c==='KeyE'){openHelp('keys');return}
- if(c==='KeyH'){openHelp('help');return}
+ if(c==='KeyH'){openHelp();return}
  if(c==='KeyM'){openMap();return}
  if(c==='KeyG'){openPicker('mode');return}
  if(c==='KeyI'){closeBuild();openPicker('gear');return}
+ if(c==='KeyO'&&!done){closeBuild();dress(true,true);return}
  if(c==='KeyU'){openPicker('sound');return}
  if(c==='KeyZ'&&!buildOpen){openCrew();return}
  if(c==='KeyT'&&!done){openChat();return}
@@ -115,7 +117,7 @@ function uiKey(c){
  if(paused){if(['KeyP','KeyW','Space','KeyX'].includes(c))resumePlay();else return}
  else if(c==='KeyP'){releaseAll();paused=true;$('pause').style.display='flex';return}
  if(c==='KeyX'){returnToSnow();return}
- if(c==='KeyB'){if(race){toast('Bauen nur im freien Fahren');return}buildOpen=!buildOpen;$('bp').classList.toggle('on',buildOpen);return}
+ if(c==='KeyC'){if(race){toast('Bauen nur im freien Fahren');return}buildOpen=!buildOpen;$('bp').classList.toggle('on',buildOpen);return}
  if(buildOpen&&BK[c]){build(BK[c]);return}
  if(c==='KeyV'){camSnap=true;camMode=(camMode+1)%4;store.set('fs3d_cam',camMode);cs.triOK=false;toast(P.mode==='lift'?['Bergblick','Seitlich','Talblick','Mitfahren'][camMode]:['Verfolger','Tief','Panorama','Ego'][camMode])}
  else if(c==='KeyK'){tod=(tod+1)%TOD.length;applyTOD();toast(TOD[tod].name)}
@@ -183,7 +185,8 @@ function tuiSync(){
  if(menu!==joy.menu){joy.menu=menu;joyRelease()}
  if(joy.pulse&&performance.now()>joy.pulseT){joy.pulseT=performance.now()+140;vkey(joy.pulse,true);vkey(joy.pulse,false)}
 }
-if(MOBILE){
+// Always wired; the controls only show while touch is on (B).
+{
  const pad=$('joy');
  pad.addEventListener('pointerdown',e=>{e.preventDefault();unlock();joy.id=e.pointerId;try{pad.setPointerCapture(e.pointerId)}catch{}const r=pad.getBoundingClientRect();joy.ox=r.left+r.width/2;joy.oy=r.top+r.height/2;joyMove(e.clientX-joy.ox,e.clientY-joy.oy)});
  pad.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)joyMove(e.clientX-joy.ox,e.clientY-joy.oy)});
@@ -207,6 +210,7 @@ if(MOBILE){
  tap($('pins'),e=>{const b=e.target.closest('button[data-i]');if(!b)return;const i=+b.dataset.i;if(!cursor&&pin===i)mapKey('KeyF');else focusPin(i)});
  document.querySelectorAll('[data-action]').forEach(b=>tap(b,()=>{vkey(b.dataset.action,true);vkey(b.dataset.action,false)}));
  tap($('ready'),()=>{if(waiting){vkey('KeyW',true);setTimeout(()=>vkey('KeyW',false),120)}});
+ tap($('bp'),e=>{const b=e.target.closest('[data-b]');if(!b)return;if(b.dataset.b==='x')closeBuild();else build(b.dataset.b)});
  tap($('pickcard'),e=>{const r=e.target.closest('.crew[data-n]');if(r&&picker==='crew'){const p=crewRows[+r.dataset.n];if(p)beamTo(p)}})
 }
 addEventListener('blur',()=>{releaseAll();if(started&&!naming&&!picker&&!waiting&&!wardrobe&&!done&&!paused&&!mapOn()&&!helpOn()&&!spec)uiKey('KeyP')});

@@ -41,13 +41,16 @@ function setKit(i){
  document.querySelectorAll('.look').forEach((b,j)=>{b.classList.toggle('worn',i===j);b.setAttribute('aria-pressed',String(i===j))});
  if(photos[i]){const c=$('full').getContext('2d');c.clearRect(0,0,450,600);c.drawImage(photos[i],0,0)}
 }
-function dress(on){
- releaseAll();wardrobe=on;
+let wardDirect=false;
+// direct: opened with O from the slope, so O or Esc go straight back to riding.
+function dress(on,direct=false){
+ releaseAll();wardrobe=on;if(on)wardDirect=direct;
  if(on){$('help').classList.remove('on');takePhotos();setKit(OUTFITS.indexOf(OUT))}
  $('closet').classList.toggle('on',on)
 }
 function clothesKey(c){
  if(c==='KeyG'){dress(false);openPicker('mode');return}
+ if(wardDirect&&['KeyO','KeyF','Escape','Enter','Space'].includes(c)){dress(false);return}
  if(['KeyI','KeyO','KeyF','Escape','Enter','Space'].includes(c)){dress(false);openPicker('gear');row=5;drawPicker();return}
  if(c==='KeyM'){dress(false);openMap();return}
  const n=Number(c.slice(-1)),move={KeyW:-3,KeyS:3,KeyA:-1,KeyD:1,ArrowUp:-3,ArrowDown:3,ArrowLeft:-1,ArrowRight:1}[c];

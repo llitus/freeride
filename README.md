@@ -7,12 +7,12 @@
 Öffne die GitHub-Pages-Seite dieses Repos, gib einen Spitznamen ein und fahr los.
 Es gibt keine Räume: Wer das Spiel öffnet, landet automatisch bei allen anderen.
 
-Auf dem Handy oder Tablet erscheint eine Touch-Steuerung: links ein Joystick, rechts Sprung und Grabs,
+Auf Handys und Tablets ohne Maus ist die Touch-Steuerung von selbst an, sonst schaltet **B** sie ein und aus: links ein Joystick, rechts Sprung und Grabs,
 oben rechts (☰) ein Menü mit allen anderen Funktionen. Karte, Spielerliste und Ergebnisse lassen sich antippen.
 
 ## Tasten
 
-Nur Buchstaben, Ziffern und Shift. **E** zeigt im Spiel alle Tasten.
+Nur Buchstaben, Ziffern und Shift. **H** zeigt im Spiel die Hilfe mit allen Tasten. E ist absichtlich frei.
 
 | Taste | Funktion |
 |---|---|
@@ -23,7 +23,8 @@ Nur Buchstaben, Ziffern und Shift. **E** zeigt im Spiel alle Tasten.
 | W / S in der Luft | Flip vor / zurück |
 | M | Karte mit Pisten und Liften |
 | G | Spielmodus (Abfahrt, Slalom, Trick-Session, Lawinenflucht, Freies Fahren) |
-| I | Ausrüstung und Outfit |
+| I | Ausrüstung |
+| O | Outfit wechseln |
 | L | Weltweite Bestenlisten |
 | T | Chat |
 | Z | Spielerliste mit Steez, Entfernung und Ping; 1–9 beamt zu einem Fahrer |
@@ -32,10 +33,11 @@ Nur Buchstaben, Ziffern und Shift. **E** zeigt im Spiel alle Tasten.
 | K | Tageszeit |
 | N | Schneefall |
 | U | Lautstärke |
-| B | Bauen (Kicker, Box, Rail, Baum) |
+| C | Bauen (Kicker, Box, Rail, Baum) |
+| B | Touch-Steuerung an/aus |
 | X | Zurück zur Piste |
 | R / P | Neustart / Pause |
-| H / E | Hilfe / alle Tasten |
+| H | Hilfe mit allen Tasten |
 
 Lifte nimmt man, indem man in das Haus der Talstation fährt.
 
@@ -104,7 +106,7 @@ Dinge aus früheren Dateien zugreifen. Alles in Funktionen kann jede Datei nutze
 
 ## Version
 
-Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.2.2`).
+Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.3.0`).
 Jedes Update bekommt eine neue Nummer: kleine Updates +0.0.1, größere +0.1.0.
 Die Nummer steht nur in `index.html` (Anzeige und `?v=…` an allen Dateien, damit Browser
 nicht alte und neue Dateien mischen). Hochzählen geht mit einem einzigen Ersetzen in dieser Datei.

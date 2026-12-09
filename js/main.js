@@ -20,7 +20,7 @@ function perfTick(ms,now){
 // Test hook for local development only (never active on the real site).
 const DBG={freeze:false};
 if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__fs={DBG,perf,P,AN,K,SK,rig,cam,cs,peers,LIFTDATA,PISTES,get pipe(){return HALFPIPE},hAt,lbPublish,lbFetch,get camMode(){return camMode},set camMode(v){camMode=v}};
-function frame(now){requestAnimationFrame(frame);if(MOBILE)tuiSync();let dt=Math.min(.085,(now-last)/1000);
+function frame(now){requestAnimationFrame(frame);if(touchOn)tuiSync();let dt=Math.min(.085,(now-last)/1000);
  perfTick(now-last,now);last=now;if(started&&!naming)liveFrame(now,dt);if(picker||wardrobe||mapOn()){audioUpdate();return}
  if(naming||paused||helpOn())dt=0;time+=dt;
  if(started&&dt>0&&!spec&&!DBG.freeze)simulate(dt);

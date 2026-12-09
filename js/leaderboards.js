@@ -116,7 +116,7 @@ function boardsKey(c){
  else if(c==='KeyD'||c==='ArrowRight')lbView.i=(lbView.i+1)%n;
  else if((c==='KeyW'||c==='ArrowUp')&&typeof it==='number')lbView.m=(lbView.m+4)%5;
  else if((c==='KeyS'||c==='ArrowDown')&&typeof it==='number')lbView.m=(lbView.m+1)%5;
- else if(['KeyL','Escape','KeyX','Enter','KeyE','KeyH'].includes(c)){closeHelp();if(c==='KeyE'||c==='KeyH')openHelp(c==='KeyE'?'keys':'help');return}
+ else if(['KeyL','Escape','KeyX','Enter','KeyH'].includes(c)){closeHelp();if(c==='KeyH')openHelp();return}
  else return;
  drawBoards()
 }

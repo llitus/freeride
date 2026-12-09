@@ -14,7 +14,7 @@ function clearRace(){
  race=null;$('timer').style.display='none'
 }
 let waiting=true;
-const STANDBAR='M Karte · G Modus · I Ausrüstung · T Chat · E alle Tasten';
+const STANDBAR='M Karte · G Modus · I Ausrüstung · T Chat · H Hilfe';
 function stand(name){hill.active=false;
  releaseAll();launch(0);waiting=true;P.idleT=1;P.v.set(0,0,0);
  $('trail').textContent=(name||current().name)+'  ·  '+modes[mode][0];
@@ -27,7 +27,7 @@ function depart(){
  launch(race?13:11);if(!race)freeBar();if(current().k===20)toast('Gerade anfahren · Leertaste an der Kante lösen · K 120')
 }
 
-function freeBar(){$('racebar').textContent='M Karte · T Chat · Z Spieler · E alle Tasten'}
+function freeBar(){$('racebar').textContent='M Karte · T Chat · Z Spieler · H Hilfe'}
 function go(){releaseAll();
  clearRace();done=false;paused=false;started=true;document.body.classList.add('playing');
  $('finish').style.display=$('pause').style.display='none';$('help').classList.remove('on');$('bp').classList.remove('on');buildOpen=false;

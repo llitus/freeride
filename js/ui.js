@@ -82,7 +82,7 @@ function pickKey(c){
  if(c==='KeyM'){closePicker();openMap();return}
  if(c==='KeyG'||c==='KeyI'){openPicker(c==='KeyG'?'mode':'gear');return}
  if(c==='KeyU'){openPicker('sound');return}
- if(!m&&c==='KeyO'&&!done){closePicker();dress(true);return}
+ if(!m&&c==='KeyO'&&!done){closePicker();dress(true,false);return}
  if(c==='KeyF'||c==='Enter'||c==='Space'){
   closePicker();
   if(m){const next=choices[row];store.set('preferredMode',next);if(next!==mode||done){mode=next;go()}}
@@ -149,7 +149,7 @@ function build(t){if(t==='z'){const o=BUILT.pop();if(!o)return;if(o.f)unregFeat(
  if(P.mode!=='ski'){toast('Zum Bauen auf den Schnee stellen');return}const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw),d=t[0]==='k'?22:t==='tr'?9:12;buildObj(t,P.p.x+fx*d,P.p.z+fz*d,fx,fz);toast({k1:'Mittlerer Kicker',k2:'Großer Kicker',bx:'Box',rl:'Rail',tr:'Baum'}[t]+' platziert')}
 
 const BK={Digit1:'k1',Digit2:'k2',Digit3:'bx',Digit4:'rl',Digit5:'tr',KeyZ:'z'};
-const actions={KeyJ:'Space',KeyO:'ShiftLeft'},heldTouches=new Map();
+const actions={KeyJ:'Space'},heldTouches=new Map();
 function releaseAll(){
  for(const dict of [K,KP,KR])for(const c in dict)delete dict[c];
  heldTouches.clear();document.querySelectorAll('#touch b').forEach(b=>b.classList.remove('held'));

@@ -272,7 +272,7 @@ body.touch.playing #touch{display:block}body.playing #tools{display:grid;grid-te
 #tui{display:none}
 body.touch #tui{display:block;position:fixed;inset:0;z-index:200;pointer-events:none}
 body.touch.tmap #tui{display:none}
-body.touch .crew[data-n],body.touch #riderName,body.touch #chatIn,body.touch #nameGo,#tui .tb,#tui #joy,body.touch #map,body.touch #map *,body.touch [data-action],body.touch #lbBox,body.touch #lbPanel,body.touch #ready{pointer-events:auto!important}
+body.touch #help,body.touch #help *,body.touch #bp [data-b],body.touch .crew[data-n],body.touch #riderName,body.touch #chatIn,body.touch #nameGo,#tui .tb,#tui #joy,body.touch #map,body.touch #map *,body.touch [data-action],body.touch #lbBox,body.touch #lbPanel,body.touch #ready{pointer-events:auto!important}
 #tui .tb{position:fixed;right:calc(var(--x,20px) + env(safe-area-inset-right,0px));bottom:calc(var(--y,20px) + env(safe-area-inset-bottom,0px));width:62px;height:62px;display:grid;place-items:center;border-radius:50%;background:#0a2440c4;border:1.5px solid #ffffff8f;color:#fff;font:800 12px/1.05 'Barlow Condensed',sans-serif;letter-spacing:.04em;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #tui .tb.on{background:#ffda48;color:#041328;border-color:#ffda48}
 #tui #tJump{--x:20px;--y:22px;width:94px;height:94px;font-size:16px;background:#ff8a1fd9}
@@ -416,3 +416,19 @@ body.touch #chatlog{bottom:calc(190px + env(safe-area-inset-bottom,0px))}
 #pickcard .kitshot span i{width:14px;height:14px;border-radius:50%;border:1px solid #fff9}
 #load .lv{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));font:700 15px Barlow,sans-serif;letter-spacing:.1em;opacity:.8}
 #identity small .ver{margin-left:6px;color:#ffffff80;letter-spacing:1px}
+#help .hhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
+#help .hhead h2{margin:0}
+#help .hhead span{color:#c9d8e6;font:600 13px Arial}
+#help .knote{grid-column:1/-1;color:#c9d8e6;font-size:12.5px;line-height:1.35;margin-top:2px}
+#help .tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px 14px;margin-top:12px}
+#help .tips p{margin:0;font-size:13px;line-height:1.4;color:#dbe6f0}
+#help .tips b{display:block;color:#ffda48;font:800 italic 16px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px}
+#help .pdots{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:12px;padding-top:10px;border-top:1px solid #ffffff1f;font-size:13px;color:#dbe6f0}
+#help .pdots b{color:#ffda48;font:800 italic 16px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.5px}
+#help .pdots span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#help .pdots i{width:11px;height:11px;border-radius:50%;border:1px solid #ffffff70}
+#help .keys span.knote{white-space:normal}
+#help.wide .kgrid{grid-template-columns:repeat(4,1fr);gap:10px}
+#help.wide .kgrid .keys{gap:5px 9px}
+@media(max-width:1000px){#help.wide .kgrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){#help.wide .kgrid{grid-template-columns:1fr}#help .tips{grid-template-columns:1fr}}

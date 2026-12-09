@@ -4,8 +4,11 @@ const T=THREE,PI=Math.PI,TAU=PI*2,$=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt)),wrapA=a=>a-TAU*Math.floor((a+PI)/TAU);
 const MOBILE=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
-if(MOBILE)document.body.classList.add('touch');
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+// Touch controls are an option (B). They start on only for phones and tablets without a mouse.
+const TOUCH_DEFAULT=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;
+let touchOn=!!store.get('fs3d_touch',TOUCH_DEFAULT);
+document.body.classList.toggle('touch',touchOn);
 const V3=T.Vector3,UPV=new V3(0,1,0),DOWNV=new V3(0,-1,0),XAX=new V3(1,0,0);
 const tv1=new V3(),tv2=new V3(),tv3=new V3(),tv4=new V3(),tq1=new T.Quaternion(),tq2=new T.Quaternion(),tm4=new T.Matrix4(),te=new T.Euler();
 const lin=hex=>new T.Color(hex).convertSRGBToLinear();
