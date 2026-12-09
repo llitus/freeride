@@ -46,6 +46,23 @@ Lifte nimmt man, indem man in das Haus der Talstation fährt.
 Die Farben zeigen die Schwierigkeit: Grün leicht, Blau mittel, Rot schwer, Lila sehr schwer,
 Schwarz Experten, Gelb ungespurt, Pink Snowpark (z. B. die Gletscherpipe).
 
+## Skigebiet
+
+Rund um den alten Kern (etwa 3,4 × 3,4 km, unverändert) liegen seit Version 1.4.0 vier neue Bergbereiche
+auf 6 × 6 km. Sie sind über Talwege und Verbindungspisten mit dem Kern und untereinander verbunden:
+
+| Bereich | Lage | Charakter | Lift |
+|---|---|---|---|
+| Gamskar | Westen | lange Traversen, Tiefschneekar, steile Rinne | Gamskarbahn |
+| Weißgrat | Nordwesten | höchster Gipfel, Gletscherbögen, Couloir, Firnhang | Gletscherbahn, Bachlift |
+| Hochkogel | Osten | große rote Abfahrt, schwarze Buckelwand, Waldschneise | Hochkogelbahn, Kogellift |
+| Sonnleiten | Südosten | sanfte Sonnenhänge, schmaler Kurvenweg | Sonnleitenbahn |
+
+Der Nordosten und der Südwesten sind bewusst frei für spätere Erweiterungen.
+Die Berge des Außenbereichs entstehen aus Kammlinien in `js/terrain.js` (`XR`), die neuen Pisten
+stehen dort als vorgeplante Linien mit `ext:true`. Neue Pisten formen das Gelände nur außerhalb des alten Kerns
+und weit weg von alten Pisten, darum bleiben alle alten Pisten, Kicker und Bäume an ihrem Platz.
+
 ## Gespeichert
 
 Steez, persönliche Rekorde, Name, Ausrüstung, Outfit, Gebautes, Kamera und Lautstärke bleiben im Browser gespeichert.
@@ -71,6 +88,11 @@ Unplausible Werte (z. B. unmöglich schnelle Zeiten) werden beim Anzeigen aussor
 
 Die Bildschärfe passt sich automatisch an: Solange das Gerät flüssig läuft, wird schärfer gerendert,
 bei Ruckeln wird die Auflösung gesenkt. Auf Handys sind Bäume, Felsen und Schatten sparsamer.
+
+Damit das große Gebiet auch auf älteren iPads läuft, gibt es Detailstufen (LOD):
+Das Gelände ist in 8 × 8 Stücke geteilt, entfernte Stücke werden mit gröberem Raster gezeichnet.
+Das Raster wird nach außen hin weiter. Entfernte Bäume sind einfache Kegel, entfernte neue Kicker werden ausgeblendet.
+Auf Handys ist das Raster insgesamt gröber und die Detailstufen wechseln früher.
 
 ## Aufbau
 
@@ -106,7 +128,7 @@ Dinge aus früheren Dateien zugreifen. Alles in Funktionen kann jede Datei nutze
 
 ## Version
 
-Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.3.2`).
+Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.4.0`).
 Jedes Update bekommt eine neue Nummer: kleine Updates +0.0.1, größere +0.1.0.
 Die Nummer steht nur in `index.html` (`<meta name="version">`, Anzeige und `?v=…` an allen Dateien, damit Browser
 nicht alte und neue Dateien mischen). Hochzählen geht mit einem einzigen Ersetzen in dieser Datei.

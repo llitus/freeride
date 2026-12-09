@@ -78,12 +78,16 @@ totalEmissiveRadiance+=vec3(step(.996,spk)*(.45+.55*pow(abs(dot(normal,normalize
 const TERRMAT=snowMat(false),OVMAT=snowMat(true);
 
 const C_SNOW=lin('#f7fbff'),C_SNOW2=lin('#c9daef'),C_GROOM=lin('#f3f8ff'),C_ROCK=lin('#6e6a66'),C_ROCK2=lin('#45413e'),C_FOREST=lin('#d3deec'),C_ICE=lin('#dfe9f5');
-function tcolor(arr,o,x,z,h,ny,gr,dn){const n1=noise(x*.045,z*.045),n2=noise(x*.19+5,z*.19-3),t=.5+.5*n2;
- const rock=sstep(.31,.47,1-ny+n1*.1)*(1-.35*sstep(.2,.7,noise(x*.11-9,z*.11+4)));
+// soft: coarser grid cells further out, so the rock pattern uses broader noise instead of streaks.
+function tcolor(arr,o,x,z,h,ny,gr,dn,soft){const n1=noise(x*.045,z*.045),n2=soft?noise(x*.043+5,z*.043-3):noise(x*.19+5,z*.19-3),t=.5+.5*n2;
+ const rock=sstep(.31,.47,1-ny+n1*.1)*(1-.35*sstep(.2,.7,soft?noise(x*.027-9,z*.027+4):noise(x*.11-9,z*.11+4)));
  let r=lerp(C_SNOW.r,C_SNOW2.r,.25+.35*n1),g=lerp(C_SNOW.g,C_SNOW2.g,.25+.35*n1),b=lerp(C_SNOW.b,C_SNOW2.b,.25+.35*n1);
  r=lerp(r,C_GROOM.r,gr);g=lerp(g,C_GROOM.g,gr);b=lerp(b,C_GROOM.b,gr);
  r=lerp(r,C_FOREST.r,dn*.55);g=lerp(g,C_FOREST.g,dn*.55);b=lerp(b,C_FOREST.b,dn*.55);
  const k=rock*(1-sstep(.62,.9,n2+ny*.3)*.25);r=lerp(r,lerp(C_ROCK.r,C_ROCK2.r,t),k);g=lerp(g,lerp(C_ROCK.g,C_ROCK2.g,t),k);b=lerp(b,lerp(C_ROCK.b,C_ROCK2.b,t),k);
  arr[o]=r;arr[o+1]=g;arr[o+2]=b}
-function forestDensity(x,z,h){const n=fbm(x*.0055+11,z*.0055-4,3);return sstep(-.14,.16,n)*(1-sstep(300,390,h))*(1-sstep(.18,.42,noise(x*.0032-7,z*.0032+3)))*(1-sstep(1160,1230,Math.max(Math.abs(x),Math.abs(z))))}
+function forestDensity(x,z,h){const n=fbm(x*.0055+11,z*.0055-4,3),R=Math.max(Math.abs(x),Math.abs(z));
+ if(R<=OW)return sstep(-.14,.16,n)*(1-sstep(300,390,h))*(1-sstep(.18,.42,noise(x*.0032-7,z*.0032+3)))*(1-sstep(1160,1230,R));
+ // New valleys lie higher, so the tree line climbs; the woods start with a ragged edge beyond the old border.
+ return sstep(-.18,.14,n)*(1-sstep(430,540,h))*(1-sstep(.2,.45,noise(x*.0032-7,z*.0032+3)))*sstep(0,1,(R-OW-40+110*noise(x*.0041+2,z*.0041-6))/300)}
 

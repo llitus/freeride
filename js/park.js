@@ -2,7 +2,7 @@
 const GATES=[];
 function mountainWoods(kinds,mats){
  for(const p of PISTES.slice(15)){
-  if(p.k===20)continue; // Keep the entire ski jump clear.
+  if(p.k===20||p.ext)continue; // Keep the entire ski jump clear; new areas grow their own woods.
   const list=[];
   for(let i=0;i<p.n;i+=MOBILE?7:4){
    const s=i*p.ds;
@@ -301,3 +301,46 @@ function genFeatures(){
  ovs.forEach(buildOverlay)}
 
 
+
+const EXTF=[]; // New features hide their detail mesh in the distance (see treeLOD).
+// Natural kickers, side hits, rollers, moguls, drops and pillows for the new areas.
+// They draw from their own random stream, so every old placement stays where it was.
+function genExtFeatures(){
+ withSeed(60613,()=>{
+  const all=[],add=f=>{f.ext=true;regFeat(f);all.push(f)};
+  const out=(x,z)=>Math.max(Math.abs(x),Math.abs(z))>OW+40;
+  const at=(p,u,o=0)=>{const a=pisteAt(p,u*p.L);return {x:a.x-a.dz*o,z:a.z+a.dx*o,dx:a.dx,dz:a.dz}};
+  const side=(p,u,sd,kh)=>{const a=at(p,u,sd*(p.w-3));if(!out(a.x,a.z))return;const ang=sd*-.25,dx=a.dx*Math.cos(ang)-a.dz*Math.sin(ang),dz=a.dz*Math.cos(ang)+a.dx*Math.sin(ang);add(mkLip(a.x,a.z,dx,dz,kh,10,4.5))};
+  const roll=(p,u,kh,L)=>{const a=at(p,u);if(out(a.x,a.z))add(mkRoller(a.x,a.z,a.dx,a.dz,kh,L,p.w-1))};
+  const jump=(p,u,kh,o=0)=>{const a=at(p,u,o);if(out(a.x,a.z))add(mkJump(a.x,a.z,a.dx,a.dz,kh,kh*5.5,kh*3.8,kh*7,6))};
+  const mog=(p,u,L)=>{const a=at(p,u);if(out(a.x,a.z))add(mkMoguls(a.x,a.z,a.dx,a.dz,L,p.w-1,.52))};
+  const cliff=(p,u,kh,o=0)=>{const a=at(p,u,o);if(out(a.x,a.z))add(mkCliff(a.x,a.z,a.dx,a.dz,kh,6))};
+  const pillow=(x,z,kh,r)=>{if(out(x,z))add(mkPillow(x,z,kh,r))};
+  const P={};PISTES.forEach(p=>{if(p.ext)P[p.name]=p});
+  // West: long blue cruiser with side hits, red valley run, powder bowl, steep gully.
+  {const p=P['Murmeltier'];[.3,.55,.8].forEach(u=>roll(p,u,1.2,22));side(p,.42,1,1.6);side(p,.67,-1,1.6)}
+  {const p=P['Westtal'];[.35,.6].forEach(u=>roll(p,u,1.4,20));side(p,.5,-1,1.8);side(p,.75,1,1.8)}
+  {const p=P['Gamskar'];[[.25,16,4],[.5,-18,6],[.72,14,3.5]].forEach(([u,o,kh])=>cliff(p,u,kh,o));
+   for(let i=0;i<22;i++){const a=at(p,.08+rnd()*.84,(rnd()*2-1)*24);pillow(a.x,a.z,1.2+rnd()*1.6,3.5+rnd()*3)}}
+  {const p=P['Gamsrinne'];mog(p,.3,50);cliff(p,.5,3.5);mog(p,.7,45)}
+  {const p=P['Hochtalweg'];[.2,.45,.7].forEach(u=>roll(p,u,1,24))}
+  // North-west: couloir drops, wide glacier bends, steep open face.
+  {const p=P['Weißgrat-Couloir'];cliff(p,.22,4);mog(p,.4,40);cliff(p,.55,3)}
+  {const p=P['Gletscherweg'];[.15,.35,.55].forEach(u=>roll(p,u,1.3,24));side(p,.25,1,1.5);side(p,.45,-1,1.5);side(p,.65,1,1.5);jump(p,.75,2.2)}
+  {const p=P['Firnhang'];mog(p,.2,40);jump(p,.4,2.6);mog(p,.6,40)}
+  // East: red freeway with kickers, black mogul wall, narrow forest run.
+  {const p=P['Ostgrat'];side(p,.8,1,1.6);side(p,.9,-1,1.6)}
+  {const p=P['Hochkogel'];jump(p,.25,2.4);jump(p,.5,3);roll(p,.7,1.6,24);side(p,.38,-1,1.7);side(p,.62,1,1.7);side(p,.85,-1,1.7)}
+  {const p=P['Ostwand'];mog(p,.2,45);cliff(p,.33,3,-6);mog(p,.45,50);mog(p,.7,40)}
+  {const p=P['Kogelwald'];[.25,.5,.75].forEach(u=>roll(p,u,.9,18));side(p,.38,1,1.3);side(p,.62,-1,1.3)}
+  // South-east: gentle rollers on the sunny slope, side hits on the narrow Fuchsweg.
+  {const p=P['Sonnleiten'];[.08,.16,.24,.32].forEach(u=>roll(p,u,.8,26))}
+  {const p=P['Fuchsweg'];[.15,.3,.45,.6,.75].forEach((u,i)=>side(p,u,i%2?1:-1,1.4))}
+  // Off-piste: pillow fields and natural lips on open slopes.
+  const free=(x,z,r)=>out(x,z)&&EDGE[vIdx(x,z)]>r&&!nearLift(x,z,r)&&Math.max(Math.abs(x),Math.abs(z))<WORLD-80;
+  [[-2050,200],[-1520,-2080],[2560,-480],[2380,1380],[-2500,-1500]].forEach(([cx,cz])=>{for(let i=0;i<12;i++){const x=cx+(rnd()-.5)*180,z=cz+(rnd()-.5)*180;if(free(x,z,8))pillow(x,z,1.1+rnd()*1.7,3.5+rnd()*3.5)}});
+  for(let i=0,n=0;i<300&&n<16;i++){const x=(rnd()*2-1)*(WORLD-100),z=(rnd()*2-1)*(WORLD-100);if(!free(x,z,25))continue;const s=normalAt(x,z,new V3()).y;if(s<.8||s>.97)continue;
+   const y=downhillYaw(x,z);add(mkLip(x,z,Math.sin(y),Math.cos(y),1.6+rnd()*1.4,12+rnd()*6,6+rnd()*6));n++}
+  all.forEach(buildOverlay);EXTF.push(...all.filter(f=>f.mesh))
+ })
+}

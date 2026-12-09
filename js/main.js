@@ -48,14 +48,14 @@ function frame(now){requestAnimationFrame(frame);if(touchOn)tuiSync();let dt=Mat
  rig.updateMatrixWorld(true);updateCam(Math.max(dt,1e-4));
  const fp=spec&&peers.get(spec.id)?peers.get(spec.id).pos:started?P.p:cs.look;sun.position.copy(fp).addScaledVector(sunDir,300);sun.target.position.copy(fp);sky.position.copy(cam.position);stars.position.copy(cam.position);
  if(started){updateHUD(dt);contactShade()}audioUpdate();
- renderer.render(scene,cam);renderSkis();for(const k in KP)delete KP[k];for(const k in KR)delete KR[k]}
+ terrainLOD(cam.position);treeLOD(cam.position);renderer.render(scene,cam);renderSkis();for(const k in KP)delete KP[k];for(const k in KR)delete KR[k]}
 
 /*TEST*/const tick=()=>new Promise(r=>setTimeout(r,20)),setLoad=(f,m)=>{$('lbar').style.width=f*100+'%';$('lmsg').textContent=m};
 (async()=>{
  setLoad(.06,'Berge entstehen');await tick();genBase();
  setLoad(.32,'Pisten präparieren');await tick();prepLifts();genPistes();markNaturalRuns();
  setLoad(.48,'Schnee verteilen');await tick();genTerrainMesh();genRing();
- setLoad(.62,'Schanzen und Rails setzen');await tick();genFeatures();
+ setLoad(.62,'Schanzen und Rails setzen');await tick();genFeatures();genExtFeatures();
  setLoad(.74,'Wald pflanzen');await tick();genTrees();
  setLoad(.86,'Lifte und Dorf aufbauen');await tick();genLifts();genPisteDressing();iceGalleries();
  for(let i=0;i<22;i++){const x=-400+rnd()*800,z=865+rnd()*70;if(LIFTDATA.some(L=>Math.hypot(x-L.ax,z-L.az)<26)||EDGE[vIdx(x,z)]<6)continue;chalet(x,z,7+rnd()*4,6+rnd()*3,4+rnd()*2,(rnd()-.5)*.5+(rnd()<.5?0:PI/2),false)}

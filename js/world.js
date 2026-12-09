@@ -2,7 +2,7 @@
 function genBase(){for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++)HB[iz*NV+ix]=rawH(axis[ix],axis[iz])}
 function contourRoute(pi,k){
  const pts=pi.pts.map(([x,z])=>new V3(x,0,z));
- if(k<15||pi.natural)return pts;
+ if(k<15||pi.natural||pi.ext)return pts; // New runs come pre-planned along the terrain.
  const height=k>=24?rawH:(x,z)=>bil(HB,x,z);
  // Choose a line within each bend, balancing downhill grade and cross-slope excavation.
  const rows=pts.map((p,i)=>{
@@ -46,6 +46,7 @@ const SNOWBANK=new Uint8Array(NN);
 function genPistes(){
  const tmpD=new Float32Array(NN),tmpS=new Float32Array(NN),SUMW=new Float32Array(NN),SUMWG=new Float32Array(NN),MAXW=new Float32Array(NN);
  PISTES.forEach((pi,k)=>{
+  if(pi.ext&&!EDGE0)EDGE0=EDGE.slice();
   const c=new T.CatmullRomCurve3(contourRoute(pi,k),false,'centripetal');if(pi.high)c.arcLengthDivisions=1400;const L=c.getLength(),n=Math.max(8,Math.round(L/3)),sp=c.getSpacedPoints(n);
   Object.assign(pi,{k,L,n,ds:L/n,X:new Float32Array(n+1),Z:new Float32Array(n+1),DX:new Float32Array(n+1),DZ:new Float32Array(n+1),G:new Float32Array(n+1)});
   for(let i=0;i<=n;i++){pi.X[i]=sp[i].x;pi.Z[i]=sp[i].z}
@@ -73,15 +74,15 @@ function genPistes(){
     if(d<tmpD[v]){tmpD[v]=d;tmpS[v]=(i+t)*pi.ds}}}
   for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const ed=d-pi.w;if(bw>23&&d<pi.w+bw)SNOWBANK[v]=1;
    if(ed<3&&ed<EDGE[v])ZONE[v]=k;if(ed<EDGE[v])EDGE[v]=ed;
-   if(pi.groom){const w=1-sstep(pi.w,pi.w+bw,d),u=tmpS[v],wall=pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u)+wall+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0);SUMW[v]+=w;SUMWG[v]+=w*g;if(w>MAXW[v])MAXW[v]=w;
+   if(pi.groom){const w=(1-sstep(pi.w,pi.w+bw,d))*(pi.ext?extCarve(v):1),u=tmpS[v],wall=pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u)+wall+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0);SUMW[v]+=w;SUMWG[v]+=w*g;if(w>MAXW[v])MAXW[v]=w;
     const gw=pi.k===19?0:1-sstep(pi.w-2,pi.w+1,d);if(gw>GROOM[v]){GROOM[v]=gw;const ii=Math.min(pi.n,Math.round(tmpS[v]/pi.ds));CORD[v*3]=pi.DX[ii];CORD[v*3+1]=pi.DZ[ii];CORD[v*3+2]=gw}}}});
  for(let v=0;v<NN;v++){const b=1-MAXW[v];HG[v]=SUMW[v]>0?(HB[v]*b+SUMWG[v])/(b+SUMW[v]):HB[v]}
  // Fit a single continuous snow surface around the fixed runs and traverses.
  const free=new Uint32Array(NN),anchor=new Float32Array(NN);
  let count=0;
  for(let j=1;j<N;j++)for(let i=1;i<N;i++){
-  const v=j*NV+i;if(EDGE[v]<=0||EDGE[v]>29)continue;
-  free[count++]=v;anchor[v]=.015+.24*sstep(2,27,EDGE[v]);
+  const v=j*NV+i,e=EDGE0&&extCarve(v)===0?EDGE0[v]:EDGE[v];if(e<=0||e>29)continue;
+  free[count++]=v;anchor[v]=.015+.24*sstep(2,27,e);
  }
  for(let pass=0;pass<16;pass++){
   for(let i=0;i<count;i++){
@@ -92,28 +93,38 @@ function genPistes(){
  for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++){const v=iz*NV+ix,xa=Math.max(0,ix-1),xb=Math.min(N,ix+1),za=Math.max(0,iz-1),zb=Math.min(N,iz+1);
   TGX[v]=(HG[iz*NV+xb]-HG[iz*NV+xa])/(axis[xb]-axis[xa]);TGZ[v]=(HG[zb*NV+ix]-HG[za*NV+ix])/(axis[zb]-axis[za])}}
 
+// Snapshot of the old run edges: old trees and rocks are placed as before, new runs only clear them afterwards.
+// EDGE0 holds the edges before any new run; new runs only reshape the snow outside the old box.
+let EDGE_OLD=null,EDGE0=null;
+// Inside the old box, new runs may only shape the empty outer band far away from every old run.
+function extCarve(v){const x=axis[v%NV],z=axis[(v/NV)|0],R=Math.max(Math.abs(x),Math.abs(z));return Math.max(sstep(OW+15,OW+120,R),EDGE0?sstep(1250,1330,R)*sstep(90,170,EDGE0[v]):0)}
 function markNaturalRuns(){
- for(const p of PISTES.filter(p=>p.natural)){
+ const list=PISTES.filter(p=>p.natural);
+ const mark=(p,E,all)=>{
   for(let j=0;j<=p.n;j++){
    const x=p.X[j],z=p.Z[j],r=p.w+4;
-   p.G[j]=gridH(x,z);
+   if(all)p.G[j]=gridH(x,z);
    for(let iz=Math.floor(gxOf(z-r));iz<=Math.ceil(gxOf(z+r));iz++)
    for(let ix=Math.floor(gxOf(x-r));ix<=Math.ceil(gxOf(x+r));ix++){
     const v=iz*NV+ix,d=Math.hypot(axis[ix]-x,axis[iz]-z)-p.w;
-    if(d>3||EDGE[v]<=d)continue;
-    ZONE[v]=p.k;EDGE[v]=d;
+    if(d>3||E[v]<=d)continue;
+    E[v]=d;if(!all)continue;
+    ZONE[v]=p.k;
     const w=1-sstep(-2,1,d);
     if(w>GROOM[v]){GROOM[v]=w;CORD.set([p.DX[j],p.DZ[j],w],3*v)}
    }
   }
- }
+ };
+ for(const p of list.filter(p=>!p.ext)){mark(p,EDGE,true);if(EDGE0)mark(p,EDGE0,false)}
+ EDGE_OLD=EDGE0||EDGE.slice();EDGE0=null;
+ for(const p of list.filter(p=>p.ext))mark(p,EDGE,true)
 }
 let terrain;
 function genTerrainMesh(){
  const pos=new Float32Array(NN*3),nor=new Float32Array(NN*3);
  for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++){const v=iz*NV+ix,x=axis[ix],z=axis[iz],h=HG[v],l=Math.hypot(TGX[v],1,TGZ[v]),ny=1/l;
   pos[v*3]=x;pos[v*3+1]=h;pos[v*3+2]=z;nor[v*3]=-TGX[v]/l;nor[v*3+1]=ny;nor[v*3+2]=-TGZ[v]/l;
-  const dn=EDGE[v]>4?forestDensity(x,z,h):0;DENS[v]=dn;tcolor(TCOL,v*3,x,z,h,SNOWBANK[v]?Math.max(ny,.95):ny,GROOM[v],dn);
+  const dn=EDGE[v]>4?forestDensity(x,z,h):0;DENS[v]=dn;tcolor(TCOL,v*3,x,z,h,SNOWBANK[v]?Math.max(ny,.95):ny,GROOM[v],dn,Math.max(Math.abs(x),Math.abs(z))>OW);
   // Broad occlusion at bowls and forest edges survives the mobile shadow fallback.
   let shelter=0;
   for(let off=4;off<=32;off*=2){
@@ -124,17 +135,29 @@ function genTerrainMesh(){
   const shade=Math.min(.39,shelter*.26+dn*.115);
   TCOL[v*3]*=1-shade;TCOL[v*3+1]*=1-shade*.79;TCOL[v*3+2]*=1-shade*.48
  }
- const CH=8,CS=N/CH,CV=CS+1;terrain=new T.Group();scene.add(terrain);
- const idx=new Uint16Array(CS*CS*6);let o=0;
- for(let iz=0;iz<CS;iz++)for(let ix=0;ix<CS;ix++){const a=iz*CV+ix,b=a+1,c=a+CV,d=c+1;idx[o++]=a;idx[o++]=c;idx[o++]=b;idx[o++]=b;idx[o++]=c;idx[o++]=d}
- const ib=new T.BufferAttribute(idx,1);
- for(let cz=0;cz<CH;cz++)for(let cx=0;cx<CH;cx++){const P3=new Float32Array(CV*CV*3),N3=new Float32Array(CV*CV*3),C3=new Float32Array(CV*CV*3),A3=new Float32Array(CV*CV*3);
+  // Level of detail: each chunk has a full, half and quarter index list. A skirt hangs below
+  // every chunk edge and hides the small steps where two levels meet.
+  const CH=8,CS=N/CH,CV=CS+1,SB=CV*CV,SK=30;terrain=new T.Group();scene.add(terrain);
+  const edgeV=(s,k)=>s===0?k:s===1?CS*CV+k:s===2?k*CV:k*CV+CS;
+  const LODS=[1,2,4].map(st=>{const a=[];
+   for(let iz=0;iz<CS;iz+=st)for(let ix=0;ix<CS;ix+=st){const p=iz*CV+ix,b=p+st,c=p+st*CV,d=c+st;a.push(p,c,b,b,c,d)}
+   for(let s=0;s<4;s++)for(let k=0;k<CS;k+=st){const p=edgeV(s,k),q=edgeV(s,k+st),ps=SB+s*CV+k,qs=SB+s*CV+k+st;a.push(p,ps,q,q,ps,qs,p,q,ps,q,qs,ps)}
+   return new T.BufferAttribute(new Uint16Array(a),1)});
+  for(let cz=0;cz<CH;cz++)for(let cx=0;cx<CH;cx++){const NVC=SB+4*CV,P3=new Float32Array(NVC*3),N3=new Float32Array(NVC*3),C3=new Float32Array(NVC*3),A3=new Float32Array(NVC*3);
   for(let j=0;j<CV;j++)for(let i=0;i<CV;i++){const s=((cz*CS+j)*NV+cx*CS+i)*3,d=(j*CV+i)*3;for(let k=0;k<3;k++){P3[d+k]=pos[s+k];N3[d+k]=nor[s+k];C3[d+k]=TCOL[s+k];A3[d+k]=CORD[s+k]}}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P3,3));g.setAttribute('normal',new T.BufferAttribute(N3,3));g.setAttribute('color',new T.BufferAttribute(C3,3));g.setAttribute('aCord',new T.BufferAttribute(A3,3));g.setIndex(ib);g.computeBoundingSphere();
-  const m=new T.Mesh(g,TERRMAT);m.receiveShadow=true;terrain.add(m)}}
+   for(let s=0;s<4;s++)for(let k=0;k<CV;k++){const src=edgeV(s,k)*3,d=(SB+s*CV+k)*3;for(let c=0;c<3;c++){P3[d+c]=P3[src+c];N3[d+c]=N3[src+c];C3[d+c]=C3[src+c];A3[d+c]=A3[src+c]}P3[d+1]-=SK}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P3,3));g.setAttribute('normal',new T.BufferAttribute(N3,3));g.setAttribute('color',new T.BufferAttribute(C3,3));g.setAttribute('aCord',new T.BufferAttribute(A3,3));g.setIndex(LODS[0]);g.computeBoundingSphere();
+   const m=new T.Mesh(g,TERRMAT);m.receiveShadow=true;terrain.add(m);
+   m.userData={x0:axis[cx*CS],x1:axis[cx*CS+CS],z0:axis[cz*CS],z1:axis[cz*CS+CS],lod:0}}
+  terrain.userData.lods=LODS}
+// Coarser index lists for distant chunks; the chunk under the camera always stays at full detail.
+const LOD_D=MOBILE?[430,950]:[700,1500];
+function terrainLOD(p){if(!terrain)return;const L=terrain.userData.lods;
+ for(const m of terrain.children){const u=m.userData,dx=Math.max(u.x0-p.x,0,p.x-u.x1),dz=Math.max(u.z0-p.z,0,p.z-u.z1),d=Math.hypot(dx,dz),
+  l=d>LOD_D[1]+(u.lod===2?-60:60)?2:d>LOD_D[0]+(u.lod>=1?-60:60)?1:0;if(l!==u.lod){u.lod=l;m.geometry.setIndex(L[l])}}}
 
 function genRing(){
- const P=MOBILE?640:832,K=MOBILE?74:77,R0=WORLD-3,R1=8300,pos=[],col=[],cor=[],idx=[];const tmp=[0,0,0];
+ const P=MOBILE?720:1024,K=MOBILE?74:80,R0=WORLD-3,R1=11500,pos=[],col=[],cor=[],idx=[];const tmp=[0,0,0];
  for(let k=0;k<=K;k++){const R=R0*Math.pow(R1/R0,k/K);
   for(let i=0;i<P;i++){const u=i/P*4,sd=Math.floor(u),f=u-sd;let x,z;
    if(sd===0){x=-R+2*R*f;z=-R}else if(sd===1){x=R;z=-R+2*R*f}else if(sd===2){x=R-2*R*f;z=R}else{x=-R;z=R-2*R*f}
@@ -145,11 +168,11 @@ function genRing(){
  const cc=new Float32Array(pos.length);
  for(let i=0;i<pos.length/3;i++){
   const j=i*3,x=pos[j],z=pos[j+2],h=pos[j+1],ny=nm.getY(i),r=Math.hypot(x,z);
-  tcolor(cc,j,x,z,h,ny,0,0);
-  const damp=sstep(1260,1850,Math.max(Math.abs(x),Math.abs(z)));
+  tcolor(cc,j,x,z,h,ny,0,0,true);
+  const damp=sstep(OW,WORLD,Math.max(Math.abs(x),Math.abs(z)));
   const cliff=damp*sstep(.155,.43,1-ny+.075*noise(x*.011,z*.011)+.06*nm.getX(i));
   const stone=.14+.055*noise(x*.008+h*.02,z*.008)+.031*Math.sin(h*.12+x*.022);
-  const mist=.29*sstep(2200,6100,r)+.13*damp*(1-sstep(140,650,h));
+  const mist=.29*sstep(3700,8600,r)+.13*damp*(1-sstep(140,650,h));
   const woods=damp*(1-sstep(165,398,h))*sstep(.04,.32,fbm(x*.004,z*.004,3))*.67;
   for(let c=0;c<3;c++){
    const snow=cc[j+c]*(1-woods*(1-c*.115));
@@ -159,10 +182,14 @@ function genRing(){
  g.setAttribute('color',new T.BufferAttribute(cc,3));g.setAttribute('aCord',new T.Float32BufferAttribute(cor,3));
  const m=new T.Mesh(g,snowMat(false));m.frustumCulled=false;scene.add(m);
  const tn=MOBILE?1500:4000,ftg=new T.ConeGeometry(4,16,6);ftg.translate(0,8,0);paintFlat(ftg,'#1f3a2c');
+ // The old world drew its distant forest from the shared random stream; replay those draws so
+ // every later placement (jumps, trees, rocks, chalets) lands exactly where it always did.
+ {let c=0;for(let i=0;i<tn*8&&c<tn;i++){const a=rnd()*TAU,r=1000+rnd()*2600,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<OW+10&&Math.abs(z)<OW+10)continue;const h=baseH(x,z);if(h>330||fbm(x*.004,z*.004,2)<-.05)continue;
+  const e=.35,sl=Math.hypot(baseH(x+e*20,z)-baseH(x-e*20,z),baseH(x,z+e*20)-baseH(x,z-e*20))/(e*40);if(sl>.7)continue;rnd();rnd();c++}}
  const far=new T.InstancedMesh(ftg,new T.MeshStandardMaterial({vertexColors:true,roughness:.9}),tn);let c=0;
- for(let i=0;i<tn*8&&c<tn;i++){const a=rnd()*TAU,r=1000+rnd()*2600,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<WORLD+10&&Math.abs(z)<WORLD+10)continue;const h=rawH(x,z);if(h>330||fbm(x*.004,z*.004,2)<-.05)continue;
+ withSeed(424242,()=>{for(let i=0;i<tn*8&&c<tn;i++){const a=rnd()*TAU,r=WORLD+60+rnd()*3200,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<WORLD+40&&Math.abs(z)<WORLD+40)continue;const h=rawH(x,z);if(h>480||fbm(x*.004,z*.004,2)<-.05)continue;
   const e=.35,sl=Math.hypot(rawH(x+e*20,z)-rawH(x-e*20,z),rawH(x,z+e*20)-rawH(x,z-e*20))/(e*40);if(sl>.7)continue;const s=.7+rnd()*.8;
-  far.setMatrixAt(c,new T.Matrix4().compose(new V3(x,h-1,z),new T.Quaternion(),new V3(s,s*(0.8+rnd()*.5),s)));far.setColorAt(c++,new T.Color(1,1,1))}
+  far.setMatrixAt(c,new T.Matrix4().compose(new V3(x,h-1,z),new T.Quaternion(),new V3(s,s*(0.8+rnd()*.5),s)));far.setColorAt(c++,new T.Color(1,1,1))}});
  far.count=c;far.frustumCulled=false;if(c)scene.add(far)}
 
 function paintFlat(g,hex){const c=lin(hex),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}g.setAttribute('color',new T.BufferAttribute(a,3));return g}
@@ -269,21 +296,38 @@ function rockGeo(seed){const g=new T.IcosahedronGeometry(1,1),p=g.attributes.pos
  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=1+.32*noise(x*1.7+seed,z*1.7+y*1.3)+.12*noise(x*4+seed,y*4);p.setXYZ(i,x*n,y*n*.8,z*n)}
  g.computeVertexNormals();return mergeGeos([[g,(x,y,z,ny)=>ny>.55?'#eef3fa':(noise(x*3+seed,z*3)>0?'#5a5550':'#3c3835')]])}
 
-let TREES=[];const treeMeshes=[];
+let TREES=[];const treeMeshes=[],TREE_TILES=[];
+// Old placements are judged against the old world (old run edges, old jumps, old lifts), so they
+// draw exactly the same random numbers as before. Anything new only removes them afterwards.
+const featHOld=(x,z)=>{const a=FBIN.get(bkey(Math.floor(x/FBS),Math.floor(z/FBS)));if(!a)return 0;let h=0;for(let i=0;i<a.length;i++)if(!a[i].ext)h+=a[i].fn(x,z);return h};
+const densOld=v=>EDGE_OLD[v]===EDGE[v]?DENS[v]:EDGE_OLD[v]>4?forestDensity(axis[v%NV],axis[Math.floor(v/NV)],HG[v]):0;
+function farTreeGeo(){const g=new T.ConeGeometry(1.95,7.4,6,2);g.translate(0,4.1,0);const p=g.attributes.position,a=new Float32Array(p.count*3),lo=lin('#173c31'),hi=lin('#9fb6c4');
+ for(let i=0;i<p.count;i++){const t=clamp((p.getY(i)-.6)/7.4,0,1),k=t>.55?.55+.45*sstep(.55,1,t):t*.55;a[i*3]=lerp(lo.r,hi.r,k);a[i*3+1]=lerp(lo.g,hi.g,k);a[i*3+2]=lerp(lo.b,hi.b,k)}
+ g.setAttribute('color',new T.BufferAttribute(a,3));return g}
 function genTrees(){
- const NT=MOBILE?2400:7000,TL=6,TS=WORLD*2/TL,mats=MOBILE?new T.MeshLambertMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.85});
- const kinds=[treeGeo(0),treeGeo(1)],L=[[],[]],mtx=new T.Matrix4(),q=new T.Quaternion();
- for(let i=0;i<NT*16&&L[0].length+L[1].length<NT;i++){const x=(rnd()*2-1)*(WORLD-12),z=(rnd()*2-1)*(WORLD-12),v=vIdx(x,z);
-  const glade=ZONE[v]===4&&EDGE[v]>-22;let d=DENS[v];if(glade)d=Math.max(d,.35*(1-sstep(330,420,HG[v])));
-  if(EDGE[v]<(glade?-24:4)&&!glade)continue;if(glade&&EDGE[v]<-24)continue;if(rnd()>d*.9)continue;
-  const h=HG[v],sl=Math.hypot(TGX[v],TGZ[v]);if(sl>.85||featH(x,z)>.01)continue;if(nearLift(x,z,9)||(z>845&&Math.abs(x)<420))continue;
+ const NT=MOBILE?2400:7000,NTX=MOBILE?2600:9000,TS=500,TL=Math.ceil(2*WORLD/TS),mats=MOBILE?new T.MeshLambertMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.85});
+ const kinds=[treeGeo(0),treeGeo(1)],farG=farTreeGeo(),L=[[],[]],mtx=new T.Matrix4(),q=new T.Quaternion();
+ for(let i=0,made=0;i<NT*16&&made<NT;i++){const x=(rnd()*2-1)*(OW-12),z=(rnd()*2-1)*(OW-12),v=vIdx(x,z),E=EDGE_OLD[v];
+  const glade=ZONE[v]===4&&E>-22;let d=densOld(v);if(glade)d=Math.max(d,.35*(1-sstep(330,420,HG[v])));
+  if(E<(glade?-24:4)&&!glade)continue;if(glade&&E<-24)continue;if(rnd()>d*.9)continue;
+  const h=HG[v],sl=Math.hypot(TGX[v],TGZ[v]);if(sl>.85||featHOld(x,z)>.01)continue;if(nearLift(x,z,9,true)||(z>845&&Math.abs(x)<420))continue;
   const k=rnd()<.62?0:1,s=.65+rnd()*.9;q.setFromEuler(te.set((rnd()-.5)*.06,rnd()*TAU,(rnd()-.5)*.06));
-  L[k].push({x,z,m:new T.Matrix4().compose(new V3(x,h-.15,z),q.clone(),new V3(s,s*(.85+rnd()*.35),s)),c:.88+rnd()*.14});
-  TREES.push(addCol(x,z,.38*s+.15,h+6*s))}
+  const m=new T.Matrix4().compose(new V3(x,h-.15,z),q.clone(),new V3(s,s*(.85+rnd()*.35),s)),c=.88+rnd()*.14;made++;
+  if(EDGE[v]<EDGE_OLD[v]&&EDGE[v]<4||featH(x,z)>.01||nearLift(x,z,9))continue;
+  L[k].push({x,z,m,c});TREES.push(addCol(x,z,.38*s+.15,h+6*s))}
+ // Woods of the new massifs: their own random stream, a higher tree line and no trees on runs.
+ withSeed(91731,()=>{for(let i=0,n=0;i<NTX*24&&n<NTX;i++){const x=(rnd()*2-1)*(WORLD-12),z=(rnd()*2-1)*(WORLD-12);if(Math.max(Math.abs(x),Math.abs(z))<OW)continue;
+  const v=vIdx(x,z);if(EDGE[v]<4||rnd()>DENS[v]*.9)continue;const h=HG[v],sl=Math.hypot(TGX[v],TGZ[v]);if(sl>.85||featH(x,z)>.01||nearLift(x,z,9))continue;
+  const k=rnd()<.6?0:1,s=.7+rnd()*.95;q.setFromEuler(te.set((rnd()-.5)*.06,rnd()*TAU,(rnd()-.5)*.06));
+  L[k].push({x,z,m:new T.Matrix4().compose(new V3(x,h-.15,z),q.clone(),new V3(s,s*(.85+rnd()*.35),s)),c:.86+rnd()*.16});TREES.push(addCol(x,z,.38*s+.15,h+6*s));n++}});
+ // Tiles of 500 m: close tiles show the full trees, distant tiles a light cone in the same place.
  kinds.forEach((g,k)=>{for(let tz=0;tz<TL;tz++)for(let tx=0;tx<TL;tx++){const x0=-WORLD+tx*TS,z0=-WORLD+tz*TS,list=L[k].filter(t=>t.x>=x0&&t.x<x0+TS&&t.z>=z0&&t.z<z0+TS);if(!list.length)continue;
   let lo=1e9,hi=-1e9;list.forEach(t=>{const y=t.m.elements[13];lo=Math.min(lo,y);hi=Math.max(hi,y)});
-  const tg=new T.BufferGeometry();for(const a in g.attributes)tg.setAttribute(a,g.attributes[a]);tg.boundingSphere=new T.Sphere(new V3(x0+TS/2,(lo+hi)/2+6,z0+TS/2),Math.hypot(TS*.71,(hi-lo)/2+12));
-  const m=new T.InstancedMesh(tg,mats,list.length);list.forEach((t,i)=>{m.setMatrixAt(i,t.m);m.setColorAt(i,new T.Color(t.c,t.c,t.c))});m.castShadow=!MOBILE;m.receiveShadow=true;scene.add(m);if(!treeMeshes[k])treeMeshes[k]=m}});
+  const sphere=new T.Sphere(new V3(x0+TS/2,(lo+hi)/2+6,z0+TS/2),Math.hypot(TS*.71,(hi-lo)/2+12));
+  const mk=(geo,shadow)=>{const tg=new T.BufferGeometry();for(const a in geo.attributes)tg.setAttribute(a,geo.attributes[a]);if(geo.index)tg.setIndex(geo.index);tg.boundingSphere=sphere;
+   const m=new T.InstancedMesh(tg,mats,list.length);list.forEach((t,i)=>{m.setMatrixAt(i,t.m);m.setColorAt(i,new T.Color(t.c,t.c,t.c))});m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m};
+  const near=mk(g,!MOBILE),far=mk(farG,false);far.visible=false;if(!treeMeshes[k])treeMeshes[k]=near;
+  TREE_TILES.push({near,far,x0,z0,x1:x0+TS,z1:z0+TS,f:false})}});
  for(const p of [PISTES[6],PISTES[10]]){
   const trees=p.k===6,geo=trees?kinds[0]:rockGeo(42),list=[];
   for(let s=55,i=0;s<p.L-60;s+=trees?9:34,i++){
@@ -301,25 +345,36 @@ function genTrees(){
   const m=new T.InstancedMesh(geo,mats,list.length);list.forEach((a,i)=>{m.setMatrixAt(i,a);m.setColorAt(i,new T.Color(1,1,1))});m.frustumCulled=false;m.castShadow=true;scene.add(m)
  }
  mountainWoods(kinds,mats);
- const rmat=MOBILE?new T.MeshLambertMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.92,flatShading:true}),RN=MOBILE?320:800;
- const rocks=[rockGeo(1),rockGeo(7)].map(g=>{const m=new T.InstancedMesh(g,rmat,RN);m.castShadow=!MOBILE;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m});
- const rc=[0,0];
+ const rmat=MOBILE?new T.MeshLambertMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.92,flatShading:true}),RN=MOBILE?320:800,RNX=MOBILE?280:760;
+ const rocks=[rockGeo(1),rockGeo(7)].map(g=>{const m=new T.InstancedMesh(g,rmat,RN+RNX);m.castShadow=!MOBILE;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m});
+ // rc counts as the old world did (it steers the old random draws); put is where rocks really go.
+ const rc=[0,0],put=[0,0],clear=(x,z,e,r)=>!(EDGE[vIdx(x,z)]<e||featH(x,z)>.01||nearLift(x,z,r));
  // Short bands of exposed, snow-capped strata follow the contour on high shoulders.
  for(let i=0;i<480;i++){
   const x=1130*Math.sin(i*53.47),z=-358+355*Math.cos(i*13.97),v=vIdx(x,z);
-  if(HG[v]<394||EDGE[v]<24||Math.hypot(TGX[v],TGZ[v])<.43)continue;
+  if(HG[v]<394||EDGE_OLD[v]<24||Math.hypot(TGX[v],TGZ[v])<.43)continue;
   const yaw=Math.atan2(TGX[v],TGZ[v]),k=i%2;
   for(let j=-2;j<=2;j++){
    const X=x+Math.cos(yaw)*j*8,Z=z-Math.sin(yaw)*j*8,o=vIdx(X,Z);
-   if(EDGE[o]<21||nearLift(X,Z,21)||rc[k]>RN*.29)continue;
-   const h=gridH(X,Z),r=7+4*Math.cos(j*.88+i*.3);
+   if(EDGE_OLD[o]<21||nearLift(X,Z,21,true)||rc[k]>RN*.29)continue;
+   const h=gridH(X,Z),r=7+4*Math.cos(j*.88+i*.3);rc[k]++;if(EDGE[o]<21||nearLift(X,Z,21))continue;
    q.setFromEuler(te.set(.14,yaw,-.13,'YXZ'));
    mtx.compose(tv1.set(X,h-r*.29,Z),q,tv2.set(9,r*1.72,5.6));
-   rocks[k].setMatrixAt(rc[k]++,mtx);addCol(X,Z,5.8,h+r)
+   rocks[k].setMatrixAt(put[k]++,mtx);addCol(X,Z,5.8,h+r)
   }
  }
- for(let i=0;i<40000&&rc[0]+rc[1]<RN*2;i++){const x=(rnd()*2-1)*(WORLD-8),z=(rnd()*2-1)*(WORLD-8),v=vIdx(x,z),sl=Math.hypot(TGX[v],TGZ[v]),hh=HG[v];
-  if(EDGE[v]<6||featH(x,z)>.01||nearLift(x,z,8))continue;const high=hh>430&&rnd()<.25;if(!(sl>.62||high||rnd()<.04))continue;const k=rnd()<.5?0:1;if(rc[k]>=RN)continue;
-  const s=sl>.62||high?1.2+rnd()*rnd()*7:.6+rnd()*1.6,h=HG[v];q.setFromEuler(te.set(rnd()*.5,rnd()*TAU,rnd()*.5));mtx.compose(tv1.set(x,h-s*.35,z),q,tv2.set(s*(1+rnd()*.6),s*(.6+rnd()*.5),s*(1+rnd()*.6)));rocks[k].setMatrixAt(rc[k]++,mtx);addCol(x,z,s*.85,h+s*.45)}
- rocks.forEach((m,k)=>m.count=rc[k])}
+ for(let i=0;i<40000&&rc[0]+rc[1]<RN*2;i++){const x=(rnd()*2-1)*(OW-8),z=(rnd()*2-1)*(OW-8),v=vIdx(x,z),sl=Math.hypot(TGX[v],TGZ[v]),hh=HG[v];
+  if(EDGE_OLD[v]<6||featHOld(x,z)>.01||nearLift(x,z,8,true))continue;const high=hh>430&&rnd()<.25;if(!(sl>.62||high||rnd()<.04))continue;const k=rnd()<.5?0:1;if(rc[k]>=RN)continue;
+  const s=sl>.62||high?1.2+rnd()*rnd()*7:.6+rnd()*1.6,h=HG[v];q.setFromEuler(te.set(rnd()*.5,rnd()*TAU,rnd()*.5));mtx.compose(tv1.set(x,h-s*.35,z),q,tv2.set(s*(1+rnd()*.6),s*(.6+rnd()*.5),s*(1+rnd()*.6)));rc[k]++;
+  if(clear(x,z,6,8)){rocks[k].setMatrixAt(put[k]++,mtx);addCol(x,z,s*.85,h+s*.45)}}
+ // Rocks of the new massifs: steep faces, high shoulders and a few boulders in the woods.
+ withSeed(55117,()=>{for(let i=0,n=0;i<60000&&n<RNX*2;i++){const x=(rnd()*2-1)*(WORLD-8),z=(rnd()*2-1)*(WORLD-8);if(Math.max(Math.abs(x),Math.abs(z))<OW)continue;
+  const v=vIdx(x,z),sl=Math.hypot(TGX[v],TGZ[v]),hh=HG[v];if(!clear(x,z,6,8))continue;const high=hh>600&&rnd()<.25;if(!(sl>.62||high||rnd()<.03))continue;
+  const k=rnd()<.5?0:1;if(put[k]>=RN+RNX)continue;const s=sl>.62||high?1.4+rnd()*rnd()*8:.6+rnd()*1.6;
+  q.setFromEuler(te.set(rnd()*.5,rnd()*TAU,rnd()*.5));mtx.compose(tv1.set(x,hh-s*.35,z),q,tv2.set(s*(1+rnd()*.6),s*(.6+rnd()*.5),s*(1+rnd()*.6)));rocks[k].setMatrixAt(put[k]++,mtx);addCol(x,z,s*.85,hh+s*.45);n++}});
+ rocks.forEach((m,k)=>m.count=put[k]);EDGE_OLD=null}
+// Distant tree tiles swap to light cones.
+const TREE_FAR=MOBILE?380:620;
+function treeLOD(p){for(const t of TREE_TILES){const dx=Math.max(t.x0-p.x,0,p.x-t.x1),dz=Math.max(t.z0-p.z,0,p.z-t.z1),f=Math.hypot(dx,dz)>TREE_FAR+(t.f?-40:40);if(f!==t.f){t.f=f;t.near.visible=!f;t.far.visible=f}}
+ for(const f of EXTF){const v=Math.hypot(f.cx-p.x,f.cz-p.z)<TREE_FAR;if(f.mesh.visible!==v)f.mesh.visible=v}}
 

@@ -12,7 +12,9 @@ document.body.classList.toggle('touch',touchOn);
 const V3=T.Vector3,UPV=new V3(0,1,0),DOWNV=new V3(0,-1,0),XAX=new V3(1,0,0);
 const tv1=new V3(),tv2=new V3(),tv3=new V3(),tv4=new V3(),tq1=new T.Quaternion(),tq2=new T.Quaternion(),tm4=new T.Matrix4(),te=new T.Euler();
 const lin=hex=>new T.Color(hex).convertSRGBToLinear();
-const rnd=(()=>{let s=987654321;return()=>(s=(s*16807)%2147483647)/2147483647})();
+let RS=987654321;const rnd=()=>(RS=(RS*16807)%2147483647)/2147483647;
+// New areas draw from their own seeded stream, so the old world keeps every random placement.
+function withSeed(seed,fn){const keep=RS;RS=seed;try{return fn()}finally{RS=keep}}
 
 const PERM=new Uint8Array(512);
 {const p=[];for(let i=0;i<256;i++)p[i]=i;for(let i=255;i>0;i--){const j=Math.floor(rnd()*(i+1)),t=p[i];p[i]=p[j];p[j]=t}for(let i=0;i<512;i++)PERM[i]=p[i&255]}

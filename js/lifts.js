@@ -1,7 +1,7 @@
 // Freeride Summit · Lifts, stations, chalets and chairs
 const LIFTDATA=[];
-function nearLift(x,z,r){for(const L of LIFTDATA){const t=clamp(((x-L.ax)*L.dx+(z-L.az)*L.dz)/L.len,0,1),ex=x-L.ax-L.dx*L.len*t,ez=z-L.az-L.dz*L.len*t;if(ex*ex+ez*ez<(r+5)*(r+5))return true}return false}
-function prepLifts(){LIFTS.forEach(l=>{const ax=l.a[0],az=l.a[1],bx=l.b[0],bz=l.b[1],len=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/len,dz=(bz-az)/len;LIFTDATA.push({name:l.name,kind:l.kind||"chair",ax,az,bx,bz,len,dx,dz,px:dz,pz:-dx})})}
+function nearLift(x,z,r,oldOnly){for(const L of LIFTDATA){if(oldOnly&&L.ext)continue;const t=clamp(((x-L.ax)*L.dx+(z-L.az)*L.dz)/L.len,0,1),ex=x-L.ax-L.dx*L.len*t,ez=z-L.az-L.dz*L.len*t;if(ex*ex+ez*ez<(r+5)*(r+5))return true}return false}
+function prepLifts(){LIFTS.forEach(l=>{const ax=l.a[0],az=l.a[1],bx=l.b[0],bz=l.b[1],len=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/len,dz=(bz-az)/len;LIFTDATA.push({name:l.name,kind:l.kind||"chair",ext:!!l.ext,ax,az,bx,bz,len,dx,dz,px:dz,pz:-dx})})}
 const textTex=(lines,bg,fg,w=512,h=160)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';
  lines.forEach((t,i)=>{x.font=(i?'600 ':'800 italic ')+(i?h*.2:h*.42)+'px "Barlow Condensed",Barlow,Arial,sans-serif';x.fillText(t,w/2,lines.length>1?h*(i?.78:.38):h/2,w*.93)});const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.anisotropy=4;return tx};
 const MAT_WOOD=new T.MeshStandardMaterial({color:lin('#7a4e2d'),roughness:.8}),MAT_WOOD2=new T.MeshStandardMaterial({color:lin('#5c3a22'),roughness:.85}),MAT_ROOF=new T.MeshStandardMaterial({color:lin('#f2f6fb'),roughness:.8}),MAT_STEEL=new T.MeshStandardMaterial({color:lin('#59616b'),roughness:.5,metalness:.4}),MAT_STONE=new T.MeshStandardMaterial({color:lin('#8a8580'),roughness:.9});

@@ -1,5 +1,6 @@
 // Freeride Summit · Mountain shape, height grid, feature registry, piste and lift definitions
-function rawH(x,z){
+// The old world inside ±1720 m: unchanged, so every existing run, jump and tree stays where it was.
+function baseH(x,z){
  const fl=floorH(x,z);let m=0;
  for(let r=0;r<RIDGES.length;r++){const R=RIDGES[r],iw=2.2/R.w;let best=0;
   for(let i=0;i<R.s.length;i++){const s=R.s[i];if(x<s[7]||x>s[8]||z<s[9]||z>s[10])continue;let t=((x-s[0])*s[3]+(z-s[1])*s[4])*s[6];t=t<0?0:t>1?1:t;
@@ -67,10 +68,65 @@ function alpineHorizon(x,z){
  return valley+base+(32+rough*188)*ribs-rough*78*gullies+fbm(wx*.006,wz*.006,3)*(16+rough*37)
 }
 
-// Keep the old grid exact inside 1240 m and add a coarser perimeter.
-const WORLD=1720,INNER=MOBILE?384:576,EXT=MOBILE?64:80,OLD=MOBILE?72:96,RIM=OLD+EXT,N=INNER+2*RIM,CELL=1920/INNER,OUTCELL=280/OLD,FAR=480/EXT,NV=N+1,NN=NV*NV;
-const gxOf=x=>x<-1240?(x+WORLD)/FAR:x>1240?N-(WORLD-x)/FAR:x<-960?RIM+(x+960)/OUTCELL:x>960?N-RIM+(x-960)/OUTCELL:RIM+(x+960)/CELL;
-const axis=Float64Array.from({length:NV},(_,i)=>i<EXT?-WORLD+i*FAR:i>N-EXT?WORLD-(N-i)*FAR:i<RIM?-1240+(i-EXT)*OUTCELL:i>N-RIM?1240-(N-EXT-i)*OUTCELL:(i-RIM)*CELL-960);
+// ── The wider range ──────────────────────────────────────────────────────────
+// Four new massifs grow around the old valley, each with its own character:
+//  Gamskar (west): a broad massif with open powder bowls under the Gamsspitze.
+//  Weißgrat (north-west): the highest summit, steep faces and a glacier bowl.
+//  Hochkogel (east): a sharp peak with forested spurs and the rounder Kogelkopf.
+//  Sonnleiten (south-east): a low wooded dome for long, easy cruising.
+// The north-east valley and the low hills in the south-west stay free for later.
+// Ridges: [x,z,height,width] polylines. Width grows with relief, so the flanks stay rideable and only the summits turn to rock.
+const OW=1720,XR=[
+ {p:[[-2760,-1060,815,380],[-2600,-740,770,400],[-2520,-420,935,460],[-2560,-20,790,420],[-2700,430,610,400],[-2610,900,420,380],[-2700,1350,260,360]]},
+ {p:[[-2520,-420,935,420],[-2200,-560,700,330],[-1880,-580,470,300],[-1480,-545,489,300]]},
+ {p:[[-2520,-420,935,360],[-2260,-90,690,330],[-2080,260,470,310],[-2000,640,250,300],[-2080,980,110,300]]},
+ {p:[[-2520,-420,935,380],[-2930,-300,720,380],[-3400,-260,600,420]]},
+ {p:[[-2760,-1060,815,360],[-2500,-1380,700,330],[-2280,-1650,540,300],[-1980,-1800,560,300]]},
+ {p:[[-1980,-1800,560,300],[-1740,-2100,780,330],[-1380,-2560,1105,420],[-920,-2760,880,400],[-450,-2980,700,420],[150,-3220,640,450]]},
+ {p:[[-1380,-2560,1105,380],[-1260,-2180,840,330],[-1080,-1920,610,300],[-760,-1800,420,280]]},
+ {p:[[1480,-470,490,300],[1800,-640,450,300],[2110,-870,610,360],[2480,-1180,885,430],[2780,-1330,760,420],[3250,-1440,650,450]]},
+ {p:[[2480,-1180,885,380],[2360,-1640,700,350],[2120,-2040,540,330],[1820,-2360,440,330]]},
+ {p:[[2480,-1180,885,400],[2600,-660,700,360],[2620,-160,560,340],[2760,250,625,380],[2680,700,430,360],[2500,1120,300,360]]},
+ {p:[[2110,-870,610,320],[2060,-450,450,300],[2080,10,290,290],[1960,420,150,280]]},
+ {p:[[2500,1120,300,420],[2100,1900,455,520],[1440,2160,225,450],[900,2440,130,420]]},
+ {p:[[2100,1900,455,480],[2260,2640,300,460],[2520,3220,240,460]]},
+ {p:[[760,-2560,520,380],[1150,-2740,470,360]]},
+ {p:[[-2700,1350,260,380],[-2010,2230,285,420],[-1240,2740,230,420],[-600,3170,200,420]]}
+];
+const extFloor=(x,z)=>25+.085*clamp(900-z,-500,3900)+.000016*x*x+fbm(x*.0011+3,z*.0011-8,3)*45;
+XR.forEach(r=>{r.p.forEach(q=>{q[3]=Math.max(q[3],1.3*(q[2]-extFloor(q[0],q[1])))});r.s=[];
+ for(let i=0;i<r.p.length-1;i++){const[a,b,c,w0]=r.p[i],[d,e,f,w1]=r.p[i+1],dx=d-a,dz=e-b,l2=dx*dx+dz*dz,wm=Math.max(w0,w1)*3.2;r.s.push([a,b,c,dx,dz,f-c,1/l2,Math.min(a,d)-wm,Math.max(a,d)+wm,Math.min(b,e)-wm,Math.max(b,e)+wm,w0,w1-w0])}});
+function extH(x,z){
+ const fl=extFloor(x,z),wx=x+130*fbm(x*.0013+4.1,z*.0013-2.7,3),wz=z+130*fbm(x*.0013-6.3,z*.0013+8.8,3);let m=0;
+ for(let r=0;r<XR.length;r++){const S=XR[r].s;let best=0;
+  for(let i=0;i<S.length;i++){const s=S[i];if(wx<s[7]||wx>s[8]||wz<s[9]||wz>s[10])continue;let t=((wx-s[0])*s[3]+(wz-s[1])*s[4])*s[6];t=t<0?0:t>1?1:t;
+   const ex=wx-s[0]-s[3]*t,ez=wz-s[1]-s[4]*t,u=Math.sqrt(ex*ex+ez*ez)*2.2/(s[11]+s[12]*t),rel=s[2]+s[5]*t-fl;if(rel<=0)continue;const c=rel*(1+u)*Math.exp(-u);if(c>best)best=c}
+  if(best>0)m=m>0?smax(m,best,90):best}
+ // Foothills: the mass rises gradually away from the old border.
+ m*=lerp(.62,1,sstep(0,1300,Math.hypot(Math.max(0,Math.abs(x)-OW),Math.max(0,Math.abs(z)-OW))));
+ let h=fl+m;
+ h+=sstep(430,840,h)*(ridged(x*.0031+7.3,z*.0031+2.2,4)-.45)*120;
+ return h+fbm(x*.0024+5,z*.0024-9,3)*36+fbm(x*.01-3,z*.01+4,3)*8+noise(x*.033,z*.033)*1.5}
+// Seam: the smoothed height difference along the old border is carried outward and fades.
+const PER=8*OW;let SEAM=null;
+function borderOf(x,z){const px=clamp(x,-OW,OW),pz=clamp(z,-OW,OW);let s;if(pz<=-OW)s=px+OW;else if(px>=OW)s=3*OW+pz;else if(pz>=OW)s=5*OW-px;else s=7*OW-pz;return{s,d:Math.hypot(x-px,z-pz)}}
+function borderPt(s){s=((s%PER)+PER)%PER;const q=Math.floor(s/(2*OW)),f=s-q*2*OW;return q===0?[f-OW,-OW]:q===1?[OW,f-OW]:q===2?[OW-f,OW]:[-OW,OW-f]}
+function seamAt(s){
+ if(!SEAM){const n=PER/10,raw=new Float32Array(n);for(let i=0;i<n;i++){const [x,z]=borderPt(i*10);raw[i]=baseH(x,z)-extH(x,z)}
+  SEAM=new Float32Array(n);for(let i=0;i<n;i++){let a=0,c=0;for(let j=-12;j<=12;j++){const w=13-Math.abs(j);a+=raw[(i+j+n)%n]*w;c+=w}SEAM[i]=a/c}}
+ const n=SEAM.length,f=s/10,i=Math.floor(f);return lerp(SEAM[(i%n+n)%n],SEAM[((i+1)%n+n)%n],f-i)}
+function rawH(x,z){const R=Math.max(Math.abs(x),Math.abs(z));if(R<=OW)return baseH(x,z);
+ const q=borderOf(x,z),fade=800+260*noise(q.s*.0021+3.3,.5),far=sstep(WORLD-150,WORLD+900,R);
+ let h=extH(x,z)+seamAt(q.s)*(1-sstep(0,fade,q.d));const w=sstep(0,230,q.d);
+ if(w<1)h=lerp(baseH(x,z),h,w);
+ return far>0?lerp(h,alpineHorizon(x,z),far):h}
+
+// Keep the old grid exact inside 1720 m; a graded band (cells growing outward) carries the new range to ±3000 m.
+const WORLD=3000,INNER=MOBILE?384:576,EXT=MOBILE?64:80,OLD=MOBILE?72:96,BAND=MOBILE?104:144,RIM=BAND+OLD+EXT,N=INNER+2*RIM,CELL=1920/INNER,OUTCELL=280/OLD,FAR=480/EXT,NV=N+1,NN=NV*NV;
+const BDL=(2*(WORLD-OW)/BAND-2*FAR)/(BAND-1),bandD=j=>FAR*j+BDL*j*(j-1)/2;
+function bandG(d){let j=Math.floor((-(FAR-BDL/2)+Math.sqrt((FAR-BDL/2)**2+2*BDL*d))/BDL);j=clamp(j,0,BAND-1);if(j<BAND-1&&bandD(j+1)<=d)j++;else if(j>0&&bandD(j)>d)j--;return j+(d-bandD(j))/(FAR+BDL*j)}
+const gxOf=x=>x<-OW?BAND-bandG(-OW-x):x>OW?N-BAND+bandG(x-OW):x<-1240?BAND+(x+OW)/FAR:x>1240?N-BAND-(OW-x)/FAR:x<-960?RIM+(x+960)/OUTCELL:x>960?N-RIM+(x-960)/OUTCELL:RIM+(x+960)/CELL;
+const axis=Float64Array.from({length:NV},(_,i)=>i<BAND?-OW-bandD(BAND-i):i>N-BAND?OW+bandD(i-N+BAND):i<BAND+EXT?-OW+(i-BAND)*FAR:i>N-BAND-EXT?OW-(N-BAND-i)*FAR:i<RIM?-1240+(i-BAND-EXT)*OUTCELL:i>N-RIM?1240-(N-BAND-EXT-i)*OUTCELL:(i-RIM)*CELL-960);
 const HB=new Float32Array(NN),HG=new Float32Array(NN),TGX=new Float32Array(NN),TGZ=new Float32Array(NN),GROOM=new Float32Array(NN),ZONE=new Int8Array(NN).fill(-1),EDGE=new Float32Array(NN).fill(1e9),CORD=new Float32Array(NN*3),TCOL=new Float32Array(NN*3),DENS=new Float32Array(NN);
 function gridH(x,z){let gx=gxOf(x),gz=gxOf(z);gx=clamp(gx,0,N-1e-4);gz=clamp(gz,0,N-1e-4);const ix=gx|0,iz=gz|0,fx=gx-ix,fz=gz-iz,i=iz*NV+ix,ha=HG[i],hb=HG[i+1],hc=HG[i+NV],hd=HG[i+NV+1];
  return fx+fz<=1?ha+(hb-ha)*fx+(hc-ha)*fz:hd+(hc-hd)*(1-fx)+(hb-hd)*(1-fz)}
@@ -148,12 +204,37 @@ const RATING={Panorama:'gruen','Lärchenweg':'gruen',Sonnenbogen:'gruen',
  'North Couloir':'schwarz',Falkensturz:'schwarz',Eisbrecher:'schwarz',Wolfszahn:'schwarz',Adlerklamm:'schwarz',Falkengrat:'schwarz',
  'West Face':'gelb',Wildbruch:'gelb',
  Snowpark:'pink',Flugschule:'pink',Gletscherpipe:'pink',Polarstern:'pink','Skyline Park':'pink',Adlerschanze:'pink'};
+// New areas beyond the old ±1720 m box, each with its own character:
+// West (Gamskar) long traverses and powder, north-west (Weißgrat) glacier bowls and couloirs,
+// east (Hochkogel) big red and black lines plus a forest run, south-east (Sonnleiten) gentle sunny valleys.
+// Routes come from a grade-limited path search over the terrain. Valley connectors link every area to the old core.
+[
+ ['Murmeltier','Lange Westtraverse vom Kesselgrat','blau',20,0,[[-1040,-440],[-1097,-480],[-1098,-540],[-1137,-584],[-1221,-602],[-1293,-615],[-1360,-628],[-1419,-602],[-1482,-600],[-1557,-633],[-1620,-630],[-1657,-573],[-1680,-507],[-1702,-440],[-1737,-383],[-1737,-324],[-1707,-260],[-1678,-189],[-1640,-140],[-1580,-77],[-1540,-17],[-1502,58],[-1482,127],[-1480,193],[-1480,260],[-1487,325],[-1503,387],[-1512,460],[-1518,538],[-1529,607],[-1560,678],[-1602,738],[-1653,780],[-1702,820],[-1760,860]]],
+ ['Westtal','Talabfahrt vom Gamskar zur Kesselbahn','rot',18,0,[[-2300,-380],[-2227,-378],[-2142,-403],[-2096,-448],[-2042,-507],[-1998,-572],[-1947,-634],[-1918,-690],[-1853,-696],[-1801,-639],[-1782,-555],[-1744,-480],[-1680,-417],[-1640,-357],[-1600,-282],[-1560,-215],[-1520,-155],[-1480,-95],[-1440,-33],[-1402,38],[-1382,107],[-1378,180],[-1364,260],[-1340,338],[-1313,407],[-1287,478],[-1258,545],[-1220,607],[-1180,671],[-1140,727],[-1097,777],[-1037,802],[-1000,800]]],
+ ['Gamskar','Tiefschnee im Westkar','gelb',30,0,[[-2290,-330],[-2257,-247],[-2243,-172],[-2232,-103],[-2230,-32],[-2230,37],[-2230,101],[-2230,186],[-2230,250],[-2230,310],[-2230,372],[-2230,441],[-2230,523],[-2227,605],[-2205,663],[-2150,710],[-2092,750],[-2028,810],[-1974,843],[-1910,870],[-1845,887],[-1783,881],[-1750,870]]],
+ ['Gamsrinne','Steile Rinne unter der Gamsspitze','schwarz',13,0,[[-2380,-300],[-2360,-222],[-2331,-160],[-2282,-107],[-2240,-51],[-2202,18],[-2173,87],[-2149,151],[-2131,209],[-2100,280],[-2069,360],[-2051,440],[-2019,520],[-1973,591],[-1922,649],[-1880,711],[-1840,760],[-1780,829],[-1760,860]]],
+ ['Hochtalweg','Höhenweg vom Gamskar zum Weißgrat','blau',16,0,[[-2330,-430],[-2277,-471],[-2243,-525],[-2219,-585],[-2210,-670],[-2217,-732],[-2228,-810],[-2230,-888],[-2228,-957],[-2217,-1023],[-2217,-1092],[-2225,-1162],[-2190,-1228],[-2150,-1270],[-2087,-1306],[-2027,-1332],[-1950,-1321],[-1877,-1297],[-1815,-1279],[-1755,-1284],[-1690,-1299],[-1630,-1330],[-1567,-1363],[-1492,-1383],[-1432,-1390],[-1347,-1408],[-1272,-1414],[-1203,-1410],[-1130,-1410],[-1050,-1412],[-977,-1421],[-915,-1417],[-850,-1405],[-795,-1365],[-770,-1290]]],
+ ['Weißgrat-Couloir','Steilrinne vom Gletscherkamm','schwarz',12,0,[[-1350,-2400],[-1279,-2384],[-1223,-2342],[-1165,-2300],[-1112,-2255],[-1081,-2180],[-1078,-2105],[-1030,-2060],[-977,-2011],[-933,-1942],[-910,-1873],[-888,-1800],[-859,-1729],[-843,-1640],[-823,-1573],[-792,-1500],[-772,-1427],[-770,-1367],[-770,-1280]]],
+ ['Gletscherweg','Weite Bögen unter dem Weißgrat','blau',22,0,[[-1184,-2412],[-1128,-2446],[-1070,-2468],[-1012,-2490],[-962,-2527],[-914,-2564],[-844,-2554],[-792,-2502],[-723,-2510],[-672,-2565],[-590,-2588],[-532,-2616],[-490,-2662],[-445,-2703],[-393,-2672],[-352,-2603],[-310,-2526],[-279,-2457],[-271,-2397],[-292,-2308],[-323,-2239],[-337,-2150],[-370,-2092],[-437,-2030],[-488,-1990],[-550,-1930],[-597,-1890],[-648,-1850],[-710,-1790],[-750,-1741],[-783,-1672],[-801,-1603],[-796,-1537],[-783,-1470],[-772,-1403],[-770,-1330],[-770,-1290]]],
+ ['Firnhang','Offener Steilhang mit Wellen','lila',18,0,[[-1450,-2440],[-1485,-2382],[-1548,-2331],[-1610,-2260],[-1659,-2203],[-1714,-2178],[-1747,-2131],[-1722,-2058],[-1707,-1997],[-1721,-1922],[-1720,-1853],[-1687,-1782],[-1630,-1722],[-1572,-1673],[-1530,-1622],[-1490,-1571],[-1441,-1509],[-1370,-1461],[-1290,-1429],[-1219,-1420],[-1134,-1420],[-1068,-1420],[-990,-1418],[-917,-1404],[-850,-1375],[-792,-1317],[-770,-1280]]],
+ ['Weißbach','Verbindung von der Adlerklamm ins Becken','gruen',12,1,[[-846,-890],[-846,-977],[-853,-1050],[-859,-1121],[-808,-1192],[-766,-1250]]],
+ ['Ostgrat','Vom Ostgipfel hinüber ins Kogeltal','rot',16,0,[[1062,-372],[1141,-411],[1198,-459],[1274,-443],[1342,-437],[1414,-432],[1453,-484],[1488,-551],[1554,-520],[1594,-460],[1627,-404],[1657,-338],[1701,-269],[1752,-211],[1792,-140],[1812,-62],[1814,5],[1816,67],[1827,133],[1834,195],[1832,255],[1812,313],[1794,340]]],
+ ['Hochkogel','Große Ostabfahrt in weiten Kurven','rot',20,0,[[2420,-1040],[2451,-960],[2469,-889],[2527,-820],[2571,-771],[2604,-709],[2653,-660],[2680,-640],[2681,-577],[2666,-508],[2659,-439],[2630,-381],[2590,-317],[2557,-255],[2528,-191],[2468,-155],[2385,-182],[2330,-150],[2252,-127],[2186,-90],[2130,-50],[2070,-10],[2012,30],[1963,70],[1912,119],[1870,190],[1830,263],[1790,330]]],
+ ['Ostwand','Direkte Falllinie vom Hochkogel','schwarz',14,0,[[2390,-1060],[2359,-987],[2350,-920],[2350,-853],[2350,-787],[2352,-725],[2363,-665],[2360,-598],[2330,-520],[2290,-442],[2250,-380],[2210,-317],[2170,-240],[2130,-160],[2090,-80],[2050,-7],[2010,60],[1970,127],[1930,191],[1890,240],[1830,300],[1790,340]]],
+ ['Kogelwald','Enge Waldschneise am Kogelkopf','blau',13,0,[[2590,170],[2550,99],[2510,48],[2470,-10],[2430,-74],[2388,-127],[2319,-161],[2257,-145],[2210,-70],[2188,3],[2150,72],[2103,134],[2045,172],[1992,212],[1943,263],[1892,312],[1850,363],[1830,390]]],
+ ['Ostbach','Talweg zurück zur Ostbahn','gruen',14,0,[[1590,523],[1550,570],[1490,630],[1423,690],[1363,730],[1299,777],[1250,828],[1201,868],[1137,885],[1068,877],[1030,870]]],
+ ['Kogeltal','Talweg nach Sonnleiten','gruen',16,0,[[1790,330],[1750,388],[1701,430],[1639,472],[1590,523],[1550,577],[1512,635],[1483,697],[1459,768],[1451,835],[1470,918],[1477,977],[1470,1057],[1468,1123],[1457,1192],[1450,1268],[1450,1328],[1450,1350]]],
+ ['Sonnleiten','Breiter Sonnenhang bis zur Ostbahn','gruen',24,0,[[2200,1960],[2220,1898],[2237,1820],[2231,1740],[2200,1667],[2169,1607],[2160,1531],[2160,1462],[2151,1393],[2129,1320],[2120,1242],[2118,1173],[2098,1102],[2063,1033],[2040,960],[2018,880],[1980,800],[1940,723],[1891,663],[1822,632],[1762,643],[1711,678],[1640,705],[1562,725],[1493,747],[1420,780],[1340,820],[1267,860],[1198,891],[1127,898],[1067,887],[1040,880]]],
+ ['Fuchsweg','Schmale Kurven durch den Südhang','rot',11,0,[[2190,1950],[2194,1870],[2167,1813],[2110,1782],[2037,1750],[1963,1785],[1875,1769],[1817,1730],[1770,1690],[1728,1643],[1677,1583],[1630,1512],[1590,1453],[1528,1390],[1477,1359],[1450,1350]]]
+].forEach(([name,label,diff,w,nat,pts],i)=>{RATING[name]=diff;const p={name,label,w,pts,key:'ext'+i,col:'#fff',groom:1,timed:1,high:true,ext:true};if(nat)p.natural=true;PISTES.push(p)});
 PISTES.forEach(p=>{p.diff=RATING[p.name]||'rot';p.col=DIFF[p.diff][0];if(p.diff==='gelb')p.groom=0;p.label=p.label.replace(/^(Blau|Rot|Schwarz|Park|Freeride) · /,'')});
 const diffName=p=>DIFF[p.diff][1]+' · '+DIFF[p.diff][2];
 const LIFTS=[{name:'Summit Express',a:[-150,840],b:[-40,-205]},{name:'Nordbügel',kind:'tow',a:[150,-870],b:[45,-305]},{name:'Peak Three Lift',a:[270,840],b:[505,-290]},{name:'Westgondel',kind:'cabin',a:[-780,800],b:[-590,-330]},{name:'Parkbügel',kind:'tow',a:[110,830],b:[180,230]}];
 
 LIFTS.push({name:'Kesselbahn',a:[-989,797],b:[-1020,-429]},{name:'Ostbahn',a:[1019,876],b:[1014,-383]},{name:'Nordgratbahn',a:[15,-1070],b:[-984,-484]},{name:'Park Express',a:[-858,855],b:[-1110,-350]},{name:'Steinbockbahn',kind:'cabin',a:[145,-1010],b:[1048,-442]});
 LIFTS.push({name:'Bogenbahn',kind:'cabin',a:[99,-1110],b:[-12,-1622]});
+// Lifts of the new areas. Each valley station collects the runs of its area.
+LIFTS.push({name:'Gamskarbahn',kind:'cabin',ext:1,a:[-1735,880],b:[-2325,-375]},{name:'Gletscherbahn',kind:'cabin',ext:1,a:[-800,-1310],b:[-1310,-2415]},{name:'Bachlift',ext:1,a:[-735,-1235],b:[-665,-985]},{name:'Hochkogelbahn',kind:'cabin',ext:1,a:[1805,345],b:[2405,-1045]},{name:'Kogellift',ext:1,a:[1865,410],b:[2585,160]},{name:'Sonnleitenbahn',ext:1,a:[1470,1365],b:[2190,1965]});
 Object.assign(PISTES.find(p=>p.name==='Gletscherpipe'),{grade:[.22,.58],bank:46});
 function smoothArr(a,r){const b=Float32Array.from(a),n=a.length;for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.max(0,i-r);j<=Math.min(n-1,i+r);j++){s+=b[j];c++}a[i]=s/c}}
 function monotone(a,d){for(let i=1;i<a.length;i++)if(a[i]>a[i-1]-d)a[i]=a[i-1]-d}
