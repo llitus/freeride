@@ -102,8 +102,12 @@ Die Skripte sind normale (keine Modul-)Skripte und teilen sich einen globalen Na
 Sie laufen in der Reihenfolge aus `index.html`; Code, der beim Laden sofort läuft, darf nur auf
 Dinge aus früheren Dateien zugreifen. Alles in Funktionen kann jede Datei nutzen.
 
-Nach Änderungen die Versionsnummer `?v=…` an den Dateien in `index.html` hochzählen,
-damit Browser nicht alte und neue Dateien mischen.
+## Version
+
+Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.2.2`).
+Jedes Update bekommt eine neue Nummer: kleine Updates +0.0.1, größere +0.1.0.
+Die Nummer steht nur in `index.html` (Anzeige und `?v=…` an allen Dateien, damit Browser
+nicht alte und neue Dateien mischen). Hochzählen geht mit einem einzigen Ersetzen in dieser Datei.
 
 ## Lokal testen
 

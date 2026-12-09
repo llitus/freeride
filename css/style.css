@@ -414,3 +414,5 @@ body.touch #chatlog{bottom:calc(190px + env(safe-area-inset-bottom,0px))}
 #pickcard .kitshot img{height:128%;width:auto;margin-top:-1%}
 #pickcard .kitshot span{position:absolute;right:10px;bottom:9px;display:flex;gap:5px}
 #pickcard .kitshot span i{width:14px;height:14px;border-radius:50%;border:1px solid #fff9}
+#load .lv{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));font:700 15px Barlow,sans-serif;letter-spacing:.1em;opacity:.8}
+#identity small .ver{margin-left:6px;color:#ffffff80;letter-spacing:1px}
