@@ -231,6 +231,7 @@ body.touch.playing #touch{display:block}body.playing #tools{display:grid;grid-te
 #maplist{overflow:auto;max-height:calc(min(53vw,65dvh) + 34px)}
 #pins{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 #pins h4{grid-column:1/-1;margin:5px 0;text-align:left;font:bold 12px Arial;color:#ffda48;letter-spacing:2px}
+#pins h4 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px;border:1px solid #fff9}
 #pins button{font:600 13px Arial;text-align:left;padding:5px 6px;min-height:39px;background:#ffffff16}
 #pins button:hover{background:#ffffff40}#pins button.active{background:#ffda48;color:#07192b}
 #pins i{width:24px;height:24px;flex:none;border-radius:50%;color:white;font:700 12px/24px Arial;text-align:center}
@@ -628,6 +629,18 @@ PISTES.push(
  {name:'Sichelgrat',key:'arcIce',natural:true,high:true,timed:1,groom:1,w:13,col:'#1c344f',label:'Nordbogen · steile Falllinie',pts:[[15,-1610],[72,-1549],[11,-1484],[-47,-1434],[13,-1348],[87,-1270],[49,-1212],[84,-1149]]},
  {name:'Kupferkar',key:'arcEast',natural:true,high:true,timed:1,groom:1,w:19,col:'#cd4936',label:'Nordbogen · weite Ostkurven',pts:[[828,-1519],[710,-1480],[646,-1403],[538,-1351],[439,-1296],[353,-1242],[234,-1190],[177,-1137]]}
 );
+// Difficulty colours: green, blue, red, purple, black. Yellow = ungroomed, pink = snowpark.
+const DIFF={gruen:['#1fae4b','Grün','leicht'],blau:['#2a78ff','Blau','mittel'],rot:['#e5383b','Rot','schwer'],lila:['#8e44d6','Lila','sehr schwer'],schwarz:['#15171c','Schwarz','Experten'],gelb:['#f2c514','Gelb','ungespurt'],pink:['#ff4fa3','Pink','Snowpark']};
+const DIFFORDER=Object.keys(DIFF);
+const RATING={Panorama:'gruen','Lärchenweg':'gruen',Sonnenbogen:'gruen',
+ Wellenritt:'blau',Kristallpass:'blau',Silberwald:'blau',Morgenlicht:'blau',Mondbogen:'blau',
+ 'Ridge Run':'rot',Tannenrausch:'rot',Donnergrat:'rot',Steinbock:'rot',Nordstern:'rot',Abendrot:'rot',Kupferkar:'rot',
+ Spiralgrat:'lila','Drachenrücken':'lila',Schattengrat:'lila',
+ 'North Couloir':'schwarz',Falkensturz:'schwarz',Eisbrecher:'schwarz',Wolfszahn:'schwarz',Adlerklamm:'schwarz',Falkengrat:'schwarz',Sichelgrat:'schwarz',
+ 'West Face':'gelb',Wildbruch:'gelb',
+ Snowpark:'pink',Flugschule:'pink',Gletscherpipe:'pink',Polarstern:'pink','Skyline Park':'pink',Adlerschanze:'pink'};
+PISTES.forEach(p=>{p.diff=RATING[p.name]||'rot';p.col=DIFF[p.diff][0];if(p.diff==='gelb')p.groom=0;p.label=p.label.replace(/^(Blau|Rot|Schwarz|Park|Freeride) · /,'')});
+const diffName=p=>DIFF[p.diff][1]+' · '+DIFF[p.diff][2];
 const LIFTS=[{name:'Summit Express',a:[-150,840],b:[-40,-205]},{name:'Nordbügel',kind:'tow',a:[150,-870],b:[45,-305]},{name:'Peak Three Lift',a:[270,840],b:[505,-290]},{name:'Westgondel',kind:'cabin',a:[-780,800],b:[-590,-330]},{name:'Parkbügel',kind:'tow',a:[110,830],b:[180,230]}];
 
 LIFTS.push({name:'Kesselbahn',a:[-989,797],b:[-1020,-429]},{name:'Ostbahn',a:[1019,876],b:[1014,-383]},{name:'Nordgratbahn',a:[15,-1070],b:[-984,-484]},{name:'Park Express',a:[-858,855],b:[-1110,-350]},{name:'Steinbockbahn',kind:'cabin',a:[145,-1010],b:[1048,-442]});
@@ -1257,7 +1270,7 @@ function iceGalleries(){
 function genPisteDressing(){
  const pole=new T.CylinderGeometry(.072,.048,2.12,8);pole.translate(0,1.06,0);paintFlat(pole,'#ffffff');let tot=0;PISTES.forEach(p=>tot+=Math.ceil(p.L/36)*2+2);
  const im=new T.InstancedMesh(pole,new T.MeshStandardMaterial({vertexColors:true,roughness:.5}),tot);im.frustumCulled=false;im.castShadow=true;let c=0;const mtx=new T.Matrix4();
- PISTES.forEach(p=>{const col=new T.Color(p.key==='powder'?'#ff8a00':p.col).convertSRGBToLinear();for(let s=30;s<p.L-20;s+=36){const a=pisteAt(p,s);for(const sd of[1,-1]){const ww=p.key==='powder'?p.w*.45:p.w+1.5,x=a.x-a.dz*ww*sd,z=a.z+a.dx*ww*sd;if(featH(x,z)>.05)continue;mtx.makeTranslation(x,hAt(x,z)-.15,z);im.setMatrixAt(c,mtx);im.setColorAt(c++,col)}}});
+ PISTES.forEach(p=>{const col=new T.Color(p.diff==='gelb'?'#ff8a00':p.col).convertSRGBToLinear();for(let s=30;s<p.L-20;s+=36){const a=pisteAt(p,s);for(const sd of[1,-1]){const ww=p.diff==='gelb'?p.w*.45:p.w+1.5,x=a.x-a.dz*ww*sd,z=a.z+a.dx*ww*sd;if(featH(x,z)>.05)continue;mtx.makeTranslation(x,hAt(x,z)-.15,z);im.setMatrixAt(c,mtx);im.setColorAt(c++,col)}}});
  im.count=c;scene.add(im);
  const cap=new T.CylinderGeometry(.086,.086,.14,8);cap.translate(0,1.83,0);
  const reflectors=new T.InstancedMesh(cap,new T.MeshBasicMaterial({color:0xfff9ea}),c);
@@ -1269,12 +1282,12 @@ function genPisteDressing(){
   }
   const s0=14,a=pisteAt(p,s0);
   const sg=new T.Group(),sx=a.x-a.dz*(p.w+3),sz=a.z+a.dx*(p.w+3),post=new T.Mesh(new T.CylinderGeometry(.06,.06,3.2,6),MAT_STEEL);post.position.y=1.6;sg.add(post);
-  const plate=new T.Mesh(new T.PlaneGeometry(2.6,1.3),new T.MeshBasicMaterial({map:textTex([p.name,p.label],p.col,p.key==='powder'?'#1a1404':'#fff',520,260),side:T.DoubleSide,toneMapped:false}));plate.position.y=3;sg.add(plate);
+  const plate=new T.Mesh(new T.PlaneGeometry(2.6,1.3),new T.MeshBasicMaterial({map:textTex([p.name,diffName(p)],p.col,p.diff==='gelb'?'#1a1404':'#fff',520,260),side:T.DoubleSide,toneMapped:false}));plate.position.y=3;sg.add(plate);
   sg.position.set(sx,hAt(sx,sz),sz);sg.rotation.y=Math.atan2(a.dx,a.dz)+PI;scene.add(sg);
   if(!p.timed)return;
   [[22,'START'],[p.L-26,'ZIEL']].forEach(([s,label],k)=>{const g=pisteAt(p,s),ww=p.key==='powder'?14:p.w+1,gg=new T.Group(),hh=hAt(g.x,g.z);
    for(const sd of[1,-1]){const x=g.x-g.dz*ww*sd,z=g.z+g.dx*ww*sd,pm=new T.Mesh(new T.CylinderGeometry(.35,.42,4.4,12),new T.MeshStandardMaterial({color:lin(p.key==='black'?'#2b2f36':p.col),roughness:.5}));pm.position.set(x,hAt(x,z)+2.2-.2,z);pm.castShadow=true;scene.add(pm);addCol(x,z,.5,hAt(x,z)+4)}
-   const ban=new T.Mesh(new T.PlaneGeometry(ww*2,1.6),new T.MeshBasicMaterial({map:textTex([label,p.name],p.key==='powder'?'#ffd23f':p.key==='black'?'#15171c':p.col,p.key==='powder'?'#1a1404':'#fff',1024,200),side:T.DoubleSide,toneMapped:false}));
+   const ban=new T.Mesh(new T.PlaneGeometry(ww*2,1.6),new T.MeshBasicMaterial({map:textTex([label,p.name],p.col,p.diff==='gelb'?'#1a1404':'#fff',1024,200),side:T.DoubleSide,toneMapped:false}));
    ban.position.set(g.x,hh+3.8,g.z);ban.rotation.y=Math.atan2(g.dx,g.dz)+PI;scene.add(ban);GATES.push({p,k,x:g.x,z:g.z,dx:g.dx,dz:g.dz,w:ww+2})})})}
 
 // The approach, take-off table and landing all share the terrain height sampler.
@@ -2212,7 +2225,7 @@ const MW=800,mapBase=document.createElement('canvas'),miniBase=document.createEl
 function genMap(){const PCOLS=PISTES.map(p=>new T.Color(p.col));const bx=mapBase.getContext('2d'),im=bx.createImageData(MW,MW),Ld=new V3(-.6,.7,-.4).normalize();
  for(let py=0;py<MW;py++)for(let px=0;px<MW;px++){const x=-WORLD+(px+.5)*MS,z=-WORLD+(py+.5)*MS,v=vIdx(x,z),gx=TGX[v],gz=TGZ[v],l=Math.hypot(gx,1,gz),sh=clamp(.55+.75*((-gx*Ld.x+Ld.y-gz*Ld.z)/l),.45,1.25);
   let r=236,g=242,b=252;const sl=1-1/l;if(sl>.28){r=150;g=145;b=140}if(DENS[v]>.3){r=lerp(r,95,.45);g=lerp(g,128,.45);b=lerp(b,112,.45)}
-  const zn=ZONE[v];if(zn>=0&&EDGE[v]<0){const c=PCOLS[zn];const a=zn===4?.28:.62;r=lerp(r,c.r*255,a);g=lerp(g,c.g*255,a);b=lerp(b,c.b*255,a)}
+  const zn=ZONE[v];if(zn>=0&&EDGE[v]<0){const c=PCOLS[zn];const a=PISTES[zn].groom?.62:.3;r=lerp(r,c.r*255,a);g=lerp(g,c.g*255,a);b=lerp(b,c.b*255,a)}
   const h=HG[v],h2=HG[vIdx(x+MS,z)];let c=1;if(Math.floor(h/25)!==Math.floor(h2/25))c=.9;const o=(py*MW+px)*4;im.data[o]=r*sh*c;im.data[o+1]=g*sh*c;im.data[o+2]=b*sh*c;im.data[o+3]=255}
  bx.putImageData(im,0,0);
  bx.fillStyle='rgba(30,60,45,.55)';TREES.forEach((t,i)=>{if(i%3)return;const[a,b]=mp(t.x,t.z);bx.fillRect(a-.8,b-.8,1.6,1.6)});
@@ -2221,9 +2234,14 @@ function genMap(){const PCOLS=PISTES.map(p=>new T.Color(p.col));const bx=mapBase
  miniBase.getContext('2d').drawImage(mapBase,0,0);
  bx.setLineDash([7,5]);bx.lineWidth=1.6;bx.strokeStyle='#1a1d2299';LIFTDATA.forEach(L=>{const[a,b]=mp(L.ax,L.az),[c,d]=mp(L.bx,L.bz);bx.beginPath();bx.moveTo(a,b);bx.lineTo(c,d);bx.stroke()});bx.setLineDash([]);
  PINS=[...PISTES.map(p=>{const a=pisteAt(p,10);return{n:p.name,col:p.col,x:a.x,z:a.z,yaw:Math.atan2(a.dx,a.dz)}}),...LIFTDATA.map(L=>({n:L.name+' · '+liftType(L),col:L.kind==='tow'?'#207878':L.kind==='cabin'?'#bc3f14':'#c4142a',x:L.ax+L.dx*4-L.px*12,z:L.az+L.dz*4-L.pz*12,lift:1})),{n:'Village',col:'#7a4e2d',x:0,z:880}];
- PINS.forEach((p,i)=>p.number=i<28?i+1:i<30?i+12:i<33?i+13:i<43?i-4:i===43?46:39);
- const masters=PINS.map((p,i)=>i);
- $('pins').innerHTML=masters.map(i=>{const p=PINS[i];return (i===30?'<h4>NORDBOGEN</h4>':i===28?'<h4>NATURPISTEN</h4>':i===15?'<h4>GRATE &amp; SCHANZE</h4>':i===0?'<h4>SKIGEBIET　 ·　 W / S</h4>':i===PISTES.length?'<h4>LIFTE & DORF</h4>':'')+'<button data-i="'+i+'"><i style="background:'+p.col+'">'+p.number+'</i>'+p.n+'</button>'}).join('')}
+ // List order: green → blue → red → purple → black, then ungroomed and parks, then lifts.
+ PIN_ORDER=[...PISTES.map((p,i)=>i).sort((a,b)=>DIFFORDER.indexOf(PISTES[a].diff)-DIFFORDER.indexOf(PISTES[b].diff)||a-b),...PINS.map((p,i)=>i).slice(PISTES.length)];
+ PIN_ORDER.forEach((i,n)=>PINS[i].number=n+1);
+ let last='';
+ $('pins').innerHTML=PIN_ORDER.map(i=>{const p=PINS[i],grp=i<PISTES.length?PISTES[i].diff:'lift';let head='';
+  if(grp!==last){last=grp;head='<h4>'+(grp==='lift'?'LIFTE &amp; DORF':'<span class="dot" style="background:'+DIFF[grp][0]+'"></span>'+DIFF[grp][1].toUpperCase()+' · '+DIFF[grp][2].toUpperCase())+'</h4>'}
+  return head+'<button data-i="'+i+'"><i style="background:'+p.col+(grp==='gelb'?';color:#1a1404':'')+'">'+p.number+'</i>'+p.n+'</button>'}).join('')}
+let PIN_ORDER=[];
 function drawMap(hov){
  const c=$('mc').getContext('2d'),scale=zoom?WORLD/980:1;
  c.save();c.translate(MW/2,MW/2);c.scale(scale,scale);c.translate(-MW/2,-MW/2);c.drawImage(mapBase,0,0);
@@ -2294,8 +2312,8 @@ function markPin(scroll=true){
  if(scroll&&!cursor){const b=all[pin],box=$('maplist'),rect=b.getBoundingClientRect(),outer=box.getBoundingClientRect();if(rect.bottom>outer.bottom)box.scrollTop+=rect.bottom-outer.bottom+3;else if(rect.top<outer.top)box.scrollTop-=outer.top-rect.top+3}
  drawMapHint();drawMap([a.x,a.z]);
  const p=cursor?null:PISTES[pin],rec=p?records[p.key+'_'+draft]:null;
- $('mi').textContent=(a.n||'Freier Punkt')+'  ·  '+(p?(p.L/1000).toFixed(2).replace('.',',')+' km  ·  ↓ '+Math.round(p.G[0]-p.G[p.n])+' m':'Höhe '+Math.round(hAt(a.x,a.z)+1460)+' m')+(p?' · '+p.label:'');
- $('tip').textContent=(p?'B Ballon · W S Piste · I J K L frei · '+modes[draft][0]+' (G)':'Lifte und freie Punkte starten im freien Fahren.')+(rec==null?'':' · Rekord '+(draft===2?rec+' Pkt.':fmtT(rec)));
+ $('mi').textContent=(a.n||'Freier Punkt')+'  ·  '+(p?(p.L/1000).toFixed(2).replace('.',',')+' km  ·  ↓ '+Math.round(p.G[0]-p.G[p.n])+' m':'Höhe '+Math.round(hAt(a.x,a.z)+1460)+' m')+(p?' · '+diffName(p)+' · '+p.label:'');
+ $('tip').textContent=(p?'W S Piste · I J K L frei · '+modes[draft][0]+' (G)':'Lifte und freie Punkte starten im freien Fahren.')+(rec==null?'':' · Rekord '+(draft===2?rec+' Pkt.':fmtT(rec)));
  $('fly').innerHTML=(a.lift?'Lift nehmen':'Hier starten')+' <small>F</small>'
 }
 function openMap(){
@@ -2324,7 +2342,7 @@ function mapKey(c){
  if(c==='KeyZ'){zoom=!zoom;markPin(false);return}
  const delta={KeyI:[0,-1],KeyK:[0,1],KeyJ:[-1,0],KeyL:[1,0]}[c];
  if(delta){const a=cursor||PINS[pin];cursor={x:clamp(a.x+delta[0]*24,-WORLD+20,WORLD-20),z:clamp(a.z+delta[1]*24,-WORLD+20,WORLD-20)};if(Math.max(Math.abs(cursor.x),Math.abs(cursor.z))>960)zoom=false;markPin();return}
- if(['KeyW','KeyS','ArrowUp','ArrowDown'].includes(c))focusPin((pin+(['ArrowDown','KeyS'].includes(c)?1:-1)+PINS.length)%PINS.length)
+ if(['KeyW','KeyS','ArrowUp','ArrowDown'].includes(c)){const n=PIN_ORDER.length,at=Math.max(0,PIN_ORDER.indexOf(pin));focusPin(PIN_ORDER[(at+(['ArrowDown','KeyS'].includes(c)?1:-1)+n)%n])}
 }
 const BUILT=[];
 function buildObj(t,x,z,dx,dz,save=true){let o={t,x,z,dx,dz};
