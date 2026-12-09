@@ -122,11 +122,15 @@ function rawH(x,z){const R=Math.max(Math.abs(x),Math.abs(z));if(R<=OW)return bas
  return far>0?lerp(h,alpineHorizon(x,z),far):h}
 
 // Keep the old grid exact inside 1720 m; a graded band (cells growing outward) carries the new range to ±3000 m.
-const WORLD=3000,INNER=MOBILE?384:576,EXT=MOBILE?64:80,OLD=MOBILE?72:96,BAND=MOBILE?104:144,RIM=BAND+OLD+EXT,N=INNER+2*RIM,CELL=1920/INNER,OUTCELL=280/OLD,FAR=480/EXT,NV=N+1,NN=NV*NV;
-const BDL=(2*(WORLD-OW)/BAND-2*FAR)/(BAND-1),bandD=j=>FAR*j+BDL*j*(j-1)/2;
+// Grid: the old core keeps its cells (±960 m, then ±1240 m); from there to CORE the cells stay as fine as in the
+// core, so the outer areas get no steps or hard corners. Only the last band up to WORLD grows coarser.
+// N is a multiple of 32, so every terrain chunk divides evenly into its detail levels.
+const WORLD=3000,CORE=2640,INNER=MOBILE?384:576,OLD=MOBILE?72:96,BAND=MOBILE?24:36,FC=MOBILE?5.4:3.4,EXT=(()=>{const e=Math.round((CORE-1240)/FC),n=INNER+2*(BAND+OLD+e);return e+((32-n%32)%32)/2})(),
+ RIM=BAND+OLD+EXT,N=INNER+2*RIM,CELL=1920/INNER,OUTCELL=280/OLD,FAR=(CORE-1240)/EXT,NV=N+1,NN=NV*NV;
+const BDL=(2*(WORLD-CORE)/BAND-2*FAR)/(BAND-1),bandD=j=>FAR*j+BDL*j*(j-1)/2;
 function bandG(d){let j=Math.floor((-(FAR-BDL/2)+Math.sqrt((FAR-BDL/2)**2+2*BDL*d))/BDL);j=clamp(j,0,BAND-1);if(j<BAND-1&&bandD(j+1)<=d)j++;else if(j>0&&bandD(j)>d)j--;return j+(d-bandD(j))/(FAR+BDL*j)}
-const gxOf=x=>x<-OW?BAND-bandG(-OW-x):x>OW?N-BAND+bandG(x-OW):x<-1240?BAND+(x+OW)/FAR:x>1240?N-BAND-(OW-x)/FAR:x<-960?RIM+(x+960)/OUTCELL:x>960?N-RIM+(x-960)/OUTCELL:RIM+(x+960)/CELL;
-const axis=Float64Array.from({length:NV},(_,i)=>i<BAND?-OW-bandD(BAND-i):i>N-BAND?OW+bandD(i-N+BAND):i<BAND+EXT?-OW+(i-BAND)*FAR:i>N-BAND-EXT?OW-(N-BAND-i)*FAR:i<RIM?-1240+(i-BAND-EXT)*OUTCELL:i>N-RIM?1240-(N-BAND-EXT-i)*OUTCELL:(i-RIM)*CELL-960);
+const gxOf=x=>x<-CORE?BAND-bandG(-CORE-x):x>CORE?N-BAND+bandG(x-CORE):x<-1240?BAND+(x+CORE)/FAR:x>1240?N-BAND-(CORE-x)/FAR:x<-960?RIM+(x+960)/OUTCELL:x>960?N-RIM+(x-960)/OUTCELL:RIM+(x+960)/CELL;
+const axis=Float64Array.from({length:NV},(_,i)=>i<BAND?-CORE-bandD(BAND-i):i>N-BAND?CORE+bandD(i-N+BAND):i<BAND+EXT?-CORE+(i-BAND)*FAR:i>N-BAND-EXT?CORE-(N-BAND-i)*FAR:i<RIM?-1240+(i-BAND-EXT)*OUTCELL:i>N-RIM?1240-(N-BAND-EXT-i)*OUTCELL:(i-RIM)*CELL-960);
 const HB=new Float32Array(NN),HG=new Float32Array(NN),TGX=new Float32Array(NN),TGZ=new Float32Array(NN),GROOM=new Float32Array(NN),ZONE=new Int8Array(NN).fill(-1),EDGE=new Float32Array(NN).fill(1e9),CORD=new Float32Array(NN*3),TCOL=new Float32Array(NN*3),DENS=new Float32Array(NN);
 function gridH(x,z){let gx=gxOf(x),gz=gxOf(z);gx=clamp(gx,0,N-1e-4);gz=clamp(gz,0,N-1e-4);const ix=gx|0,iz=gz|0,fx=gx-ix,fz=gz-iz,i=iz*NV+ix,ha=HG[i],hb=HG[i+1],hc=HG[i+NV],hd=HG[i+NV+1];
  return fx+fz<=1?ha+(hb-ha)*fx+(hc-ha)*fz:hd+(hc-hd)*(1-fx)+(hb-hd)*(1-fz)}

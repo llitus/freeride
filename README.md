@@ -99,6 +99,16 @@ ins Gelände aus. Je tiefer die Piste ins Gelände schneidet, desto breiter ist 
 Wo mehrere Pisten nah beieinander liegen, bestimmt die nächste Piste die Form. Tiefschneeabfahrten bleiben unberührt.
 Bäume, Felsen und Häuser im alten Gebiet werden weiter auf dem alten Gelände ausgewürfelt, damit sie an denselben Stellen stehen.
 
+Seit 1.5.0:
+- Das Raster ist bis 2640 m vom Zentrum so fein wie im alten Kern (etwa 3,4 m, Handy 5,4 m); erst der Rand bis 3000 m wird gröber.
+- Die Grenze zwischen präpariertem Schnee und Tiefschnee zeichnet der Shader pro Pixel aus dem Abstand zur Piste (`GEDGE`,
+  Attribut `aEdge`), leicht ausgefranst statt in Rasterkästchen. Direkt neben Pisten färbt sich der Hang nicht felsig.
+- `keepApart` in `js/world.js` hält Pisten auseinander: Läuft eine Piste zu nah neben einer früheren, wird sie dort sanft zur
+  Seite geschoben. Lange, flache Kreuzungen werden kurz; echte Kreuzungen und die Bereiche an Start und Ziel bleiben unverändert.
+- Jede Ladestufe (Schanzen, Wald, Lifte, Karte) startet mit festem Zufallsstand, und das Dorf steht als feste Liste in
+  `js/main.js`. So verschiebt eine Änderung am Gelände nichts anderes.
+- `MAP_ID` in `index.html` trennt Rekorde, Bauten, Bestenlisten und Online-Räume je Kartenstand. Ein neuer Wert startet sie neu.
+
 ## Aufbau
 
 Kein Build-Schritt: GitHub Pages liefert die Dateien so aus, wie sie im Repo liegen.
@@ -133,7 +143,7 @@ Dinge aus früheren Dateien zugreifen. Alles in Funktionen kann jede Datei nutze
 
 ## Version
 
-Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.4.2`).
+Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.5.0`).
 Jedes Update bekommt eine neue Nummer: kleine Updates +0.0.1, größere +0.1.0.
 Die Nummer steht nur in `index.html` (`<meta name="version">`, Anzeige und `?v=…` an allen Dateien, damit Browser
 nicht alte und neue Dateien mischen). Hochzählen geht mit einem einzigen Ersetzen in dieser Datei.

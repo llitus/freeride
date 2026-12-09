@@ -40,34 +40,48 @@ sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
 const stars=(()=>{const n=1600,p=new Float32Array(n*3);for(let i=0;i<n;i++){const a=rnd()*TAU,y=.05+rnd()*.95,r=Math.sqrt(1-y*y);p.set([Math.cos(a)*r*9000,y*9000,Math.sin(a)*r*9000],i*3)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));const m=new T.Points(g,new T.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false,fog:false,transparent:true,opacity:.85}));m.visible=false;m.frustumCulled=false;scene.add(m);return m})();
 
-function snowMat(offset){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0});
+// edge: the terrain passes aEdge, the signed distance to groomed snow. The groomed edge is then drawn per pixel,
+// as a soft, slightly ragged line, independent of the grid. Other snow meshes use the groom weight in aCord.z.
+
+function snowMat(offset,edge){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0});
  if(offset){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-6}
- m.onBeforeCompile=s=>{s.uniforms.sparkle=SPARK;
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aCord;varying vec3 vCord;varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCord=aCord;vWp=(modelMatrix*vec4(position,1.)).xyz;');
+ if(edge)m.defines={USE_EDGE:''};
+ m.onBeforeCompile=s=>{s.uniforms.sparkle=SPARK;s.uniforms.groomCol={value:C_GROOM};
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aCord;varying vec3 vCord;varying vec3 vWp;\n#ifdef USE_EDGE\nattribute float aEdge;varying float vEdge;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\nvCord=aCord;vWp=(modelMatrix*vec4(position,1.)).xyz;\n#ifdef USE_EDGE\nvEdge=aEdge;\n#endif');
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-uniform float sparkle;varying vec3 vCord;varying vec3 vWp;
+uniform float sparkle;uniform vec3 groomCol;varying vec3 vCord;varying vec3 vWp;
+#ifdef USE_EDGE
+varying float vEdge;
+#endif
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}`)
   .replace('#include <color_fragment>',`#include <color_fragment>
 float cdist=length(vViewPosition);
+#ifdef USE_EDGE
+float edgeN=(vn2(vWp.xz*.29)-.5)*1.8+(vn2(vWp.xz*1.37)-.5)*.7;
+float gr=1.-smoothstep(-1.3,.9,vEdge+edgeN);
+diffuseColor.rgb=mix(diffuseColor.rgb,groomCol,gr);
+#else
+float gr=vCord.z;
+#endif
 vec2 slopeUV=vWp.xz+vWp.y*vec2(.24,-.36);
 float nz=vn2(slopeUV*.23)*.45+vn2(slopeUV*1.7)*.35+vn2(slopeUV*6.1)*.2;
 float drift=vn2(slopeUV*vec2(.052,.37)+nz*.75);
-float blueShade=(1.-vCord.z)*(.12*drift+.08*nz);
+float blueShade=(1.-gr)*(.12*drift+.08*nz);
 diffuseColor.rgb*=mix(vec3(.79,.875,1.),vec3(1.),.38+blueShade*2.7);
 float strata=sin(vWp.y*1.27+vn2(slopeUV*.093)*7.);
 diffuseColor.rgb*=1.+.115*strata*(1.-smoothstep(.25,.55,diffuseColor.b));
 diffuseColor.rgb*=.935+.1*nz;
 vec2 stripeDir=normalize(vec2(-vCord.y,vCord.x)+vec2(.0001));
 float cs=sin(dot(vWp.xz,stripeDir)*7.5);
-diffuseColor.rgb*=1.-vCord.z*.03*cs*smoothstep(2.,7.,cdist)*(1.-smoothstep(14.,45.,cdist));`)
+diffuseColor.rgb*=1.-gr*.03*cs*smoothstep(2.,7.,cdist)*(1.-smoothstep(14.,45.,cdist));`)
   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 float closeSnow=1.-smoothstep(6.,34.,cdist);
 if(closeSnow>.001){
  float ripple=vn2(slopeUV*vec2(3.2,12.))-0.5;
  float grain=vn2(vWp.xz*34.)-.5;
  float groove=sin(dot(vWp.xz,stripeDir)*35.)*(1.-smoothstep(4.,15.,cdist));
- vec2 bump=mix(vec2(ripple*.11,grain*.071),stripeDir*groove*.055+vec2(grain*.04),vCord.z);
+ vec2 bump=mix(vec2(ripple*.11,grain*.071),stripeDir*groove*.055+vec2(grain*.04),gr);
  normal=normalize(normal+mat3(viewMatrix)*vec3(bump.x,0.,bump.y)*closeSnow);
 }`)
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
@@ -75,7 +89,7 @@ vec2 sc=mod(floor(vWp.xz*22.),997.)+vec2(17.,31.);
 float spk=fract(sin(dot(sc,vec2(12.9898,78.233)))*43758.5453);
 totalEmissiveRadiance+=vec3(step(.996,spk)*(.45+.55*pow(abs(dot(normal,normalize(vViewPosition))),2.))*smoothstep(1.5,4.,cdist)*(1.-smoothstep(5.,24.,cdist))*1.4*sparkle);`)};
  return m}
-const TERRMAT=snowMat(false),OVMAT=snowMat(true);
+const TERRMAT=snowMat(false,true),OVMAT=snowMat(true);
 
 const C_SNOW=lin('#f7fbff'),C_SNOW2=lin('#c9daef'),C_GROOM=lin('#f3f8ff'),C_ROCK=lin('#6e6a66'),C_ROCK2=lin('#45413e'),C_FOREST=lin('#d3deec'),C_ICE=lin('#dfe9f5');
 // soft: coarser grid cells further out, so the rock pattern uses broader noise instead of streaks.

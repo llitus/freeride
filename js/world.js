@@ -63,6 +63,7 @@ function genPistes(){
   const c=new T.CatmullRomCurve3(contourRoute(pi,k),false,'centripetal');if(pi.high)c.arcLengthDivisions=1400;const L=c.getLength(),n=Math.max(8,Math.round(L/3)),sp=c.getSpacedPoints(n);
   Object.assign(pi,{k,L,n,ds:L/n,X:new Float32Array(n+1),Z:new Float32Array(n+1),DX:new Float32Array(n+1),DZ:new Float32Array(n+1),G:new Float32Array(n+1)});
   for(let i=0;i<=n;i++){pi.X[i]=sp[i].x;pi.Z[i]=sp[i].z}
+  keepApart(pi);
   for(let i=0;i<=n;i++){const a=Math.max(0,i-1),b=Math.min(n,i+1),dx=pi.X[b]-pi.X[a],dz=pi.Z[b]-pi.Z[a],l=Math.hypot(dx,dz)||1;pi.DX[i]=dx/l;pi.DZ[i]=dz/l;pi.G[i]=bil(HB,pi.X[i],pi.Z[i])}
   // Natural runs keep their slope: they hold the neighbours' banks off with a bank of untouched ground.
   if(pi.natural){tmpD.fill(1e9);scan(pi,pi.w+31,1);for(let v=0;v<NN;v++){const d=tmpD[v];if(d<1e8){const t=(d-pi.w)/30;if(t<1)bankAdd(v,t,1-smoother(t),HB[v])}}return}
@@ -85,7 +86,7 @@ function genPistes(){
   tmpD.fill(1e9);const bw=pi.bank||23,soft=pi.groom&&pi.k!==13&&pi.k!==19&&!pi.bank;scan(pi,pi.w+bw+1,1);
   for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const u=tmpS[v];
    {const ed=d-pi.w;if(bw>23&&d<pi.w+bw)SNOWBANK[v]=1;
-    if(ed<3&&ed<EDGE[v])ZONE[v]=k;if(ed<EDGE[v])EDGE[v]=ed;
+    if(ed<3&&ed<EDGE[v])ZONE[v]=k;if(ed<EDGE[v])EDGE[v]=ed;if(pi.groom&&pi.k!==19&&ed<GEDGE[v])GEDGE[v]=ed;
     if(pi.groom){const w=(1-sstep(pi.w,pi.w+bw,d))*(pi.ext?extCarve(v):1),wall=pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u)+wall+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0);SUMW[v]+=w;SUMWG[v]+=w*g;if(w>MAXW[v])MAXW[v]=w;
      if(!soft)bankAdd(v,(d-pi.w)/bw,w,g);
      // Groomed snow ends in a soft, slightly ragged line instead of following the grid.
@@ -123,6 +124,8 @@ function genPistes(){
 // Snapshot of the old run edges: old trees and rocks are placed as before, new runs only clear them afterwards.
 // EDGE0 holds the edges before any new run; new runs only reshape the snow outside the old box.
 let EDGE_OLD=null,EDGE0=null,HGO=null,TGXO=null,TGZO=null;
+// GEDGE: signed distance to the edge of groomed snow (negative inside). The shader draws the groomed edge from it.
+const GEDGE=new Float32Array(NN).fill(1e9);
 // Inside the old box, new runs may only shape the empty outer band far away from every old run.
 function extCarve(v){const x=axis[v%NV],z=axis[(v/NV)|0],R=Math.max(Math.abs(x),Math.abs(z));return Math.max(sstep(OW+15,OW+120,R),EDGE0?sstep(1250,1330,R)*sstep(90,170,EDGE0[v]):0)}
 function markNaturalRuns(){
@@ -135,7 +138,7 @@ function markNaturalRuns(){
    for(let ix=Math.floor(gxOf(x-r));ix<=Math.ceil(gxOf(x+r));ix++){
     const v=iz*NV+ix,d=Math.hypot(axis[ix]-x,axis[iz]-z)-p.w;
     if(d>3||E[v]<=d)continue;
-    E[v]=d;if(!all)continue;
+    E[v]=d;if(!all)continue;if(d<GEDGE[v])GEDGE[v]=d;
     ZONE[v]=p.k;
     const w=1-sstep(-2,1,d);
     if(w>GROOM[v]){GROOM[v]=w;CORD.set([p.DX[j],p.DZ[j],w],3*v)}
@@ -151,7 +154,8 @@ function genTerrainMesh(){
  const pos=new Float32Array(NN*3),nor=new Float32Array(NN*3);
  for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++){const v=iz*NV+ix,x=axis[ix],z=axis[iz],h=HG[v],l=Math.hypot(TGX[v],1,TGZ[v]),ny=1/l;
   pos[v*3]=x;pos[v*3+1]=h;pos[v*3+2]=z;nor[v*3]=-TGX[v]/l;nor[v*3+1]=ny;nor[v*3+2]=-TGZ[v]/l;
-  const dn=EDGE[v]>4?forestDensity(x,z,h):0;DENS[v]=dn;tcolor(TCOL,v*3,x,z,h,SNOWBANK[v]?Math.max(ny,.95):ny,GROOM[v],dn,Math.max(Math.abs(x),Math.abs(z))>OW);
+  // Groomed snow is drawn per pixel by the shader from GEDGE; next to a run the snow never turns to rock.
+  const dn=EDGE[v]>4?forestDensity(x,z,h):0;DENS[v]=dn;tcolor(TCOL,v*3,x,z,h,SNOWBANK[v]?Math.max(ny,.95):lerp(Math.max(ny,.95),ny,sstep(6,34,EDGE[v])),0,dn,Math.max(Math.abs(x),Math.abs(z))>OW);
   // Broad occlusion at bowls and forest edges survives the mobile shadow fallback.
   let shelter=0;
   for(let off=4;off<=32;off*=2){
@@ -170,10 +174,10 @@ function genTerrainMesh(){
    for(let iz=0;iz<CS;iz+=st)for(let ix=0;ix<CS;ix+=st){const p=iz*CV+ix,b=p+st,c=p+st*CV,d=c+st;a.push(p,c,b,b,c,d)}
    for(let s=0;s<4;s++)for(let k=0;k<CS;k+=st){const p=edgeV(s,k),q=edgeV(s,k+st),ps=SB+s*CV+k,qs=SB+s*CV+k+st;a.push(p,ps,q,q,ps,qs,p,q,ps,q,qs,ps)}
    return new T.BufferAttribute(new Uint16Array(a),1)});
-  for(let cz=0;cz<CH;cz++)for(let cx=0;cx<CH;cx++){const NVC=SB+4*CV,P3=new Float32Array(NVC*3),N3=new Float32Array(NVC*3),C3=new Float32Array(NVC*3),A3=new Float32Array(NVC*3);
-  for(let j=0;j<CV;j++)for(let i=0;i<CV;i++){const s=((cz*CS+j)*NV+cx*CS+i)*3,d=(j*CV+i)*3;for(let k=0;k<3;k++){P3[d+k]=pos[s+k];N3[d+k]=nor[s+k];C3[d+k]=TCOL[s+k];A3[d+k]=CORD[s+k]}}
-   for(let s=0;s<4;s++)for(let k=0;k<CV;k++){const src=edgeV(s,k)*3,d=(SB+s*CV+k)*3;for(let c=0;c<3;c++){P3[d+c]=P3[src+c];N3[d+c]=N3[src+c];C3[d+c]=C3[src+c];A3[d+c]=A3[src+c]}P3[d+1]-=SK}
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P3,3));g.setAttribute('normal',new T.BufferAttribute(N3,3));g.setAttribute('color',new T.BufferAttribute(C3,3));g.setAttribute('aCord',new T.BufferAttribute(A3,3));g.setIndex(LODS[0]);g.computeBoundingSphere();
+  for(let cz=0;cz<CH;cz++)for(let cx=0;cx<CH;cx++){const NVC=SB+4*CV,P3=new Float32Array(NVC*3),N3=new Float32Array(NVC*3),C3=new Float32Array(NVC*3),A3=new Float32Array(NVC*3),E1=new Float32Array(NVC);
+  for(let j=0;j<CV;j++)for(let i=0;i<CV;i++){const sv=(cz*CS+j)*NV+cx*CS+i,s=sv*3,d=(j*CV+i)*3;E1[j*CV+i]=Math.min(GEDGE[sv],40);for(let k=0;k<3;k++){P3[d+k]=pos[s+k];N3[d+k]=nor[s+k];C3[d+k]=TCOL[s+k];A3[d+k]=CORD[s+k]}}
+   for(let s=0;s<4;s++)for(let k=0;k<CV;k++){const sv=edgeV(s,k),src=sv*3,d=(SB+s*CV+k)*3;E1[SB+s*CV+k]=E1[sv];for(let c=0;c<3;c++){P3[d+c]=P3[src+c];N3[d+c]=N3[src+c];C3[d+c]=C3[src+c];A3[d+c]=A3[src+c]}P3[d+1]-=SK}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P3,3));g.setAttribute('normal',new T.BufferAttribute(N3,3));g.setAttribute('color',new T.BufferAttribute(C3,3));g.setAttribute('aCord',new T.BufferAttribute(A3,3));g.setAttribute('aEdge',new T.BufferAttribute(E1,1));g.setIndex(LODS[0]);g.computeBoundingSphere();
    const m=new T.Mesh(g,TERRMAT);m.receiveShadow=true;terrain.add(m);
    m.userData={x0:axis[cx*CS],x1:axis[cx*CS+CS],z0:axis[cz*CS],z1:axis[cz*CS+CS],lod:0}}
   terrain.userData.lods=LODS}
@@ -395,10 +399,10 @@ function genTrees(){
  for(let i=0;i<40000&&rc[0]+rc[1]<RN*2;i++){const x=(rnd()*2-1)*(OW-8),z=(rnd()*2-1)*(OW-8),v=vIdx(x,z),sl=OSL(v),hh=OH()[v];
   if(EDGE_OLD[v]<6||featHOld(x,z)>.01||nearLift(x,z,8,true))continue;const high=hh>430&&rnd()<.25;if(!(sl>.62||high||rnd()<.04))continue;const k=rnd()<.5?0:1;if(rc[k]>=RN)continue;
   const s=sl>.62||high?1.2+rnd()*rnd()*7:.6+rnd()*1.6,h=HG[v];q.setFromEuler(te.set(rnd()*.5,rnd()*TAU,rnd()*.5));mtx.compose(tv1.set(x,h-s*.35,z),q,tv2.set(s*(1+rnd()*.6),s*(.6+rnd()*.5),s*(1+rnd()*.6)));rc[k]++;
-  if(clear(x,z,6,8)){rocks[k].setMatrixAt(put[k]++,mtx);addCol(x,z,s*.85,h+s*.45)}}
+  if(clear(x,z,14,10)){rocks[k].setMatrixAt(put[k]++,mtx);addCol(x,z,s*.85,h+s*.45)}}
  // Rocks of the new massifs: steep faces, high shoulders and a few boulders in the woods.
  withSeed(55117,()=>{for(let i=0,n=0;i<60000&&n<RNX*2;i++){const x=(rnd()*2-1)*(WORLD-8),z=(rnd()*2-1)*(WORLD-8);if(Math.max(Math.abs(x),Math.abs(z))<OW)continue;
-  const v=vIdx(x,z),sl=Math.hypot(TGX[v],TGZ[v]),hh=HG[v];if(!clear(x,z,6,8))continue;const high=hh>600&&rnd()<.25;if(!(sl>.62||high||rnd()<.03))continue;
+  const v=vIdx(x,z),sl=Math.hypot(TGX[v],TGZ[v]),hh=HG[v];if(!clear(x,z,14,10))continue;const high=hh>600&&rnd()<.25;if(!(sl>.62||high||rnd()<.03))continue;
   const k=rnd()<.5?0:1;if(put[k]>=RN+RNX)continue;const s=sl>.62||high?1.4+rnd()*rnd()*8:.6+rnd()*1.6;
   q.setFromEuler(te.set(rnd()*.5,rnd()*TAU,rnd()*.5));mtx.compose(tv1.set(x,hh-s*.35,z),q,tv2.set(s*(1+rnd()*.6),s*(.6+rnd()*.5),s*(1+rnd()*.6)));rocks[k].setMatrixAt(put[k]++,mtx);addCol(x,z,s*.85,hh+s*.45);n++}});
  rocks.forEach((m,k)=>m.count=put[k]);EDGE_OLD=HGO=TGXO=TGZO=null}
@@ -410,3 +414,35 @@ function treeLOD(p){for(const t of TREE_TILES){const dx=Math.max(t.x0-p.x,0,p.x-
 // Start and finish gates: where no other run is close, so gates of runs sharing a station do not overlap.
 function gateS(p,s,dir){return s}
 const finS=p=>p._fin??(p._fin=gateS(p,p.L-26,-1));
+// Runs never run on top of each other: where a run follows an earlier one too closely, it is pushed sideways,
+// smoothly and only there. A real crossing (the other run changes sides) stays a crossing. Near either run's
+// start or end (stations, junctions) nothing moves. RUNHASH holds the earlier runs' centre lines.
+const RUNHASH=new Map(),RH=40,KEEP_GAP=8,KEEP_END=120,CROSSINGS=[];
+function keepApart(pi){
+ const n=pi.n,ds=pi.ds,X=pi.X,Z=pi.Z,off=new Float32Array(n+1),dir=new Int8Array(n+1),dirId=[];
+ const nearest=(x,z)=>{let best=null,bd=1e9;const cx=Math.floor(x/RH),cz=Math.floor(z/RH);
+  for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const l=RUNHASH.get((cx+a)+'|'+(cz+b));if(l)for(const p of l){const d=Math.hypot(p.x-x,p.z-z)-p.w;if(d<bd){bd=d;best=p}}}return best&&{p:best,d:bd}};
+ const nrm=i=>{const a=Math.max(0,i-1),b=Math.min(n,i+1),tx=X[b]-X[a],tz=Z[b]-Z[a],tl=Math.hypot(tx,tz)||1;return [-tz/tl,tx/tl]};
+ // Conflict stretches, one direction each: the side the other run is left on at both ends, or none for a short crossing.
+ const hit=new Array(n+1).fill(null);
+ for(let i=0;i<=n;i++){const s=i*ds;if(s<KEEP_END||s>pi.L-KEEP_END)continue;const q=nearest(X[i],Z[i]);if(!q||q.p.end||q.d>=pi.w+KEEP_GAP)continue;
+  const [nx,nz]=nrm(i);hit[i]={id:q.p.id,side:Math.sign((X[i]-q.p.x)*nx+(Z[i]-q.p.z)*nz)||1}}
+ for(let i=0;i<=n;){if(!hit[i]){i++;continue}let j=i;while(j<n&&hit[j+1]&&hit[j+1].id===hit[i].id)j++;
+  const pad=Math.round(30/ds),a=Math.max(0,i-pad),b=Math.min(n,j+pad),side=p=>{const q=nearest(X[p],Z[p]);if(!q||q.p.id!==hit[i].id)return hit[i].side;const [nx,nz]=nrm(p);return Math.sign((X[p]-q.p.x)*nx+(Z[p]-q.p.z)*nz)||1};
+  // A long, flat crossing becomes a short one: the run keeps to the side it leaves on for the whole stretch.
+  const sa=side(a),sb=side(b),long=(j-i)*ds>60;if(sa===sb||long)for(let k=i;k<=j;k++){dir[k]=sb;dirId[k]=hit[i].id}else CROSSINGS.push([pi.name,hit[i].id,Math.round(X[i]),Math.round(Z[i])]);i=j+1}
+ for(let pass=0;pass<8;pass++){
+  const push=new Float32Array(n+1);let any=false;
+  for(let i=0;i<=n;i++){if(!dir[i])continue;const [nx,nz]=nrm(i),q=nearest(X[i]+nx*off[i],Z[i]+nz*off[i]);if(!q)continue;
+   // Pushed into a third run: step back, so a run squeezed between two ends up in the middle.
+   const need=pi.w+KEEP_GAP-q.d;if(need<=.5)continue;push[i]=Math.min(need,12)*dir[i]*(q.p.id===dirId[i]?1:-.5);any=true}
+  if(!any)break;
+  // Spread each push over ±90 m so the run bends gently, then fade it out towards start and end.
+  const R=Math.round(90/ds),sm=new Float32Array(n+1);
+  for(let i=0;i<=n;i++)if(push[i])for(let j=Math.max(0,i-R);j<=Math.min(n,i+R);j++){const w=smoother(1-Math.abs(j-i)/R)*push[i];if(Math.abs(w)>Math.abs(sm[j]))sm[j]=w}
+  for(let i=0;i<=n;i++){const s=i*ds;off[i]+=sm[i]*sstep(KEEP_END*.5,KEEP_END,Math.min(s,pi.L-s))}
+ }
+ const N2=[];for(let i=0;i<=n;i++)N2.push(nrm(i));
+ for(let i=0;i<=n;i++){X[i]+=N2[i][0]*off[i];Z[i]+=N2[i][1]*off[i]}
+ for(let i=0;i<=n;i+=2){const s=i*ds,k=Math.floor(X[i]/RH)+'|'+Math.floor(Z[i]/RH);if(!RUNHASH.has(k))RUNHASH.set(k,[]);RUNHASH.get(k).push({x:X[i],z:Z[i],w:pi.w,id:pi.name,end:s<KEEP_END||s>pi.L-KEEP_END})}
+}
