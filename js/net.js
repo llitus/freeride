@@ -8,7 +8,7 @@
 // ---------------------------------------------------------------------------------------------
 const NET_LIBS=['https://cdn.jsdelivr.net/npm/trystero@0.27.0/+esm','https://esm.sh/trystero@0.27.0'];
 // Local test copies (localhost) meet in their own space, so tests never show up on the real mountain.
-const NET_APP=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'freeride-summit-lokal-test':'freeride-summit-multiplayer-v1',PUBLIC_ROOM='berg',MAX_PEERS=40;
+const NET_APP=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'freeride-summit-lokal-test'+MAPID:'freeride-summit-multiplayer-v1'+MAPID,PUBLIC_ROOM='berg',MAX_PEERS=40;
 const ROOM=PUBLIC_ROOM;
 const NAME_RE=/^[A-Za-z0-9ÄÖÜäöüß_-]{1,16}$/;
 const peers=new Map(),greeted=new Set();

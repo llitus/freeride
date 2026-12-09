@@ -4,7 +4,9 @@ const T=THREE,PI=Math.PI,TAU=PI*2,$=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt)),wrapA=a=>a-TAU*Math.floor((a+PI)/TAU);
 const MOBILE=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
-const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+// MAP_ID names the map. Records, builds and online rooms that only make sense on one map carry it in their key.
+const MAPID=typeof MAP_ID==='string'?MAP_ID:'',MAPKEYS=['fs3d_best','alpine_records','fs3d_build','adlerPB'],mk=k=>MAPKEYS.includes(k)?k+MAPID:k;
+const store={get(k,d){try{const v=localStorage.getItem(mk(k));return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(mk(k),JSON.stringify(v))}catch(e){}}};
 // Touch controls are an option (B). They start on only for phones and tablets without a mouse.
 const TOUCH_DEFAULT=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;
 let touchOn=!!store.get('fs3d_touch',TOUCH_DEFAULT);

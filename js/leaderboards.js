@@ -3,7 +3,7 @@
 // Every rider signs their best per board with a key kept in this browser (kind 30078, one replaceable event per board).
 const LB_RELAYS=['wss://nos.lol','wss://nostr.mom','wss://relay.primal.net','wss://relay.snort.social','wss://relay.damus.io','wss://relay.nostr.net'];
 const LB_LIBS=['https://cdn.jsdelivr.net/npm/nostr-tools@2.7.2/+esm','https://esm.sh/nostr-tools@2.7.2'];
-const LB_APP=NET_APP==='freeride-summit-multiplayer-v1'?'freeride-summit-lb1':'freeride-summit-lokal-test';
+const LB_APP=NET_APP.startsWith('freeride-summit-multiplayer-v1')?'freeride-summit-lb1'+MAPID:'freeride-summit-lokal-test'+MAPID;
 const escH=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const hexOf=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join(''),bytesOf=s=>Uint8Array.from(s.match(/../g),h=>parseInt(h,16));
 let NT=null,lbMe=null,lbSteezSent=0;const lbCache={};

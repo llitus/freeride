@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Skigebiet-Planer</title>
+<style>body{margin:0;background:#111;color:#ddd;font:13px sans-serif}canvas{display:block}</style></head><body>
+<canvas id="c"></canvas>
+<script src="../js/vendor/three.min.js"></script><script src="../js/core.js"></script><script src="../js/neu/land.js"></script><script>const RESORT={lifts:[],routes:{}}</script><script src="../js/neu/terrain.js"></script><script src="../tools/resort-planner.js"></script>
+<script>
+// Hillshade of the landform: red = too steep for a run (rock), lines every 100 m.
+function preview(S=6000,R=900,cx=0,cz=0){const c=$('c');c.width=c.height=R;const g=c.getContext('2d'),im=g.createImageData(R,R),st=S/R,H=new Float32Array(R*R);
+ for(let j=0;j<R;j++)for(let i=0;i<R;i++)H[j*R+i]=landH(cx-S/2+i*st,cz-S/2+j*st);
+ for(let j=1;j<R-1;j++)for(let i=1;i<R-1;i++){const k=j*R+i,hx=(H[k+1]-H[k-1])/(2*st),hz=(H[k+R]-H[k-R])/(2*st),sl=Math.hypot(hx,hz),n=[-hx,1,-hz],nl=Math.hypot(...n);
+  const sh=Math.max(0,(-.5*n[0]+.75*n[1]-.45*n[2])/(nl*1.0123)),b=50+200*sh,o=k*4,rock=sstep(.85,1.05,sl),cont=Math.floor(H[k]/100)!==Math.floor(H[k+1]/100)||Math.floor(H[k]/100)!==Math.floor(H[k+R]/100);
+  im.data[o]=cont?20:b+rock*60;im.data[o+1]=cont?20:b*(1-.5*rock);im.data[o+2]=cont?20:b*(1-.5*rock)+(H[k]<80?40:0);im.data[o+3]=255}
+ g.putImageData(im,0,0);let mn=1e9,mx=-1e9;for(const v of H){mn=Math.min(mn,v);mx=Math.max(mx,v)}return [Math.round(mn),Math.round(mx)]}
+</script></body></html>
+<script>
+// Draw a plan on the hillshade: runs in their colour, lifts as black lines.
+function drawPlan(R,S=6000,cx=0,cz=0){const c=$('c'),g=c.getContext('2d'),k=c.width/S,X=x=>(x-cx+S/2)*k,Z=z=>(z-cz+S/2)*k;
+ for(const [name,pts] of Object.entries(R.routes)){const p=PISTES.find(p=>p.name===name);g.strokeStyle=p?DIFF[p.diff][0]:'#0f0';g.lineWidth=Math.max(1.5,(p?p.w:15)*k*2);g.beginPath();pts.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.stroke();
+  g.fillStyle='#000';g.font='10px sans-serif';const m=pts[Math.floor(pts.length/2)];g.fillText(name,X(m[0])+3,Z(m[1]))}
+ g.strokeStyle='#000';g.lineWidth=1.5;for(const l of R.lifts){g.beginPath();g.moveTo(X(l.a[0]),Z(l.a[1]));g.lineTo(X(l.b[0]),Z(l.b[1]));g.stroke();g.fillStyle='#000';g.fillRect(X(l.b[0])-3,Z(l.b[1])-3,6,6)}}
+// Plan, draw, check and save (the save needs the local test server, which accepts PUT for js/neu).
+async function runPlanner(save){preview();const R=planResort(diffOf,widthOf);drawPlan(R);const ov=overlaps(R,widthOf);if(save)await fetch("../js/neu/resort-data.js",{method:"PUT",body:resortData(R)});return {fail:R.report.filter(s=>s.includes(":")),overlaps:ov}}
+const diffOf=n=>PISTES.find(p=>p.name===n).diff,widthOf=n=>PISTES.find(p=>p.name===n).w;
+</script>

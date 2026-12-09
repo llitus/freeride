@@ -407,3 +407,6 @@ const TREE_FAR=MOBILE?380:620;
 function treeLOD(p){for(const t of TREE_TILES){const dx=Math.max(t.x0-p.x,0,p.x-t.x1),dz=Math.max(t.z0-p.z,0,p.z-t.z1),f=Math.hypot(dx,dz)>TREE_FAR+(t.f?-40:40);if(f!==t.f){t.f=f;t.near.visible=!f;t.far.visible=f}}
  for(const f of EXTF){const v=Math.hypot(f.cx-p.x,f.cz-p.z)<TREE_FAR;if(f.mesh.visible!==v)f.mesh.visible=v}}
 
+// Start and finish gates: where no other run is close, so gates of runs sharing a station do not overlap.
+function gateS(p,s,dir){return s}
+const finS=p=>p._fin??(p._fin=gateS(p,p.L-26,-1));

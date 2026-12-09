@@ -1,0 +1,371 @@
+// Freeride Summit · Terrain mesh, pistes, horizon ring, jumps, pipe, rails, rocks and trees
+function genBase(){for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++)HB[iz*NV+ix]=rawH(axis[ix],axis[iz])}
+function contourRoute(pi,k){
+ const pts=pi.pts.map(([x,z])=>new V3(x,0,z));
+ return pts; // Every run comes pre-planned along the terrain (tools/resort-planner.js).
+ const height=k>=24?rawH:(x,z)=>bil(HB,x,z);
+ // Choose a line within each bend, balancing downhill grade and cross-slope excavation.
+ const rows=pts.map((p,i)=>{
+  const t=pts[Math.min(i+1,pts.length-1)].clone().sub(pts[Math.max(0,i-1)]).normalize();
+  const candidates=i===0||i===pts.length-1||k===20&&i<5?[0]:[-32,-24,-16,-8,0,8,16,24,32];
+  return candidates.map(d=>{
+   const q=new V3(p.x+d*t.z,0,p.z-d*t.x),h=height(q.x,q.z);
+   const cross=height(q.x+t.z*13,q.z-t.x*13)-height(q.x-t.z*13,q.z+t.x*13);
+   return {q,h,cost:0,local:.009*d*d+.04*cross*cross,prev:null}
+  })
+ });
+ for(let i=1;i<rows.length;i++)for(const a of rows[i]){
+  a.cost=Infinity;
+  for(const b of rows[i-1]){
+   const len=a.q.distanceTo(b.q),grade=(b.h-a.h)/len;
+   let cost=b.cost+a.local+1800*Math.max(0,.15-grade)**2+350*Math.max(0,grade-.7)**2;
+   let last=b.h;
+   for(let j=1;j<=6;j++){
+    const y=height(lerp(b.q.x,a.q.x,j/6),lerp(b.q.z,a.q.z,j/6));
+    cost+=.9*Math.max(0,y-last+.5)**2;last=y
+   }
+   if(cost<a.cost){a.cost=cost;a.prev=b}
+  }
+ }
+ const path=[];for(let a=rows[rows.length-1][0];a;a=a.prev)path.unshift(a.q);
+ return path
+}
+// Even out a run's grade between lo and hi, keeping its total drop and average height.
+function evenGrade(pi,lo,hi){
+ const n=pi.n,ds=pi.ds,G=pi.G,g=[];for(let i=0;i<n;i++)g.push((G[i]-G[i+1])/ds);
+ const tot=g.reduce((a,b)=>a+b,0);let a=-1,b=1;
+ for(let k=0;k<50;k++){const c=(a+b)/2,s=g.reduce((s,x)=>s+clamp(x+c,lo,hi),0);if(s>tot)b=c;else a=c}
+ const c=(a+b)/2,H=new Float32Array(n+1);H[0]=G[0];for(let i=0;i<n;i++)H[i+1]=H[i]-clamp(g[i]+c,lo,hi)*ds;
+ if(pi.anchor){
+  // Meet the untouched slope at both ends, so the run starts and finishes flush with the terrain.
+  const a=bil(HB,pi.X[0],pi.Z[0])-H[0],b=bil(HB,pi.X[n],pi.Z[n])-H[n];for(let i=0;i<=n;i++)G[i]=H[i]+a+(b-a)*i/n
+ }else{let m=0;for(let i=0;i<=n;i++)m+=G[i]-H[i];m/=n+1;for(let i=0;i<=n;i++)G[i]=H[i]+m}
+ smoothArr(G,6)
+}
+const SNOWBANK=new Uint8Array(NN);
+// Bank width per side of a run: the deeper the run cuts into the slope, the wider and softer its bank.
+function bankWidths(pi){const n=pi.n,BL=new Float32Array(n+1),BR=new Float32Array(n+1);
+ for(let i=0;i<=n;i++)for(const [sd,B] of [[1,BL],[-1,BR]]){const o=sd*(pi.w+18),x=pi.X[i]-pi.DZ[i]*o,z=pi.Z[i]+pi.DX[i]*o;B[i]=clamp(20+1.15*Math.abs(bil(HB,x,z)-pi.G[i]),26,BANKMAX)}
+ smoothArr(BL,12);smoothArr(BR,12);pi.BL=BL;pi.BR=BR}
+const BANKMAX=56,smoother=t=>t<=0?0:t>=1?1:t*t*t*(t*(t*6-15)+10);
+function genPistes(){
+ const tmpD=new Float32Array(NN),tmpS=new Float32Array(NN),SUMW=new Float32Array(NN),SUMWG=new Float32Array(NN),MAXW=new Float32Array(NN);
+ // Bank surface: every run offers its own soft bank, the nearest run (relative to its bank width) dominates.
+ const SE=new Float32Array(NN),SED=new Float32Array(NN),TMIN=new Float32Array(NN).fill(9),bankAdd=(v,t,w,g)=>{const e=Math.exp(-9*Math.max(0,t));SE[v]+=e;SED[v]+=e*w*(g-HB[v]);if(t<TMIN[v])TMIN[v]=t};
+ const blend=(sw,sg,mx,out)=>{for(let v=0;v<NN;v++){const b=1-mx[v];out[v]=sw[v]>0?(HB[v]*b+sg[v])/(b+sw[v]):HB[v]}};
+ const scan=(pi,R,step)=>{for(let i=0;i<pi.n;i+=step){const j=Math.min(pi.n,i+step),ax=pi.X[i],az=pi.Z[i],bx=pi.X[j],bz=pi.Z[j],dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1;
+  const x0=Math.max(0,Math.floor(gxOf(Math.min(ax,bx)-R))),x1=Math.min(N,Math.ceil(gxOf(Math.max(ax,bx)+R))),z0=Math.max(0,Math.floor(gxOf(Math.min(az,bz)-R))),z1=Math.min(N,Math.ceil(gxOf(Math.max(az,bz)+R)));
+  for(let iz=z0;iz<=z1;iz++)for(let ix=x0;ix<=x1;ix++){const v=iz*NV+ix,x=axis[ix],z=axis[iz],t=clamp(((x-ax)*dx+(z-az)*dz)/l2,0,1),ex=x-ax-dx*t,ez=z-az-dz*t,d=Math.sqrt(ex*ex+ez*ez);
+   if(d<tmpD[v]){tmpD[v]=d;tmpS[v]=(i+t*(j-i))*pi.ds}}}};
+ PISTES.forEach((pi,k)=>{
+
+  const c=new T.CatmullRomCurve3(contourRoute(pi,k),false,'centripetal');if(pi.high)c.arcLengthDivisions=1400;const L=c.getLength(),n=Math.max(8,Math.round(L/3)),sp=c.getSpacedPoints(n);
+  Object.assign(pi,{k,L,n,ds:L/n,X:new Float32Array(n+1),Z:new Float32Array(n+1),DX:new Float32Array(n+1),DZ:new Float32Array(n+1),G:new Float32Array(n+1)});
+  for(let i=0;i<=n;i++){pi.X[i]=sp[i].x;pi.Z[i]=sp[i].z}
+  for(let i=0;i<=n;i++){const a=Math.max(0,i-1),b=Math.min(n,i+1),dx=pi.X[b]-pi.X[a],dz=pi.Z[b]-pi.Z[a],l=Math.hypot(dx,dz)||1;pi.DX[i]=dx/l;pi.DZ[i]=dz/l;pi.G[i]=bil(HB,pi.X[i],pi.Z[i])}
+  // Natural runs keep their slope: they hold the neighbours' banks off with a bank of untouched ground.
+  if(pi.natural){tmpD.fill(1e9);scan(pi,pi.w+31,1);for(let v=0;v<NN;v++){const d=tmpD[v];if(d<1e8){const t=(d-pi.w)/30;if(t<1)bankAdd(v,t,1-smoother(t),HB[v])}}return}
+  if(pi.groom){
+   smoothArr(pi.G,7);smoothArr(pi.G,7);
+   // Pool short uphill ripples symmetrically, keeping the original elevation of the massif.
+   const pools=[];
+   for(let j=0;j<=n;j++){
+    pools.push({sum:pi.G[j]+j*pi.ds*.055,n:1});
+    while(pools.length>1){
+     const a=pools[pools.length-2],b=pools[pools.length-1];if(a.sum/a.n>=b.sum/b.n)break;
+     a.sum+=b.sum;a.n+=b.n;pools.pop()
+    }
+   }
+   let j=0;for(const a of pools)for(let l=0;l<a.n;l++){pi.G[j]=a.sum/a.n-j*pi.ds*.055;j++}
+   smoothArr(pi.G,4);
+   if(pi.grade)evenGrade(pi,...pi.grade)
+  }
+  // Exact distances near the run (they decide edges, zones and the run's own surface), a coarser pass for the wide bank.
+  tmpD.fill(1e9);const bw=pi.bank||23,soft=pi.groom&&pi.k!==13&&pi.k!==19&&!pi.bank;scan(pi,pi.w+bw+1,1);
+  for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const u=tmpS[v];
+   {const ed=d-pi.w;if(bw>23&&d<pi.w+bw)SNOWBANK[v]=1;
+    if(ed<3&&ed<EDGE[v])ZONE[v]=k;if(ed<EDGE[v])EDGE[v]=ed;if(pi.groom&&pi.k!==19&&ed<GEDGE[v])GEDGE[v]=ed;
+    if(pi.groom){const w=(1-sstep(pi.w,pi.w+bw,d))*(pi.ext?extCarve(v):1),wall=pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u)+wall+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0);SUMW[v]+=w;SUMWG[v]+=w*g;if(w>MAXW[v])MAXW[v]=w;
+     if(!soft)bankAdd(v,(d-pi.w)/bw,w,g);
+     // Groomed snow ends in a soft, slightly ragged line instead of following the grid.
+     const ix=v%NV,iz=(v/NV)|0,cs=.75*(axis[Math.min(N,ix+1)]-axis[ix]),jit=1.4*noise(axis[ix]*.09+3,axis[iz]*.09-5),gw=pi.k===19?0:1-sstep(pi.w-2-cs,pi.w+1.5+cs,d+jit);
+     if(gw>GROOM[v]){GROOM[v]=gw;const ii=Math.min(pi.n,Math.round(u/pi.ds));CORD[v*3]=pi.DX[ii];CORD[v*3+1]=pi.DZ[ii];CORD[v*3+2]=gw}}}}
+  // The wide bank: a coarser pass only lowers the distances found above, so they stay true near the run.
+  if(soft){bankWidths(pi);scan(pi,pi.w+BANKMAX+1,4);for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const u=tmpS[v],i=Math.min(pi.n,Math.round(u/pi.ds)),x=axis[v%NV],z=axis[(v/NV)|0],o=-(x-pi.X[i])*pi.DZ[i]+(z-pi.Z[i])*pi.DX[i],B=o>0?pi.BL[i]:pi.BR[i];
+    const t=(d-pi.w)/B;if(t>=1)continue;bankAdd(v,t,(1-smoother(t))*(pi.ext?extCarve(v):1),pisteG(pi,u))}}});
+
+ // Run beds keep their exact surface; everything beside them follows the soft banks.
+ blend(SUMW,SUMWG,MAXW,HG);const BK=new Float32Array(NN);for(let v=0;v<NN;v++)BK[v]=SE[v]>0?HB[v]+SED[v]/SE[v]:HB[v];
+ for(let v=0;v<NN;v++)if(EDGE[v]>0)HG[v]=BK[v];
+ // Relax the banks into one continuous snow surface, without grid steps.
+ const free=new Uint32Array(NN),anchor=new Float32Array(NN);
+ let count=0;
+ for(let j=1;j<N;j++)for(let i=1;i<N;i++){
+  const v=j*NV+i,e=EDGE[v],t=TMIN[v];if(e<=0||(e>29&&t>1.3))continue;
+  free[count++]=v;anchor[v]=.03+.3*Math.min(sstep(3,BANKMAX,e),sstep(.05,1.3,t));
+ }
+ for(let pass=0;pass<16;pass++){
+  for(let i=0;i<count;i++){
+   const v=free[i],avg=.25*(HG[v-1]+HG[v+1]+HG[v-NV]+HG[v+NV]);
+   HG[v]+=1.45*(avg+(BK[v]-avg)*anchor[v]-HG[v])
+  }
+ }
+ for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++){const v=iz*NV+ix,xa=Math.max(0,ix-1),xb=Math.min(N,ix+1),za=Math.max(0,iz-1),zb=Math.min(N,iz+1);
+  TGX[v]=(HG[iz*NV+xb]-HG[iz*NV+xa])/(axis[xb]-axis[xa]);TGZ[v]=(HG[zb*NV+ix]-HG[za*NV+ix])/(axis[zb]-axis[za])}}
+
+// GEDGE: signed distance to the edge of groomed snow (negative inside). The shader draws the groomed edge from it.
+
+const GEDGE=new Float32Array(NN).fill(1e9);
+// No protected areas any more: every run shapes its surroundings.
+function extCarve(v){return 1}
+function markNaturalRuns(){
+ const list=PISTES.filter(p=>p.natural);
+ const mark=(p,E,all)=>{
+  for(let j=0;j<=p.n;j++){
+   const x=p.X[j],z=p.Z[j],r=p.w+4;
+   if(all)p.G[j]=gridH(x,z);
+   for(let iz=Math.floor(gxOf(z-r));iz<=Math.ceil(gxOf(z+r));iz++)
+   for(let ix=Math.floor(gxOf(x-r));ix<=Math.ceil(gxOf(x+r));ix++){
+    const v=iz*NV+ix,d=Math.hypot(axis[ix]-x,axis[iz]-z)-p.w;
+    if(d>3||E[v]<=d)continue;
+    E[v]=d;if(d<GEDGE[v])GEDGE[v]=d;if(!all)continue;
+    ZONE[v]=p.k;
+    const w=1-sstep(-2,1,d);
+    if(w>GROOM[v]){GROOM[v]=w;CORD.set([p.DX[j],p.DZ[j],w],3*v)}
+   }
+  }
+ };
+ for(const p of list)mark(p,EDGE,true)
+}
+let terrain;
+function genTerrainMesh(){
+ const pos=new Float32Array(NN*3),nor=new Float32Array(NN*3);
+ for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++){const v=iz*NV+ix,x=axis[ix],z=axis[iz],h=HG[v],l=Math.hypot(TGX[v],1,TGZ[v]),ny=1/l;
+  pos[v*3]=x;pos[v*3+1]=h;pos[v*3+2]=z;nor[v*3]=-TGX[v]/l;nor[v*3+1]=ny;nor[v*3+2]=-TGZ[v]/l;
+  // Groomed snow is drawn by the shader from GEDGE; near runs the snow never turns to rock.
+  const dn=EDGE[v]>4?forestDensity(x,z,h):0;DENS[v]=dn;tcolor(TCOL,v*3,x,z,h,lerp(Math.max(ny,.95),ny,sstep(6,34,EDGE[v])),0,dn,Math.max(Math.abs(x),Math.abs(z))>CORE);
+  // Broad occlusion at bowls and forest edges survives the mobile shadow fallback.
+  let shelter=0;
+  for(let off=4;off<=32;off*=2){
+   if(ix<off||iz<off||ix+off>N||iz+off>N)continue;
+   const lap=HG[v-off]+HG[v+off]+HG[v-off*NV]+HG[v+off*NV]-4*h;
+   shelter+=clamp(lap/(off*CELL*4),0,.42)
+  }
+  const shade=Math.min(.39,shelter*.26+dn*.115);
+  TCOL[v*3]*=1-shade;TCOL[v*3+1]*=1-shade*.79;TCOL[v*3+2]*=1-shade*.48
+ }
+  // Level of detail: each chunk has a full, half and quarter index list. A skirt hangs below
+  // every chunk edge and hides the small steps where two levels meet.
+  const CH=8,CS=N/CH,CV=CS+1,SB=CV*CV,SK=30;terrain=new T.Group();scene.add(terrain);
+  const edgeV=(s,k)=>s===0?k:s===1?CS*CV+k:s===2?k*CV:k*CV+CS;
+  const LODS=[1,2,4].map(st=>{const a=[];
+   for(let iz=0;iz<CS;iz+=st)for(let ix=0;ix<CS;ix+=st){const p=iz*CV+ix,b=p+st,c=p+st*CV,d=c+st;a.push(p,c,b,b,c,d)}
+   for(let s=0;s<4;s++)for(let k=0;k<CS;k+=st){const p=edgeV(s,k),q=edgeV(s,k+st),ps=SB+s*CV+k,qs=SB+s*CV+k+st;a.push(p,ps,q,q,ps,qs,p,q,ps,q,qs,ps)}
+   return new T.BufferAttribute(new Uint16Array(a),1)});
+  for(let cz=0;cz<CH;cz++)for(let cx=0;cx<CH;cx++){const NVC=SB+4*CV,P3=new Float32Array(NVC*3),N3=new Float32Array(NVC*3),C3=new Float32Array(NVC*3),A3=new Float32Array(NVC*3),E1=new Float32Array(NVC);
+  for(let j=0;j<CV;j++)for(let i=0;i<CV;i++){const sv=(cz*CS+j)*NV+cx*CS+i,s=sv*3,d=(j*CV+i)*3;E1[j*CV+i]=Math.min(GEDGE[sv],40);for(let k=0;k<3;k++){P3[d+k]=pos[s+k];N3[d+k]=nor[s+k];C3[d+k]=TCOL[s+k];A3[d+k]=CORD[s+k]}}
+   for(let s=0;s<4;s++)for(let k=0;k<CV;k++){const sv=edgeV(s,k),src=sv*3,d=(SB+s*CV+k)*3;E1[SB+s*CV+k]=E1[sv];for(let c=0;c<3;c++){P3[d+c]=P3[src+c];N3[d+c]=N3[src+c];C3[d+c]=C3[src+c];A3[d+c]=A3[src+c]}P3[d+1]-=SK}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P3,3));g.setAttribute('normal',new T.BufferAttribute(N3,3));g.setAttribute('color',new T.BufferAttribute(C3,3));g.setAttribute('aCord',new T.BufferAttribute(A3,3));g.setAttribute('aEdge',new T.BufferAttribute(E1,1));g.setIndex(LODS[0]);g.computeBoundingSphere();
+   const m=new T.Mesh(g,TERRMAT);m.receiveShadow=true;terrain.add(m);
+   m.userData={x0:axis[cx*CS],x1:axis[cx*CS+CS],z0:axis[cz*CS],z1:axis[cz*CS+CS],lod:0}}
+  terrain.userData.lods=LODS}
+// Coarser index lists for distant chunks; the chunk under the camera always stays at full detail.
+const LOD_D=MOBILE?[430,950]:[700,1500];
+function terrainLOD(p){if(!terrain)return;const L=terrain.userData.lods;
+ for(const m of terrain.children){const u=m.userData,dx=Math.max(u.x0-p.x,0,p.x-u.x1),dz=Math.max(u.z0-p.z,0,p.z-u.z1),d=Math.hypot(dx,dz),
+  l=d>LOD_D[1]+(u.lod===2?-60:60)?2:d>LOD_D[0]+(u.lod>=1?-60:60)?1:0;if(l!==u.lod){u.lod=l;m.geometry.setIndex(L[l])}}}
+
+function genRing(){
+ const P=MOBILE?720:1024,K=MOBILE?74:80,R0=WORLD-3,R1=11500,pos=[],col=[],cor=[],idx=[];const tmp=[0,0,0];
+ for(let k=0;k<=K;k++){const R=R0*Math.pow(R1/R0,k/K);
+  for(let i=0;i<P;i++){const u=i/P*4,sd=Math.floor(u),f=u-sd;let x,z;
+   if(sd===0){x=-R+2*R*f;z=-R}else if(sd===1){x=R;z=-R+2*R*f}else if(sd===2){x=R-2*R*f;z=R}else{x=-R;z=R-2*R*f}
+   const h=k===0?gridH(x,z)-.4:rawH(x,z);pos.push(x,h,z);cor.push(0,0,0)}}
+ for(let k=0;k<K;k++)for(let i=0;i<P;i++){const a=k*P+i,b=k*P+(i+1)%P,c=a+P,d=b+P;idx.push(a,b,c,b,d,c)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+ const nm=g.attributes.normal;let up=0;for(let i=0;i<nm.count;i++)up+=nm.getY(i);if(up<0){for(let i=0;i<idx.length;i+=3){const t=idx[i+1];idx[i+1]=idx[i+2];idx[i+2]=t}g.setIndex(idx);g.computeVertexNormals()}
+ const cc=new Float32Array(pos.length);
+ for(let i=0;i<pos.length/3;i++){
+  const j=i*3,x=pos[j],z=pos[j+2],h=pos[j+1],ny=nm.getY(i),r=Math.hypot(x,z);
+  tcolor(cc,j,x,z,h,ny,0,0,true);
+  const damp=sstep(OW,WORLD,Math.max(Math.abs(x),Math.abs(z)));
+  const cliff=damp*sstep(.155,.43,1-ny+.075*noise(x*.011,z*.011)+.06*nm.getX(i));
+  const stone=.14+.055*noise(x*.008+h*.02,z*.008)+.031*Math.sin(h*.12+x*.022);
+  const mist=.29*sstep(3700,8600,r)+.13*damp*(1-sstep(140,650,h));
+  const woods=damp*(1-sstep(165,398,h))*sstep(.04,.32,fbm(x*.004,z*.004,3))*.67;
+  for(let c=0;c<3;c++){
+   const snow=cc[j+c]*(1-woods*(1-c*.115));
+   cc[j+c]=lerp(lerp(snow,stone*(.87+c*.13),cliff),.48+c*.155,mist)
+  }
+ }
+ g.setAttribute('color',new T.BufferAttribute(cc,3));g.setAttribute('aCord',new T.Float32BufferAttribute(cor,3));
+ const m=new T.Mesh(g,snowMat(false));m.frustumCulled=false;scene.add(m);
+ const tn=MOBILE?1500:4000,ftg=new T.ConeGeometry(4,16,6);ftg.translate(0,8,0);paintFlat(ftg,'#1f3a2c');
+
+ const far=new T.InstancedMesh(ftg,new T.MeshStandardMaterial({vertexColors:true,roughness:.9}),tn);let c=0;
+ withSeed(424242,()=>{for(let i=0;i<tn*8&&c<tn;i++){const a=rnd()*TAU,r=WORLD+60+rnd()*3200,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<WORLD+40&&Math.abs(z)<WORLD+40)continue;const h=rawH(x,z);if(h>480||fbm(x*.004,z*.004,2)<-.05)continue;
+  const e=.35,sl=Math.hypot(rawH(x+e*20,z)-rawH(x-e*20,z),rawH(x,z+e*20)-rawH(x,z-e*20))/(e*40);if(sl>.7)continue;const s=.7+rnd()*.8;
+  far.setMatrixAt(c,new T.Matrix4().compose(new V3(x,h-1,z),new T.Quaternion(),new V3(s,s*(0.8+rnd()*.5),s)));far.setColorAt(c++,new T.Color(1,1,1))}});
+ far.count=c;far.frustumCulled=false;if(c)scene.add(far)}
+
+function paintFlat(g,hex){const c=lin(hex),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}g.setAttribute('color',new T.BufferAttribute(a,3));return g}
+function mergeGeos(parts){let pc=0;const gs=parts.map(([g,col,m])=>{const n=g.index?g.toNonIndexed():g.clone();if(m)n.applyMatrix4(m);pc+=n.attributes.position.count;return[n,col]});
+ const P=new Float32Array(pc*3),Nm=new Float32Array(pc*3),C=new Float32Array(pc*3);let o=0;
+ for(const[g,col]of gs){const n=g.attributes.position.count;P.set(g.attributes.position.array,o*3);Nm.set(g.attributes.normal.array,o*3);
+  if(typeof col==='function'){for(let i=0;i<n;i++){const c=lin(col(g.attributes.position.getX(i),g.attributes.position.getY(i),g.attributes.position.getZ(i),g.attributes.normal.getY(i)));C[(o+i)*3]=c.r;C[(o+i)*3+1]=c.g;C[(o+i)*3+2]=c.b}}
+  else{const c=lin(col);for(let i=0;i<n;i++){C[(o+i)*3]=c.r;C[(o+i)*3+1]=c.g;C[(o+i)*3+2]=c.b}}o+=n}
+ const r=new T.BufferGeometry();r.setAttribute('position',new T.BufferAttribute(P,3));r.setAttribute('normal',new T.BufferAttribute(Nm,3));r.setAttribute('color',new T.BufferAttribute(C,3));r.computeBoundingSphere();return r}
+const M4=(x,y,z,sx=1,sy=1,sz=1,ry=0,rx=0,rz=0)=>new T.Matrix4().compose(new V3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),new V3(sx,sy,sz));
+
+function orientFeat(kind,cx,cz,dx,dz,a0,a1,hw,fn,res){const cs=[[a0,-hw],[a0,hw],[a1,-hw],[a1,hw]].map(([a,l])=>[cx+dx*a-dz*l,cz+dz*a+dx*l]);
+ return{kind,cx,cz,dx,dz,a0,a1,hw,fn,res,bb:[Math.min(...cs.map(c=>c[0])),Math.max(...cs.map(c=>c[0])),Math.min(...cs.map(c=>c[1])),Math.max(...cs.map(c=>c[1]))]}}
+function mkJump(cx,cz,dx,dz,kh,l,gap,land,hw){const tb=kh*.62;
+ const fn=(x,z)=>{const rx=x-cx,rz=z-cz,al=rx*dx+rz*dz;if(al<-l||al>gap+land)return 0;const la=Math.abs(rz*dx-rx*dz),ww=al<0?hw:hw+.6;if(la>ww+1.6)return 0;
+  let h;if(al<0){const s=(al+l)/l;h=kh*s*s}else if(land<=0)return 0;else if(al<gap)h=tb;else{const s=(al-gap)/land;h=tb*(.5+.5*Math.cos(s*PI))}
+  return la<ww?h:h*(1-sstep(ww,ww+1.6,la))};
+ const f=orientFeat('jump',cx,cz,dx,dz,-l-1,(land>0?gap+land:0)+1,hw+2.8,fn,.42);f.kh=kh;f.l=l;return f}
+function mkRoller(cx,cz,dx,dz,kh,L,hw){const fn=(x,z)=>{const rx=x-cx,rz=z-cz,al=rx*dx+rz*dz;if(Math.abs(al)>L/2)return 0;const la=Math.abs(rz*dx-rx*dz);if(la>hw+5)return 0;return kh*.5*(1+Math.cos(TAU*al/L))*(la<hw?1:1-sstep(hw,hw+5,la))};
+ return orientFeat('roller',cx,cz,dx,dz,-L/2-1,L/2+1,hw+6,fn,1)}
+function mkPillow(cx,cz,kh,R){const fn=(x,z)=>{const r2=((x-cx)**2+(z-cz)**2)/(R*R);if(r2>=1)return 0;const q=1-r2;return kh*q*q};return orientFeat('pillow',cx,cz,1,0,-R-1,R+1,R+1,fn,.8)}
+function mkCliff(cx,cz,dx,dz,kh,hw){const fn=(x,z)=>{const rx=x-cx,rz=z-cz,al=rx*dx+rz*dz;if(al<-44||al>1.5)return 0;const la=Math.abs(rz*dx-rx*dz);if(la>hw+7)return 0;
+  const h=al<0?kh*sstep(-44,-1.5,al):kh*(1-sstep(0,1.5,al));return h*(la<hw?1:1-sstep(hw,hw+7,la))};
+ const f=orientFeat('cliff',cx,cz,dx,dz,-45,2.5,hw+8,fn,.7);f.kh=kh;return f}
+function mkLip(cx,cz,dx,dz,kh,L,hw){const L2=L*.7,fn=(x,z)=>{const rx=x-cx,rz=z-cz,la=rz*dx-rx*dz,al=rx*dx+rz*dz+la*la*.012;if(al<-L||al>L2)return 0;const a=Math.abs(la);if(a>hw+6)return 0;
+  let h;if(al<0){const s=(al+L)/L;h=kh*s*s}else{const s=1-al/L2;h=kh*s*s}return a<hw?h:h*(1-sstep(hw,hw+6,a))};
+ return orientFeat('lip',cx,cz,dx,dz,-L-1,L2+1,hw+7,fn,.7)}
+// Halfpipe: flat bottom, circular transitions that end near vertical, a flat deck on top.
+const PIPE={F:4.2,R:6.4,deck:5.5,fade:6};let HALFPIPE=null;
+function pipeProfile(d){
+ const {F,R,deck,fade}=PIPE;if(d<=F)return 0;const q=d-F,qc=R*.996;
+ if(q<qc)return R-Math.sqrt(R*R-q*q);
+ if(q<R){const hc=R-Math.sqrt(R*R-qc*qc);return hc+(R-hc)*(q-qc)/(R-qc)}
+ const e=q-R;return e<deck?R:R*(1-sstep(deck,deck+fade,e))
+}
+function mkPipe(cx,cz,dx,dz,L){
+ const W=PIPE.F+PIPE.R+PIPE.deck+PIPE.fade;
+ const fn=(x,z)=>{const rx=x-cx,rz=z-cz,al=rx*dx+rz*dz;if(al<0||al>L)return 0;const la=Math.abs(rz*dx-rx*dz);if(la>W)return 0;return pipeProfile(la)*sstep(0,26,al)*(1-sstep(L-26,L,al))};
+ const f=orientFeat('pipe',cx,cz,dx,dz,-1,L+1,W+1,fn,MOBILE?.4:.28);f.resA=MOBILE?1.6:1.1;f.L=L;return f
+}
+// Position inside the pipe, or null: al along the pipe, la sideways (signed).
+function pipeLocal(x,z){
+ const f=HALFPIPE;if(!f)return null;const rx=x-f.cx,rz=z-f.cz,al=rx*f.dx+rz*f.dz;
+ if(al<22||al>f.L-22)return null;const la=rz*f.dx-rx*f.dz;return Math.abs(la)<PIPE.F+PIPE.R+1.2?{al,la}:null
+}
+function mkMoguls(cx,cz,dx,dz,L,hw,A){const fn=(x,z)=>{const rx=x-cx,rz=z-cz,al=rx*dx+rz*dz;if(Math.abs(al)>L)return 0;const la=rz*dx-rx*dz;if(Math.abs(la)>hw)return 0;
+  const env=sstep(-L,-L+12,al)*(1-sstep(L-12,L,al))*(1-sstep(hw-4,hw,Math.abs(la)));return A*env*(.5+.5*Math.sin(al*.92)*Math.sin(la*1.05+al*.33))};
+ return orientFeat('moguls',cx,cz,dx,dz,-L-1,L+1,hw+1,fn,.75)}
+
+const C_LIP=lin('#3a7bd5'),C_ROCKF=lin('#4a4541');
+function buildOverlay(f){
+ const na=Math.ceil((f.a1-f.a0)/(f.resA||f.res))+1,nl=Math.ceil(2*f.hw/f.res)+1,cnt=na*nl,pos=new Float32Array(cnt*3),nor=new Float32Array(cnt*3),col=new Float32Array(cnt*3),cor=new Float32Array(cnt*3),e=.2;
+ for(let i=0;i<na;i++)for(let j=0;j<nl;j++){const al=f.a0+(f.a1-f.a0)*i/(na-1),la=-f.hw+2*f.hw*j/(nl-1),x=f.cx+f.dx*al-f.dz*la,z=f.cz+f.dz*al+f.dx*la,v=i*nl+j;
+  const fh=featH(x,z);pos[v*3]=x;pos[v*3+1]=gridH(x,z)+fh+.012;pos[v*3+2]=z;
+  const gx=bil(TGX,x,z)+(featH(x+e,z)-featH(x-e,z))/(2*e),gz=bil(TGZ,x,z)+(featH(x,z+e)-featH(x,z-e))/(2*e),l=Math.hypot(gx,1,gz);
+  nor[v*3]=-gx/l;nor[v*3+1]=1/l;nor[v*3+2]=-gz/l;
+  let r=bil(TCOL,x,z,3,0),g=bil(TCOL,x,z,3,1),b=bil(TCOL,x,z,3,2);
+  if(f.kind==='jump'&&al>-.35&&al<.05&&Math.abs(la)<f.hw+.2&&fh>.2){r=C_LIP.r;g=C_LIP.g;b=C_LIP.b}
+  if(f.kind==='pipe'){const d=Math.abs(la)-PIPE.F-PIPE.R;if(d>-.12&&d<.45&&fh>1){r=C_LIP.r;g=C_LIP.g;b=C_LIP.b}else if(d<0&&fh>.05){const k=.06*sstep(0,PIPE.R,fh);r*=1-k;g*=1-k*.6}}
+  if(f.kind==='cliff'){const k=sstep(1.1,2.2,Math.hypot(gx,gz))*sstep(.5,1.2,fh);r=lerp(r,C_ROCKF.r,k);g=lerp(g,C_ROCKF.g,k);b=lerp(b,C_ROCKF.b,k)}
+  col[v*3]=r;col[v*3+1]=g;col[v*3+2]=b;const vi=vIdx(x,z);cor[v*3]=CORD[vi*3];cor[v*3+1]=CORD[vi*3+1];cor[v*3+2]=CORD[vi*3+2]}
+ const idx=new Uint32Array((na-1)*(nl-1)*6);let o=0;
+ for(let i=0;i<na-1;i++)for(let j=0;j<nl-1;j++){const a=i*nl+j,b=a+1,c=a+nl,d=c+1;idx[o++]=a;idx[o++]=b;idx[o++]=c;idx[o++]=b;idx[o++]=d;idx[o++]=c}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.setAttribute('aCord',new T.BufferAttribute(cor,3));g.setIndex(new T.BufferAttribute(idx,1));g.computeBoundingSphere();
+ const m=new T.Mesh(g,OVMAT);m.receiveShadow=true;m.castShadow=f.kind==='jump'||f.kind==='cliff';scene.add(m);f.mesh=m;return m}
+
+const RAILS=[],MAT_RAIL=new T.MeshStandardMaterial({color:lin('#c7ced6'),roughness:.28,metalness:.35}),MAT_BOXTOP=new T.MeshStandardMaterial({color:lin('#eef1f4'),roughness:.4}),MAT_BOXSIDE=new T.MeshStandardMaterial({color:lin('#ff8a1f'),roughness:.55}),MAT_POST=new T.MeshStandardMaterial({color:lin('#3a3f47'),roughness:.6});
+function mkRail(kind,cx,cz,dx,dz,len,top){
+ const ay=hAt(cx,cz)+top,bx=cx+dx*len,bz=cz+dz*len,by=hAt(bx,bz)+top,a=new V3(cx,ay,cz),b=new V3(bx,by,bz),dir=b.clone().sub(a),L=dir.length();dir.normalize();
+ const ramp=regFeat(mkJump(cx-dx*.15,cz-dz*.15,dx,dz,top*.97,top>.6?4.6:3.4,0,0,kind==='box'?.95:.75));buildOverlay(ramp);
+ const grp=new T.Group(),side=new V3().crossVectors(UPV,dir).normalize(),up=new V3().crossVectors(dir,side).normalize();
+ tm4.makeBasis(side,up,dir);const q=new T.Quaternion().setFromRotationMatrix(tm4);
+ if(kind==='box'){const hgt=top+.45,g=new T.BoxGeometry(.86,hgt,L);g.translate(0,-hgt/2,0);const m=new T.Mesh(g,[MAT_BOXSIDE,MAT_BOXSIDE,MAT_BOXTOP,MAT_BOXSIDE,MAT_BOXSIDE,MAT_BOXSIDE]);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.copy(q);m.castShadow=m.receiveShadow=true;grp.add(m)}
+ else{const g=new T.CylinderGeometry(.045,.045,L,10);g.rotateX(PI/2);const m=new T.Mesh(g,MAT_RAIL);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.copy(q);m.castShadow=true;grp.add(m);
+  const np=Math.max(2,Math.round(L/3.2));for(let i=0;i<=np;i++){const p=a.clone().lerp(b,i/np),gh=hAt(p.x,p.z),hh=p.y-gh+.3,pg=new T.Mesh(new T.CylinderGeometry(.04,.04,hh,8),MAT_POST);pg.position.set(p.x,gh-.3+hh/2,p.z);pg.castShadow=true;grp.add(pg)}}
+ scene.add(grp);const r={kind,a,b,dir,len:L,hw:kind==='box'?.43:.07,mesh:grp,ramp,mid:a.clone().lerp(b,.5)};RAILS.push(r);return r}
+function removeRail(r){scene.remove(r.mesh);unregFeat(r.ramp);RAILS.splice(RAILS.indexOf(r),1)}
+
+const COLB=new Map(),CBS=12,ckey=(i,j)=>(i+500)*2000+(j+500);
+function addCol(x,z,r,top){const k=ckey(Math.floor(x/CBS),Math.floor(z/CBS));let a=COLB.get(k);if(!a)COLB.set(k,a=[]);const o={x,z,r,top};a.push(o);return o}
+function remCol(o){const a=COLB.get(ckey(Math.floor(o.x/CBS),Math.floor(o.z/CBS)));if(a){const i=a.indexOf(o);if(i>=0)a.splice(i,1)}}
+
+function treeGeo(kind){
+ const parts=[],tiers=MOBILE?(kind?4:5):(kind?6:7),seg=MOBILE?10:14,height=kind?7.4:6.5;
+ parts.push([new T.CylinderGeometry(.095,.21,3.8,6,1,true),'#473833',M4(0,1.9,0)]);
+ // Offset, irregular whorls with drooping tips and overhanging layers of snow.
+ for(let i=0;i<tiers;i++){
+  const t=i/tiers,r=(kind?2.05:1.75)*Math.pow(1-t,.72),y=.69+t*(height-1.6),a=i*2.37;
+  const h=Math.min(height-y,(kind?2.68:2.26)-t*.54);
+  for(let cap=0;cap<2;cap++){
+   const pos=[],col=cap?(i>tiers-3?'#eff7ff':'#c6daec'):(i%2?'#164436':'#0c342c');
+   function tip(j){
+    const ang=j/seg*TAU+a,f=j%2?.74:1.06,rad=r*f*(.94+.14*Math.sin(ang*5.2+i))*(cap?.91:1);
+    return [Math.sin(ang)*rad,y+(j%2?.32:-.12)+.13*Math.sin(ang*4+i)+(cap?.26+.18*Math.sin(ang*3):0),Math.cos(ang)*rad]
+   }
+   for(let j=0;j<seg;j++)pos.push(...tip(j),...tip((j+1)%seg),.065*Math.sin(a),y+h+(cap?.13:0),.07*Math.cos(a));
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();
+   parts.push([g,(x,py,z,ny)=>cap?ny>.31?col:'#a8c1da':ny>.36?'#315846':col])
+  }
+ }
+ return mergeGeos(parts)
+}
+function rockGeo(seed){const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=1+.32*noise(x*1.7+seed,z*1.7+y*1.3)+.12*noise(x*4+seed,y*4);p.setXYZ(i,x*n,y*n*.8,z*n)}
+ g.computeVertexNormals();return mergeGeos([[g,(x,y,z,ny)=>ny>.55?'#eef3fa':(noise(x*3+seed,z*3)>0?'#5a5550':'#3c3835')]])}
+
+let TREES=[];const treeMeshes=[],TREE_TILES=[];
+function farTreeGeo(){const g=new T.ConeGeometry(1.95,7.4,6,2);g.translate(0,4.1,0);const p=g.attributes.position,a=new Float32Array(p.count*3),lo=lin('#173c31'),hi=lin('#9fb6c4');
+ for(let i=0;i<p.count;i++){const t=clamp((p.getY(i)-.6)/7.4,0,1),k=t>.55?.55+.45*sstep(.55,1,t):t*.55;a[i*3]=lerp(lo.r,hi.r,k);a[i*3+1]=lerp(lo.g,hi.g,k);a[i*3+2]=lerp(lo.b,hi.b,k)}
+ g.setAttribute('color',new T.BufferAttribute(a,3));return g}
+// Woods: one seeded stream over the whole world. No trees on runs, at lifts, in the village or on steep rock.
+const nearVillage=(x,z,r=430)=>Math.hypot(x-RESORT.village[0],z-RESORT.village[1])<r;
+function genTrees(){
+ const NT=MOBILE?5000:16000,TS=500,TL=Math.ceil(2*WORLD/TS),mats=MOBILE?new T.MeshLambertMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.85});
+ const kinds=[treeGeo(0),treeGeo(1)],farG=farTreeGeo(),L=[[],[]],mtx=new T.Matrix4(),q=new T.Quaternion();
+ withSeed(91731,()=>{for(let i=0,n=0;i<NT*24&&n<NT;i++){const x=(rnd()*2-1)*(WORLD-12),z=(rnd()*2-1)*(WORLD-12),v=vIdx(x,z);
+  if(EDGE[v]<4||rnd()>DENS[v]*.9)continue;const h=HG[v],sl=Math.hypot(TGX[v],TGZ[v]);if(sl>.85||featH(x,z)>.01||nearLift(x,z,9)||nearVillage(x,z))continue;
+  const k=rnd()<.6?0:1,s=.7+rnd()*.95;q.setFromEuler(te.set((rnd()-.5)*.06,rnd()*TAU,(rnd()-.5)*.06));
+  L[k].push({x,z,m:new T.Matrix4().compose(new V3(x,h-.15,z),q.clone(),new V3(s,s*(.85+rnd()*.35),s)),c:.86+rnd()*.16});TREES.push(addCol(x,z,.38*s+.15,h+6*s));n++}});
+ // Tiles of 500 m: close tiles show the full trees, distant tiles a light cone in the same place.
+ kinds.forEach((g,k)=>{for(let tz=0;tz<TL;tz++)for(let tx=0;tx<TL;tx++){const x0=-WORLD+tx*TS,z0=-WORLD+tz*TS,list=L[k].filter(t=>t.x>=x0&&t.x<x0+TS&&t.z>=z0&&t.z<z0+TS);if(!list.length)continue;
+  let lo=1e9,hi=-1e9;list.forEach(t=>{const y=t.m.elements[13];lo=Math.min(lo,y);hi=Math.max(hi,y)});
+  const sphere=new T.Sphere(new V3(x0+TS/2,(lo+hi)/2+6,z0+TS/2),Math.hypot(TS*.71,(hi-lo)/2+12));
+  const mk=(geo,shadow)=>{const tg=new T.BufferGeometry();for(const a in geo.attributes)tg.setAttribute(a,geo.attributes[a]);if(geo.index)tg.setIndex(geo.index);tg.boundingSphere=sphere;
+   const m=new T.InstancedMesh(tg,mats,list.length);list.forEach((t,i)=>{m.setMatrixAt(i,t.m);m.setColorAt(i,new T.Color(t.c,t.c,t.c))});m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m};
+  const near=mk(g,!MOBILE),far=mk(farG,false);far.visible=false;if(!treeMeshes[k])treeMeshes[k]=near;
+  TREE_TILES.push({near,far,x0,z0,x1:x0+TS,z1:z0+TS,f:false})}});
+ for(const p of [PISTES[6],PISTES[10]]){
+  const trees=p.k===6,geo=trees?kinds[0]:rockGeo(42),list=[];
+  for(let s=55,i=0;s<p.L-60;s+=trees?9:34,i++){
+   const a=pisteAt(p,s);
+   for(const sign of [-1,1]){
+    const island=trees?i%8===3:i%4===1;
+    const d=sign*(island&&sign===(Math.floor(i/(trees?8:4))%2?1:-1)?4:trees?13+3*Math.sin(i*4+sign):12);
+    const x=a.x-a.dz*d,z=a.z+a.dx*d,y=hAt(x,z),scale=trees?1+.25*Math.cos(i):1.8;
+    if(featH(x,z)>.2)continue;
+    list.push(new T.Matrix4().compose(new V3(x,y-.15,z),new T.Quaternion().setFromAxisAngle(UPV,i),new V3(scale,scale,scale)));
+    TREES.push(addCol(x,z,trees?.66:1.65,y+(trees?7:1.5)));
+   }
+  }
+  if(!list.length)continue;
+  const m=new T.InstancedMesh(geo,mats,list.length);list.forEach((a,i)=>{m.setMatrixAt(i,a);m.setColorAt(i,new T.Color(1,1,1))});m.frustumCulled=false;m.castShadow=true;scene.add(m)
+ }
+ mountainWoods(kinds,mats);
+ const rmat=MOBILE?new T.MeshLambertMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.92,flatShading:true}),RN=MOBILE?320:800,RNX=MOBILE?280:760;
+ const rocks=[rockGeo(1),rockGeo(7)].map(g=>{const m=new T.InstancedMesh(g,rmat,RN+RNX);m.castShadow=!MOBILE;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m});
+ const clear=(x,z,e,r)=>!(EDGE[vIdx(x,z)]<e||featH(x,z)>.01||nearLift(x,z,r)||nearVillage(x,z,300)),put=[0,0];
+ // Rocks: steep faces, high shoulders and a few boulders in the woods, never on or next to a run.
+ withSeed(55117,()=>{for(let i=0,n=0;i<90000&&n<(RN+RNX)*2;i++){const x=(rnd()*2-1)*(WORLD-8),z=(rnd()*2-1)*(WORLD-8);
+  const v=vIdx(x,z),sl=Math.hypot(TGX[v],TGZ[v]),hh=HG[v];if(!clear(x,z,14,10))continue;const high=hh>800&&rnd()<.25;if(!(sl>.62||high||rnd()<.03))continue;
+  const k=rnd()<.5?0:1;if(put[k]>=RN+RNX)continue;const s=sl>.62||high?1.4+rnd()*rnd()*8:.6+rnd()*1.6;
+  q.setFromEuler(te.set(rnd()*.5,rnd()*TAU,rnd()*.5));mtx.compose(tv1.set(x,hh-s*.35,z),q,tv2.set(s*(1+rnd()*.6),s*(.6+rnd()*.5),s*(1+rnd()*.6)));rocks[k].setMatrixAt(put[k]++,mtx);addCol(x,z,s*.85,hh+s*.45);n++}});
+ rocks.forEach((m,k)=>m.count=put[k])}
+// Distant tree tiles swap to light cones.
+const TREE_FAR=MOBILE?380:620;
+function treeLOD(p){for(const t of TREE_TILES){const dx=Math.max(t.x0-p.x,0,p.x-t.x1),dz=Math.max(t.z0-p.z,0,p.z-t.z1),f=Math.hypot(dx,dz)>TREE_FAR+(t.f?-40:40);if(f!==t.f){t.f=f;t.near.visible=!f;t.far.visible=f}}
+ for(const f of EXTF){const v=Math.hypot(f.cx-p.x,f.cz-p.z)<TREE_FAR;if(f.mesh.visible!==v)f.mesh.visible=v}}
+
+// Start and finish gates: where no other run is close, so gates of runs sharing a station do not overlap.
+function gateS(p,s,dir){
+ const clear=t=>{const a=pisteAt(p,t);return PISTES.every(q=>{if(q===p)return true;for(let j=0;j<=q.n;j+=2)if(Math.hypot(q.X[j]-a.x,q.Z[j]-a.z)<p.w+q.w+6)return false;return true})};
+ for(let t=s;t>10&&t<p.L-10&&Math.abs(t-s)<p.L*.4;t+=dir*6)if(clear(t))return t;return s}
+const finS=p=>p._fin??(p._fin=gateS(p,p.L-26,-1));

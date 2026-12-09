@@ -159,7 +159,7 @@ function genPisteDressing(){
   const plate=new T.Mesh(new T.PlaneGeometry(2.6,1.3),new T.MeshBasicMaterial({map:textTex([p.name,diffName(p)],p.col,p.diff==='gelb'?'#1a1404':'#fff',520,260),side:T.DoubleSide,toneMapped:false}));plate.position.y=3;sg.add(plate);
   sg.position.set(sx,hAt(sx,sz),sz);sg.rotation.y=Math.atan2(a.dx,a.dz)+PI;scene.add(sg);
   if(!p.timed)return;
-  [[22,'START'],[p.L-26,'ZIEL']].forEach(([s,label],k)=>{const g=pisteAt(p,s),ww=p.key==='powder'?14:p.w+1,gg=new T.Group(),hh=hAt(g.x,g.z);
+  [[gateS(p,22,1),'START'],[finS(p),'ZIEL']].forEach(([s,label],k)=>{const g=pisteAt(p,s),ww=p.key==='powder'?14:p.w+1,gg=new T.Group(),hh=hAt(g.x,g.z);
    for(const sd of[1,-1]){const x=g.x-g.dz*ww*sd,z=g.z+g.dx*ww*sd,pm=new T.Mesh(new T.CylinderGeometry(.35,.42,4.4,12),new T.MeshStandardMaterial({color:lin(p.key==='black'?'#2b2f36':p.col),roughness:.5}));pm.position.set(x,hAt(x,z)+2.2-.2,z);pm.castShadow=true;scene.add(pm);addCol(x,z,.5,hAt(x,z)+4)}
    const ban=new T.Mesh(new T.PlaneGeometry(ww*2,1.6),new T.MeshBasicMaterial({map:textTex([label,p.name],p.col,p.diff==='gelb'?'#1a1404':'#fff',1024,200),side:T.DoubleSide,toneMapped:false}));
    ban.position.set(g.x,hh+3.8,g.z);ban.rotation.y=Math.atan2(g.dx,g.dz)+PI;scene.add(ban);GATES.push({p,k,x:g.x,z:g.z,dx:g.dx,dz:g.dz,w:ww+2})})})}

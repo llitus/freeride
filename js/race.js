@@ -64,8 +64,8 @@ function raceHUD(){
  $('tTime').textContent=mode===2?valueOfRun(P.score-r.base):mode===3?Math.ceil(r.lead)+' m':fmtT(r.t+r.miss*3);
  $('tBest').textContent=mode===1?r.hit+' / '+r.marks.length+' Tore   ·   +'+r.miss*3+' s':mode===3?'Vorsprung  ·  '+fmtT(r.t):mode===2?'Trickpunkte  ·  '+fmtT(r.t):r.hit+'× Turbo  ·  '+Math.round(r.peak)+' km/h';
  if(r.offLine){$('racebar').textContent='Spiralgrat verlassen · X zurück zur letzten Linie (+2 s)';return}
- const mark=r.marks[r.next],a=mark?mark.a:pisteAt(r.p,r.p.L-26),o=mark?mark.off:0,dx=a.x-a.dz*o-P.p.x,dz=a.z+a.dx*o-P.p.z;
- const ahead=(mark?mark.s:r.p.L-26)-r.s;
+ const mark=r.marks[r.next],a=mark?mark.a:pisteAt(r.p,finS(r.p)),o=mark?mark.off:0,dx=a.x-a.dz*o-P.p.x,dz=a.z+a.dx*o-P.p.z;
+ const ahead=(mark?mark.s:finS(r.p))-r.s;
  const target=ahead>48?pisteAt(r.p,r.s+36):null;
  const angle=wrapA((target?Math.atan2(target.x-P.p.x,target.z-P.p.z):Math.atan2(dx,dz))-(waiting?P.yaw:cs.yaw));
  $('racebar').textContent=(Math.abs(angle)>1.8?(angle>0?'↶ Umkehren':'↷ Umkehren'):angle>.1?'◀ Links':angle<-.1?'Rechts ▶':'▲ Geradeaus')+'　'+Math.round(target?ahead:Math.hypot(dx,dz))+' m bis '+(mark?'zum Tor':'ins Ziel')+'　'
@@ -109,7 +109,7 @@ function raceStep(dt){
   if(r.lead<45)burst(5,r.cloud.position,P.v,12,6);
   if(r.lead<=0){finishRun(true);return}
  }
- const end=pisteAt(p,p.L-26),along=(x-end.x)*end.dx+(z-end.z)*end.dz,lat=Math.abs((z-end.z)*end.dx-(x-end.x)*end.dz);
+ const end=pisteAt(p,finS(p)),along=(x-end.x)*end.dx+(z-end.z)*end.dz,lat=Math.abs((z-end.z)*end.dx-(x-end.x)*end.dz);
  if(!r.offLine&&along>=0&&along<15&&lat<=p.w+2&&r.s>p.L-40&&P.mode!=='crash'){finishRun(false);return}
  raceHUD()
 }
