@@ -596,7 +596,7 @@ PISTES[3].timed=1;
 ].forEach(([name,label,col,w,pts],i)=>PISTES.push({name,label,col,w,pts,groom:1,timed:1,key:'extra'+i}));
 ['Blau · Weite Kurven und sanfte Wellen','Rot · Wellen und seitliche Kicker','Schwarz · Steile Buckelpiste','Park · Rails, Boxen und Kicker','Freeride · Tiefschnee und Felsstufen'].forEach((s,i)=>PISTES[i].label=s);
 [
- ['Gletscherpipe','Halfpipe · Steile Wände und freier Auslauf','#773ec4',22,[[676,-394],[730,-504],[780,-620],[825,-726],[866,-856]]],
+ ['Gletscherpipe','Halfpipe · runde Wände bis in die Senkrechte','#773ec4',22,[[676,-394],[723,-509],[771,-625],[818,-740],[866,-856]]],
  ['Adlerklamm','Schwarz · Steilrinne mit drei Felsstufen','#191c2b',14,[[-736,-462],[-796,-555],[-820,-658],[-873,-759],[-846,-892]]],
  ['Wellenritt','Ski-Cross · Wellenpaare und Steilkurven','#d33b39',19,[[-87,-61],[-117,80],[-81,201],[-125,330],[-101,458],[-155,565],[-122,670]]],
  ['Polarstern','Slopestyle · Boxen, Rails und zwei Sprunglinien','#b54e08',23,[[268,-379],[260,-487],[238,-602],[253,-729],[228,-881]]]
@@ -769,6 +769,15 @@ function contourRoute(pi,k){
  const path=[];for(let a=rows[rows.length-1][0];a;a=a.prev)path.unshift(a.q);
  return path
 }
+// Even out a run's grade between lo and hi, keeping its total drop and average height.
+function evenGrade(pi,lo,hi){
+ const n=pi.n,ds=pi.ds,G=pi.G,g=[];for(let i=0;i<n;i++)g.push((G[i]-G[i+1])/ds);
+ const tot=g.reduce((a,b)=>a+b,0);let a=-1,b=1;
+ for(let k=0;k<50;k++){const c=(a+b)/2,s=g.reduce((s,x)=>s+clamp(x+c,lo,hi),0);if(s>tot)b=c;else a=c}
+ const c=(a+b)/2,H=new Float32Array(n+1);H[0]=G[0];for(let i=0;i<n;i++)H[i+1]=H[i]-clamp(g[i]+c,lo,hi)*ds;
+ let m=0;for(let i=0;i<=n;i++)m+=G[i]-H[i];m/=n+1;for(let i=0;i<=n;i++)G[i]=H[i]+m;smoothArr(G,6)
+}
+const SNOWBANK=new Uint8Array(NN);
 function genPistes(){
  const tmpD=new Float32Array(NN),tmpS=new Float32Array(NN),SUMW=new Float32Array(NN),SUMWG=new Float32Array(NN),MAXW=new Float32Array(NN);
  PISTES.forEach((pi,k)=>{
@@ -789,16 +798,17 @@ function genPistes(){
     }
    }
    let j=0;for(const a of pools)for(let l=0;l<a.n;l++){pi.G[j]=a.sum/a.n-j*pi.ds*.055;j++}
-   smoothArr(pi.G,4)
+   smoothArr(pi.G,4);
+   if(pi.name==='Gletscherpipe')evenGrade(pi,.22,.58)
   }
-  tmpD.fill(1e9);const R=pi.w+24;
+  tmpD.fill(1e9);const bw=pi.name==='Gletscherpipe'?46:23,R=pi.w+bw+1;
   for(let i=0;i<n;i++){const ax=pi.X[i],az=pi.Z[i],bx=pi.X[i+1],bz=pi.Z[i+1],dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1;
    const x0=Math.max(0,Math.floor(gxOf(Math.min(ax,bx)-R))),x1=Math.min(N,Math.ceil(gxOf(Math.max(ax,bx)+R))),z0=Math.max(0,Math.floor(gxOf(Math.min(az,bz)-R))),z1=Math.min(N,Math.ceil(gxOf(Math.max(az,bz)+R)));
    for(let iz=z0;iz<=z1;iz++)for(let ix=x0;ix<=x1;ix++){const x=axis[ix],z=axis[iz],t=clamp(((x-ax)*dx+(z-az)*dz)/l2,0,1),ex=x-ax-dx*t,ez=z-az-dz*t,d=Math.sqrt(ex*ex+ez*ez),v=iz*NV+ix;
     if(d<tmpD[v]){tmpD[v]=d;tmpS[v]=(i+t)*pi.ds}}}
-  for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const ed=d-pi.w;
+  for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const ed=d-pi.w;if(bw>23&&d<pi.w+bw)SNOWBANK[v]=1;
    if(ed<3&&ed<EDGE[v])ZONE[v]=k;if(ed<EDGE[v])EDGE[v]=ed;
-   if(pi.groom){const w=1-sstep(pi.w,pi.w+23,d),u=tmpS[v],wall=pi.k===11?15*Math.pow(clamp((d-4)/14,0,1),2.7)*sstep(35,95,u)*(1-sstep(pi.L-100,pi.L-40,u)):pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u)+wall+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0);SUMW[v]+=w;SUMWG[v]+=w*g;if(w>MAXW[v])MAXW[v]=w;
+   if(pi.groom){const w=1-sstep(pi.w,pi.w+bw,d),u=tmpS[v],wall=pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u)+wall+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0);SUMW[v]+=w;SUMWG[v]+=w*g;if(w>MAXW[v])MAXW[v]=w;
     const gw=pi.k===19?0:1-sstep(pi.w-2,pi.w+1,d);if(gw>GROOM[v]){GROOM[v]=gw;const ii=Math.min(pi.n,Math.round(tmpS[v]/pi.ds));CORD[v*3]=pi.DX[ii];CORD[v*3+1]=pi.DZ[ii];CORD[v*3+2]=gw}}}});
  for(let v=0;v<NN;v++){const b=1-MAXW[v];HG[v]=SUMW[v]>0?(HB[v]*b+SUMWG[v])/(b+SUMW[v]):HB[v]}
  // Fit a single continuous snow surface around the fixed runs and traverses.
@@ -838,7 +848,7 @@ function genTerrainMesh(){
  const pos=new Float32Array(NN*3),nor=new Float32Array(NN*3);
  for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++){const v=iz*NV+ix,x=axis[ix],z=axis[iz],h=HG[v],l=Math.hypot(TGX[v],1,TGZ[v]),ny=1/l;
   pos[v*3]=x;pos[v*3+1]=h;pos[v*3+2]=z;nor[v*3]=-TGX[v]/l;nor[v*3+1]=ny;nor[v*3+2]=-TGZ[v]/l;
-  const dn=EDGE[v]>4?forestDensity(x,z,h):0;DENS[v]=dn;tcolor(TCOL,v*3,x,z,h,ny,GROOM[v],dn);
+  const dn=EDGE[v]>4?forestDensity(x,z,h):0;DENS[v]=dn;tcolor(TCOL,v*3,x,z,h,SNOWBANK[v]?Math.max(ny,.95):ny,GROOM[v],dn);
   // Broad occlusion at bowls and forest edges survives the mobile shadow fallback.
   let shelter=0;
   for(let off=4;off<=32;off*=2){
@@ -915,19 +925,38 @@ function mkCliff(cx,cz,dx,dz,kh,hw){const fn=(x,z)=>{const rx=x-cx,rz=z-cz,al=rx
 function mkLip(cx,cz,dx,dz,kh,L,hw){const L2=L*.7,fn=(x,z)=>{const rx=x-cx,rz=z-cz,la=rz*dx-rx*dz,al=rx*dx+rz*dz+la*la*.012;if(al<-L||al>L2)return 0;const a=Math.abs(la);if(a>hw+6)return 0;
   let h;if(al<0){const s=(al+L)/L;h=kh*s*s}else{const s=1-al/L2;h=kh*s*s}return a<hw?h:h*(1-sstep(hw,hw+6,a))};
  return orientFeat('lip',cx,cz,dx,dz,-L-1,L2+1,hw+7,fn,.7)}
+// Halfpipe: flat bottom, circular transitions that end near vertical, a flat deck on top.
+const PIPE={F:4.2,R:6.4,deck:5.5,fade:6};let HALFPIPE=null;
+function pipeProfile(d){
+ const {F,R,deck,fade}=PIPE;if(d<=F)return 0;const q=d-F,qc=R*.996;
+ if(q<qc)return R-Math.sqrt(R*R-q*q);
+ if(q<R){const hc=R-Math.sqrt(R*R-qc*qc);return hc+(R-hc)*(q-qc)/(R-qc)}
+ const e=q-R;return e<deck?R:R*(1-sstep(deck,deck+fade,e))
+}
+function mkPipe(cx,cz,dx,dz,L){
+ const W=PIPE.F+PIPE.R+PIPE.deck+PIPE.fade;
+ const fn=(x,z)=>{const rx=x-cx,rz=z-cz,al=rx*dx+rz*dz;if(al<0||al>L)return 0;const la=Math.abs(rz*dx-rx*dz);if(la>W)return 0;return pipeProfile(la)*sstep(0,26,al)*(1-sstep(L-26,L,al))};
+ const f=orientFeat('pipe',cx,cz,dx,dz,-1,L+1,W+1,fn,MOBILE?.4:.28);f.resA=MOBILE?1.6:1.1;f.L=L;return f
+}
+// Position inside the pipe, or null: al along the pipe, la sideways (signed).
+function pipeLocal(x,z){
+ const f=HALFPIPE;if(!f)return null;const rx=x-f.cx,rz=z-f.cz,al=rx*f.dx+rz*f.dz;
+ if(al<22||al>f.L-22)return null;const la=rz*f.dx-rx*f.dz;return Math.abs(la)<PIPE.F+PIPE.R+1.2?{al,la}:null
+}
 function mkMoguls(cx,cz,dx,dz,L,hw,A){const fn=(x,z)=>{const rx=x-cx,rz=z-cz,al=rx*dx+rz*dz;if(Math.abs(al)>L)return 0;const la=rz*dx-rx*dz;if(Math.abs(la)>hw)return 0;
   const env=sstep(-L,-L+12,al)*(1-sstep(L-12,L,al))*(1-sstep(hw-4,hw,Math.abs(la)));return A*env*(.5+.5*Math.sin(al*.92)*Math.sin(la*1.05+al*.33))};
  return orientFeat('moguls',cx,cz,dx,dz,-L-1,L+1,hw+1,fn,.75)}
 
 const C_LIP=lin('#3a7bd5'),C_ROCKF=lin('#4a4541');
 function buildOverlay(f){
- const na=Math.ceil((f.a1-f.a0)/f.res)+1,nl=Math.ceil(2*f.hw/f.res)+1,cnt=na*nl,pos=new Float32Array(cnt*3),nor=new Float32Array(cnt*3),col=new Float32Array(cnt*3),cor=new Float32Array(cnt*3),e=.2;
+ const na=Math.ceil((f.a1-f.a0)/(f.resA||f.res))+1,nl=Math.ceil(2*f.hw/f.res)+1,cnt=na*nl,pos=new Float32Array(cnt*3),nor=new Float32Array(cnt*3),col=new Float32Array(cnt*3),cor=new Float32Array(cnt*3),e=.2;
  for(let i=0;i<na;i++)for(let j=0;j<nl;j++){const al=f.a0+(f.a1-f.a0)*i/(na-1),la=-f.hw+2*f.hw*j/(nl-1),x=f.cx+f.dx*al-f.dz*la,z=f.cz+f.dz*al+f.dx*la,v=i*nl+j;
   const fh=featH(x,z);pos[v*3]=x;pos[v*3+1]=gridH(x,z)+fh+.012;pos[v*3+2]=z;
   const gx=bil(TGX,x,z)+(featH(x+e,z)-featH(x-e,z))/(2*e),gz=bil(TGZ,x,z)+(featH(x,z+e)-featH(x,z-e))/(2*e),l=Math.hypot(gx,1,gz);
   nor[v*3]=-gx/l;nor[v*3+1]=1/l;nor[v*3+2]=-gz/l;
   let r=bil(TCOL,x,z,3,0),g=bil(TCOL,x,z,3,1),b=bil(TCOL,x,z,3,2);
   if(f.kind==='jump'&&al>-.35&&al<.05&&Math.abs(la)<f.hw+.2&&fh>.2){r=C_LIP.r;g=C_LIP.g;b=C_LIP.b}
+  if(f.kind==='pipe'){const d=Math.abs(la)-PIPE.F-PIPE.R;if(d>-.12&&d<.45&&fh>1){r=C_LIP.r;g=C_LIP.g;b=C_LIP.b}else if(d<0&&fh>.05){const k=.06*sstep(0,PIPE.R,fh);r*=1-k;g*=1-k*.6}}
   if(f.kind==='cliff'){const k=sstep(1.1,2.2,Math.hypot(gx,gz))*sstep(.5,1.2,fh);r=lerp(r,C_ROCKF.r,k);g=lerp(g,C_ROCKF.g,k);b=lerp(b,C_ROCKF.b,k)}
   col[v*3]=r;col[v*3+1]=g;col[v*3+2]=b;const vi=vIdx(x,z);cor[v*3]=CORD[vi*3];cor[v*3+1]=CORD[vi*3+1];cor[v*3+2]=CORD[vi*3+2]}
  const idx=new Uint32Array((na-1)*(nl-1)*6);let o=0;
@@ -1336,6 +1365,7 @@ function buildHill(add){
 function genFeatures(){
  const add=f=>{regFeat(f);return f},all=[];
  buildHill(f=>all.push(add(f)));
+ {const pp=PISTES.find(p=>p.name==='Gletscherpipe');if(pp){const a=pisteAt(pp,100),b=pisteAt(pp,pp.L-60),dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz);HALFPIPE=add(mkPipe(a.x,a.z,dx/L,dz/L,L));all.push(HALFPIPE)}}
  const red=PISTES[1],blk=PISTES[2],blu=PISTES[0],park=PISTES[3],pow=PISTES[4];
  [.15,.36,.58,.8].forEach(u=>{const a=pisteAt(red,u*red.L);all.push(add(mkRoller(a.x,a.z,a.dx,a.dz,1.5,18,red.w)))});
  for(let s=90,i=0;s<red.L-80;s+=105,i++){const a=pisteAt(red,s),sd=i%2?1:-1,o=red.w-2.5,ang=sd*-.22,dx=a.dx*Math.cos(ang)-a.dz*Math.sin(ang),dz=a.dz*Math.cos(ang)+a.dx*Math.sin(ang);all.push(add(mkJump(a.x-a.dz*o*sd,a.z+a.dx*o*sd,dx,dz,1.15,5.5,0,0,2.2)))}
@@ -1822,6 +1852,10 @@ function stepSki(h,pop){
  if(vtl>1e-4)acc.addScaledVector(vt,-Math.min(dec,vtl/h)/vtl);
  if(inU()&&!inD()&&!load&&sp<29)acc.addScaledVector(fV,3.8*(1-sp/29)+Math.max(0,1-sp/9)*(4+Math.max(0,-gt.dot(fV))));
  if(!inD()&&!load&&sp<7&&gr>.5&&gt.dot(fV)>-1.5)acc.addScaledVector(fV,(7-sp)*.7);
+ // Pumping the halfpipe: dropping down a transition keeps the speed up.
+ if(HALFPIPE){const pl=pipeLocal(p.x,p.z);if(pl){const vtl2=Math.max(1,vt.length());
+  if(v.y<-1&&sp<15&&Math.abs(pl.la)>PIPE.F*.5)acc.addScaledVector(vt,2.4/vtl2);
+  if(sp>14)acc.addScaledVector(vt,-1.7*(sp-14)/vtl2)}}
  P.pushT-=h;if(inU()&&!inD()&&!load&&sp<6&&P.pushT<=0&&gt.dot(fV)>-1.2){v.addScaledVector(fV,1.7);P.pushT=.8;P.pushPh=0}
  if(gear.board&&inD()&&P.brake>.6&&sp<.5){v.set(0,0,0);P.idleT+=h}else if(sp<.3&&!st&&!inU()&&Math.abs(gt.dot(fV))<.25){v.set(0,0,0);P.idleT+=h}else{v.addScaledVector(acc,h);P.idleT=0}
  if(pop&&P.charge>.04){const c=P.charge,lip=lipBonus(p,v,n),up=(1.1+1.75*c)*(.7+.3*Math.min(1,sp/14))+c*lip*Math.min(2.4,sp*.1);
@@ -1839,6 +1873,10 @@ function stepSki(h,pop){
 function clampWorld(){const p=P.p,L=WORLD-6;if(p.x<-L){p.x=-L;P.v.x=Math.max(0,P.v.x)}if(p.x>L){p.x=L;P.v.x=Math.min(0,P.v.x)}if(p.z<-L){p.z=-L;P.v.z=Math.max(0,P.v.z)}if(p.z>L){p.z=L;P.v.z=Math.min(0,P.v.z)}}
 function takeoff(ollie){P.chargeAtTO=P.charge;P.mode='air';resetAir();P.takeSw=P.sw;P.ollie=ollie;P.lock={L:inL()?1:0,R:inR()?1:0,U:inU()?1:0,D:inD()?1:0};const hs=Math.hypot(P.v.x,P.v.z);if(hs>1){const hy=Math.atan2(P.v.x,P.v.z);P.spin=wrapA(P.yaw-hy);P.yaw=hy}P.pitch=Math.atan2(-P.v.y,Math.max(hs,3))*.75;P.charge=0;AN.spinPitch=P.pitch;
  if(ollie&&Math.abs(P.p.x-hill.x)<5.5&&P.p.z>hill.z-7&&P.p.z<hill.z+1&&P.v.z>9)hill.active=true;
+ // Out of the halfpipe wall: drop the sideways drift, so the rider flies straight up and lands back on the wall.
+ const pl=pipeLocal(P.p.x,P.p.z);
+ if(pl&&Math.abs(pl.la)>PIPE.F+PIPE.R*.55){const lx=-HALFPIPE.dz,lz=HALFPIPE.dx,s=Math.sign(pl.la),vl=P.v.x*lx+P.v.z*lz;
+  P.v.x-=lx*vl;P.v.z-=lz*vl;P.v.y+=Math.max(0,vl*s)*.55;const drift=clamp(.28*G/Math.max(1,P.v.y),.12,1);P.v.x-=lx*s*drift;P.v.z-=lz*s*drift;P.pipeAir=true}else P.pipeAir=false;
  P.lateC=ollie?0:P.chargeAtTO;if(ollie)applyPre()}
 function applyPre(){const q=P.pre;if(q.s){P.spinV=q.s*5.2;if(q.s>0)P.lock.L=0;else P.lock.R=0}if(q.f){P.flipV=q.f*4;if(q.f>0)P.lock.U=0;else P.lock.D=0}if(q.s||q.f||q.g>=0)AN.pop=1;q.s=q.f=0;q.g=-1}
 function roundDir(a,st,vel){if(Math.abs(vel)<1.2)return Math.round(a/st)*st;return vel>0?Math.ceil(a/st-.18)*st:Math.floor(a/st+.18)*st}
@@ -3008,7 +3046,7 @@ addEventListener('keydown',unlock,{once:true});
 let slowFrames=0,last=performance.now();
 // Test hook for local development only (never active on the real site).
 const DBG={freeze:false};
-if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__fs={DBG,P,AN,K,SK,rig,cam,cs,peers,LIFTDATA,PISTES,get camMode(){return camMode},set camMode(v){camMode=v}};
+if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__fs={DBG,P,AN,K,SK,rig,cam,cs,peers,LIFTDATA,PISTES,get pipe(){return HALFPIPE},hAt,get camMode(){return camMode},set camMode(v){camMode=v}};
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.085,(now-last)/1000);
  if(dt>.045&&slowFrames>=0&&++slowFrames===22){
   renderer.setPixelRatio(Math.min(.88,devicePixelRatio));renderer.shadowMap.enabled=false;
