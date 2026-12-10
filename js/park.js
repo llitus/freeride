@@ -2,6 +2,7 @@
 const GATES=[];
 function mountainWoods(kinds,mats){
  for(const p of PISTES.slice(15)){
+  if(p.waldpark){waldWoods(p,kinds,mats);continue}
   if(p.k===20||p.ext)continue; // Keep the entire ski jump clear; new areas grow their own woods.
   const list=[];
   for(let i=0;i<p.n;i+=MOBILE?7:4){
@@ -394,3 +395,40 @@ function genAdlerkante(){
  const net=new T.Mesh(g,new T.MeshStandardMaterial({color:lin('#ff6a13'),transparent:true,opacity:.72,side:T.DoubleSide,roughness:.8}));scene.add(net);
  const pm=new T.InstancedMesh(new T.BoxGeometry(.09,1.8,.09),new T.MeshStandardMaterial({color:lin('#2a2d33'),roughness:.6}),posts.length),m=new T.Matrix4();
  posts.forEach(([x,z,y],i)=>{m.makeTranslation(x,y+.9,z);pm.setMatrixAt(i,m)});scene.add(pm);p.nets=posts.length}
+// Waldpark: two lines of wooden boxes, log rails, natural kickers and rollers between the trees, with a wooden entrance arch.
+function genWaldpark(){
+ const p=PISTES.find(q=>q.waldpark);if(!p||!p.X)return;
+ const put=f=>{regFeat(f);buildOverlay(f);if(f.mesh)EXTF.push(f)};
+ const WT=new T.MeshStandardMaterial({color:lin('#b08155'),roughness:.7});
+ const K=p.L/600,at=(s,o)=>{const a=pisteAt(p,s*K);return {x:a.x-a.dz*o,z:a.z+a.dx*o,dx:a.dx,dz:a.dz}};
+ const box=(s,o,len)=>{const a=at(s,o),r=mkRail('box',a.x,a.z,a.dx,a.dz,len,.5);r.mesh.children[0].material=[MAT_WOOD,MAT_WOOD,WT,MAT_WOOD,MAT_WOOD,MAT_WOOD]};
+ const log=(s,o,len)=>{const a=at(s,o),r=mkRail('rail',a.x,a.z,a.dx,a.dz,len,.6),c=r.mesh.children;
+  const g=new T.CylinderGeometry(.21,.24,r.len,10);g.rotateX(PI/2);c[0].geometry=g;c[0].material=MAT_WOOD2;c[0].position.y-=.21;
+  for(let i=1;i<c.length;i++){c[i].material=MAT_WOOD;c[i].scale.set(2.5,1,2.5)}};
+ const kick=(s,o,h,hw)=>{const a=at(s,o);put(mkJump(a.x,a.z,a.dx,a.dz,h,6,0,0,hw))};
+ const roll=(s,o,hw)=>{const a=at(s,o);put(mkRoller(a.x,a.z,a.dx,a.dz,.8,8,hw))};
+ const L=-4.6,R=4.6;
+ box(55,L,8);kick(58,R,1.1,2.4);
+ log(105,R,10);roll(108,L,3);
+ roll(150,L,3);roll(150,R,3);
+ kick(195,L,1.3,2.4);box(192,R,9);
+ log(245,L,12);kick(248,R,1.2,2.4);
+ roll(290,0,8);roll(302,0,8);
+ box(340,L,10);log(338,R,9);
+ kick(390,0,1.6,4.5);
+ log(440,L,11);box(442,R,8);
+ roll(490,0,8);
+ // Entrance arch with sign.
+ const a=at(14,0),yaw=Math.atan2(a.dx,a.dz),g=new T.Group(),y=hAt(a.x,a.z),hw=p.w+1;
+ for(const d of [-1,1]){const post=new T.Mesh(new T.CylinderGeometry(.28,.32,5.4,8),MAT_WOOD2);post.position.set(d*hw,2.5,0);post.castShadow=true;g.add(post);
+  const wx=a.x+Math.cos(yaw)*d*hw,wz=a.z-Math.sin(yaw)*d*hw;addCol(wx,wz,.5,hAt(wx,wz)+5)}
+ const beam=new T.Mesh(new T.BoxGeometry(hw*2+1,.45,.45),MAT_WOOD);beam.position.y=5;g.add(beam);
+ const sign=new T.Mesh(new T.PlaneGeometry(6,1.9),new T.MeshStandardMaterial({map:textTex(['WALDPARK','Holz · Kicker · Wellen'],'#5c3a22','#f3e2c4'),side:T.DoubleSide,roughness:.8}));sign.position.y=3.95;sign.rotation.y=PI;g.add(sign);
+ g.position.set(a.x,y-.3,a.z);g.rotation.y=yaw;scene.add(g)}
+// Waldpark woods: two to three rows of firs hugging both edges, and small islands in the middle that split the park into two lines.
+function waldWoods(p,kinds,mats){
+ const list=[],add=(x,z,size)=>{const y=hAt(x,z);list.push(new T.Matrix4().compose(new V3(x,y-.4,z),new T.Quaternion().setFromAxisAngle(UPV,x*7.1+z),new V3(size,size*(.9+.25*Math.sin(x*3.3)),size)));TREES.push(addCol(x,z,size*.48,y+7*size))};
+ for(let s=6;s<p.L-30;s+=3.4)for(const d of [-1,1])for(let r=0;r<3;r++){const j=Math.sin(s*1.71+d*2.3+r*4.1),i=Math.round(s/p.ds),o=d*(p.w+2.2+r*5.5+2*j);
+  if(r===2&&Math.sin(s*.37+d)<-.2)continue;const x=p.X[i]-p.DZ[i]*o,z=p.Z[i]+p.DX[i]*o;if(EDGE[vIdx(x,z)]<1.5||nearLift(x,z,9))continue;add(x+j,z-j,1.05+.4*Math.cos(s*.9+r))}
+ for(const s0 of [128,172,222,268,365,415,465]){const s=s0*p.L/600,a=pisteAt(p,s);add(a.x,a.z,1.15);const b=pisteAt(p,s+3.5);add(b.x+.6,b.z-.4,.85)}
+ const mesh=new T.InstancedMesh(kinds[1],mats,list.length);list.forEach((m,i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(1,1,1))});mesh.frustumCulled=false;scene.add(mesh)}
