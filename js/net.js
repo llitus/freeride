@@ -14,6 +14,10 @@ const NAME_RE=/^[A-Za-z0-9ÄÖÜäöüß_-]{1,16}$/;
 const peers=new Map(),greeted=new Set();
 let nextSync=0,netEpoch=0,netOK=false,failures=0,mapTick=0;
 let room=null,connecting=false,retryAt=0,pingAt=0,sendState=null,sendChat=null;
+let joinedAt=0,hiddenAt=0;
+// STUN finds the public address; TURN relays the data when both sides sit behind strict NAT (mobile data, school or company Wi-Fi).
+const NET_RTC={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun.cloudflare.com:3478"]},
+ {urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}]};
 function liveLabel(){
  const txt=!netOK?(failures?'Verbinde neu …':'Verbinde …'):peers.size?peers.size+' weitere '+(peers.size===1?'Person':'Personen'):'Allein am Berg';
  if(picker==='crew')roster();
@@ -133,7 +137,7 @@ async function connect(){
  try{
   const lib=await loadNet();
   if(epoch!==netEpoch)return;
-  const r=lib.joinRoom({appId:NET_APP},ROOM);room=r;
+  const r=lib.joinRoom({appId:NET_APP,relayRedundancy:6,rtcConfig:NET_RTC},ROOM);room=r;joinedAt=performance.now();
   const st=r.makeAction('st'),ch=r.makeAction('chat');
   sendState=(d,target)=>{st.send(d,target?{target}:undefined).catch(()=>{})};
   sendChat=t=>{ch.send(t).catch(()=>{})};
@@ -145,7 +149,7 @@ async function connect(){
    if(room!==r)return;const p=peers.get(peerId);greeted.delete(peerId);
    if(p){sysMsg(p.name+' hat den Berg verlassen');removePeer(peerId,p);liveLabel()}
   });
-  r.onError(e=>{if(e&&e.code==='relay-failed'&&room===r){netOK=false;failures++;liveLabel()}});
+  r.onError?.(e=>{if(e&&e.code==='relay-failed'&&room===r){netOK=false;failures++;liveLabel();rejoinMountain(4000)}});
   netOK=true;failures=0;nextSync=0
  }catch{
   if(epoch===netEpoch){netOK=false;failures++;retryAt=performance.now()+Math.min(30000,2000*2**failures)}
@@ -155,6 +159,8 @@ async function connect(){
 function netTick(now){
  if(naming||!riderName)return;
  if(!room){if(!connecting&&now>=retryAt)connect();return}
+ // Still alone after a while: signalling may have missed the others (dead relay, app was asleep), so join afresh.
+ if(!peers.size&&!Object.keys(room.getPeers?.()||{}).length&&now-joinedAt>45000){rejoinMountain(300);return}
  if(now>=pingAt&&peers.size){
   pingAt=now+3000;
   for(const [id,p] of peers)room.ping(id).then(ms=>{if(Number.isFinite(ms))p.ping=Math.max(1,Math.round(ms))}).catch(()=>{})
@@ -174,6 +180,9 @@ function leaveMountain(){
 
 addEventListener('pagehide',()=>{if(room)leaveMountain()});
 addEventListener('pageshow',()=>{nextSync=0;retryAt=0});
+function rejoinMountain(ms){leaveMountain();retryAt=performance.now()+ms}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=performance.now();return}
+ nextSync=0;if(room&&performance.now()-hiddenAt>8000)rejoinMountain(200)});
 
 // ---- Chat --------------------------------------------------------------------------------------
 let chatOpen=false,myChat=[];
