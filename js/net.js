@@ -14,7 +14,7 @@ const NAME_RE=/^[A-Za-z0-9ÄÖÜäöüß_-]{1,16}$/;
 const peers=new Map(),greeted=new Set();
 let nextSync=0,netEpoch=0,netOK=false,failures=0,mapTick=0;
 let room=null,connecting=false,retryAt=0,pingAt=0,sendState=null,sendChat=null;
-let joinedAt=0,hiddenAt=0;
+let joinedAt=0,hiddenAt=0,aliveCheck=0;
 // STUN finds the public address; TURN relays the data when both sides sit behind strict NAT (mobile data, school or company Wi-Fi).
 const NET_RTC={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun.cloudflare.com:3478"]},
  {urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}]};
@@ -117,8 +117,15 @@ function acceptPeer(id,d,now=performance.now()){
  if(p.name!==name){sysMsg(p.name+' heißt jetzt '+name)}
  p.name=name;const type=[name,s[9],s[10],s[13],s[15],s[16],s[25]].join('/');
  if(p.type!==type)freeRider(p);
- if(p.pos.distanceToSquared(tv1.set(s[0],s[1],s[2]))>55*55){p.pos.copy(tv1);p.yaw=s[6];p.pitch=s[7]}
- p.type=type;p.s=s;p.at=now-Math.min(180,p.ping?p.ping*.5:60);p.expiry=now+6000
+ // Snapshot buffer: every state gets a time on our clock. With the sender's clock (t) the spacing stays
+ // exact even when packets arrive in bursts after a hiccup; the jitter estimate sets the playback delay.
+ if(Number.isFinite(d.t)){if(p.lastT!=null&&d.t<=p.lastT&&p.lastT-d.t<6e4){p.expiry=now+12000;return}p.lastT=d.t}
+ let at=now;
+ if(Number.isFinite(d.t)){const off=now-d.t;if(p.off==null||off<p.off)p.off=off;else p.off+=Math.min(off-p.off,(now-(p.rx||now))*.002);at=d.t+p.off;p.jit=lerp(p.jit??25,clamp(now-at,0,220),.06)}
+ p.rx=now;if(!p.buf)p.buf=[];const B=p.buf;if(B.length&&at<=B[B.length-1].t)at=B[B.length-1].t+1;
+ if(p.pos.distanceToSquared(tv1.set(s[0],s[1],s[2]))>55*55){p.pos.copy(tv1);p.yaw=s[6];p.pitch=s[7];B.length=0}
+ B.push({t:at,s});while(B.length>40||B.length>2&&B[0].t<now-3000)B.shift();
+ p.type=type;p.s=s;p.at=now;p.expiry=now+12000
 }
 function packet(){
  const moving=!(waiting||paused||mapOn()||picker||wardrobe||done||helpOn()||spec);
@@ -144,12 +151,13 @@ async function connect(){
   st.onMessage((d,{peerId})=>{if(room===r)acceptPeer(peerId,d)});
   ch.onMessage((d,{peerId})=>{if(room===r)gotChat(peerId,d)});
   // Newcomers get our state right away, so they see us without waiting for the next tick.
-  r.onPeerJoin(({peerId})=>{if(room===r&&riderName)sendState({s:packet(),n:riderName},peerId)});
+  r.onPeerJoin(({peerId})=>{if(room===r&&riderName)sendState({s:packet(),n:riderName,t:Math.round(performance.now())},peerId)});
   r.onPeerLeave(({peerId})=>{
    if(room!==r)return;const p=peers.get(peerId);greeted.delete(peerId);
    if(p){sysMsg(p.name+' hat den Berg verlassen');removePeer(peerId,p);liveLabel()}
   });
-  r.onError?.(e=>{if(e&&e.code==='relay-failed'&&room===r){netOK=false;failures++;liveLabel();rejoinMountain(4000)}});
+  // All signalling relays down: open connections keep working, so only start over when nobody is connected.
+  r.onError?.(e=>{if(e&&e.code==='relay-failed'&&room===r){failures++;if(!peers.size&&!Object.keys(r.getPeers?.()||{}).length){netOK=false;liveLabel();rejoinMountain(4000)}}});
   netOK=true;failures=0;nextSync=0
  }catch{
   if(epoch===netEpoch){netOK=false;failures++;retryAt=performance.now()+Math.min(30000,2000*2**failures)}
@@ -161,13 +169,14 @@ function netTick(now){
  if(!room){if(!connecting&&now>=retryAt)connect();return}
  // Still alone after a while: signalling may have missed the others (dead relay, app was asleep), so join afresh.
  if(!peers.size&&!Object.keys(room.getPeers?.()||{}).length&&now-joinedAt>45000){rejoinMountain(300);return}
+ if(aliveCheck&&now>aliveCheck){aliveCheck=0;if(!peers.size&&!Object.keys(room.getPeers?.()||{}).length){rejoinMountain(200);return}}
  if(now>=pingAt&&peers.size){
   pingAt=now+3000;
   for(const [id,p] of peers)room.ping(id).then(ms=>{if(Number.isFinite(ms))p.ping=Math.max(1,Math.round(ms))}).catch(()=>{})
  }
  if(now<nextSync)return;
  if(!peers.size&&!Object.keys(room.getPeers?.()||{}).length){nextSync=now+1000;return}
- const s=packet();sendState({s,n:riderName});
+ const s=packet();sendState({s,n:riderName,t:Math.round(now)});
  nextSync=now+(s[14]?(mapOn()?250:66):700)
 }
 function leaveMountain(){
@@ -182,7 +191,10 @@ addEventListener('pagehide',()=>{if(room)leaveMountain()});
 addEventListener('pageshow',()=>{nextSync=0;retryAt=0});
 function rejoinMountain(ms){leaveMountain();retryAt=performance.now()+ms}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=performance.now();return}
- nextSync=0;if(room&&performance.now()-hiddenAt>8000)rejoinMountain(200)});
+ // Back from the background: keep the open connections; only start over if nobody is reachable after a few seconds.
+ nextSync=0;if(room&&performance.now()-hiddenAt>8000)aliveCheck=performance.now()+4000});
+// While the tab is hidden the frame loop sleeps, so a slow heartbeat keeps us on the others' mountain.
+setInterval(()=>{if(document.hidden&&room&&riderName&&sendState&&(peers.size||Object.keys(room.getPeers?.()||{}).length))sendState({s:packet(),n:riderName,t:Math.round(performance.now())})},1000);
 
 // ---- Chat --------------------------------------------------------------------------------------
 let chatOpen=false,myChat=[];
@@ -228,9 +240,17 @@ function liveFrame(now,dt){
  const f=1-Math.exp(-dt*18),viewer=spec&&peers.get(spec.id)?.pos||P.p;
  for(const [id,p] of peers)try{
   if(now>p.expiry){removePeer(id,p);liveLabel();continue}
-  const s=p.s,t=clamp((now-p.at)*.001,0,.4);
-  p.pos.lerp(tv1.set(s[0]+s[3]*t,s[1]+s[4]*t-(s[11]===1?.5*G*t*t:0),s[2]+s[5]*t),f);
-  p.yaw+=wrapA(s[6]-p.yaw)*f;p.pitch+=wrapA(s[7]-p.pitch)*f;p.lean=lerp(p.lean,s[8],f);
+  // Play the snapshots back a little in the past (delay follows the measured jitter) and interpolate between
+  // two real states; only past the newest one extrapolate briefly with its velocity.
+  const want=clamp(55+2.2*(p.jit??25),70,320);p.delay=p.delay==null?want:p.delay+clamp(want-p.delay,-dt*100,dt*100);
+  const s=p.s,B=p.buf||[],rt=now-p.delay;let k=-1,yawT=s[6],pitchT=s[7];
+  for(let j=B.length-2;j>=0;j--)if(B[j].t<=rt){k=j;break}
+  if(k>=0&&B[k+1].t>rt){const A=B[k].s,C=B[k+1].s,u=clamp((rt-B[k].t)/Math.max(1,B[k+1].t-B[k].t),0,1);
+   tv1.set(lerp(A[0],C[0],u),lerp(A[1],C[1],u),lerp(A[2],C[2],u));yawT=A[6]+wrapA(C[6]-A[6])*u;pitchT=A[7]+wrapA(C[7]-A[7])*u}
+  else if(B.length&&rt<B[0].t){const A=B[0].s;tv1.set(A[0],A[1],A[2]);yawT=A[6];pitchT=A[7]}
+  else{const N=B.length?B[B.length-1]:{t:p.at,s},A=N.s,t=clamp((rt-N.t)*.001,0,.6);tv1.set(A[0]+A[3]*t,A[1]+A[4]*t-(A[11]===1?.5*G*t*t:0),A[2]+A[5]*t);yawT=A[6];pitchT=A[7]}
+  const g=1-Math.exp(-dt*26);if(p.pos.distanceToSquared(tv1)>30*30)p.pos.copy(tv1);else p.pos.lerp(tv1,g);
+  p.yaw+=wrapA(yawT-p.yaw)*g;p.pitch+=wrapA(pitchT-p.pitch)*g;p.lean=lerp(p.lean,s[8],f);
   const near=p.pos.distanceTo(P.p),dist=spec?p.pos.distanceTo(viewer):near;
   if(dist>(p.model?245:220)){freeRider(p);continue}
   if(!p.model)p.model=makeRider(s,p.name);
