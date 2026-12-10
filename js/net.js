@@ -6,7 +6,9 @@
 // Messages: 'st' = rider state (27 numbers + name), 'chat' = text message.
 // Everything received is validated, other players can never run code here.
 // ---------------------------------------------------------------------------------------------
-const NET_LIBS=['https://cdn.jsdelivr.net/npm/trystero@0.27.0/+esm','https://esm.sh/trystero@0.27.0'];
+// Nostr: 10 of Trystero's relays (picked the same way for everybody). MQTT: all public brokers.
+const NET_WAYS=[{name:'nostr',urls:['https://cdn.jsdelivr.net/npm/trystero@0.27.0/+esm','https://esm.sh/trystero@0.27.0'],cfg:{relayConfig:{redundancy:10}}},
+ {name:'mqtt',urls:['https://cdn.jsdelivr.net/npm/@trystero-p2p/mqtt@0.27.0/+esm','https://esm.sh/@trystero-p2p/mqtt@0.27.0'],cfg:{}}];
 // Local test copies (localhost) meet in their own space, so tests never show up on the real mountain.
 const NET_APP=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'freeride-summit-lokal-test'+MAPID:'freeride-summit-multiplayer-v1'+MAPID,PUBLIC_ROOM='berg',MAX_PEERS=40;
 const ROOM=PUBLIC_ROOM;
@@ -14,12 +16,11 @@ const NAME_RE=/^[A-Za-z0-9ÄÖÜäöüß_-]{1,16}$/;
 const peers=new Map(),greeted=new Set();
 let nextSync=0,netEpoch=0,netOK=false,failures=0,mapTick=0;
 let room=null,connecting=false,retryAt=0,pingAt=0,sendState=null,sendChat=null;
-let joinedAt=0,hiddenAt=0,aliveCheck=0;
-// STUN finds the public address; TURN relays the data when both sides sit behind strict NAT (mobile data, school or company Wi-Fi).
-const NET_RTC={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun.cloudflare.com:3478"]},
- {urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}]};
+let joinedAt=0,hiddenAt=0,aliveCheck=0,blockedAt=-1e9;
+// STUN finds the public address so two browsers can talk directly. (The free openrelay TURN server is gone, so none is listed.)
+const NET_RTC={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun.cloudflare.com:3478"]},{urls:["stun:stun.nextcloud.com:443","stun:global.stun.twilio.com:3478"]}]};
 function liveLabel(){
- const txt=!netOK?(failures?'Verbinde neu …':'Verbinde …'):peers.size?peers.size+' weitere '+(peers.size===1?'Person':'Personen'):'Allein am Berg';
+ const txt=!netOK?(failures?'Verbinde neu …':'Verbinde …'):peers.size?peers.size+' weitere '+(peers.size===1?'Person':'Personen'):performance.now()-blockedAt<60000?'Mitspieler gefunden, Netz blockiert':'Allein am Berg';
  if(picker==='crew')roster();
  $('online').textContent=txt+' · Z';$('online').classList.toggle('off',!netOK);
  $('liveMap').textContent='● '+txt
@@ -103,10 +104,11 @@ function validState(s){
   smallInt(s[24],1)&&smallInt(s[25],63)&&s[26]>=0
 }
 // One state message from one peer. Peers vanish on leave or after 6 s of silence.
-function acceptPeer(id,d,now=performance.now()){
+function acceptPeer(id0,d,now=performance.now(),rk){
  if(!d||typeof d!=='object')return;
  const s=d.s,name=d.n;
  if(typeof name!=='string'||!NAME_RE.test(name)||!validState(s))return;
+ if(d.u===UID)return;const id=rk?peerKey(rk,d):id0;
  let p=peers.get(id);
  if(!p){
   if(peers.size>=MAX_PEERS)return;
@@ -117,6 +119,7 @@ function acceptPeer(id,d,now=performance.now()){
  if(p.name!==name){sysMsg(p.name+' heißt jetzt '+name)}
  p.name=name;const type=[name,s[9],s[10],s[13],s[15],s[16],s[25]].join('/');
  if(p.type!==type)freeRider(p);
+ if(rk)(p.routes||(p.routes=new Set)).add(rk);
  // Snapshot buffer: every state gets a time on our clock. With the sender's clock (t) the spacing stays
  // exact even when packets arrive in bursts after a hiccup; the jitter estimate sets the playback delay.
  if(Number.isFinite(d.t)){if(p.lastT!=null&&d.t<=p.lastT&&p.lastT-d.t<6e4){p.expiry=now+12000;return}p.lastT=d.t}
@@ -125,7 +128,7 @@ function acceptPeer(id,d,now=performance.now()){
  p.rx=now;if(!p.buf)p.buf=[];const B=p.buf;if(B.length&&at<=B[B.length-1].t)at=B[B.length-1].t+1;
  if(p.pos.distanceToSquared(tv1.set(s[0],s[1],s[2]))>55*55){p.pos.copy(tv1);p.yaw=s[6];p.pitch=s[7];B.length=0}
  B.push({t:at,s});while(B.length>40||B.length>2&&B[0].t<now-3000)B.shift();
- p.type=type;p.s=s;p.at=now;p.expiry=now+12000
+  p.type=type;p.s=s;p.at=now;p.expiry=now+12000
 }
 function packet(){
  const moving=!(waiting||paused||mapOn()||picker||wardrobe||done||helpOn()||spec);
@@ -135,54 +138,75 @@ function packet(){
  ...[P.latA,P.spinV,P.flipV].map(v=>Math.round(clamp(v,-40,40))+40),+(P.brakeSide>0),gear.symbol||0,steez].map(n=>Math.round(n*100)/100)
 }
 const ZERO_LIVE=new V3();
-async function loadNet(){
- for(const url of NET_LIBS){try{const lib=await import(url);if(lib.joinRoom)return lib}catch{}}
- throw Error('Multiplayer-Bibliothek nicht erreichbar')
+async function loadLib(urls){
+ for(const url of urls){try{const lib=await import(url);if(lib.joinRoom)return lib}catch{}}
+ return null
 }
+// One session id per page load: the same person reached over two signalling ways counts once.
+const UID=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>(b%36).toString(36)).join(''),UID_RE=/^[a-z0-9]{6,20}$/;
+const alias=new Map();
+function peerKey(rk,d){if(d&&typeof d.u==='string'&&UID_RE.test(d.u)){alias.set(rk,d.u);return d.u}return alias.get(rk)||rk}
+const livePeerCount=()=>room?room.list.reduce((n,x)=>n+Object.keys(x.r.getPeers?.()||{}).length,0):0;
+// Two independent ways to find each other: Nostr relays and MQTT brokers. Both run at the same time,
+// so one dead relay network no longer leaves everybody alone; the data itself always goes directly via WebRTC.
 async function connect(){
  connecting=true;const epoch=netEpoch;
  try{
-  const lib=await loadNet();
+  const libs=await Promise.all(NET_WAYS.map(w=>loadLib(w.urls)));
   if(epoch!==netEpoch)return;
-  const r=lib.joinRoom({appId:NET_APP,relayRedundancy:6,rtcConfig:NET_RTC},ROOM);room=r;joinedAt=performance.now();
-  const st=r.makeAction('st'),ch=r.makeAction('chat');
-  sendState=(d,target)=>{st.send(d,target?{target}:undefined).catch(()=>{})};
-  sendChat=t=>{ch.send(t).catch(()=>{})};
-  st.onMessage((d,{peerId})=>{if(room===r)acceptPeer(peerId,d)});
-  ch.onMessage((d,{peerId})=>{if(room===r)gotChat(peerId,d)});
-  // Newcomers get our state right away, so they see us without waiting for the next tick.
-  r.onPeerJoin(({peerId})=>{if(room===r&&riderName)sendState({s:packet(),n:riderName,t:Math.round(performance.now())},peerId)});
-  r.onPeerLeave(({peerId})=>{
-   if(room!==r)return;const p=peers.get(peerId);greeted.delete(peerId);
-   if(p){sysMsg(p.name+' hat den Berg verlassen');removePeer(peerId,p);liveLabel()}
+  if(!libs.some(Boolean))throw Error('Multiplayer-Bibliothek nicht erreichbar');
+  const R={list:[],failed:new Set()};room=R;joinedAt=performance.now();
+  libs.forEach((lib,ri)=>{
+   if(!lib)return;let r;
+   try{r=lib.joinRoom({appId:NET_APP,rtcConfig:NET_RTC,...NET_WAYS[ri].cfg},ROOM)}catch(e){console.warn('Vermittlung',NET_WAYS[ri].name,e);return}
+   const st=r.makeAction('st'),ch=r.makeAction('chat'),x={r,st,ch,ri};R.list.push(x);
+   st.onMessage((d,{peerId})=>{if(room===R)acceptPeer(peerId,d,performance.now(),ri+':'+peerId)});
+   ch.onMessage((d,{peerId})=>{if(room===R)gotChat(ri+':'+peerId,d)});
+   // Newcomers get our state right away, so they see us without waiting for the next tick.
+   r.onPeerJoin(({peerId})=>{if(room!==R||!riderName)return;let d;try{d=statePacket()}catch{return}st.send(d,{target:peerId}).catch(()=>{})});
+   r.onPeerLeave(({peerId})=>{if(room===R)dropRoute(ri+':'+peerId)});
+   r.onError?.(e=>{
+    if(room!==R||!e)return;
+    if(e.code==='peer-connect-failed'){blockedAt=performance.now();liveLabel()}
+    // All relays of every way down: open connections keep working, so only start over when nobody is connected.
+    if(e.code==='relay-failed'){R.failed.add(ri);failures++;if(R.failed.size>=R.list.length&&!peers.size&&!livePeerCount()){netOK=false;liveLabel();rejoinMountain(4000)}}
+   })
   });
-  // All signalling relays down: open connections keep working, so only start over when nobody is connected.
-  r.onError?.(e=>{if(e&&e.code==='relay-failed'&&room===r){failures++;if(!peers.size&&!Object.keys(r.getPeers?.()||{}).length){netOK=false;liveLabel();rejoinMountain(4000)}}});
+  if(!R.list.length)throw Error('Keine Vermittlung');
+  sendState=(d,target,ri)=>{for(const x of R.list)if(!target||x.ri===ri)x.st.send(d,target?{target}:undefined).catch(()=>{})};
+  sendChat=t=>{for(const x of R.list)x.ch.send(t).catch(()=>{})};
   netOK=true;failures=0;nextSync=0
  }catch{
-  if(epoch===netEpoch){netOK=false;failures++;retryAt=performance.now()+Math.min(30000,2000*2**failures)}
+  if(epoch===netEpoch){room=null;netOK=false;failures++;retryAt=performance.now()+Math.min(30000,2000*2**failures)}
  }finally{connecting=false;liveLabel()}
+}
+const statePacket=()=>({s:packet(),n:riderName,t:Math.round(performance.now()),u:UID});
+// One way to a peer closed: the peer only leaves once no way to it is left.
+function dropRoute(rk){
+ const id=alias.get(rk)||rk;alias.delete(rk);const p=peers.get(id);if(!p)return;
+ p.routes?.delete(rk);if(p.routes&&p.routes.size)return;
+ greeted.delete(id);sysMsg(p.name+' hat den Berg verlassen');removePeer(id,p);liveLabel()
 }
 // Called every frame: connect lazily (only after a name was chosen) and send our state.
 function netTick(now){
  if(naming||!riderName)return;
  if(!room){if(!connecting&&now>=retryAt)connect();return}
  // Still alone after a while: signalling may have missed the others (dead relay, app was asleep), so join afresh.
- if(!peers.size&&!Object.keys(room.getPeers?.()||{}).length&&now-joinedAt>45000){rejoinMountain(300);return}
- if(aliveCheck&&now>aliveCheck){aliveCheck=0;if(!peers.size&&!Object.keys(room.getPeers?.()||{}).length){rejoinMountain(200);return}}
+ if(!peers.size&&!livePeerCount()&&now-joinedAt>45000){rejoinMountain(300);return}
+ if(aliveCheck&&now>aliveCheck){aliveCheck=0;if(!peers.size&&!livePeerCount()){rejoinMountain(200);return}}
  if(now>=pingAt&&peers.size){
   pingAt=now+3000;
-  for(const [id,p] of peers)room.ping(id).then(ms=>{if(Number.isFinite(ms))p.ping=Math.max(1,Math.round(ms))}).catch(()=>{})
+  for(const [id,p] of peers){let x,rk;for(const k of p.routes||[]){x=room.list.find(y=>y.ri===+k.split(":")[0]);if(x){rk=k;break}}if(x)x.r.ping(rk.slice(rk.indexOf(":")+1)).then(ms=>{if(Number.isFinite(ms))p.ping=Math.max(1,Math.round(ms))}).catch(()=>{})}
  }
  if(now<nextSync)return;
- if(!peers.size&&!Object.keys(room.getPeers?.()||{}).length){nextSync=now+1000;return}
- const s=packet();sendState({s,n:riderName,t:Math.round(now)});
+ if(!peers.size&&!livePeerCount()){nextSync=now+1000;return}
+ const d=statePacket(),s=d.s;sendState(d);
  nextSync=now+(s[14]?(mapOn()?250:66):700)
 }
 function leaveMountain(){
  netEpoch++;netOK=false;
  const r=room;room=null;sendState=sendChat=null;
- if(r)r.leave().catch(()=>{});
+ if(r)for(const x of r.list)x.r.leave().catch(()=>{});alias.clear();
  for(const [id,p] of peers)removePeer(id,p);
  greeted.clear();liveLabel()
 }
@@ -194,7 +218,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=p
  // Back from the background: keep the open connections; only start over if nobody is reachable after a few seconds.
  nextSync=0;if(room&&performance.now()-hiddenAt>8000)aliveCheck=performance.now()+4000});
 // While the tab is hidden the frame loop sleeps, so a slow heartbeat keeps us on the others' mountain.
-setInterval(()=>{if(document.hidden&&room&&riderName&&sendState&&(peers.size||Object.keys(room.getPeers?.()||{}).length))sendState({s:packet(),n:riderName,t:Math.round(performance.now())})},1000);
+setInterval(()=>{if(document.hidden&&room&&riderName&&sendState&&(peers.size||livePeerCount()))sendState(statePacket())},1000);
 
 // ---- Chat --------------------------------------------------------------------------------------
 let chatOpen=false,myChat=[];
@@ -207,8 +231,10 @@ function chatLine(name,text,cls){
  setTimeout(()=>row.classList.add('old'),11000)
 }
 function sysMsg(t){chatLine('',t,'sys')}
-function gotChat(id,d){
- const p=peers.get(id),t=cleanText(d);if(!p||!t)return;
+function gotChat(rk,d){
+ const p=peers.get(alias.get(rk)||rk),t=cleanText(d);if(!p||!t)return;
+ // The same line arrives once per signalling way.
+ const now0=performance.now();if(p.lastChat===t&&now0-p.lastChatAt<4000)return;p.lastChat=t;p.lastChatAt=now0;
  const now=performance.now();p.chat=p.chat.filter(x=>now-x<5000);if(p.chat.length>=6)return;p.chat.push(now);
  chatLine(p.name,t)
 }
