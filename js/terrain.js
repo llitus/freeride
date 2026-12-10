@@ -116,7 +116,7 @@ function seamAt(s){
   SEAM=new Float32Array(n);for(let i=0;i<n;i++){let a=0,c=0;for(let j=-12;j<=12;j++){const w=13-Math.abs(j);a+=raw[(i+j+n)%n]*w;c+=w}SEAM[i]=a/c}}
  const n=SEAM.length,f=s/10,i=Math.floor(f);return lerp(SEAM[(i%n+n)%n],SEAM[((i+1)%n+n)%n],f-i)}
 function rawH(x,z){const R=Math.max(Math.abs(x),Math.abs(z));if(R<=OW)return baseH(x,z);
- const q=borderOf(x,z),fade=800+260*noise(q.s*.0021+3.3,.5),far=sstep(WORLD-150,WORLD+900,R);
+ const q=borderOf(x,z),fade=800+260*noise(q.s*.0021+3.3,.5),Rr=Math.pow(x**4+z**4,.25)+40*noise(x*.003+1.7,z*.003-4.1),far=sstep(WORLD-350,WORLD+900,Rr);
  let h=extH(x,z)+seamAt(q.s)*(1-sstep(0,fade,q.d));const w=sstep(0,230,q.d);
  if(w<1)h=lerp(baseH(x,z),h,w);
  return far>0?lerp(h,alpineHorizon(x,z),far):h}
@@ -238,8 +238,10 @@ const LIFTS=[{name:'Summit Express',a:[-150,840],b:[-40,-205]},{name:'Nordbügel
 LIFTS.push({name:'Kesselbahn',a:[-989,797],b:[-1020,-429]},{name:'Ostbahn',a:[1019,876],b:[1014,-383]},{name:'Nordgratbahn',a:[15,-1070],b:[-984,-484]},{name:'Park Express',a:[-858,855],b:[-1110,-350]},{name:'Steinbockbahn',kind:'cabin',a:[145,-1010],b:[1048,-442]});
 LIFTS.push({name:'Bogenbahn',kind:'cabin',a:[99,-1110],b:[-12,-1622]});
 // Lifts of the new areas. Each valley station collects the runs of its area.
-LIFTS.push({name:'Gamskarbahn',kind:'cabin',ext:1,a:[-1735,880],b:[-2325,-375]},{name:'Gletscherbahn',kind:'cabin',ext:1,a:[-800,-1310],b:[-1310,-2415]},{name:'Bachlift',ext:1,a:[-735,-1235],b:[-665,-985]},{name:'Hochkogelbahn',kind:'cabin',ext:1,a:[1805,345],b:[2405,-1045]},{name:'Kogellift',ext:1,a:[1865,410],b:[2585,160]},{name:'Sonnleitenbahn',ext:1,a:[1470,1365],b:[2190,1965]});
+LIFTS.push({name:'Gamskarbahn',kind:'cabin',ext:1,a:[-1735,880],b:[-2325,-375]},{name:'Gletscherbahn',kind:'cabin',ext:1,a:[-800,-1310],b:[-1310,-2415]},{name:'Bachlift',ext:1,a:[-735,-1235],b:[-665,-985]},{name:'Hochkogelbahn',kind:'cabin',ext:1,a:[1805,345],b:[2405,-1045]},{name:'Hochkogelbahn Ostgrat',kind:'cabin',ext:1,a:[1776,362],b:[1090,-385]},{name:'Kogellift',ext:1,a:[1865,410],b:[2585,160]},{name:'Sonnleitenbahn',ext:1,a:[1470,1365],b:[2190,1965]});
 Object.assign(PISTES.find(p=>p.name==='Gletscherpipe'),{grade:[.22,.58],bank:46});
+// Fully groomed into the terrain, also where they run close to the old area (they used to keep its bumps).
+for(const n of ['Murmeltier','Ostgrat'])PISTES.find(p=>p.name===n).full=1;
 function smoothArr(a,r){const b=Float32Array.from(a),n=a.length;for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.max(0,i-r);j<=Math.min(n-1,i+r);j++){s+=b[j];c++}a[i]=s/c}}
 function monotone(a,d){for(let i=1;i<a.length;i++)if(a[i]>a[i-1]-d)a[i]=a[i-1]-d}
 function pisteG(pi,s){const f=clamp(s/pi.ds,0,pi.n),i=Math.min(pi.n-1,f|0);return lerp(pi.G[i],pi.G[i+1],f-i)}

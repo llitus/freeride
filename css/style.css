@@ -46,7 +46,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1626;color:#fff;fon
 #map{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,12,22,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 #map.on{display:flex}
 #mapc{padding:14px;max-width:96vw;max-height:96vh;overflow:auto;text-align:center}
-#mc{display:block;width:min(88vw,74vh);height:min(88vw,74vh);border-radius:10px;cursor:crosshair;margin:0 auto}
+#mc{display:block;width:min(88vw,74vh);height:min(88vw,74vh);border-radius:10px;cursor:grab;margin:0 auto;touch-action:none}#mapc .zb{min-width:38px;font-size:18px;font-weight:800;padding-left:0;padding-right:0}
 #mi{font:600 14px Barlow,sans-serif;min-height:20px;margin:8px 0 6px}
 #pins{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:min(88vw,74vh);margin:0 auto}
 #pins button{font:700 14px 'Barlow Condensed',sans-serif;padding:7px 11px;min-height:36px;border-radius:9px;border:0;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;display:flex;gap:6px;align-items:center}
@@ -275,16 +275,16 @@ body.touch.tmap #tui{display:none}
 body.touch #help,body.touch #help *,body.touch #bp [data-b],body.touch .crew[data-n],body.touch #riderName,body.touch #chatIn,body.touch #nameGo,#tui .tb,#tui #joy,body.touch #map,body.touch #map *,body.touch [data-action],body.touch #lbBox,body.touch #lbPanel,body.touch #ready{pointer-events:auto!important}
 #tui .tb{position:fixed;right:calc(var(--x,20px) + env(safe-area-inset-right,0px));bottom:calc(var(--y,20px) + env(safe-area-inset-bottom,0px));width:62px;height:62px;display:grid;place-items:center;border-radius:50%;background:#0a2440c4;border:1.5px solid #ffffff8f;color:#fff;font:800 12px/1.05 'Barlow Condensed',sans-serif;letter-spacing:.04em;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #tui .tb.on{background:#ffda48;color:#041328;border-color:#ffda48}
-#tui #tJump{--x:20px;--y:22px;width:94px;height:94px;font-size:16px;background:#ff8a1fd9}
+#tui #tJump{--x:22px;--y:26px;width:136px;height:136px;font-size:21px;background:#ff8a1fd9}
 #tui .menu{display:none}body.tmenu #tui .menu{display:grid}body.tmenu #tui .play,body.tmenu #tui #tJump{display:none}
 #tui #tMenu{top:calc(176px + env(safe-area-inset-top,0px));bottom:auto;right:calc(14px + env(safe-area-inset-right,0px));width:46px;height:46px;border-radius:12px;font-size:22px}
 #tgrid{display:none;position:fixed;top:calc(230px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));grid-template-columns:repeat(4,66px);gap:6px;pointer-events:none}
 #tgrid.on{display:grid}
 #tgrid .tb{position:static;width:66px;height:50px;border-radius:11px;font-size:12px;pointer-events:auto!important}
-#joy{position:fixed;left:calc(20px + env(safe-area-inset-left,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));width:148px;height:148px;border-radius:50%;background:#0a24408c;border:1.5px solid #ffffff70;touch-action:none}
+#joy.dyn{transition:none;opacity:1}#joy{transition:opacity .2s;position:fixed;left:calc(20px + env(safe-area-inset-left,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));width:148px;height:148px;border-radius:50%;background:#0a24408c;border:1.5px solid #ffffff70;touch-action:none}
 #joy i{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:#ffffffd9;box-shadow:0 4px 14px #0006}
 @media(orientation:portrait){body.touch #ready{bottom:30%}body.touch #racebar{top:auto;bottom:calc(178px + env(safe-area-inset-bottom,0px))}}
-@media(max-height:520px){#tui #tMenu{top:calc(12px + env(safe-area-inset-top,0px));right:calc(112px + env(safe-area-inset-right,0px))}#tgrid{top:calc(64px + env(safe-area-inset-top,0px));right:calc(112px + env(safe-area-inset-right,0px))}#tgrid .tb{height:40px;font-size:11px}#joy{width:128px;height:128px}#tui #tJump{width:82px;height:82px}}
+@media(max-height:520px){#tui #tMenu{top:calc(12px + env(safe-area-inset-top,0px));right:calc(112px + env(safe-area-inset-right,0px))}#tgrid{top:calc(64px + env(safe-area-inset-top,0px));right:calc(112px + env(safe-area-inset-right,0px))}#tgrid .tb{height:40px;font-size:11px}#joy{width:128px;height:128px}#tui #tJump{width:116px;height:116px;--x:18px;--y:18px}}
 body.touch #chatlog{bottom:calc(190px + env(safe-area-inset-bottom,0px))}
 #ready{position:fixed;left:50%;bottom:7.5%;transform:translateX(-50%);display:none;align-items:center;flex-direction:column;gap:8px;z-index:4}
 #trail{padding:7px 14px;background:#071d36dd;color:white;font:bold 14px Arial;border-radius:6px;white-space:nowrap}

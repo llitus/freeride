@@ -2,16 +2,16 @@
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Freeride Ski 3D</title>
-<meta name="version" content="1.6.5">
-<link rel="stylesheet" href="css/style.css?v=1.6.5">
+<meta name="version" content="1.7.0">
+<link rel="stylesheet" href="css/style.css?v=1.7.0">
 </head><body>
-<div id="identity" hidden><section><small>FREERIDE SUMMIT <span class="ver">v1.6.5</span></small><h2>Dein Fahrername</h2>
+<div id="identity" hidden><section><small>FREERIDE SUMMIT <span class="ver">v1.7.0</span></small><h2>Dein Fahrername</h2>
 <input type="text" id="riderName" placeholder="Spitzname" maxlength="16" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" aria-label="Fahrername" enterkeyhint="go">
 <div id="nameError" role="alert"></div><div id="nameInfo">Wähle einen Spitznamen. Du fährst immer live mit allen anderen auf demselben Berg. Sie sehen deinen Namen, deine Position, deine Bestzeiten und deine Chatnachrichten.</div>
 <strong id="nameGo">Zum Berg <kbd>ENTER ↵</kbd></strong></section></div>
 <canvas id="gl"></canvas>
 <div id="tui" aria-hidden="true"><div id="joy"><i></i></div>
-<b class="tb" id="tJump" data-k="Space">SPRUNG</b><b class="tb play" data-k="KeyQ" style="--x:118px;--y:26px">TAIL</b><b class="tb play" data-k="KeyF" style="--x:104px;--y:100px">SAFETY</b><b class="tb play" data-k="ShiftLeft" style="--x:32px;--y:128px">JAPAN</b>
+<b class="tb" id="tJump" data-k="Space">SPRUNG</b>
 <b class="tb menu" data-k="OK" style="--x:118px;--y:26px">OK</b><b class="tb menu" data-k="Escape" style="--x:104px;--y:100px">ZURÜCK</b>
 <b class="tb" id="tMenu" data-k="MENU">☰</b>
 <div id="tgrid"><b class="tb" data-k="KeyM">Karte<br>M</b><b class="tb" data-k="KeyG">Modus<br>G</b><b class="tb" data-k="KeyI">Ausrüstung<br>I</b><b class="tb" data-k="KeyO">Outfit<br>O</b><b class="tb" data-k="KeyL">Listen<br>L</b><b class="tb" data-k="KeyT">Chat<br>T</b><b class="tb" data-k="KeyZ">Spieler<br>Z</b><b class="tb" data-k="KeyY">Zuschauen<br>Y</b><b class="tb" data-k="KeyV">Kamera<br>V</b><b class="tb" data-k="KeyK">Tageszeit<br>K</b><b class="tb" data-k="KeyN">Schnee<br>N</b><b class="tb" data-k="KeyU">Ton<br>U</b><b class="tb" data-k="KeyC">Bauen<br>C</b><b class="tb" data-k="KeyX">Zur Piste<br>X</b><b class="tb" data-k="KeyR">Neustart<br>R</b><b class="tb" data-k="KeyP">Pause<br>P</b><b class="tb" data-k="KeyH">Hilfe<br>H</b></div></div>
@@ -56,7 +56,7 @@
 <div id="help" class="panel"></div>
 <section hidden id="picker"><div id="pickcard"></div></section>
 <div id="map"><div id="mapc" class="panel">
-<header><strong>Bergkarte</strong><span style="color:#77eee0;font:600 13px Arial"><span id="liveMap" style="color:#ff92c0">Live</span></span><div><button class="btn" id="zoom">Zentrum · Z</button><button class="btn" id="mx">Zurück <kbd>M</kbd></button></div></header>
+<header><strong>Bergkarte</strong><span style="color:#77eee0;font:600 13px Arial"><span id="liveMap" style="color:#ff92c0">Live</span></span><div><button class="btn zb" id="zout" aria-label="Rauszoomen">−</button><button class="btn zb" id="zin" aria-label="Reinzoomen">+</button><button class="btn" id="zoom">Zoom · Z</button><button class="btn" id="mx">Zurück <kbd>M</kbd></button></div></header>
 <div id="mapgrid"><div><canvas id="mc" width="800" height="800"></canvas><div id="mi"></div></div>
 <div id="maplist"><div id="pins"></div></div></div>
 <footer><div id="tip"></div><button class="cta" id="fly">Los <small>J</small></button></footer>
@@ -75,26 +75,26 @@
 <div id="ready"><div id="trail"></div><button id="kick">Losfahren <kbd>W</kbd></button></div>
 <div id="racebar" class="panel"></div>
 <div id="finish"><section><div class="eyebrow" id="resultLabel"></div><strong id="result"></strong><div id="breakdown"></div><div id="lbBox"></div><div id="again"><button class="btn" data-action="KeyR">Nochmal · R</button><button class="btn" data-action="KeyM">Karte · M</button><button class="btn" data-action="KeyL">Alle Listen · L</button></div></section></div>
-<div id="load"><div class="lt">FREERIDE</div><div class="lb"><i id="lbar"></i></div><div class="lm" id="lmsg">Loading three.js</div><div class="lv">Version 1.6.5</div></div>
-<script src="js/vendor/three.min.js?v=1.6.5"></script>
+<div id="load"><div class="lt">FREERIDE</div><div class="lb"><i id="lbar"></i></div><div class="lm" id="lmsg">Loading three.js</div><div class="lv">Version 1.7.0</div></div>
+<script src="js/vendor/three.min.js?v=1.7.0"></script>
 <script>var MAP_ID="-v15";</script>
-<script src="js/core.js?v=1.6.5"></script>
-<script src="js/terrain.js?v=1.6.5"></script>
-<script src="js/render.js?v=1.6.5"></script>
-<script src="js/world.js?v=1.6.5"></script>
-<script src="js/lifts.js?v=1.6.5"></script>
-<script src="js/park.js?v=1.6.5"></script>
-<script src="js/effects.js?v=1.6.5"></script>
-<script src="js/rider.js?v=1.6.5"></script>
-<script src="js/physics.js?v=1.6.5"></script>
-<script src="js/animation.js?v=1.6.5"></script>
-<script src="js/atmosphere.js?v=1.6.5"></script>
-<script src="js/sled.js?v=1.6.5"></script>
-<script src="js/ui.js?v=1.6.5"></script>
-<script src="js/net.js?v=1.6.5"></script>
-<script src="js/input.js?v=1.6.5"></script>
-<script src="js/wardrobe.js?v=1.6.5"></script>
-<script src="js/race.js?v=1.6.5"></script>
-<script src="js/leaderboards.js?v=1.6.5"></script>
-<script src="js/main.js?v=1.6.5"></script>
+<script src="js/core.js?v=1.7.0"></script>
+<script src="js/terrain.js?v=1.7.0"></script>
+<script src="js/render.js?v=1.7.0"></script>
+<script src="js/world.js?v=1.7.0"></script>
+<script src="js/lifts.js?v=1.7.0"></script>
+<script src="js/park.js?v=1.7.0"></script>
+<script src="js/effects.js?v=1.7.0"></script>
+<script src="js/rider.js?v=1.7.0"></script>
+<script src="js/physics.js?v=1.7.0"></script>
+<script src="js/animation.js?v=1.7.0"></script>
+<script src="js/atmosphere.js?v=1.7.0"></script>
+<script src="js/sled.js?v=1.7.0"></script>
+<script src="js/ui.js?v=1.7.0"></script>
+<script src="js/net.js?v=1.7.0"></script>
+<script src="js/input.js?v=1.7.0"></script>
+<script src="js/wardrobe.js?v=1.7.0"></script>
+<script src="js/race.js?v=1.7.0"></script>
+<script src="js/leaderboards.js?v=1.7.0"></script>
+<script src="js/main.js?v=1.7.0"></script>
 </body></html>

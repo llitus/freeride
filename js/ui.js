@@ -28,10 +28,10 @@ function updateHUD(dt){
 // Map coordinates stay 800 units wide; the base images are drawn sharper (MR pixels) because the world grew.
 const MW=800,MR=MOBILE?1200:1600,mapBase=document.createElement('canvas'),miniBase=document.createElement('canvas');mapBase.width=mapBase.height=miniBase.width=miniBase.height=MR;const MS=2*WORLD/MW,mp=(x,z)=>[(x+WORLD)/MS,(z+WORLD)/MS];let PINS=[];
 function genMap(){const PCOLS=PISTES.map(p=>new T.Color(p.col));const bx=mapBase.getContext('2d'),im=bx.createImageData(MR,MR),Ld=new V3(-.6,.7,-.4).normalize(),RS=2*WORLD/MR;
- for(let py=0;py<MR;py++)for(let px=0;px<MR;px++){const x=-WORLD+(px+.5)*RS,z=-WORLD+(py+.5)*RS,v=vIdx(x,z),gx=TGX[v],gz=TGZ[v],l=Math.hypot(gx,1,gz),sh=clamp(.55+.75*((-gx*Ld.x+Ld.y-gz*Ld.z)/l),.45,1.25);
+ for(let py=0;py<MR;py++)for(let px=0;px<MR;px++){const x=-WORLD+(px+.5)*RS,z=-WORLD+(py+.5)*RS,v=vIdx(x,z),h=bil(HG,x,z),gx=(bil(HG,x+RS,z)-bil(HG,x-RS,z))/(2*RS),gz=(bil(HG,x,z+RS)-bil(HG,x,z-RS))/(2*RS),l=Math.hypot(gx,1,gz),sh=clamp(.55+.75*((-gx*Ld.x+Ld.y-gz*Ld.z)/l),.45,1.25);
   let r=236,g=242,b=252;const sl=1-1/l;if(sl>.28){r=150;g=145;b=140}if(DENS[v]>.3){r=lerp(r,95,.45);g=lerp(g,128,.45);b=lerp(b,112,.45)}
   const zn=ZONE[v];if(zn>=0&&EDGE[v]<0){const c=PCOLS[zn];const a=PISTES[zn].groom?.62:.3;r=lerp(r,c.r*255,a);g=lerp(g,c.g*255,a);b=lerp(b,c.b*255,a)}
-  const h=HG[v],h2=HG[vIdx(x+RS,z)];let c=1;if(Math.floor(h/25)!==Math.floor(h2/25))c=.9;const o=(py*MR+px)*4;im.data[o]=r*sh*c;im.data[o+1]=g*sh*c;im.data[o+2]=b*sh*c;im.data[o+3]=255}
+  const h2=bil(HG,x+RS,z),h3=bil(HG,x,z+RS);let c=1;if(Math.floor(h/25)!==Math.floor(h2/25)||Math.floor(h/25)!==Math.floor(h3/25))c=.93;const o=(py*MR+px)*4;im.data[o]=r*sh*c;im.data[o+1]=g*sh*c;im.data[o+2]=b*sh*c;im.data[o+3]=255}
  bx.putImageData(im,0,0);bx.setTransform(MR/MW,0,0,MR/MW,0,0);
  bx.fillStyle='rgba(30,60,45,.55)';TREES.forEach((t,i)=>{if(i%3)return;const[a,b]=mp(t.x,t.z);bx.fillRect(a-.8,b-.8,1.6,1.6)});
  bx.lineJoin='round';bx.lineCap='round';
@@ -48,9 +48,9 @@ function genMap(){const PCOLS=PISTES.map(p=>new T.Color(p.col));const bx=mapBase
   return head+'<button data-i="'+i+'"><i style="background:'+p.col+(grp==='gelb'?';color:#1a1404':'')+'">'+p.number+'</i>'+p.n+'</button>'}).join('')}
 let PIN_ORDER=[];
 function drawMap(hov){
- const c=$('mc').getContext('2d'),scale=zoom?WORLD/980:1;
+ const c=$('mc').getContext('2d'),scale=zoom;
  // Zoom in around the selected run, lift or cursor, without leaving the map.
- const f=cursor||PINS[pin]||{x:0,z:0},hv=MW/2/scale,[fx,fy]=mp(f.x,f.z);
+ const f=cursor||PINS[pin]||{x:0,z:0},hv=MW/2/scale,[fx,fy]=mapCenter||mp(f.x,f.z);mapView={scale,ox:clamp(fx,hv,MW-hv),oy:clamp(fy,hv,MW-hv)};
  c.save();c.translate(MW/2,MW/2);c.scale(scale,scale);c.translate(-clamp(fx,hv,MW-hv),-clamp(fy,hv,MW-hv));c.drawImage(mapBase,0,0,MW,MW);
  if(!cursor&&PISTES[pin]){
   const route=PISTES[pin];c.beginPath();for(let i=0;i<=route.n;i++)c.lineTo(...mp(route.X[i],route.Z[i]));c.lineWidth=8/scale;c.strokeStyle='#11283b';c.stroke();c.lineWidth=4/scale;c.strokeStyle='#ffce21';c.stroke()
@@ -71,7 +71,8 @@ function drawMini(){const k=2.64*WORLD/1720,[px,py]=mp(P.p.x,P.p.z),W=312;mmc.sa
 let mapHov=null;
 function mapOn(){return $('map').classList.contains('on')}
 let cursor=null;
-let draft=4,zoom=false;
+let draft=4,zoom=1,mapCenter=null,mapView=null;
+function zoomMap(f){zoom=clamp(zoom*f,1,5);if(zoom===1)mapCenter=null;markPin(false)}
 let picker='',row=0,kitDraft=null;
 const choices=[4,0,1,2,3];
 function drawPicker(){
@@ -110,7 +111,7 @@ function pickKey(c){
  drawPicker()
 }
 function drawMapHint(){
- $('zoom').textContent=zoom?'Gesamt · Z':'Zoom · Z'
+ $('zoom').textContent=zoom>1?'Gesamt · Z':'Zoom · Z'
 }
 function markPin(scroll=true){
  const a=cursor||PINS[pin];
@@ -125,12 +126,12 @@ function markPin(scroll=true){
 }
 function openMap(){
  if(!started)return;
- $('help').classList.remove('on');releaseAll();cursor=null;pin=sel;draft=store.get('preferredMode',mode);zoom=false;
+ $('help').classList.remove('on');releaseAll();cursor=null;pin=sel;draft=store.get('preferredMode',mode);zoom=1;mapCenter=null;
  $('map').classList.add('on');markPin()
 }
 function closeMap(){$('map').classList.remove('on');cursor=null;releaseAll()}
 function focusPin(i){
- pin=i;cursor=null;
+ pin=i;cursor=null;mapCenter=null;
  markPin()
 }
 function travel(a,i){
@@ -139,14 +140,15 @@ function travel(a,i){
  go();
  if(i<0||i>=PISTES.length){
   if(a.lift){const l=LIFTDATA[i-PISTES.length];teleport(l.load.x,l.load.z,Math.atan2(l.dx,l.dz));checkLifts();waiting=false;$('ready').style.display='none'}
-  else{teleport(a.x,a.z,a.yaw);stand(a.n||'Freies Gelände')}
+  else{const q=freeSpot(a.x,a.z,a.yaw,1);teleport(q.x,q.z,a.yaw);stand(a.n||'Freies Gelände')}
  }
 }
 function mapKey(c){
  if(c==='KeyG'){closeMap();openPicker('mode');return}
  if(['KeyM','Escape'].includes(c)){closeMap();return}
  if(['KeyF','Enter','Space'].includes(c)){travel(cursor||PINS[pin],cursor?-1:pin);return}
- if(c==='KeyZ'){zoom=!zoom;markPin(false);return}
+ if(c==='KeyZ'){zoom=zoom>1?1:2.4;mapCenter=null;markPin(false);return}
+ if(['Equal','NumpadAdd','BracketRight'].includes(c)){zoomMap(1.4);return}if(['Minus','NumpadSubtract','Slash'].includes(c)){zoomMap(1/1.4);return}
  const delta={KeyI:[0,-1],KeyK:[0,1],KeyJ:[-1,0],KeyL:[1,0]}[c];
  if(delta){const a=cursor||PINS[pin];cursor={x:clamp(a.x+delta[0]*24,-WORLD+20,WORLD-20),z:clamp(a.z+delta[1]*24,-WORLD+20,WORLD-20)};markPin();return}
  if(['KeyW','KeyS','ArrowUp','ArrowDown'].includes(c)){const n=PIN_ORDER.length,at=Math.max(0,PIN_ORDER.indexOf(pin));focusPin(PIN_ORDER[(at+(['ArrowDown','KeyS'].includes(c)?1:-1)+n)%n])}

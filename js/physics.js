@@ -247,3 +247,14 @@ function simulate(dt){
    emit(P.p.x+lV.x*o-fV.x*.5,P.p.y+.06,P.p.z+lV.z*o-fV.z*.5,P.v.x*.35+lV.x*out*sp*.18,1.2+rnd()*2+pw*1.5,P.v.z*.35+lV.z*out*sp*.18,1.6+pw*2,.14+pw*.32+P.skid*.16,.6+pw*.5)}}
  else{trPrev[0]=trPrev[1]=null;accTrack=0}}
 
+// Spawn points: never inside a station, house or tree; prefer a calm spot close to the wanted one.
+function spotBlocked(x,z,m){const i0=Math.floor(x/CBS),j0=Math.floor(z/CBS);
+ for(let i=i0-2;i<=i0+2;i++)for(let j=j0-2;j<=j0+2;j++){const a=COLB.get(ckey(i,j));if(a)for(const o of a)if(Math.hypot(x-o.x,z-o.z)<o.r+m)return true}
+ const n=normalAt(x,z,new V3(),1.5);return n.y<.94}
+function freeSpot(x,z,yaw,jitter){
+ if(jitter){const a=Math.random()*TAU,r=Math.sqrt(Math.random())*jitter;x+=Math.cos(a)*r;z+=Math.sin(a)*r}
+ if(!spotBlocked(x,z,2.5))return{x,z};
+ const fx=Math.sin(yaw),fz=Math.cos(yaw);
+ for(let d=3;d<=40;d+=1.5)for(const [s,f] of [[1,0],[-1,0],[0,-1],[.7,-.7],[-.7,-.7],[0,1]]){
+  const px=x+(fz*s+fx*f)*d,pz=z+(-fx*s+fz*f)*d;if(!spotBlocked(px,pz,2.5))return{x:px,z:pz}}
+ return{x,z}}

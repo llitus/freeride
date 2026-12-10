@@ -87,14 +87,14 @@ function genPistes(){
   for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const u=tmpS[v];
    {const ed=d-pi.w;if(bw>23&&d<pi.w+bw)SNOWBANK[v]=1;
     if(ed<3&&ed<EDGE[v])ZONE[v]=k;if(ed<EDGE[v])EDGE[v]=ed;if(pi.groom&&pi.k!==19&&ed<GEDGE[v])GEDGE[v]=ed;
-    if(pi.groom){const w=(1-sstep(pi.w,pi.w+bw,d))*(pi.ext?extCarve(v):1),wall=pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u)+wall+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0);SUMW[v]+=w;SUMWG[v]+=w*g;if(w>MAXW[v])MAXW[v]=w;
+    if(pi.groom){const w=(1-sstep(pi.w,pi.w+bw,d))*(pi.ext&&!pi.full?extCarve(v):1),wall=pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u)+wall+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0);SUMW[v]+=w;SUMWG[v]+=w*g;if(w>MAXW[v])MAXW[v]=w;
      if(!soft)bankAdd(v,(d-pi.w)/bw,w,g);
      // Groomed snow ends in a soft, slightly ragged line instead of following the grid.
      const ix=v%NV,iz=(v/NV)|0,cs=.75*(axis[Math.min(N,ix+1)]-axis[ix]),jit=1.4*noise(axis[ix]*.09+3,axis[iz]*.09-5),gw=pi.k===19?0:1-sstep(pi.w-2-cs,pi.w+1.5+cs,d+jit);
      if(gw>GROOM[v]){GROOM[v]=gw;const ii=Math.min(pi.n,Math.round(u/pi.ds));CORD[v*3]=pi.DX[ii];CORD[v*3+1]=pi.DZ[ii];CORD[v*3+2]=gw}}}}
   // The wide bank: a coarser pass only lowers the distances found above, so they stay true near the run.
   if(soft){bankWidths(pi);scan(pi,pi.w+BANKMAX+1,4);for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const u=tmpS[v],i=Math.min(pi.n,Math.round(u/pi.ds)),x=axis[v%NV],z=axis[(v/NV)|0],o=-(x-pi.X[i])*pi.DZ[i]+(z-pi.Z[i])*pi.DX[i],B=o>0?pi.BL[i]:pi.BR[i];
-    const t=(d-pi.w)/B;if(t>=1)continue;bankAdd(v,t,(1-smoother(t))*(pi.ext?extCarve(v):1),pisteG(pi,u))}}});
+    const t=(d-pi.w)/B;if(t>=1)continue;bankAdd(v,t,(1-smoother(t))*(pi.ext&&!pi.full?extCarve(v):1),pisteG(pi,u))}}});
  if(!HGO){EDGE0=EDGE.slice();HGO=new Float32Array(NN);blend(SUMW,SUMWG,MAXW,HGO)}
  // Old surface: the old relaxation around the old runs, then its slopes.
  {const fr=[],an=new Float32Array(NN);for(let j=1;j<N;j++)for(let i=1;i<N;i++){const v=j*NV+i,e=EDGE0[v];if(e<=0||e>29)continue;fr.push(v);an[v]=.015+.24*sstep(2,27,e)}
@@ -118,6 +118,11 @@ function genPistes(){
    HG[v]+=1.45*(avg+(BK[v]-avg)*anchor[v]-HG[v])
   }
  }
+ // Where the grid changes its cell size (±960, ±1240) the surface could keep straight steps: ease them out across the seam.
+ for(const b of [-1240,-960,960,1240]){const W=48,cols=[];for(let i=1;i<N;i++){const d=Math.abs(axis[i]-b);if(d<W)cols.push([i,.9*(1-sstep(0,W,d))])}
+  for(let pass=0;pass<40;pass++)for(const [i,w] of cols){const dl=axis[i]-axis[i-1],dr=axis[i+1]-axis[i];
+   for(let j=0;j<=N;j++){const vx=j*NV+i,vz=i*NV+j;
+    HG[vx]+=w*((HG[vx-1]*dr+HG[vx+1]*dl)/(dl+dr)-HG[vx]);HG[vz]+=w*((HG[vz-NV]*dr+HG[vz+NV]*dl)/(dl+dr)-HG[vz])}}}
  for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++){const v=iz*NV+ix,xa=Math.max(0,ix-1),xb=Math.min(N,ix+1),za=Math.max(0,iz-1),zb=Math.min(N,iz+1);
   TGX[v]=(HG[iz*NV+xb]-HG[iz*NV+xa])/(axis[xb]-axis[xa]);TGZ[v]=(HG[zb*NV+ix]-HG[za*NV+ix])/(axis[zb]-axis[za])}}
 

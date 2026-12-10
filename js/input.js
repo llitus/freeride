@@ -206,7 +206,7 @@ function tuiSync(){
  $('nameGo').addEventListener('pointerdown',e=>{e.preventDefault();if(naming&&!$('identity').hidden)submitName()});
  // The map and the result buttons can simply be tapped.
  const tap=(el,fn)=>el&&el.addEventListener('click',e=>{e.preventDefault();unlock();fn(e)});
- tap($('zoom'),()=>mapKey('KeyZ'));tap($('mx'),()=>closeMap());tap($('fly'),()=>mapKey('KeyF'));
+ tap($('zoom'),()=>mapKey('KeyZ'));tap($('zin'),()=>zoomMap(1.4));tap($('zout'),()=>zoomMap(1/1.4));tap($('mx'),()=>closeMap());tap($('fly'),()=>mapKey('KeyF'));
  tap($('pins'),e=>{const b=e.target.closest('button[data-i]');if(!b)return;const i=+b.dataset.i;if(!cursor&&pin===i)mapKey('KeyF');else focusPin(i)});
  document.querySelectorAll('[data-action]').forEach(b=>tap(b,()=>{vkey(b.dataset.action,true);vkey(b.dataset.action,false)}));
  tap($('ready'),()=>{if(waiting){vkey('KeyW',true);setTimeout(()=>vkey('KeyW',false),120)}});
@@ -216,3 +216,37 @@ function tuiSync(){
 addEventListener('blur',()=>{releaseAll();if(started&&!naming&&!picker&&!waiting&&!wardrobe&&!done&&!paused&&!mapOn()&&!helpOn()&&!spec)uiKey('KeyP')});
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 
+// Dynamic stick: a touch anywhere on the free left half of the screen puts the joystick under the finger.
+{
+ const pad=$('joy'),skip='button,a,input,textarea,select,label,.tb,#tools,#mm,#map,#chat,#bp,.panel,[data-action],#joy';
+ const home=()=>{pad.classList.remove('dyn');pad.style.left=pad.style.top=pad.style.bottom='';pad.firstChild.style.transform=''};
+ addEventListener('pointerdown',e=>{
+  if(!touchOn||joy.id!==null||e.clientX>innerWidth/2||document.body.classList.contains('tmap'))return;
+  if(e.target.closest&&e.target.closest(skip))return;
+  e.preventDefault();unlock();joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;
+  const h=pad.offsetWidth/2;pad.classList.add('dyn');pad.style.left=(e.clientX-h)+'px';pad.style.top=(e.clientY-h)+'px';pad.style.bottom='auto';joyMove(0,0)
+ },{passive:false});
+ addEventListener('pointermove',e=>{if(e.pointerId===joy.id&&pad.classList.contains('dyn'))joyMove(e.clientX-joy.ox,e.clientY-joy.oy)});
+ const end=e=>{if(e.pointerId!==joy.id||!pad.classList.contains('dyn'))return;joy.id=null;joyRelease();home()};
+ addEventListener('pointerup',end);addEventListener('pointercancel',end)
+}
+// Trail map: mouse wheel and two-finger pinch zoom around the pointer, drag to pan, tap a dot to pick it.
+{
+ const mc=$('mc'),pts=new Map();let drag=null,pinch=0,moved=false;
+ const local=(cx,cy)=>{const r=mc.getBoundingClientRect();return[(cx-r.left)/r.width*MW,(cy-r.top)/r.height*MW]};
+ const toMap=(sx,sy)=>{const v=mapView||{scale:1,ox:MW/2,oy:MW/2};return[(sx-MW/2)/v.scale+v.ox,(sy-MW/2)/v.scale+v.oy]};
+ const zoomAt=(cx,cy,f)=>{const [sx,sy]=local(cx,cy),[mx,my]=toMap(sx,sy);zoom=clamp(zoom*f,1,5);mapCenter=zoom===1?null:[mx-(sx-MW/2)/zoom,my-(sy-MW/2)/zoom];markPin(false)};
+ mc.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.2:1/1.2)},{passive:false});
+ mc.addEventListener('pointerdown',e=>{e.preventDefault();try{mc.setPointerCapture(e.pointerId)}catch{}pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===1){const v=mapView||{ox:MW/2,oy:MW/2};drag={x:e.clientX,y:e.clientY,c:[v.ox,v.oy]};moved=false}
+  else if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);moved=true}});
+ mc.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch>0)zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,d/pinch);pinch=d;return}
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>6)moved=true;
+  if(moved&&zoom>1){const r=mc.getBoundingClientRect();mapCenter=[drag.c[0]-dx*MW/r.width/zoom,drag.c[1]-dy*MW/r.height/zoom];markPin(false)}});
+ const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
+  if(!pts.size&&drag&&!moved){const [mx,my]=toMap(...local(e.clientX,e.clientY));let best=-1,bd=18/zoom;
+   PINS.forEach((p,i)=>{const [a,b]=mp(p.x,p.z),d=Math.hypot(a-mx,b-my);if(d<bd){bd=d;best=i}});if(best>=0)focusPin(best)}
+  if(pts.size<2)pinch=0;if(!pts.size)drag=null};
+ mc.addEventListener('pointerup',up);mc.addEventListener('pointercancel',up)
+}
