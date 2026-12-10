@@ -344,3 +344,20 @@ function genExtFeatures(){
   all.forEach(buildOverlay);EXTF.push(...all.filter(f=>f.mesh))
  })
 }
+// Optional side kickers on runs that had no features: one per run (two on the long ones), placed where a turn
+// opens into a straighter, steady section, on the outside edge of the run so the other half stays a clear bypass.
+const SIDEKICK={Kristallpass:1,Mondbogen:1,Sichelgrat:1,Kupferkar:1,Murmeltier:2,Westtal:2};
+function genSideKickers(){
+ for(const [name,count] of Object.entries(SIDEKICK)){const p=PISTES.find(q=>q.name===name);if(!p||!p.X)continue;
+  const hd=i=>Math.atan2(p.DX[i],p.DZ[i]),turn=(a,b)=>{let t=0;for(let i=a;i<b;i++){let d=hd(i+1)-hd(i);d=((d+PI)%TAU+TAU)%TAU-PI;t+=d}return t};
+  const w=Math.round(40/p.ds),cand=[];
+  for(let i=w+5;i<p.n-3*w;i+=2){const s=i*p.ds;if(s<120||s>p.L-140)continue;
+   const tin=turn(i-w,i),tout=Math.abs(turn(i,i+w)),grade=(p.G[i]-p.G[Math.min(p.n,i+w)])/(w*p.ds);
+   if(Math.abs(tin)>.45&&tout<.18&&grade>.08&&grade<.4)cand.push({i,s,side:tin>0?1:-1,score:Math.abs(tin)-tout})}
+  cand.sort((a,b)=>b.score-a.score);const used=[];
+  for(const c of cand){if(used.length>=count)break;if(used.some(u=>Math.abs(u.s-c.s)<p.L/(count+1)*.6))continue;
+   const j=Math.min(p.n,c.i+Math.round(14/p.ds)),hw=3.2,o=c.side*(p.w-hw-1.8),x=p.X[j]-p.DZ[j]*o,z=p.Z[j]+p.DX[j]*o;
+   if(featH(x,z)>.05||featH(x+p.DX[j]*20,z+p.DZ[j]*20)>.05||nearLift(x,z,12))continue;
+   const f=regFeat(mkJump(x,z,p.DX[j],p.DZ[j],2.1,10,5,15,hw))||FEATS[FEATS.length-1];buildOverlay(f);if(f.mesh)EXTF.push(f);used.push(c)}
+  p.kickers=used.length}
+}
