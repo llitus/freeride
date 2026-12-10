@@ -467,3 +467,39 @@ function felsTunnel(){
  for(let i=0;i<=count;i+=Math.max(1,Math.round(3.5/p.ds))){const n=s0+i,g=gridH(p.X[n],p.Z[n]);for(const la of [A.R+4,-(A.R+4)]){const q=pt(n,la,0);addCol(q[0],q[2],2.6,g+A.Y0+A.H+6)}}
  let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;for(let i=0;i<=count;i++){const n=s0+i;x0=Math.min(x0,p.X[n]);x1=Math.max(x1,p.X[n]);z0=Math.min(z0,p.Z[n]);z1=Math.max(z1,p.Z[n])}
  TUNNELS.push({p,s0,count,A,bb:[x0-40,x1+40,z0-40,z1+40]})}
+// Hängebrücke: a 112 m suspension bridge across the gorge from the Lärchenweg to the Panorama.
+// The deck is a feature, so riders ride on it like on snow; off the side they drop into the gorge.
+const BRIDGES=[];
+function haengebruecke(){
+ const P0=[-394,-118],P1=[-283,-105],L=Math.hypot(P1[0]-P0[0],P1[1]-P0[1]),ux=(P1[0]-P0[0])/L,uz=(P1[1]-P0[1])/L,px=-uz,pz=ux;
+ const h0=gridH(...P0),h1=gridH(...P1),hw=2.2,sag=2,deck=u=>lerp(h0,h1,u)-sag*Math.sin(PI*clamp(u,0,1));
+ const fn=(x,z)=>{const rx=x-P0[0],rz=z-P0[1],al=rx*ux+rz*uz;if(al<0||al>L)return 0;const la=rx*px+rz*pz;if(Math.abs(la)>hw)return 0;return Math.max(0,deck(al/L)-gridH(x,z))};
+ const f={kind:'bridge',fn,bb:[Math.min(P0[0],P1[0])-4,Math.max(P0[0],P1[0])+4,Math.min(P0[1],P1[1])-4,Math.max(P0[1],P1[1])+4]};regFeat(f);
+ const yaw=Math.atan2(ux,uz),at=(al,la,y)=>new V3(P0[0]+ux*al+px*la,y,P0[1]+uz*al+pz*la),m4=new T.Matrix4();
+ const wood=new T.MeshStandardMaterial({color:lin('#8a5a34'),roughness:.85}),steel=new T.MeshStandardMaterial({color:lin('#3b4148'),metalness:.5,roughness:.45});
+ // Planks with small gaps, two stringers below.
+ const np=Math.floor(L/1.05),planks=new T.InstancedMesh(new T.BoxGeometry(hw*2+.5,.16,.92),wood,np);
+ for(let i=0;i<np;i++){const al=(i+.5)*L/np,u=al/L,sl=(deck(u+.005)-deck(u-.005))/(.01*L);
+  m4.compose(at(al,0,deck(u)-.08),new T.Quaternion().setFromEuler(new T.Euler(-Math.atan(sl),yaw,0,'YXZ')),new V3(1,1,1+.04*Math.sin(i*1.7)));planks.setMatrixAt(i,m4)}
+ planks.castShadow=planks.receiveShadow=true;scene.add(planks);
+ const seg=(a,b,r,mat,list)=>{const d=b.clone().sub(a),len=d.length(),g=new T.CylinderGeometry(r,r,len,6);g.translate(0,len/2,0);g.rotateX(PI/2);const m=new T.Mesh(g,mat);m.position.copy(a);m.lookAt(b);m.castShadow=true;(list||scene).add(m);return m};
+ const grp=new T.Group();scene.add(grp);
+ for(const s of [-1,1]){const pts=[];for(let i=0;i<=40;i++){const u=i/40;pts.push(at(u*L,s*(hw+.05),deck(u)-.25))}for(let i=0;i<40;i++)seg(pts[i],pts[i+1],.12,wood,grp)}
+ // Towers: a portal frame at each end, riders pass between the legs.
+ const TH=11,tower=(al,g)=>{for(const s of [-1,1]){const b=at(al,s*(hw+.9),g-1),t=at(al,s*(hw+.6),g+TH);seg(b,t,.28,wood,grp);const c=at(al,s*(hw+.9),0);addCol(c.x,c.z,.6,g+TH)}
+  seg(at(al,-(hw+.6),g+TH-.6),at(al,hw+.6,g+TH-.6),.24,wood,grp);seg(at(al,-(hw+.75),g+4.5),at(al,hw+.75,g+TH-1.2),.12,wood,grp);seg(at(al,hw+.75,g+4.5),at(al,-(hw+.75),g+TH-1.2),.12,wood,grp)};
+ tower(-2,h0);tower(L+2,h1);
+ // Main cables sag to just above the hand rails; hangers every 2.4 m; back stays to ground anchors.
+ for(const s of [-1,1]){const top0=h0+TH,top1=h1+TH,cab=u=>lerp(top0,top1,u)-(lerp(top0,top1,.5)-deck(.5)-2.1)*4*u*(1-u);
+  const cp=[];for(let i=0;i<=48;i++){const u=i/48;cp.push(at(-2+u*(L+4),s*(hw+.6),cab(u)))}for(let i=0;i<48;i++)seg(cp[i],cp[i+1],.07,steel,grp);
+  for(let al=1.2;al<L;al+=2.4){const u=(al+2)/(L+4),cy=cab(u);if(cy-deck(al/L)<.6)continue;seg(at(al,s*(hw+.6),deck(al/L)-.2),at(al,s*(hw+.6),cy),.025,steel,grp)}
+  // Hand rail rope along the posts.
+  const rp=[];for(let i=0;i<=40;i++){const u=i/40;rp.push(at(u*L,s*(hw+.55),deck(u)+1.15))}for(let i=0;i<40;i++)seg(rp[i],rp[i+1],.04,steel,grp);
+  for(let al=0;al<=L;al+=2.4)seg(at(al,s*(hw+.55),deck(al/L)-.2),at(al,s*(hw+.55),deck(al/L)+1.2),.05,wood,grp);
+  for(const [al,g,dir] of [[-2,h0,-1],[L+2,h1,1]]){const a=at(al+dir*9,s*(hw+2.5),0);a.y=gridH(a.x,a.z)-.3;seg(at(al,s*(hw+.6),g+TH),a,.07,steel,grp);
+   const blk=new T.Mesh(new T.BoxGeometry(1.4,.8,1.4),MAT_STONE);blk.position.copy(a);grp.add(blk)}
+  // Prayer-flag style pennants along the cable.
+  const cols=['#e3402d','#f2c230','#2f8fd8','#3fae5a','#f4f4f4'];for(let i=3;i<45;i+=2){const p=cp[i],fl=new T.Mesh(new T.PlaneGeometry(.5,.6),new T.MeshStandardMaterial({color:lin(cols[i%5]),side:T.DoubleSide,roughness:.9}));fl.position.set(p.x,p.y-.35,p.z);fl.rotation.y=yaw;grp.add(fl)}}
+ // Sign at the Lärchenweg end.
+ {const sg=new T.Mesh(new T.PlaneGeometry(4.6,1.4),new T.MeshStandardMaterial({map:textTex(['HÄNGEBRÜCKE','zum Panorama · 112 m'],'#5c3a22','#f3e2c4'),roughness:.8}));const p=at(-2,0,h0+TH-1.9);sg.position.copy(p).addScaledVector(new V3(ux,0,uz),-.35);sg.rotation.y=yaw+PI;grp.add(sg)}
+ BRIDGES.push({P0,L,ux,uz,px,pz,hw,deck})}

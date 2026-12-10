@@ -236,7 +236,7 @@ function simulate(dt){
  const n=Math.max(1,Math.ceil(dt/.0075)),h=dt/n;
  for(let i=0;i<n;i++){const first=i===0;
   if(P.mode==='ski')stepSki(h,first&&pop);else if(P.mode==='air')stepAir(h,first&&pop);else if(P.mode==='grind')stepGrind(h,first&&pop);else if(P.mode==='crash')stepCrash(h);
-  if(P.mode==='ski'||P.mode==='air'){checkGrind();if(P.mode!=='grind'){collide();tunnelWalls(false)}}else if(P.mode==='crash')tunnelWalls(true)}
+  if(P.mode==='ski'||P.mode==='air'){checkGrind();if(P.mode!=='grind'){collide();tunnelWalls(false);bridgeRails()}}else if(P.mode==='crash')tunnelWalls(true)}
  if(P.impact>1.6)AN.crV+=Math.min(3,P.impact*.07);P.impact=0;
  if(race)raceStep(dt);else{checkLifts();if(P.mode!=='lift')checkGates();if(P.run)P.run.t+=dt}if(P.comboT>0){P.comboT-=dt;if(P.comboT<=0)P.combo=0}
  if(hill.active)$('racebar').textContent='ADLERSCHANZE　 ·　 '+Math.max(0,Math.round(P.p.z-hill.z))+' m　 ·　 K 120　 ·　 Bestweite '+hill.best+' m';
@@ -258,3 +258,8 @@ function freeSpot(x,z,yaw,jitter){
  for(let d=3;d<=40;d+=1.5)for(const [s,f] of [[1,0],[-1,0],[0,-1],[.7,-.7],[-.7,-.7],[0,1]]){
   const px=x+(fz*s+fx*f)*d,pz=z+(-fx*s+fz*f)*d;if(!spotBlocked(px,pz,2.5))return{x:px,z:pz}}
  return{x,z}}
+// Bridge hand rails keep riders on the deck; only a jump clearly above the rope carries them over the side.
+function bridgeRails(){const p=P.p;for(const b of BRIDGES){const rx=p.x-b.P0[0],rz=p.z-b.P0[1],al=rx*b.ux+rz*b.uz;if(al<0||al>b.L)continue;
+ const la=rx*b.px+rz*b.pz,lim=b.hw-.35;if(Math.abs(la)<lim||Math.abs(la)>b.hw+1.2)continue;const dk=b.deck(al/b.L);if(p.y>dk+1.3||p.y<dk-1.5)continue;
+ const s=Math.sign(la);p.x-=b.px*(la-s*lim);p.z-=b.pz*(la-s*lim);const out=(P.v.x*b.px+P.v.z*b.pz)*s;
+ if(out>0){P.v.x-=b.px*s*out*1.3;P.v.z-=b.pz*s*out*1.3;P.v.multiplyScalar(.97)}}}
