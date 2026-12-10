@@ -231,6 +231,9 @@ const RATING={Panorama:'gruen','Lärchenweg':'gruen',Sonnenbogen:'gruen',
  ['Sonnleiten','Breiter Sonnenhang bis zur Ostbahn','gruen',24,0,[[2200,1960],[2220,1898],[2237,1820],[2231,1740],[2200,1667],[2169,1607],[2160,1531],[2160,1462],[2151,1393],[2129,1320],[2120,1242],[2118,1173],[2098,1102],[2063,1033],[2040,960],[2018,880],[1980,800],[1940,723],[1891,663],[1822,632],[1762,643],[1711,678],[1640,705],[1562,725],[1493,747],[1420,780],[1340,820],[1267,860],[1198,891],[1127,898],[1067,887],[1040,880]]],
  ['Fuchsweg','Schmale Kurven durch den Südhang','rot',11,0,[[2190,1950],[2194,1870],[2167,1813],[2110,1782],[2037,1750],[1963,1785],[1875,1769],[1817,1730],[1770,1690],[1728,1643],[1677,1583],[1630,1512],[1590,1453],[1528,1390],[1477,1359],[1450,1350]]]
 ].forEach(([name,label,diff,w,nat,pts],i)=>{RATING[name]=diff;const p={name,label,w,pts,key:'ext'+i,col:'#fff',groom:1,timed:1,high:true,ext:true};if(nat)p.natural=true;PISTES.push(p)});
+// Skicross next to the village: banked turns, whoops and tabletops down the forest slope south of the parks, own tow back up.
+PISTES.push({name:'Skicross',label:'Skicross · Steilkurven, Wellen und Sprünge',key:'skicross',w:12,col:'#fff',groom:1,timed:1,high:true,ext:true,full:1,skicross:1,
+ pts:[[-772,884],[-800,925],[-850,975],[-800,1040],[-865,1100],[-815,1165],[-880,1222],[-858,1262],[-832,1283]]});RATING.Skicross='pink';
 PISTES.forEach(p=>{p.diff=RATING[p.name]||'rot';p.col=DIFF[p.diff][0];if(p.diff==='gelb')p.groom=0;p.label=p.label.replace(/^(Blau|Rot|Schwarz|Park|Freeride) · /,'')});
 const diffName=p=>DIFF[p.diff][1]+' · '+DIFF[p.diff][2];
 const LIFTS=[{name:'Summit Express',a:[-150,840],b:[-40,-205]},{name:'Nordbügel',kind:'tow',a:[150,-870],b:[45,-305]},{name:'Peak Three Lift',a:[270,840],b:[505,-290]},{name:'Westgondel',kind:'cabin',a:[-780,800],b:[-590,-330]},{name:'Parkbügel',kind:'tow',a:[110,830],b:[180,230]}];
@@ -238,7 +241,7 @@ const LIFTS=[{name:'Summit Express',a:[-150,840],b:[-40,-205]},{name:'Nordbügel
 LIFTS.push({name:'Kesselbahn',a:[-989,797],b:[-1020,-429]},{name:'Ostbahn',a:[1019,876],b:[1014,-383]},{name:'Nordgratbahn',a:[15,-1070],b:[-984,-484]},{name:'Park Express',a:[-858,855],b:[-1110,-350]},{name:'Steinbockbahn',kind:'cabin',a:[145,-1010],b:[1048,-442]});
 LIFTS.push({name:'Bogenbahn',kind:'cabin',a:[99,-1110],b:[-12,-1622]});
 // Lifts of the new areas. Each valley station collects the runs of its area.
-LIFTS.push({name:'Gamskarbahn',kind:'cabin',ext:1,a:[-1735,880],b:[-2325,-375]},{name:'Gletscherbahn',kind:'cabin',ext:1,a:[-800,-1310],b:[-1310,-2415]},{name:'Bachlift',ext:1,a:[-735,-1235],b:[-665,-985]},{name:'Hochkogelbahn',kind:'cabin',ext:1,a:[1805,345],b:[2405,-1045]},{name:'Hochkogelbahn Ostgrat',kind:'cabin',ext:1,a:[1776,362],b:[1090,-385]},{name:'Kogellift',ext:1,a:[1865,410],b:[2585,160]},{name:'Sonnleitenbahn',ext:1,a:[1470,1365],b:[2190,1965]});
+LIFTS.push({name:'Gamskarbahn',kind:'cabin',ext:1,a:[-1735,880],b:[-2325,-375]},{name:'Gletscherbahn',kind:'cabin',ext:1,a:[-800,-1310],b:[-1310,-2415]},{name:'Bachlift',ext:1,a:[-735,-1235],b:[-665,-985]},{name:'Hochkogelbahn',kind:'cabin',ext:1,a:[1805,345],b:[2405,-1045]},{name:'Hochkogelbahn Ostgrat',kind:'cabin',ext:1,a:[1776,362],b:[1090,-385]},{name:'Kogellift',ext:1,a:[1865,410],b:[2585,160]},{name:'Sonnleitenbahn',ext:1,a:[1470,1365],b:[2190,1965]},{name:'Skicross-Lift',kind:'tow',ext:1,a:[-790,1292],b:[-742,892]});
 Object.assign(PISTES.find(p=>p.name==='Gletscherpipe'),{grade:[.22,.58],bank:46});
 // Fully groomed into the terrain, also where they run close to the old area (they used to keep its bumps).
 for(const n of ['Murmeltier','Ostgrat'])PISTES.find(p=>p.name===n).full=1;

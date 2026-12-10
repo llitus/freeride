@@ -87,7 +87,7 @@ function genPistes(){
   for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const u=tmpS[v];
    {const ed=d-pi.w;if(bw>23&&d<pi.w+bw)SNOWBANK[v]=1;
     if(ed<3&&ed<EDGE[v])ZONE[v]=k;if(ed<EDGE[v])EDGE[v]=ed;if(pi.groom&&pi.k!==19&&ed<GEDGE[v])GEDGE[v]=ed;
-    if(pi.groom){const w=(1-sstep(pi.w,pi.w+bw,d))*(pi.ext&&!pi.full?extCarve(v):1),wall=pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u)+wall+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0);SUMW[v]+=w;SUMWG[v]+=w*g;if(w>MAXW[v])MAXW[v]=w;
+    if(pi.groom){const w=(1-sstep(pi.w,pi.w+bw,d))*(pi.ext&&!pi.full?extCarve(v):1),wall=pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u)+wall+(pi.skicross?sxBank(pi,u,v):0)+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0);SUMW[v]+=w;SUMWG[v]+=w*g;if(w>MAXW[v])MAXW[v]=w;
      if(!soft)bankAdd(v,(d-pi.w)/bw,w,g);
      // Groomed snow ends in a soft, slightly ragged line instead of following the grid.
      const ix=v%NV,iz=(v/NV)|0,cs=.75*(axis[Math.min(N,ix+1)]-axis[ix]),jit=1.4*noise(axis[ix]*.09+3,axis[iz]*.09-5),gw=pi.k===19?0:1-sstep(pi.w-2-cs,pi.w+1.5+cs,d+jit);
@@ -451,3 +451,11 @@ function keepApart(pi){
  for(let i=0;i<=n;i++){X[i]+=N2[i][0]*off[i];Z[i]+=N2[i][1]*off[i]}
  for(let i=0;i<=n;i+=2){const s=i*ds,k=Math.floor(X[i]/RH)+'|'+Math.floor(Z[i]/RH);if(!RUNHASH.has(k))RUNHASH.set(k,[]);RUNHASH.get(k).push({x:X[i],z:Z[i],w:pi.w,id:pi.name,end:s<KEEP_END||s>pi.L-KEEP_END})}
 }
+// Skicross banking: the outside of every turn rises with the curvature, so the turns ride like real berms.
+function sxBank(pi,u,v){
+ if(!pi.CURV){const n=pi.n,C=new Float32Array(n+1),K=Math.max(2,Math.round(9/pi.ds));
+  for(let i=0;i<=n;i++){const a=Math.max(0,i-K),b=Math.min(n,i+K);let d=Math.atan2(pi.DX[b],pi.DZ[b])-Math.atan2(pi.DX[a],pi.DZ[a]);d=((d+PI)%TAU+TAU)%TAU-PI;
+   C[i]=clamp(d/((b-a)*pi.ds)*18,-.55,.55)*sstep(20,50,i*pi.ds)*(1-sstep(pi.L-60,pi.L-25,i*pi.ds))}
+  smoothArr(C,4);pi.CURV=C}
+ const i=Math.min(pi.n,Math.max(0,Math.round(u/pi.ds))),x=axis[v%NV],z=axis[(v/NV)|0],o=-(x-pi.X[i])*pi.DZ[i]+(z-pi.Z[i])*pi.DX[i];
+ return o*pi.CURV[i]*(1-sstep(pi.w-1,pi.w+6,Math.abs(o)))}

@@ -361,3 +361,22 @@ function genSideKickers(){
    const f=regFeat(mkJump(x,z,p.DX[j],p.DZ[j],2.1,10,5,15,hw))||FEATS[FEATS.length-1];buildOverlay(f);if(f.mesh)EXTF.push(f);used.push(c)}
   p.kickers=used.length}
 }
+// Skicross: on every straight between the berms a whoop section or a full-width tabletop, plus a start hut with four gates.
+function genSkicross(){
+ const p=PISTES.find(q=>q.skicross);if(!p||!p.X)return;
+ const put=f=>{regFeat(f);buildOverlay(f);if(f.mesh)EXTF.push(f)},hw=p.w-1.5;
+ // Features sit at the inflections between two berms: whoops at the start, then alternating tabletops and whoops.
+ const spots=[30];for(let i=1;i<p.n;i++){const s=i*p.ds;if(s<60||s>p.L-60)continue;if(Math.sign(p.CURV[i])!==Math.sign(p.CURV[i-1])&&s-spots[spots.length-1]>45)spots.push(s)}
+ spots.forEach((s,k)=>{
+  if(k%2===0){for(let r=-1;r<=1;r++){const b=pisteAt(p,s+r*9);put(mkRoller(b.x,b.z,b.dx,b.dz,1.1,9,hw))}}
+  else{const a=pisteAt(p,s-8);put(mkJump(a.x,a.z,a.dx,a.dz,1.7,8,4,12,hw))}});
+ p.sxSpots=spots;
+ // Start hut and gates across the top of the course.
+ const st=pisteAt(p,6),g=new T.Group(),wood=new T.MeshStandardMaterial({color:lin('#7a4e2d'),roughness:.8}),roof=new T.MeshStandardMaterial({color:lin('#c63a2b'),roughness:.6}),
+  bar=new T.MeshStandardMaterial({color:lin('#f2f4f7'),metalness:.4,roughness:.3}),flag=[lin('#e5383b'),lin('#2a78ff'),lin('#1fae4b'),lin('#ffd23f')];
+ const box=(w,h,l,m,x,y,z)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,l),m);b.position.set(x,y,z);b.castShadow=true;g.add(b)};
+ box(2*p.w+2,.5,4,wood,0,.25,-3);box(2*p.w+2,.35,5,roof,0,3.6,-3.2);for(const x of [-p.w-.6,p.w+.6])box(.4,3.4,.4,wood,x,1.7,-1);
+ for(let i=0;i<4;i++){const x=(i-1.5)*p.w*.45;box(.12,1.1,.12,bar,x-1.3,.55,0);box(.12,1.1,.12,bar,x+1.3,.55,0);box(2.6,.1,.1,bar,x,.85,0);
+  box(1.2,.7,.05,new T.MeshStandardMaterial({color:flag[i],roughness:.6}),x,2.6,-1)}
+ g.position.set(st.x,hAt(st.x,st.z),st.z);g.rotation.y=Math.atan2(st.dx,st.dz);scene.add(g)
+}
