@@ -116,3 +116,5 @@ function raceStep(dt){
 function unlock(){if(!AC.ctx)audioInit();if(AC.ctx&&AC.ctx.state==='suspended')AC.ctx.resume()}
 addEventListener('keydown',unlock,{once:true});
 
+// Leave the finish screen without a restart: free riding from where the run ended (map, mode and gear work from here too).
+function leaveFinish(){if(!done)return;clearRace();$('finish').style.display='none';done=false;mode=4;resumePlay();stand(zoneInfo()?.name||'Freies Gelände')}

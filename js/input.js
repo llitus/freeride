@@ -99,15 +99,15 @@ function uiKey(c){
  if(c==='KeyB'){setTouch(!touchOn);return}
  if(spec&&specKey(c))return;
  if(c==='KeyH'){openHelp();return}
- if(c==='KeyM'){openMap();return}
- if(c==='KeyG'){openPicker('mode');return}
- if(c==='KeyI'){closeBuild();openPicker('gear');return}
+ if(c==='KeyM'){leaveFinish();openMap();return}
+ if(c==='KeyG'){leaveFinish();openPicker('mode');return}
+ if(c==='KeyI'){leaveFinish();closeBuild();openPicker('gear');return}
  if(c==='KeyO'&&!done){closeBuild();dress(true,true);return}
  if(c==='KeyU'){openPicker('sound');return}
  if(c==='KeyZ'&&!buildOpen){openCrew();return}
  if(c==='KeyT'&&!done){openChat();return}
  if(c==='KeyL'){openBoards();return}
- if(done){if(['KeyR','Enter','KeyJ'].includes(c))go();else if(c==='Escape')openMap();return}
+ if(done){if(['KeyR','Enter','KeyJ'].includes(c))go();else if(['KeyW','Space','ArrowUp'].includes(c))leaveFinish();else if(c==='Escape'){leaveFinish();openMap()}return}
  if(c==='KeyY'){spectate();return}
  if(c==='KeyR'){
   if(race)go();else{resumePlay();releaseAll();closeHelp();closeBuild();const a=P.start;teleport(a.x,a.z,a.yaw);stand(zoneInfo()?.name||'Freies Gelände')}
