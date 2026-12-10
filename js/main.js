@@ -56,7 +56,7 @@ function frame(now){requestAnimationFrame(frame);if(touchOn)tuiSync();let dt=Mat
  setLoad(.32,'Pisten präparieren');await tick();prepLifts();genPistes();markNaturalRuns();
  setLoad(.48,'Schnee verteilen');await tick();genTerrainMesh();genRing();
  // Each stage starts from the random state it had in 1.4.2, so a finer grid cannot shift jumps, woods or lifts elsewhere.
- setLoad(.62,'Schanzen und Rails setzen');await tick();RS=2087332476;genFeatures();genExtFeatures();genSideKickers();genSkicross();
+ setLoad(.62,'Schanzen und Rails setzen');await tick();RS=2087332476;genFeatures();genExtFeatures();genSideKickers();genSkicross();genAdlerkante();
  setLoad(.74,'Wald pflanzen');await tick();RS=1562121003;genTrees();
  setLoad(.86,'Lifte und Dorf aufbauen');await tick();RS=240103754;genLifts();genPisteDressing();iceGalleries();
  // The village exactly as in 1.4.2: x, z, width, depth, height, turn, big.

@@ -380,3 +380,17 @@ function genSkicross(){
   box(1.2,.7,.05,new T.MeshStandardMaterial({color:flag[i],roughness:.6}),x,2.6,-1)}
  g.position.set(st.x,hAt(st.x,st.z),st.z);g.rotation.y=Math.atan2(st.dx,st.dz);scene.add(g)
 }
+// Adlerkante: orange safety nets on posts along the outside of every hairpin.
+function genAdlerkante(){
+ const p=PISTES.find(q=>q.switchback);if(!p||!p.X)return;
+ const hd=i=>Math.atan2(p.DX[i],p.DZ[i]),K=Math.max(2,Math.round(5/p.ds)),pos=[],posts=[];
+ const turn=i=>{const a=Math.max(0,i-K),b=Math.min(p.n,i+K);let d=hd(b)-hd(a);d=((d+PI)%TAU+TAU)%TAU-PI;return d/((b-a)*p.ds)};
+ let run=[];const flush=()=>{if(run.length>3){for(let j=0;j<run.length;j++){const [x,z,y]=run[j];if(j%3===0)posts.push(run[j]);if(j){const [x0,z0,y0]=run[j-1];
+   pos.push(x0,y0,z0,x,y,z,x,y+1.7,z, x0,y0,z0,x,y+1.7,z,x0,y0+1.7,z0)}}}run=[]};
+ for(let i=0;i<=p.n;i+=Math.max(1,Math.round(1.6/p.ds))){const t=turn(i);if(Math.abs(t)<.035){flush();continue}
+  const o=Math.sign(t)*(p.w+1.6),x=p.X[i]-p.DZ[i]*o,z=p.Z[i]+p.DX[i]*o;run.push([x,z,hAt(x,z)-.05])}
+ flush();
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();
+ const net=new T.Mesh(g,new T.MeshStandardMaterial({color:lin('#ff6a13'),transparent:true,opacity:.72,side:T.DoubleSide,roughness:.8}));scene.add(net);
+ const pm=new T.InstancedMesh(new T.BoxGeometry(.09,1.8,.09),new T.MeshStandardMaterial({color:lin('#2a2d33'),roughness:.6}),posts.length),m=new T.Matrix4();
+ posts.forEach(([x,z,y],i)=>{m.makeTranslation(x,y+.9,z);pm.setMatrixAt(i,m)});scene.add(pm);p.nets=posts.length}

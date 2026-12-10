@@ -42,7 +42,7 @@ function evenGrade(pi,lo,hi){
  }else{let m=0;for(let i=0;i<=n;i++)m+=G[i]-H[i];m/=n+1;for(let i=0;i<=n;i++)G[i]=H[i]+m}
  smoothArr(G,6)
 }
-const SNOWBANK=new Uint8Array(NN);
+const SNOWBANK=new Uint8Array(NN),ROCKOK=new Uint8Array(NN);
 // Bank width per side of a run: the deeper the run cuts into the slope, the wider and softer its bank.
 function bankWidths(pi){const n=pi.n,BL=new Float32Array(n+1),BR=new Float32Array(n+1);
  for(let i=0;i<=n;i++)for(const [sd,B] of [[1,BL],[-1,BR]]){const o=sd*(pi.w+18),x=pi.X[i]-pi.DZ[i]*o,z=pi.Z[i]+pi.DX[i]*o;B[i]=clamp(20+1.15*Math.abs(bil(HB,x,z)-pi.G[i]),26,BANKMAX)}
@@ -81,11 +81,12 @@ function genPistes(){
    let j=0;for(const a of pools)for(let l=0;l<a.n;l++){pi.G[j]=a.sum/a.n-j*pi.ds*.055;j++}
    smoothArr(pi.G,4);
    if(pi.grade)evenGrade(pi,...pi.grade)
+   if(pi.switchback)switchbackGrade(pi)
   }
   // Exact distances near the run (they decide edges, zones and the run's own surface), a coarser pass for the wide bank.
   tmpD.fill(1e9);const bw=pi.bank||23,soft=pi.groom&&pi.k!==13&&pi.k!==19&&!pi.bank;scan(pi,pi.w+bw+1,1);
   for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const u=tmpS[v];
-   {const ed=d-pi.w;if(bw>23&&d<pi.w+bw)SNOWBANK[v]=1;
+   {const ed=d-pi.w;if(pi.switchback&&ed>1.5&&ed<18)ROCKOK[v]=1;if(bw>23&&d<pi.w+bw)SNOWBANK[v]=1;
     if(ed<3&&ed<EDGE[v])ZONE[v]=k;if(ed<EDGE[v])EDGE[v]=ed;if(pi.groom&&pi.k!==19&&ed<GEDGE[v])GEDGE[v]=ed;
     if(pi.groom){const w=(1-sstep(pi.w,pi.w+bw,d))*(pi.ext&&!pi.full?extCarve(v):1),wall=pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u)+wall+(pi.skicross?sxBank(pi,u,v):0)+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0);SUMW[v]+=w;SUMWG[v]+=w*g;if(w>MAXW[v])MAXW[v]=w;
      if(!soft)bankAdd(v,(d-pi.w)/bw,w,g);
@@ -160,7 +161,7 @@ function genTerrainMesh(){
  for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++){const v=iz*NV+ix,x=axis[ix],z=axis[iz],h=HG[v],l=Math.hypot(TGX[v],1,TGZ[v]),ny=1/l;
   pos[v*3]=x;pos[v*3+1]=h;pos[v*3+2]=z;nor[v*3]=-TGX[v]/l;nor[v*3+1]=ny;nor[v*3+2]=-TGZ[v]/l;
   // Groomed snow is drawn per pixel by the shader from GEDGE; next to a run the snow never turns to rock.
-  const dn=EDGE[v]>4?forestDensity(x,z,h):0;DENS[v]=dn;tcolor(TCOL,v*3,x,z,h,SNOWBANK[v]?Math.max(ny,.95):lerp(Math.max(ny,.95),ny,sstep(6,34,EDGE[v])),0,dn,Math.max(Math.abs(x),Math.abs(z))>OW);
+  const dn=EDGE[v]>4?forestDensity(x,z,h):0;DENS[v]=dn;tcolor(TCOL,v*3,x,z,h,ROCKOK[v]&&EDGE[v]>1.5?ny:SNOWBANK[v]?Math.max(ny,.95):lerp(Math.max(ny,.95),ny,sstep(6,34,EDGE[v])),0,dn,Math.max(Math.abs(x),Math.abs(z))>OW);
   // Broad occlusion at bowls and forest edges survives the mobile shadow fallback.
   let shelter=0;
   for(let off=4;off<=32;off*=2){
@@ -459,3 +460,9 @@ function sxBank(pi,u,v){
   smoothArr(C,4);pi.CURV=C}
  const i=Math.min(pi.n,Math.max(0,Math.round(u/pi.ds))),x=axis[v%NV],z=axis[(v/NV)|0],o=-(x-pi.X[i])*pi.DZ[i]+(z-pi.Z[i])*pi.DX[i];
  return o*pi.CURV[i]*(1-sstep(pi.w-1,pi.w+6,Math.abs(o)))}
+// Switchbacks: spread the drop so the traverses carry the speed and the hairpins stay nearly flat.
+function switchbackGrade(pi){const n=pi.n,G=pi.G,K=Math.max(2,Math.round(6/pi.ds)),w=new Float32Array(n);let sum=0;
+ for(let i=0;i<n;i++){const a=Math.max(0,i-K),b=Math.min(n,i+K);let d=Math.atan2(pi.DX[b],pi.DZ[b])-Math.atan2(pi.DX[a],pi.DZ[a]);d=((d+PI)%TAU+TAU)%TAU-PI;
+  const k=Math.abs(d)/((b-a)*pi.ds);w[i]=1/(1+45*k);sum+=w[i]}
+ const top=G[0],drop=G[0]-G[n];let acc=0;for(let i=0;i<=n;i++){G[i]=top-drop*acc/sum;if(i<n)acc+=w[i]}
+ smoothArr(G,3)}
