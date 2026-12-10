@@ -58,7 +58,7 @@ function frame(now){requestAnimationFrame(frame);if(touchOn)tuiSync();let dt=Mat
  // Each stage starts from the random state it had in 1.4.2, so a finer grid cannot shift jumps, woods or lifts elsewhere.
  setLoad(.62,'Schanzen und Rails setzen');await tick();RS=2087332476;genFeatures();genExtFeatures();genSideKickers();genSkicross();genAdlerkante();genWaldpark();
  setLoad(.74,'Wald pflanzen');await tick();RS=1562121003;genTrees();
- setLoad(.86,'Lifte und Dorf aufbauen');await tick();RS=240103754;genLifts();genPisteDressing();iceGalleries();
+ setLoad(.86,'Lifte und Dorf aufbauen');await tick();RS=240103754;genLifts();genPisteDressing();iceGalleries();felsTunnel();
  // The village exactly as in 1.4.2: x, z, width, depth, height, turn, big.
  [[-287.488,915.822,8.606,7.342,5.422,1.626],[382.584,873.405,7.61,7.416,5.645,1.344],[-184.665,929.001,9.447,7.225,4.177,1.398],[-93.986,932.777,7.971,8.765,5.178,1.574],[-206.795,934.695,9.98,7.86,4.055,1.782],[308.089,870.249,7.968,7.863,4.645,0.158],[-325.313,870.421,9.396,7.076,5.946,1.702],[228.195,906.263,7.731,6.395,4.714,1.427],[-362.006,879.221,8.488,7.208,5.075,1.324],[258.152,931.499,8.811,6.872,5.344,1.482],[-309.047,921.674,8.657,6.872,5.796,-.2],[3.788,870.265,7.094,7.252,4.606,.072],[187.419,930.934,9.69,6.07,5.422,1.42],[62.844,918.489,9.951,6.617,4.794,1.801],[-333.619,906.373,9.292,8.216,5.182,1.399],[-340.821,884.931,9.04,6.551,5.753,1.766],[297.429,872.287,9.143,8.944,5.864,-.058],[-239.857,893.588,7.336,7.35,5.551,1.479],[-40.49,924.67,10.164,8.301,5.488,-.085],[158.42,914.725,10.857,8.784,5.867,.011],[29.337,923.47,9.608,6.701,4.274,1.646],[291.221,913.326,7.708,8.704,4.497,.076]].forEach(c=>chalet(...c,false));
  chalet(70,-215,16,11,6,.3,true);chalet(-400,-30,12,9,5,.6,true);

@@ -432,3 +432,38 @@ function waldWoods(p,kinds,mats){
   if(r===2&&Math.sin(s*.37+d)<-.2)continue;const x=p.X[i]-p.DZ[i]*o,z=p.Z[i]+p.DX[i]*o;if(EDGE[vIdx(x,z)]<1.5||nearLift(x,z,9))continue;add(x+j,z-j,1.05+.4*Math.cos(s*.9+r))}
  for(const s0 of [128,172,222,268,365,415,465]){const s=s0*p.L/600,a=pisteAt(p,s);add(a.x,a.z,1.15);const b=pisteAt(p,s+3.5);add(b.x+.6,b.z-.4,.85)}
  const mesh=new T.InstancedMesh(kinds[1],mats,list.length);list.forEach((m,i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(1,1,1))});mesh.frustumCulled=false;scene.add(mesh)}
+// Felstunnel: a 70 m rock tunnel on the Kupferkar where the run traverses below a steep flank.
+// The mantle dives into the slope on the mountain side and drops as a cliff on the valley side.
+function felsTunnel(){
+ const p=PISTES.find(q=>q.name==='Kupferkar');if(!p||!p.X)return;
+ const A={R:21,H:8,Y0:3},s0=Math.round(144/p.ds),count=Math.round(70/p.ds),st=Math.max(1,Math.round(2.5/p.ds)),J=16;
+ const nz=(a,b)=>{const s=Math.sin(a*12.9898+b*78.233)*43758.5453;return s-Math.floor(s)};
+ const pt=(n,la,y)=>[p.X[n]-p.DZ[n]*la,y,p.Z[n]+p.DX[n]*la];
+ const rings=[];for(let i=0;i<=count;i+=st)rings.push(i);if(rings[rings.length-1]!==count)rings.push(count);
+ const v=[],c=[],idx=[],rock=lin('#948d84'),rock2=lin('#b3aba0'),dark=lin('#6a655f'),snow=lin('#eef3f8');
+ const vert=(q,col)=>{v.push(...q);c.push(col.r,col.g,col.b);return v.length/3-1};
+ const IN=[],OUT=[];
+ rings.forEach((i,ri)=>{const n=s0+i,g=gridH(p.X[n],p.Z[n]),end=i===0||i===count,inn=[],out=[];
+  for(let j=0;j<=J;j++){const a=PI*j/J,cs=Math.cos(a),sn=Math.sin(a),k=nz(i,j);
+   let la=A.R*cs*(1+.025*k),y=g+A.Y0+A.H*sn;if(j===0||j===J){const q=pt(n,la,0);y=gridH(q[0],q[2])-1.5}
+   inn.push(vert(pt(n,la,y),dark.clone().lerp(rock,.35*k)));
+   const Ro=(cs<0?A.R+13:A.R+5)+1.5*Math.sin(i*.7+j)*(end?.4:1);let lo=Ro*cs,yo=g+A.Y0+(A.H+5)*sn;
+   if(j===0||j===J){const q=pt(n,lo,0);yo=gridH(q[0],q[2])-2}else{lo+=(nz(j,i)-.5)*2.4;yo+=(nz(i+7,j)-.5)*2.4}
+   const sw=sstep(.55,.8,sn+.3*(nz(i,j+3)-.5));out.push(vert(pt(n,lo,yo),rock.clone().lerp(rock2,nz(i+3,j)).lerp(snow,end?sw*.6:sw)))}
+  IN.push(inn);OUT.push(out)});
+ const quad=(a,b,cc,d)=>idx.push(a,b,cc,a,cc,d);
+ for(let r=0;r<rings.length-1;r++)for(let j=0;j<J;j++){quad(IN[r][j],IN[r+1][j],IN[r+1][j+1],IN[r][j+1]);quad(OUT[r][j],OUT[r][j+1],OUT[r+1][j+1],OUT[r+1][j])}
+ for(const r of [0,rings.length-1])for(let j=0;j<J;j++)quad(IN[r][j],IN[r][j+1],OUT[r][j+1],OUT[r][j]);
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('color',new T.Float32BufferAttribute(c,3));geo.setIndex(idx);geo.computeVertexNormals();
+ const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.95,side:T.DoubleSide}));mesh.castShadow=true;scene.add(mesh);
+ // Warm lamps on both walls every 10 m.
+ const lamps=[],m4=new T.Matrix4();for(let i=4;i<count-2;i+=Math.round(10/p.ds))for(const j of [3,13]){const n=s0+i,g=gridH(p.X[n],p.Z[n]),a=PI*j/J,q=pt(n,A.R*Math.cos(a)*.97,g+A.Y0+A.H*Math.sin(a));
+  lamps.push(new T.Matrix4().compose(new V3(...q),new T.Quaternion().setFromAxisAngle(UPV,Math.atan2(p.DX[n],p.DZ[n])),new V3(1,1,1)))}
+ const lm=new T.InstancedMesh(new T.BoxGeometry(.35,.45,1.8),new T.MeshBasicMaterial({color:lin('#ffcf85'),toneMapped:false}),lamps.length);lamps.forEach((m,i)=>lm.setMatrixAt(i,m));scene.add(lm);
+ // Sign above the upper portal, facing the riders coming down.
+ {const n=s0,g=gridH(p.X[n],p.Z[n]),q=pt(n,0,g+A.Y0+A.H+2.6),sg=new T.Mesh(new T.PlaneGeometry(10,2.6),new T.MeshStandardMaterial({map:textTex(['FELSTUNNEL','Kupferkar · Licht an'],'#2b2f36','#ffd27a'),roughness:.7}));
+  sg.position.set(q[0]-p.DX[n]*.6,q[1],q[2]-p.DZ[n]*.6);sg.rotation.y=Math.atan2(-p.DX[n],-p.DZ[n]);scene.add(sg)}
+ // The rock mantle is solid from outside: a row of colliders along both flanks.
+ for(let i=0;i<=count;i+=Math.max(1,Math.round(3.5/p.ds))){const n=s0+i,g=gridH(p.X[n],p.Z[n]);for(const la of [A.R+4,-(A.R+4)]){const q=pt(n,la,0);addCol(q[0],q[2],2.6,g+A.Y0+A.H+6)}}
+ let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;for(let i=0;i<=count;i++){const n=s0+i;x0=Math.min(x0,p.X[n]);x1=Math.max(x1,p.X[n]);z0=Math.min(z0,p.Z[n]);z1=Math.max(z1,p.Z[n])}
+ TUNNELS.push({p,s0,count,A,bb:[x0-40,x1+40,z0-40,z1+40]})}

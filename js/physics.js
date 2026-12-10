@@ -155,14 +155,14 @@ function tunnelWalls(soft){
   for(let i=0;i<=T0.count;i++){const n=T0.s0+i,d=(r.X[n]-p.x)**2+(r.Z[n]-p.z)**2;if(d<best){best=d;bi=i}}
   const n=T0.s0+bi,along=(p.x-r.X[n])*r.DX[n]+(p.z-r.Z[n])*r.DZ[n];
   if((bi===0&&along<0)||(bi===T0.count&&along>0))continue;
-  const lx=-r.DZ[n],lz=r.DX[n],la=(p.x-r.X[n])*lx+(p.z-r.Z[n])*lz;if(Math.abs(la)>36)continue;
+  const lx=-r.DZ[n],lz=r.DX[n],la=(p.x-r.X[n])*lx+(p.z-r.Z[n])*lz;if(Math.abs(la)>(T0.A||ARCH).R+9)continue;
   hit={t,n,lx,lz,la,g:gridH(r.X[n],r.Z[n])}
  }
  if(!hit){P.tun=null;return}
- const {t,lx,lz,la,g}=hit,yy=Math.max(0,p.y+1.1-g-ARCH.Y0),rho=Math.hypot(la/ARCH.R,yy/ARCH.H),inside=rho<1;
+ const {t,lx,lz,la,g}=hit,A=TUNNELS[t].A||ARCH,yy=Math.max(0,p.y+1.1-g-A.Y0),rho=Math.hypot(la/A.R,yy/A.H),inside=rho<1;
  if(!P.tun||P.tun.t!==t){P.tun={t,inside};return}
  if(inside===P.tun.inside)return;
- let nx=lx*la/ARCH.R**2,ny=yy/ARCH.H**2,nz=lz*la/ARCH.R**2;const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
+ let nx=lx*la/A.R**2,ny=yy/A.H**2,nz=lz*la/A.R**2;const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
  // Back to the side the rider came from, along the arch's radius: in from the walls and down from the
  // roof when inside; out from the walls and up onto the roof when outside.
  const dir=P.tun.inside?1:-1,s=(P.tun.inside?.985:1.015)/rho;
