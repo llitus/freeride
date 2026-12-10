@@ -26,45 +26,8 @@ function updateHUD(dt){
  $('sAlt').textContent=(Math.round(P.p.y+1460)).toLocaleString('de-DE')+' m';$('sScore').textContent=P.score.toLocaleString('de-DE');$('sAir').textContent=P.lastAir>.2?P.lastAir.toFixed(2)+' s':'–';drawMini()}
 
 // Map coordinates stay 800 units wide; the base images are drawn sharper (MR pixels) because the world grew.
-const MW=800,MR=MOBILE?1200:1600,mapBase=document.createElement('canvas'),miniBase=document.createElement('canvas');mapBase.width=mapBase.height=miniBase.width=miniBase.height=MR;const MS=2*WORLD/MW,mp=(x,z)=>[(x+WORLD)/MS,(z+WORLD)/MS];let PINS=[];
-function genMap(){const PCOLS=PISTES.map(p=>new T.Color(p.col));const bx=mapBase.getContext('2d'),im=bx.createImageData(MR,MR),Ld=new V3(-.6,.7,-.4).normalize(),RS=2*WORLD/MR;
- for(let py=0;py<MR;py++)for(let px=0;px<MR;px++){const x=-WORLD+(px+.5)*RS,z=-WORLD+(py+.5)*RS,v=vIdx(x,z),h=bil(HG,x,z),gx=(bil(HG,x+RS,z)-bil(HG,x-RS,z))/(2*RS),gz=(bil(HG,x,z+RS)-bil(HG,x,z-RS))/(2*RS),l=Math.hypot(gx,1,gz),sh=clamp(.55+.75*((-gx*Ld.x+Ld.y-gz*Ld.z)/l),.45,1.25);
-  let r=236,g=242,b=252;const sl=1-1/l;if(sl>.28){r=150;g=145;b=140}if(DENS[v]>.3){r=lerp(r,95,.45);g=lerp(g,128,.45);b=lerp(b,112,.45)}
-  const zn=ZONE[v];if(zn>=0&&EDGE[v]<0){const c=PCOLS[zn];const a=PISTES[zn].groom?.62:.3;r=lerp(r,c.r*255,a);g=lerp(g,c.g*255,a);b=lerp(b,c.b*255,a)}
-  const h2=bil(HG,x+RS,z),h3=bil(HG,x,z+RS);let c=1;if(Math.floor(h/25)!==Math.floor(h2/25)||Math.floor(h/25)!==Math.floor(h3/25))c=.93;const o=(py*MR+px)*4;im.data[o]=r*sh*c;im.data[o+1]=g*sh*c;im.data[o+2]=b*sh*c;im.data[o+3]=255}
- bx.putImageData(im,0,0);bx.setTransform(MR/MW,0,0,MR/MW,0,0);
- bx.fillStyle='rgba(30,60,45,.55)';TREES.forEach((t,i)=>{if(i%3)return;const[a,b]=mp(t.x,t.z);bx.fillRect(a-.8,b-.8,1.6,1.6)});
- bx.lineJoin='round';bx.lineCap='round';
- for(const p of PISTES){bx.beginPath();for(let i=0;i<=p.n;i++)bx.lineTo(...mp(p.X[i],p.Z[i]));bx.lineWidth=8;bx.strokeStyle='#ffffffdc';bx.stroke();bx.lineWidth=5;bx.strokeStyle=p.col;bx.stroke()}
- miniBase.getContext('2d').drawImage(mapBase,0,0);
- bx.setLineDash([7,5]);bx.lineWidth=1.6;bx.strokeStyle='#1a1d2299';LIFTDATA.forEach(L=>{const[a,b]=mp(L.ax,L.az),[c,d]=mp(L.bx,L.bz);bx.beginPath();bx.moveTo(a,b);bx.lineTo(c,d);bx.stroke()});bx.setLineDash([]);
- PINS=[...PISTES.map(p=>{const a=pisteAt(p,10);return{n:p.name,col:p.col,x:a.x,z:a.z,yaw:Math.atan2(a.dx,a.dz)}}),...LIFTDATA.map(L=>({n:L.name+' · '+liftType(L),col:L.kind==='tow'?'#207878':L.kind==='cabin'?'#bc3f14':'#c4142a',x:L.ax+L.dx*4-L.px*12,z:L.az+L.dz*4-L.pz*12,lift:1})),{n:'Village',col:'#7a4e2d',x:0,z:880}];
- // List order: green → blue → red → purple → black, then ungroomed and parks, then lifts.
- PIN_ORDER=[...PISTES.map((p,i)=>i).sort((a,b)=>DIFFORDER.indexOf(PISTES[a].diff)-DIFFORDER.indexOf(PISTES[b].diff)||a-b),...PINS.map((p,i)=>i).slice(PISTES.length)];
- PIN_ORDER.forEach((i,n)=>PINS[i].number=n+1);
- let last='';
- $('pins').innerHTML=PIN_ORDER.map(i=>{const p=PINS[i],grp=i<PISTES.length?PISTES[i].diff:'lift';let head='';
-  if(grp!==last){last=grp;head='<h4>'+(grp==='lift'?'LIFTE &amp; DORF':'<span class="dot" style="background:'+DIFF[grp][0]+'"></span>'+DIFF[grp][1].toUpperCase()+' · '+DIFF[grp][2].toUpperCase())+'</h4>'}
-  return head+'<button data-i="'+i+'"><i style="background:'+p.col+(grp==='gelb'?';color:#1a1404':'')+'">'+p.number+'</i>'+p.n+'</button>'}).join('')}
+const MW=800,MR=MOBILE?1280:2048,mapBase=document.createElement('canvas'),miniBase=document.createElement('canvas');mapBase.width=mapBase.height=miniBase.width=miniBase.height=MR;const MS=2*WORLD/MW,mp=(x,z)=>[(x+WORLD)/MS,(z+WORLD)/MS];let PINS=[];
 let PIN_ORDER=[];
-function drawMap(hov){
- const c=$('mc').getContext('2d'),scale=zoom;
- // Zoom in around the selected run, lift or cursor, without leaving the map.
- const f=cursor||PINS[pin]||{x:0,z:0},hv=MW/2/scale,[fx,fy]=mapCenter||mp(f.x,f.z);mapView={scale,ox:clamp(fx,hv,MW-hv),oy:clamp(fy,hv,MW-hv)};
- c.save();c.translate(MW/2,MW/2);c.scale(scale,scale);c.translate(-clamp(fx,hv,MW-hv),-clamp(fy,hv,MW-hv));c.drawImage(mapBase,0,0,MW,MW);
- if(!cursor&&PISTES[pin]){
-  const route=PISTES[pin];c.beginPath();for(let i=0;i<=route.n;i++)c.lineTo(...mp(route.X[i],route.Z[i]));c.lineWidth=8/scale;c.strokeStyle='#11283b';c.stroke();c.lineWidth=4/scale;c.strokeStyle='#ffce21';c.stroke()
- }
- const dot=i=>{
-  const p=PINS[i],[a,b]=mp(p.x,p.z),active=!cursor&&pin===i,small=i>=PISTES.length&&!active;
-  c.fillStyle=p.col;c.strokeStyle=active?'#ffce21':'#fff';c.lineWidth=(active?4:1.7)/scale;c.beginPath();c.arc(a,b,(small?5:active?15:12)/scale,0,TAU);c.fill();c.stroke();
-  if(!small){c.fillStyle='#fff';c.font='bold '+14/scale+'px Arial';c.textAlign='center';c.fillText(p.number,a,b+5/scale)}
- };
- PINS.forEach((p,i)=>{if(i!==pin)dot(i)});dot(pin);paintPeers(c,1,scale);
- const [a,b]=mp(P.p.x,P.p.z);c.save();c.translate(a,b);c.scale(1/scale,1/scale);c.rotate(PI-P.yaw);c.fillStyle='#ff3b30';c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.moveTo(0,-12);c.lineTo(8,9);c.lineTo(0,5);c.lineTo(-8,9);c.closePath();c.fill();c.stroke();c.restore();
- if(cursor){const [x,z]=mp(cursor.x,cursor.z);c.beginPath();c.arc(x,z,11/scale,0,TAU);c.strokeStyle='#152c47';c.lineWidth=6/scale;c.stroke();c.strokeStyle='#ffce21';c.lineWidth=3/scale;c.stroke()}
- c.restore()
-}
 const mmc=$('mm').getContext('2d');
 function drawMini(){const k=2.64*WORLD/1720,[px,py]=mp(P.p.x,P.p.z),W=312;mmc.save();mmc.clearRect(0,0,W,W);mmc.beginPath();mmc.arc(W/2,W/2,W/2,0,TAU);mmc.clip();mmc.fillStyle='#dfe8f3';mmc.fillRect(0,0,W,W);mmc.translate(W/2,W/2);mmc.rotate(PI+cs.yaw);mmc.translate(-px*k,-py*k);mmc.drawImage(miniBase,0,0,MW*k,MW*k);paintPeers(mmc,k,1);mmc.restore();edgePeers(px,py,k,W);
  mmc.fillStyle='#ff3b30';mmc.strokeStyle='#fff';mmc.lineWidth=3;mmc.beginPath();mmc.moveTo(W/2,W/2-16);mmc.lineTo(W/2+11,W/2+13);mmc.lineTo(W/2,W/2+6);mmc.lineTo(W/2-11,W/2+13);mmc.closePath();mmc.fill();mmc.stroke()}
@@ -72,7 +35,6 @@ let mapHov=null;
 function mapOn(){return $('map').classList.contains('on')}
 let cursor=null;
 let draft=4,zoom=1,mapCenter=null,mapView=null;
-function zoomMap(f){zoom=clamp(zoom*f,1,5);if(zoom===1)mapCenter=null;markPin(false)}
 let picker='',row=0,kitDraft=null;
 const choices=[4,0,1,2,3];
 function drawPicker(){
@@ -110,9 +72,6 @@ function pickKey(c){
  if(dir){if(m)row=(row+n+dir)%n;else cycleGear(dir)}
  drawPicker()
 }
-function drawMapHint(){
- $('zoom').textContent=zoom>1?'Gesamt · Z':'Zoom · Z'
-}
 function markPin(scroll=true){
  const a=cursor||PINS[pin];
  const all=Array.from($('pins').querySelectorAll('button')).sort((a,b)=>+a.dataset.i-b.dataset.i);
@@ -127,13 +86,9 @@ function markPin(scroll=true){
 function openMap(){
  if(!started)return;
  $('help').classList.remove('on');releaseAll();cursor=null;pin=sel;draft=store.get('preferredMode',mode);zoom=1;mapCenter=null;
- $('map').classList.add('on');markPin()
+ $('map').classList.add('on');markPin(false);mapOpened()
 }
 function closeMap(){$('map').classList.remove('on');cursor=null;releaseAll()}
-function focusPin(i){
- pin=i;cursor=null;mapCenter=null;
- markPin()
-}
 function travel(a,i){
  if(!a)return;
  if(PISTES[i])store.set('preferredMode',draft);mode=PISTES[i]?draft:4;if(PISTES[i])sel=i;
@@ -147,7 +102,7 @@ function mapKey(c){
  if(c==='KeyG'){closeMap();openPicker('mode');return}
  if(['KeyM','Escape'].includes(c)){closeMap();return}
  if(['KeyF','Enter','Space'].includes(c)){travel(cursor||PINS[pin],cursor?-1:pin);return}
- if(c==='KeyZ'){zoom=zoom>1?1:2.4;mapCenter=null;markPin(false);return}
+ if(c==='KeyZ'){mapToggleZoom();return}
  if(['Equal','NumpadAdd','BracketRight'].includes(c)){zoomMap(1.4);return}if(['Minus','NumpadSubtract','Slash'].includes(c)){zoomMap(1/1.4);return}
  const delta={KeyI:[0,-1],KeyK:[0,1],KeyJ:[-1,0],KeyL:[1,0]}[c];
  if(delta){const a=cursor||PINS[pin];cursor={x:clamp(a.x+delta[0]*24,-WORLD+20,WORLD-20),z:clamp(a.z+delta[1]*24,-WORLD+20,WORLD-20)};markPin();return}

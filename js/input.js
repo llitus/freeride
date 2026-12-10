@@ -230,23 +230,3 @@ addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspe
  const end=e=>{if(e.pointerId!==joy.id||!pad.classList.contains('dyn'))return;joy.id=null;joyRelease();home()};
  addEventListener('pointerup',end);addEventListener('pointercancel',end)
 }
-// Trail map: mouse wheel and two-finger pinch zoom around the pointer, drag to pan, tap a dot to pick it.
-{
- const mc=$('mc'),pts=new Map();let drag=null,pinch=0,moved=false;
- const local=(cx,cy)=>{const r=mc.getBoundingClientRect();return[(cx-r.left)/r.width*MW,(cy-r.top)/r.height*MW]};
- const toMap=(sx,sy)=>{const v=mapView||{scale:1,ox:MW/2,oy:MW/2};return[(sx-MW/2)/v.scale+v.ox,(sy-MW/2)/v.scale+v.oy]};
- const zoomAt=(cx,cy,f)=>{const [sx,sy]=local(cx,cy),[mx,my]=toMap(sx,sy);zoom=clamp(zoom*f,1,5);mapCenter=zoom===1?null:[mx-(sx-MW/2)/zoom,my-(sy-MW/2)/zoom];markPin(false)};
- mc.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.2:1/1.2)},{passive:false});
- mc.addEventListener('pointerdown',e=>{e.preventDefault();try{mc.setPointerCapture(e.pointerId)}catch{}pts.set(e.pointerId,[e.clientX,e.clientY]);
-  if(pts.size===1){const v=mapView||{ox:MW/2,oy:MW/2};drag={x:e.clientX,y:e.clientY,c:[v.ox,v.oy]};moved=false}
-  else if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);moved=true}});
- mc.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
-  if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch>0)zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,d/pinch);pinch=d;return}
-  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>6)moved=true;
-  if(moved&&zoom>1){const r=mc.getBoundingClientRect();mapCenter=[drag.c[0]-dx*MW/r.width/zoom,drag.c[1]-dy*MW/r.height/zoom];markPin(false)}});
- const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
-  if(!pts.size&&drag&&!moved){const [mx,my]=toMap(...local(e.clientX,e.clientY));let best=-1,bd=18/zoom;
-   PINS.forEach((p,i)=>{const [a,b]=mp(p.x,p.z),d=Math.hypot(a-mx,b-my);if(d<bd){bd=d;best=i}});if(best>=0)focusPin(best)}
-  if(pts.size<2)pinch=0;if(!pts.size)drag=null};
- mc.addEventListener('pointerup',up);mc.addEventListener('pointercancel',up)
-}
