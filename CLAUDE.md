@@ -1,0 +1,55 @@
+# Freeride Summit – Arbeitsnotizen für Claude
+
+three.js-Skispiel ohne Build-Schritt und ohne Server. Läuft über GitHub Pages vom Branch `main`:
+https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
+
+## Regeln
+- Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
+- **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (1.7.13 → 1.7.13). Die Nummer steht nur
+  in `index.html`, 25-mal (`?v=` an jedem Skript und der Ladebildschirm): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
+  Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
+- Commit-Nachricht auf Deutsch: `Version X: was neu ist`. Dazu die Co-Authored-By-Zeile.
+- Die alte Karte bleibt. Neue Ideen kommen als kleine Updates dazu.
+- Code darf auf mehrere Dateien verteilt sein.
+- Python und Node fehlen auf diesem Rechner. Für Änderungen sed, awk, Heredocs oder Edit/Write nutzen.
+
+## Aufbau
+Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
+core → terrain → render → world → lifts → park → effects → rider → physics → animation → atmosphere → sled → ui → net →
+input → pistemap → wardrobe → race → leaderboards → main (+ `dev.js` nur auf localhost).
+
+**Achtung, Namenskonflikte:** Alle Skripte teilen sich einen globalen Namensraum. Ein doppeltes `const` oder `let`
+bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest. Vor neuen globalen Namen deshalb
+`grep -nw "name" js/*.js` laufen lassen. Bekannte Namen: `keyOf` (race), `order` (race), `current` (race).
+
+| Datei | Inhalt |
+|---|---|
+| core.js | Helfer (`$`, `clamp`, `lerp`, `V3`, `store.get/set`), Zufall, Rauschen |
+| terrain.js | `WORLD=3000`; `hAt(x,z)=gridH+featH`; `regFeat({fn,bb})`; `PISTES` (neue Pisten **ans Ende** pushen), `RATING[name]`, `DIFF`, `DIFFORDER`; `LIFTS`; `pisteAt(p,s)` gibt `{x,z,dx,dz}` |
+| world.js | Gelände-Mesh, Pisten-Präparierung, Sprünge, Rails, Felsen, Bäume; `addCol(x,z,r,top)` für Kollisionskreise |
+| lifts.js | `LIFTDATA`, Stationen, Sessel |
+| park.js | `GATES` (Start-/Zieltore der Zeitmessung), Wälder, `TUNNELS` (Bogen `A:{R,H,Y0}`), `felsTunnel`, `BRIDGES`/`haengebruecke`, `genWaldpark`, `genAdlerkante`, `genFeatures` |
+| rider.js | `gear` (board: 0 Ski, 1 Snowboard, 2 Schneemobil), Outfits, Skelett, `applyGear` |
+| physics.js | `P` (Spielerzustand, `P.mode`: ski/air/grind/lift/crash), `K` (gedrückte Tasten, z. B. `K.KeyW`), `teleport`, `crash(reason)`, `simulate(dt)`, `checkGates`, `BEST`, `tunnelWalls`, `bridgeRails` |
+| sled.js | Schneemobil, `isSled()`, `showSled()`: Wechsel aufs Mobil bricht Rennen und Zeitmessung ab |
+| ui.js | HUD, `toast`, `say`, Minimap, `openMap`, `askName`/`submitName`, `launch`, `resumePlay` |
+| net.js | Multiplayer über Trystero 0.27: Nostr **und** MQTT parallel (`NET_WAYS`), Peers nach Sitzungs-ID `u` zusammengeführt, Zeitstempel-Puffer für flüssige Wiedergabe. Ohne TURN-Server |
+| pistemap.js | Pistenplan (Taste M): Relief, Zoom, Legende, Liste |
+| race.js | Modi (0 Abfahrt, 1 Slalom, 2 Tricks, 3 Lawine, 4 frei), `sel`, `order`, `current()`, `go()`, `finishRun`, `records` |
+| leaderboards.js | Weltweite Bestenlisten über Nostr, `lbPublish` |
+| main.js | Laden in Schritten (`setLoad`), danach `askName()` und die Bildschleife `frame` |
+
+## Testen
+- Server: `preview_start` mit Namen `freeride` (http://localhost:8765). Er wird von `tools/serve.ps1` bedient.
+- **Das Browserfenster muss sichtbar sein** (`show_pane` preview). Bei einem versteckten Tab bleibt das Laden
+  stehen, weil requestAnimationFrame pausiert.
+- Auf localhost lädt `js/dev.js` die Testhilfe `DEV`, siehe dort. Typischer Ablauf in einem einzigen `javascript_tool`-Aufruf:
+  ```js
+  await DEV.start();                 // warten bis geladen, Name „Tester“, offline
+  DEV.piste('Waldpark');             // auf einer Piste starten
+  JSON.stringify(DEV.ride(20,{keys:['KeyW']}))   // 20 s fahren: Stürze, km/h, Strecke
+  ```
+- Zwei Spieler: zweiten Tab öffnen, in beiden `await DEV.start({online:true})`. Oder ohne zweiten Tab
+  `DEV.fakePeer('Bot',x,z)`.
+- `DEV.errors` sammelt JS-Fehler seit dem Laden.
+- Bei kleinen Änderungen reicht ein kurzer Test. Gründlich testen bei Physik, Multiplayer und Rennen.
