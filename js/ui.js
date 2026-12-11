@@ -154,6 +154,7 @@ function submitName(){
   $('nameError').textContent='Bitte 1–16 Zeichen eingeben. Erlaubt sind Buchstaben, Zahlen, _ und -.';return
  }
  riderName=name;steez=clamp(Math.round(Number(store.get(steezKey(),0))||0),0,2147483647);store.set('alpinNick9',name);naming=false;
+ if(kitLocked(OUT))wearKit(0);
  field.blur?.();$('identity').hidden=true;releaseAll();nextSync=0;liveLabel()
 }
 function roster(){

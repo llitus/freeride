@@ -11,7 +11,14 @@ const OUTFITS=[
  ['Retro','#08c3c3','#f62aa2','#483ba7','#ffffff','#ee4baf'],
  ['Polarlicht','#101827','#b4ed25','#141720','#101722','#b4ed25']
 ].forEach(([name,jacket,yoke,pants,helmet,acc])=>OUTFITS.push({...OUTFITS[0],name,jacket,yoke,pants,helmet,acc,pack:yoke,skiAcc:acc,frame:helmet,ski:pants}));
-let OUT=OUTFITS[clamp(store.get('fs3d_kit',0),0,8)];
+// Unlockable outfits: worn only once the rider has collected 'need' Steez (since 1.7.17).
+[
+ ['Blue-Bull-Helm','#1d2a5a','#ffcb3d','#14193a','#0b2884','#ffcb3d',500000],
+ ['JAKO-Jacke Neon','#ff3b1f','#111111','#1a1a1a','#111111','#ff7a1a',1000000],
+ ['Jesper Tjärden','#005293','#fecb00','#f2f2f2','#fecb00','#005293',5000000]
+].forEach(([name,jacket,yoke,pants,helmet,acc,need])=>OUTFITS.push({...OUTFITS[0],name,jacket,yoke,pants,helmet,acc,pack:yoke,skiAcc:acc,frame:helmet,ski:pants,need}));
+const kitLocked=o=>!!o&&!!o.need&&steez<o.need,kitNeed=o=>o.name+' · Freischaltung ab '+o.need.toLocaleString('de-DE')+' Steez';
+let OUT=OUTFITS[clamp(store.get('fs3d_kit',0),0,OUTFITS.length-1)];
 const BODY=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.02}),SKIN=new T.MeshStandardMaterial({color:lin('#d79f82'),roughness:.72}),
  SHELL=new T.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.05}),
  CLOTH=new T.MeshStandardMaterial({vertexColors:true,roughness:.7,metalness:0,skinning:true}),
@@ -56,7 +63,7 @@ function design(u,t,k){
  }
 }
 function gearPreview(){
- const k=kitDraft,a=palette[k.base],b=palette[k.trim],o=OUTFITS[k.outfit]||OUT,names=[['Ski','Snowboard','Schneemobil'][k.board],a[0],b[0],patterns[k.style],symbols[k.symbol],(k.outfit+1)+' · '+o.name];
+ const k=kitDraft,a=palette[k.base],b=palette[k.trim],o=OUTFITS[k.outfit]||OUT,names=[['Ski','Snowboard','Schneemobil'][k.board],a[0],b[0],patterns[k.style],symbols[k.symbol],(k.outfit+1)+' · '+o.name+(kitLocked(o)?' · ab '+o.need.toLocaleString('de-DE')+' Steez':'')];
  const slab=(y,h,i)=>{
   let ink='';
   for(let j=0;j<20;j++){
@@ -232,12 +239,12 @@ function showEquipment(){
  for(const m of SK.pole)m.visible=!gear.board
 }
 function applyGear(k){
- const {outfit,...g}=k,changed=OUTFITS[outfit]&&OUTFITS[outfit]!==OUT;
- if(changed)wearKit(outfit);
+ const {outfit,...g}=k,want=OUTFITS[outfit]&&OUTFITS[outfit]!==OUT,changed=want&&wearKit(outfit),locked=want&&!changed;
+
  const same=Object.keys(g).every(key=>g[key]===gear[key]);
  gear={symbol:0,...g};store.set('alpinGear7',gear);trPrev[0]=trPrev[1]=null;
  if(!same){repaint();showEquipment();photos.length=0;shots.length=0}
- toast(['Ski','Snowboard','Schneemobil'][gear.board]+' · '+patterns[gear.style]+(changed?' · '+OUT.name:''))
+ toast(locked?kitNeed(OUTFITS[outfit]):['Ski','Snowboard','Schneemobil'][gear.board]+' · '+patterns[gear.style]+(changed?' · '+OUT.name:''))
 }
 const blades=SK.ski.map(ski=>{const copy=ski.clone(false);for(const item of ski.children)if(!item.userData.boot)copy.add(item.clone());nearScene.add(copy);return copy});
 const markMats=emblems.map(glyph=>{

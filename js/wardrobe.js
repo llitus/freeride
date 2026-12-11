@@ -30,12 +30,12 @@ function takePhotos(){
   }
  }finally{renderer.setRenderTarget(old);renderer.setClearColor(bg,alpha);rt.dispose();scene.add(rig);restore(saved);OUT=prior;repaint();rig.updateMatrixWorld(true)}
 }
-$('kits').innerHTML=OUTFITS.map((o,i)=>'<button data-o="'+i+'" class="look"><kbd>'+(i+1)+'</kbd><canvas width="216" height="222"></canvas><span>'+o.name+'</span></button>').join('');
-function wearKit(i){OUT=OUTFITS[i];store.set('fs3d_kit',i);repaint()}
+$('kits').innerHTML=OUTFITS.map((o,i)=>'<button data-o="'+i+'" class="look"><kbd>'+(i+1)+'</kbd><canvas width="216" height="222"></canvas><span>'+o.name+'</span>'+(o.need?'<em class="need">ab '+(o.need/1e6).toLocaleString('de-DE')+' Mio. Steez</em>':'')+'</button>').join('');
+function wearKit(i){const o=OUTFITS[i];if(!o)return false;if(kitLocked(o)){toast(kitNeed(o));return false}OUT=o;store.set('fs3d_kit',i);repaint();return true}
 const shots=[];
 function outfitShot(i){if(!photos.length)takePhotos();return shots[i]||(shots[i]=photos[i]?photos[i].toDataURL('image/png'):'')}
 function setKit(i){
- wearKit(i);
+ if(!wearKit(i))return;
  $('kitn').textContent=OUT.name;
  $('colors').innerHTML=[OUT.jacket,OUT.yoke,OUT.pants,OUT.helmet].map(c=>'<i style="background:'+c+'"></i>').join('');
  document.querySelectorAll('.look').forEach((b,j)=>{b.classList.toggle('worn',i===j);b.setAttribute('aria-pressed',String(i===j))});
@@ -45,7 +45,7 @@ let wardDirect=false;
 // direct: opened with O from the slope, so O or Esc go straight back to riding.
 function dress(on,direct=false){
  releaseAll();wardrobe=on;if(on)wardDirect=direct;
- if(on){$('help').classList.remove('on');takePhotos();setKit(OUTFITS.indexOf(OUT))}
+ if(on){$('help').classList.remove('on');takePhotos();document.querySelectorAll('.look').forEach((b,j)=>b.classList.toggle('locked',kitLocked(OUTFITS[j])));setKit(OUTFITS.indexOf(OUT))}
  $('closet').classList.toggle('on',on)
 }
 function clothesKey(c){
@@ -54,5 +54,5 @@ function clothesKey(c){
  if(['KeyI','KeyO','KeyF','Escape','Enter','Space'].includes(c)){dress(false);openPicker('gear');row=5;drawPicker();return}
  if(c==='KeyM'){dress(false);openMap();return}
  const n=Number(c.slice(-1)),move={KeyW:-3,KeyS:3,KeyA:-1,KeyD:1,ArrowUp:-3,ArrowDown:3,ArrowLeft:-1,ArrowRight:1}[c];
- if(n>=1&&n<=9)setKit(n-1);else if(move)setKit((OUTFITS.indexOf(OUT)+move+9)%9)
+ if(n>=1&&n<=9)setKit(n-1);else if(move)setKit((OUTFITS.indexOf(OUT)+move+OUTFITS.length)%OUTFITS.length)
 }

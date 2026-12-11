@@ -301,7 +301,7 @@ body.touch #chatlog{bottom:calc(190px + env(safe-area-inset-bottom,0px))}
 #full{position:absolute;inset:0;width:100%;height:calc(100% - 45px);object-fit:contain;filter:drop-shadow(4px 14px 9px #00152977)}
 .caption{position:absolute;bottom:0;left:0;right:0;background:#f0f5fc;color:#0a2035;padding:10px 17px;font:italic 800 28px 'Barlow Condensed',sans-serif}
 #colors{display:flex;gap:4px}#colors i{width:19px;height:19px;border:1px solid #0003;transform:skew(-12deg)}
-#kits{display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:9px;min-height:0}
+#kits{display:grid;grid-template:repeat(4,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:7px;min-height:0}
 .look{position:relative;border:1px solid #ffffff59;background:linear-gradient(#26394dbd,#0b1826e8);overflow:hidden;cursor:pointer;color:white;padding:0}
 .look:hover{background:#3b586b}
 .look.worn{border:2px solid #ffda48;background:linear-gradient(#798da8,#233b50);box-shadow:inset 0 -5px #ffda48}
@@ -460,3 +460,7 @@ body.touch #chatlog{bottom:calc(190px + env(safe-area-inset-bottom,0px))}
 @media (max-width:820px){#mapgrid{grid-template-columns:1fr}#maplist{display:none}#mapgrid.alt #maplist{display:block}#mapgrid.alt #mapwrap{display:none}
  #mapc{width:100vw;height:100dvh;border-radius:0;padding:8px}#mapc header{font-size:22px;gap:6px}#legend{order:3;flex-basis:100%;justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap}#legend button{flex:none;padding:4px 8px}#legend button small{display:none}
  #liveWrap{display:none}#mi,#tip{font-size:12px}}
+/* Unlockable outfits: price tag in the corner while locked (1.7.17) */
+.look .need{position:absolute;right:5px;top:6px;z-index:2;background:#081724dd;color:#ffda48;font:bold 11px/18px Arial;padding:0 6px;border-radius:3px;font-style:normal}
+.look:not(.locked) .need{display:none}
+.look.locked canvas{opacity:.55;filter:grayscale(.6)}
