@@ -45,7 +45,7 @@ function chalet(x,z,w,d,hh,rot,big){const g=new T.Group(),gh=Math.min(hAt(x-w/2,
  }
  beam(w*.22,2.1+hh+w*.3,d*.2,1.02,.16,1.02,snow);
  g.add(new T.Mesh(mergeGeos(details),timberMat),new T.Mesh(mergeGeos(lamps),WINMAT));
- g.position.set(x,gh,z);g.rotation.y=rot;g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);addCol(x,z,Math.max(w,d)*.55,gh+hh+3);return g}
+ g.position.set(x,gh,z);g.rotation.y=rot;g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);return g}// no collider: riders pass through houses (since 1.7.16)
 
 const fleet={};
 const liftType=L=>L.kind==='tow'?'Schlepplift':L.kind==='cabin'?'Gondel':'Sessellift';

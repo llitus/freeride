@@ -22,7 +22,8 @@ function mountainWoods(kinds,mats){
   mesh.frustumCulled=false;scene.add(mesh)
  }
 }
-const sponsors=[['z0nexSMP','#112635','#78f8b8','SERVER  /  01'],['BlueBull','#0b2884','#ffcb3d','ALPINE SERIES'],['torion969','#340d4c','#ff76be','FREERIDE CLUB']];
+const sponsors=[['z0nexSMP','#112635','#78f8b8','SERVER  /  01'],['BlueBull','#0b2884','#ffcb3d','ALPINE SERIES'],['torion969','#340d4c','#ff76be','FREERIDE CLUB'],
+ ['Blox.Net','#0a1f3d','#3fc4ff','SERVER HOSTING'],['QUEEPERS','#7a0d18','#ffd66b','WEIHNACHTSMARKT'],['KONG STRONG','#151515','#ff8a1f','POWER DRINK']];
 const panels=[];
 function bannerMat(slot){
  if(!panels[slot]){
@@ -85,7 +86,7 @@ function iceGalleries(){
   const count=Math.floor(length/3),s0=Math.round(u*p.n),v=[],c=[],ids=[],lv=[],lc=[],li=[],glow=lin(color);
   // Banners hang between the light rings (every 7th arch) and keep clear of the portals.
   const sec=sections.findIndex(q=>q[0]===u);
-  for(let i=10,k=0;i<count-6;i+=12,k++)hangBanner(p,s0+i,(k+sec)%3,parts);
+  for(let i=10,k=0;i<count-6;i+=12,k++)hangBanner(p,s0+i,(bannerMat.n=(bannerMat.n??-1)+1)%sponsors.length,parts);// one running count over all tunnels, so every sponsor hangs somewhere
   {let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;for(let i=0;i<=count;i++){const n=s0+i;x0=Math.min(x0,p.X[n]);x1=Math.max(x1,p.X[n]);z0=Math.min(z0,p.Z[n]);z1=Math.max(z1,p.Z[n])}
    TUNNELS.push({p,s0,count,bb:[x0-40,x1+40,z0-40,z1+40]})}
   const arch=(i,j,shrink=0)=>{
