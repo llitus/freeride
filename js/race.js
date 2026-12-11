@@ -71,7 +71,7 @@ function raceHUD(){
  $('racebar').textContent=(Math.abs(angle)>1.8?(angle>0?'↶ Umkehren':'↷ Umkehren'):angle>.1?'◀ Links':angle<-.1?'Rechts ▶':'▲ Geradeaus')+'　'+Math.round(target?ahead:Math.hypot(dx,dz))+' m bis '+(mark?'zum Tor':'ins Ziel')+'　'
 }
 function finishRun(lost){
- const r=race,pts=P.score-r.base,score=mode===2?pts:r.t+r.miss*3,key=keyOf(),best=records[key],win=!lost&&(best==null||(mode===2?score>best:score<best));
+ const r=race,pts=P.score-r.base,score=mode===2?pts:r.t+r.miss*3,key=keyOf(),best=records[key],win=!lost&&!isSled()&&(best==null||(mode===2?score>best:score<best));
  if(win){records[key]=score;store.set('alpine_records',records)}
  $('resultLabel').textContent=r.p.name+'  /  '+modes[mode][0];
  $('result').textContent=lost?'Eingeholt!':valueOfRun(score);
