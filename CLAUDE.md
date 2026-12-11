@@ -5,7 +5,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 
 ## Regeln
 - Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
-- **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (1.7.13 → 1.7.13). Die Nummer steht nur
+- **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
   in `index.html`, 25-mal (`?v=` an jedem Skript und der Ladebildschirm): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
 - Commit-Nachricht auf Deutsch: `Version X: was neu ist`. Dazu die Co-Authored-By-Zeile.
