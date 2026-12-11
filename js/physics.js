@@ -34,7 +34,7 @@ function stepSki(h,pop){
  P.latA=damp(P.latA,clamp(sp*yr,-grip*1.1,grip*1.1)+(Math.abs(vl)>.3?-Math.sign(vl)*Math.min(4,Math.abs(vl)*3):0),14,h);
  P.skid=damp(P.skid,Math.min(1,Math.max(0,Math.abs(vl)-grip*h)*2.2+P.brake*sstep(2,8,sp)),8,h);
  P.skidT=P.skid>.8&&sp>19&&!P.brake?P.skidT+h:Math.max(0,P.skidT-h*2);if(P.skidT>1.35&&!isSled()){P.skidT=0;crash('Verkantet');return}
- const Nf=G*Math.max(.25,n.y),mu=lerp(.032,.075,pw)+P.brake*(gear.board===1?1.18:gear.board?.8:.52)+P.skid*.06,cd=lerp(.0039,.0022,P.tuck)*(1+P.charge*.15);
+ const Nf=G*Math.max(.25,n.y),mu=lerp(.026,.075,pw)+P.brake*(gear.board===1?1.18:gear.board?.8:.52)+P.skid*.06,cd=lerp(.0039,.0022,P.tuck)*(1+P.charge*.15)*(1-.12*gr);// groomed snow runs a bit faster (since 1.7.15)
  const dec=mu*Nf+cd*sp*sp+pw*.055*sp*(1-.5*sstep(10,24,sp)),vtl=vt.length();
  if(vtl>1e-4)acc.addScaledVector(vt,-Math.min(dec,vtl/h)/vtl);
  if(isSled())sledDrive(h,sp,fV,gt,vt,acc,inU()&&!inD());else if(inU()&&!inD()&&!load&&sp<29)acc.addScaledVector(fV,3.8*(1-sp/29)+Math.max(0,1-sp/9)*(4+Math.max(0,-gt.dot(fV))));
