@@ -1,0 +1,13 @@
+# Freeride Summit multiplayer server. Upload from this folder: npx.cmd wrangler deploy
+name = "freeride-mp"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+[[durable_objects.bindings]]
+name = "MOUNTAIN"
+class_name = "Mountain"
+
+# Free plan: Durable Objects with SQLite storage.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Mountain"]

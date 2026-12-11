@@ -6,8 +6,10 @@
 // Messages: 'st' = rider state (27 numbers + name), 'chat' = text message.
 // Everything received is validated, other players can never run code here.
 // ---------------------------------------------------------------------------------------------
-// Nostr: 10 of Trystero's relays (picked the same way for everybody). MQTT: all public brokers.
-const NET_WAYS=[{name:'nostr',urls:['https://cdn.jsdelivr.net/npm/trystero@0.27.0/+esm','https://esm.sh/trystero@0.27.0'],cfg:{relayConfig:{redundancy:10}}},
+// Server: our own room on Cloudflare (cloudflare/worker.js), works in every network. Nostr and MQTT stay as a
+// fallback for direct WebRTC: 10 of Trystero's Nostr relays (picked the same way for everybody), all public MQTT brokers.
+const NET_SERVER='wss://freeride-mp.freeride-sumit.workers.dev';
+const NET_WAYS=[{name:'server',server:NET_SERVER},{name:'nostr',urls:['https://cdn.jsdelivr.net/npm/trystero@0.27.0/+esm','https://esm.sh/trystero@0.27.0'],cfg:{relayConfig:{redundancy:10}}},
  {name:'mqtt',urls:['https://cdn.jsdelivr.net/npm/@trystero-p2p/mqtt@0.27.0/+esm','https://esm.sh/@trystero-p2p/mqtt@0.27.0'],cfg:{}}];
 // Local test copies (localhost) meet in their own space, so tests never show up on the real mountain.
 const NET_APP=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'freeride-summit-lokal-test'+MAPID:'freeride-summit-multiplayer-v1'+MAPID,PUBLIC_ROOM='berg',MAX_PEERS=40;
@@ -138,6 +140,36 @@ function packet(){
  ...[P.latA,P.spinV,P.flipV].map(v=>Math.round(clamp(v,-40,40))+40),+(P.brakeSide>0),gear.symbol||0,steez].map(n=>Math.round(n*100)/100)
 }
 const ZERO_LIVE=new V3();
+// A room on our own server that behaves like a Trystero room (makeAction, onPeerJoin/Leave, getPeers, ping, leave).
+// It reconnects by itself; while it is down the riders stay reachable over the direct WebRTC ways.
+function wsRoom(base,appId,roomId){
+ const acts={},joins=[],leaves=[],peerSet=new Set();let ws=null,alive=true,tries=0,timer=0,rtt=0,pingAt=0;
+ const url=base.replace(/\/$/,'')+'/room/'+encodeURIComponent(appId)+'/'+encodeURIComponent(roomId);
+ const lost=id=>{if(peerSet.delete(id))leaves.forEach(f=>f({peerId:id}))},found=id=>{if(!peerSet.has(id)){peerSet.add(id);joins.forEach(f=>f({peerId:id}))}};
+ const open=()=>{
+  if(!alive)return;try{ws=new WebSocket(url)}catch{timer=setTimeout(open,5000);return}
+  ws.onmessage=e=>{
+   if(e.data==='pong'){rtt=performance.now()-pingAt;return}
+   let m;try{m=JSON.parse(e.data)}catch{return}
+   if(m.type==='hi'){tries=0;const now=new Set(m.peers);[...peerSet].forEach(id=>{if(!now.has(id))lost(id)});m.peers.forEach(found)}
+   else if(m.type==='join')found(m.id);
+   else if(m.type==='leave')lost(m.id);
+   else if(m.a&&acts[m.a]&&typeof m.from==='string')acts[m.a].forEach(f=>f(m.d,{peerId:m.from}))
+  };
+  ws.onclose=()=>{if(!alive)return;[...peerSet].forEach(lost);timer=setTimeout(open,Math.min(15000,800*2**tries++))}
+ };
+ const beat=setInterval(()=>{if(ws&&ws.readyState===1){pingAt=performance.now();ws.send('ping')}},4000);
+ open();
+ return {
+  makeAction(name){acts[name]=[];return {
+   send(d,o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o&&o.target?{a:name,d,to:o.target}:{a:name,d}));return Promise.resolve()},
+   onMessage(f){acts[name].push(f)}}},
+  onPeerJoin(f){joins.push(f)},onPeerLeave(f){leaves.push(f)},onError(){},
+  getPeers(){return Object.fromEntries([...peerSet].map(id=>[id,true]))},
+  ping(){return Promise.resolve(rtt?Math.round(rtt*2):undefined)},
+  leave(){alive=false;clearTimeout(timer);clearInterval(beat);try{ws&&ws.close()}catch{}peerSet.clear();return Promise.resolve()}
+ }
+}
 async function loadLib(urls){
  for(const url of urls){try{const lib=await import(url);if(lib.joinRoom)return lib}catch{}}
  return null
@@ -152,7 +184,7 @@ const livePeerCount=()=>room?room.list.reduce((n,x)=>n+Object.keys(x.r.getPeers?
 async function connect(){
  connecting=true;const epoch=netEpoch;
  try{
-  const libs=await Promise.all(NET_WAYS.map(w=>loadLib(w.urls)));
+  const libs=await Promise.all(NET_WAYS.map(w=>'server' in w?(w.server?{joinRoom:(c,rm)=>wsRoom(w.server,c.appId,rm)}:null):loadLib(w.urls)));
   if(epoch!==netEpoch)return;
   if(!libs.some(Boolean))throw Error('Multiplayer-Bibliothek nicht erreichbar');
   const R={list:[],failed:new Set()};room=R;joinedAt=performance.now();

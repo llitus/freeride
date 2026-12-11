@@ -33,7 +33,7 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | physics.js | `P` (Spielerzustand, `P.mode`: ski/air/grind/lift/crash), `K` (gedrückte Tasten, z. B. `K.KeyW`), `teleport`, `crash(reason)`, `simulate(dt)`, `checkGates`, `BEST`, `tunnelWalls`, `bridgeRails` |
 | sled.js | Schneemobil, `isSled()`, `showSled()`: Wechsel aufs Mobil bricht Rennen und Zeitmessung ab |
 | ui.js | HUD, `toast`, `say`, Minimap, `openMap`, `askName`/`submitName`, `launch`, `resumePlay` |
-| net.js | Multiplayer über Trystero 0.27: Nostr **und** MQTT parallel (`NET_WAYS`), Peers nach Sitzungs-ID `u` zusammengeführt, Zeitstempel-Puffer für flüssige Wiedergabe. Ohne TURN-Server |
+| net.js | Multiplayer: zuerst eigener Server (`NET_SERVER`, `wsRoom`), dazu Trystero 0.27 mit Nostr und MQTT als Ausweichwege (`NET_WAYS`), Peers nach Sitzungs-ID `u` zusammengeführt, Zeitstempel-Puffer für flüssige Wiedergabe. Ohne TURN-Server |
 | pistemap.js | Pistenplan (Taste M): Relief, Zoom, Legende, Liste |
 | race.js | Modi (0 Abfahrt, 1 Slalom, 2 Tricks, 3 Lawine, 4 frei), `sel`, `order`, `current()`, `go()`, `finishRun`, `records` |
 | leaderboards.js | Weltweite Bestenlisten über Nostr, `lbPublish` |
@@ -53,3 +53,11 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
   `DEV.fakePeer('Bot',x,z)`.
 - `DEV.errors` sammelt JS-Fehler seit dem Laden.
 - Bei kleinen Änderungen reicht ein kurzer Test. Gründlich testen bei Physik, Multiplayer und Rennen.
+
+## Multiplayer-Server (Cloudflare)
+- Code in `cloudflare/` (`worker.js`, `wrangler.toml`): ein Worker und ein Durable Object pro Raum, der Nachrichten nur weiterleitet.
+  Läuft unter `wss://freeride-mp.freeride-sumit.workers.dev` (Subdomain wirklich mit einem m), im Cloudflare-Konto des Nutzers.
+- Hochladen: in `cloudflare/` → `& "C:\Program Files\nodejs\npx.cmd" --yes wrangler deploy`. Den vollen Pfad nehmen:
+  PowerShell blockiert `npx.ps1`, und `npx.cmd` steht nicht im PATH dieser Sitzung.
+- `wrangler dev` legt auf diesem Rechner keine Durable Objects an (interner Fehler). Deshalb gegen den echten Server testen.
+- Erlaubte Seiten stehen in `ORIGINS` im Worker: GitHub Pages und localhost.
