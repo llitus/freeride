@@ -69,3 +69,5 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
   Wetter und Tageszeit für alle, Teleport (einzeln oder alle), private Nachricht, Wortfilter, Chat-Verlauf, Statistik für 30 Tage.
 - Server: `adminMessage` in `cloudflare/worker.js`. Spiel: `netSys` am Ende von `js/net.js`.
 - `MAPID` steht in admin.html fest auf `-v15`. Wenn sich `MAP_ID` in index.html ändert, dort mitändern.
+- Die Admin-Karte ist das Bild `img/adminmap.jpg` (Ausschnitt `MB` in admin.html), erzeugt aus `miniBase` im Spiel
+  (Ausschnitt `MAPX.bb`). Wenn Pisten oder Lifte dazukommen, das Bild neu erzeugen.
