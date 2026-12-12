@@ -129,9 +129,9 @@ export class Mountain extends DurableObject{
   if(!c||typeof c.cmd!=='string')return;
   if(!me.auth){
    if(c.cmd!=='auth')return;
-   const key=String(this.env.ADMIN_KEY||'');
+   const key=String(this.env.ADMIN_KEY||'').trim();
    if(!key){this.send(ws,{type:'auth',ok:false,why:'Auf dem Server ist noch kein Admin-Passwort gesetzt.'});return}
-   if(!safeEqual(String(c.key||''),key)){
+   if(!safeEqual(String(c.key||'').trim(),key)){
     me.tries=(me.tries||0)+1;this.setInfo(ws,me);this.send(ws,{type:'auth',ok:false,why:'Falsches Passwort.'});
     if(me.tries>=3)try{ws.close(4001,'auth')}catch{}
     return
