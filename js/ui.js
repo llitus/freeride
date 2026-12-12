@@ -155,7 +155,7 @@ function submitName(){
  }
  riderName=name;steez=clamp(Math.round(Number(store.get(steezKey(),0))||0),0,2147483647);store.set('alpinNick9',name);naming=false;
  if(kitLocked(OUT))wearKit(0);
- field.blur?.();$('identity').hidden=true;releaseAll();nextSync=0;liveLabel()
+ field.blur?.();$('identity').hidden=true;releaseAll();nextSync=0;if(!room)retryAt=0;liveLabel()
 }
 function roster(){
  const sorted=Array.from(peers.values()).sort((a,b)=>a.name.localeCompare(b.name,'de'));

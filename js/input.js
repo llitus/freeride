@@ -120,6 +120,7 @@ function uiKey(c){
  if(c==='KeyC'){if(race){toast('Bauen nur im freien Fahren');return}buildOpen=!buildOpen;$('bp').classList.toggle('on',buildOpen);return}
  if(buildOpen&&BK[c]){build(BK[c]);return}
  if(c==='KeyV'){camSnap=true;camMode=(camMode+1)%4;store.set('fs3d_cam',camMode);cs.triOK=false;toast(P.mode==='lift'?['Bergblick','Seitlich','Talblick','Mitfahren'][camMode]:['Verfolger','Tief','Panorama','Ego'][camMode])}
+ else if((c==='KeyK'||c==='KeyN')&&adminWorld)toast('Wetter und Tageszeit steuert gerade der Admin')
  else if(c==='KeyK'){tod=(tod+1)%TOD.length;applyTOD();toast(TOD[tod].name)}
  else if(c==='KeyN'){snowing=!snowing;snowfall.visible=snowing;applyTOD();toast(snowing?'Schneefall an':'Schneefall aus')}
 }

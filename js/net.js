@@ -110,6 +110,7 @@ function acceptPeer(id0,d,now=performance.now(),rk){
  if(!d||typeof d!=='object')return;
  const s=d.s,name=d.n;
  if(typeof name!=='string'||!NAME_RE.test(name)||!validState(s))return;
+ if(peerBanned(name,d.u))return;
  if(d.u===UID)return;const id=rk?peerKey(rk,d):id0;
  let p=peers.get(id);
  if(!p){
@@ -145,15 +146,17 @@ const ZERO_LIVE=new V3();
 function wsRoom(base,appId,roomId){
  const acts={},joins=[],leaves=[],peerSet=new Set();let ws=null,alive=true,tries=0,timer=0,rtt=0,pingAt=0;
  const url=base.replace(/\/$/,'')+'/room/'+encodeURIComponent(appId)+'/'+encodeURIComponent(roomId);
+ const who=()=>url+'?n='+encodeURIComponent(riderName||'')+'&u='+UID+'&v='+encodeURIComponent(NET_VERSION);
  const lost=id=>{if(peerSet.delete(id))leaves.forEach(f=>f({peerId:id}))},found=id=>{if(!peerSet.has(id)){peerSet.add(id);joins.forEach(f=>f({peerId:id}))}};
  const open=()=>{
-  if(!alive)return;try{ws=new WebSocket(url)}catch{timer=setTimeout(open,5000);return}
+  if(!alive)return;try{ws=new WebSocket(who())}catch{timer=setTimeout(open,5000);return}
   ws.onmessage=e=>{
    if(e.data==='pong'){rtt=performance.now()-pingAt;return}
    let m;try{m=JSON.parse(e.data)}catch{return}
    if(m.type==='hi'){tries=0;const now=new Set(m.peers);[...peerSet].forEach(id=>{if(!now.has(id))lost(id)});m.peers.forEach(found)}
    else if(m.type==='join')found(m.id);
    else if(m.type==='leave')lost(m.id);
+   else if(m.type==='sys')netSys(m);
    else if(m.a&&acts[m.a]&&typeof m.from==='string')acts[m.a].forEach(f=>f(m.d,{peerId:m.from}))
   };
   ws.onclose=()=>{if(!alive)return;[...peerSet].forEach(lost);timer=setTimeout(open,Math.min(15000,800*2**tries++))}
@@ -222,7 +225,7 @@ function dropRoute(rk){
 // Called every frame: connect lazily (only after a name was chosen) and send our state.
 function netTick(now){
  if(naming||!riderName)return;
- if(!room){if(!connecting&&now>=retryAt)connect();return}
+ if(!room){if(!connecting&&now>=retryAt&&!banActive())connect();return}
  // Still alone after a while: signalling may have missed the others (dead relay, app was asleep), so join afresh.
  if(!peers.size&&!livePeerCount()&&now-joinedAt>45000){rejoinMountain(300);return}
  if(aliveCheck&&now>aliveCheck){aliveCheck=0;if(!peers.size&&!livePeerCount()){rejoinMountain(200);return}}
@@ -280,6 +283,7 @@ function submitChat(){
  const now=performance.now();myChat=myChat.filter(x=>now-x<5000);
  if(myChat.length>=5){toast('Nicht so schnell · kurz warten');return}myChat.push(now);
  chatLine(riderName,t,'me');
+ if(adminMuted){toast('Du bist im Chat stummgeschaltet');return}
  if(!sendChat)toast('Noch nicht verbunden');else if(!peers.size)toast('Gerade ist niemand sonst am Berg');else sendChat(t)
 }
 $('chatIn').addEventListener('blur',()=>{if(chatOpen)setTimeout(()=>{if(chatOpen&&document.activeElement!==$('chatIn'))closeChat()},150)});
@@ -350,3 +354,53 @@ function liveFrame(now,dt){
  if(mapOn()&&now-mapTick>90){drawMap();mapTick=now}
 }
 
+
+// ---- Admin actions from the server (admin.html) ----------------------------------------------------
+// Kick, ban, mute, announcements, countdown, weather for everybody, teleport and private messages.
+const NET_VERSION=(document.querySelector('script[src*="net.js"]')?.src.match(/v=([\d.]+)/)||[])[1]||'';
+let adminMuted=false,adminWorld=null,adminBans={names:[],uids:[]},adminCountAt=0,adminCountText='';
+const banKey=()=>'fs3d_ban_'+String(riderName||'').toLowerCase();
+function banActive(){const u=Number(store.get(banKey(),0))||0;return u>Date.now()}
+function peerBanned(name,uid){return adminBans.names.includes(String(name).toLowerCase())||(uid&&adminBans.uids.includes(uid))}
+function dropBanned(){for(const [id,p] of peers)if(peerBanned(p.name,id)){removePeer(id,p);liveLabel()}}
+// Leave the mountain on every way (server and direct) and stay away for ms.
+function adminOut(text,ms){leaveMountain();retryAt=performance.now()+ms;sysMsg(text);say('Admin',text,'admin');toast(text)}
+function adminBox(id,css){let e=document.getElementById(id);if(!e){e=document.createElement('div');e.id=id;e.style.cssText=css;document.body.appendChild(e)}return e}
+function showAnnounce(a){
+ const e=adminBox('adminSay','position:fixed;top:12%;left:50%;transform:translateX(-50%);z-index:80;max-width:min(86vw,760px);padding:14px 26px;background:#0b1826ee;border:3px solid #ffda48;color:#fff;font:bold clamp(18px,3.2vw,34px) Arial;text-align:center;border-radius:6px;box-shadow:0 8px 30px #0008;pointer-events:none');
+ clearTimeout(showAnnounce.t);
+ if(!a||!a.text||a.until<=Date.now()){e.style.display='none';return}
+ e.innerHTML='<div style="font-size:.45em;letter-spacing:.2em;color:#ffda48">ANSAGE</div>';e.appendChild(document.createTextNode(a.text));e.style.display='block';
+ sysMsg('Ansage: '+a.text);sfx.chime?.(3);
+ showAnnounce.t=setTimeout(()=>{e.style.display='none'},a.until-Date.now())
+}
+function showCountdown(c){adminCountAt=c&&c.at>Date.now()-5000?c.at:0;adminCountText=c?String(c.text||''):'';tickCountdown()}
+function tickCountdown(){
+ const e=adminBox('adminCount','position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:79;padding:6px 16px;background:#0b1826dd;border:2px solid #ffda48;color:#fff;font:bold 18px Arial;border-radius:5px;pointer-events:none');
+ if(!adminCountAt){e.style.display='none';return}
+ const left=Math.ceil((adminCountAt-Date.now())/1000);
+ if(left<-5){adminCountAt=0;e.style.display='none';return}
+ e.style.display='block';
+ e.textContent=adminCountText+' · '+(left>0?Math.floor(left/3600)?Math.floor(left/3600)+':'+String(Math.floor(left/60)%60).padStart(2,'0')+':'+String(left%60).padStart(2,'0'):Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'JETZT!')
+}
+setInterval(tickCountdown,500);
+function applyAdminWorld(w){
+ adminWorld=w||null;if(!adminWorld)return;
+ tod=clamp(adminWorld.tod|0,0,TOD.length-1);snowing=!!adminWorld.snow;snowfall.visible=snowing;applyTOD()
+}
+function netSys(m){
+ switch(m.kind){
+  case 'state':adminBans=m.bans||adminBans;adminMuted=!!m.muted;applyAdminWorld(m.world);showAnnounce(m.announce);showCountdown(m.countdown);dropBanned();break;
+  case 'bans':adminBans=m.bans||adminBans;dropBanned();break;
+  case 'announce':showAnnounce(m.announce);break;
+  case 'countdown':showCountdown(m.countdown);break;
+  case 'world':{const was=!!adminWorld;applyAdminWorld(m.world);if(m.world)toast('Admin: '+TOD[tod].name+(snowing?' · Schneefall':''));else if(was)toast('Wetter wieder frei');break}
+  case 'teleport':if(started&&Number.isFinite(m.x)&&Number.isFinite(m.z)){closePicker?.();teleport(m.x,m.z,P.yaw);stand(zoneInfo()?.name||'Freies Gelände');toast('Vom Admin teleportiert')}break;
+  case 'whisper':chatLine('Admin',String(m.text||''),'sys');say('Admin',String(m.text||'').replace(/[<>&]/g,''),'admin');sfx.chime?.(2);break;
+  case 'muted':adminMuted=!!m.on;toast(m.on?'Du bist im Chat stummgeschaltet':'Du darfst wieder chatten');break;
+  case 'kick':adminOut('Vom Admin vom Berg geworfen'+(m.reason?': '+String(m.reason):'')+'. In einer Minute geht es weiter.',60000);break;
+  case 'banned':{const u=m.until||Date.now()+3650*864e5;store.set(banKey(),u);
+   adminOut('Du bist gebannt'+(m.until?' bis '+new Date(m.until).toLocaleString('de-DE'):'')+(m.reason?': '+String(m.reason):''),Math.min(2**31-1,u-Date.now()));break}
+  case 'badname':adminOut('Dieser Name ist nicht erlaubt. Bitte wähle einen anderen Namen.',2**31-1);askName?.();break
+ }
+}
