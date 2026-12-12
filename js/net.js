@@ -358,7 +358,7 @@ function liveFrame(now,dt){
 // ---- Admin actions from the server (admin.html) ----------------------------------------------------
 // Kick, ban, mute, announcements, countdown, weather for everybody, teleport and private messages.
 const NET_VERSION=(document.querySelector('script[src*="net.js"]')?.src.match(/v=([\d.]+)/)||[])[1]||'';
-let adminMuted=false,adminWorld=null,adminBans={names:[],uids:[]},adminCountAt=0,adminCountText='';
+let adminFrozen=false,adminMuted=false,adminWorld=null,adminBans={names:[],uids:[]},adminCountAt=0,adminCountText='';
 const banKey=()=>'fs3d_ban_'+String(riderName||'').toLowerCase();
 function banActive(){const u=Number(store.get(banKey(),0))||0;return u>Date.now()}
 function peerBanned(name,uid){return adminBans.names.includes(String(name).toLowerCase())||(uid&&adminBans.uids.includes(uid))}
@@ -390,17 +390,26 @@ function applyAdminWorld(w){
 }
 function netSys(m){
  switch(m.kind){
-  case 'state':adminBans=m.bans||adminBans;adminMuted=!!m.muted;applyAdminWorld(m.world);showAnnounce(m.announce);showCountdown(m.countdown);dropBanned();break;
+  case 'state':adminBans=m.bans||adminBans;adminMuted=!!m.muted;setFrozen(!!m.frozen,true);applyAdminWorld(m.world);showAnnounce(m.announce);showCountdown(m.countdown);dropBanned();break;
   case 'bans':adminBans=m.bans||adminBans;dropBanned();break;
   case 'announce':showAnnounce(m.announce);break;
   case 'countdown':showCountdown(m.countdown);break;
   case 'world':{const was=!!adminWorld;applyAdminWorld(m.world);if(m.world)toast('Admin: '+TOD[tod].name+(snowing?' · Schneefall':''));else if(was)toast('Wetter wieder frei');break}
   case 'teleport':if(started&&Number.isFinite(m.x)&&Number.isFinite(m.z)){closePicker?.();teleport(m.x,m.z,P.yaw);stand(zoneInfo()?.name||'Freies Gelände');toast('Vom Admin teleportiert')}break;
   case 'whisper':chatLine('Admin',String(m.text||''),'sys');say('Admin',String(m.text||'').replace(/[<>&]/g,''),'admin');sfx.chime?.(2);break;
+  case 'freeze':setFrozen(!!m.on);break;
   case 'muted':adminMuted=!!m.on;toast(m.on?'Du bist im Chat stummgeschaltet':'Du darfst wieder chatten');break;
   case 'kick':adminOut('Vom Admin vom Berg geworfen'+(m.reason?': '+String(m.reason):'')+'. In einer Minute geht es weiter.',60000);break;
   case 'banned':{const u=m.until||Date.now()+3650*864e5;store.set(banKey(),u);
    adminOut('Du bist gebannt'+(m.until?' bis '+new Date(m.until).toLocaleString('de-DE'):'')+(m.reason?': '+String(m.reason):''),Math.min(2**31-1,u-Date.now()));break}
   case 'badname':adminOut('Dieser Name ist nicht erlaubt. Bitte wähle einen anderen Namen.',2**31-1);askName?.();break
  }
+}
+// Frozen by the admin: the rider stands still (no physics) until thawed; others still see him.
+function setFrozen(on,quiet){
+ if(on===adminFrozen)return;adminFrozen=on;
+ if(on){P.v.set(0,0,0);if(race)clearRace();if(P.run){P.run=null;$('timer').style.display='none'}}
+ const e=adminBox('adminFreeze','position:fixed;inset:0;z-index:78;pointer-events:none;box-shadow:inset 0 0 120px 30px #9fd8ffcc;border:6px solid #bfe6ff;display:none');
+ e.style.display=on?'block':'none';
+ if(!quiet||on){say(on?'Eingefroren':'Aufgetaut',on?'Der Admin hat dich angehalten':'Du kannst weiterfahren','admin');toast(on?'Vom Admin eingefroren':'Wieder aufgetaut')}
 }

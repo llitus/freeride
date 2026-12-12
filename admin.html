@@ -83,7 +83,9 @@ textarea{width:100%;min-height:120px;resize:vertical}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .row>input[type=text]{flex:1}
 .facts{display:flex;gap:18px;font-size:13px;color:var(--ink2)}.facts b{display:block;font:700 18px/1.1 var(--disp);color:var(--ink)}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:8px}.split.three{grid-template-columns:1fr 1fr 1fr}
+.btn.ice{background:#d9efff;color:#0b4f86}.btn.ice:hover{background:#c3e4fd}.btn.ice.on{background:#2b8fd6;color:#fff}
+.rider .ice{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;background:#d9efff;color:#0b4f86;font:600 13px/20px var(--body);vertical-align:2px}
 /* chat */
 #chat{height:300px;overflow:auto;padding:4px 18px 12px;font-size:14px}
 #chat div{padding:5px 0;border-bottom:1px solid #eef2f7}
@@ -153,7 +155,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <div class="focus" id="focus" hidden>
      <div class="who"><b id="fName"></b><span class="dim" id="fMode"></span></div>
      <div class="facts"><span><b id="fKmh"></b>km/h</span><span><b id="fOn"></b>online</span><span><b id="fVer"></b>Version</span></div>
-     <div class="split"><button class="btn blue" id="tpSel">Teleportieren</button><button class="btn" id="fMute">Stummschalten</button></div>
+     <div class="split three"><button class="btn blue" id="tpSel">Teleportieren</button><button class="btn ice" id="fFreeze">Einfrieren</button><button class="btn" id="fMute">Stumm</button></div>
      <div class="row"><input id="whText" type="text" maxlength="200" placeholder="Private Nachricht"><button class="btn" id="whBtn">Senden</button></div>
      <div class="row"><input id="fReason" type="text" maxlength="120" placeholder="Grund für Kick oder Bann (optional)"></div>
      <div class="row"><button class="btn" id="fKick">Kicken</button><select id="fBanMin" aria-label="Dauer des Banns"><option value="60">1 Stunde</option><option value="1440">1 Tag</option><option value="10080">1 Woche</option><option value="0">Dauerhaft</option></select><button class="btn danger" id="fBan">Bannen</button></div>
@@ -302,9 +304,9 @@ function renderAll(){
 function renderPlayers(){
  const list=[...riders.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name)));
  $('count').textContent=list.length;$('noone').hidden=list.length>0;
- $('players').innerHTML=list.map(r=>'<div class="rider'+(r.id===sel?' sel':'')+'" data-id="'+r.id+'" tabindex="0"><span class="stripe" style="background:'+(MODECOL[r.mode]||'#9aa7b8')+'"></span><div><div class="nm">'+esc(r.name||'lädt …')+'</div><div class="sub">'+(MODES[r.mode]||'verbunden')+', seit '+ago(r.since)+'</div></div><div class="kmh">'+(r.kmh??'–')+'<small>km/h</small></div></div>').join('');
+ $('players').innerHTML=list.map(r=>'<div class="rider'+(r.id===sel?' sel':'')+'" data-id="'+r.id+'" tabindex="0"><span class="stripe" style="background:'+(MODECOL[r.mode]||'#9aa7b8')+'"></span><div><div class="nm">'+esc(r.name||'lädt …')+(isFrozen(r)?'<span class="ice">eingefroren</span>':'')+'</div><div class="sub">'+(MODES[r.mode]||'verbunden')+', seit '+ago(r.since)+'</div></div><div class="kmh">'+(r.kmh??'–')+'<small>km/h</small></div></div>').join('');
  const r=sel&&riders.get(sel);$('focus').hidden=!r;
- if(r){$('fName').textContent=r.name||'lädt …';$('fMode').textContent=MODES[r.mode]||'';$('fKmh').textContent=r.kmh??'–';$('fOn').textContent=ago(r.since);$('fVer').textContent=r.v||'?'}
+ if(r){$('fName').textContent=r.name||'lädt …';const fz=isFrozen(r);$('fFreeze').textContent=fz?'Auftauen':'Einfrieren';$('fFreeze').classList.toggle('on',fz);$('fMode').textContent=MODES[r.mode]||'';$('fKmh').textContent=r.kmh??'–';$('fOn').textContent=ago(r.since);$('fVer').textContent=r.v||'?'}
 }
 setInterval(()=>{if(loggedIn){renderPlayers();drawMap()}},1000);
 // ---- map: the game's trail map (img/adminmap.jpg, made from the piste map in the game), north (−z) up.
@@ -353,6 +355,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tp)aim(null)});
 $('players').addEventListener('click',e=>{const d=e.target.closest('.rider');if(!d)return;sel=sel===d.dataset.id?null:d.dataset.id;renderPlayers();drawMap()});
 $('players').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click()}});
 const who=()=>riders.get(sel)?.name||'den Spieler';
+const isFrozen=r=>!!(r&&r.name&&(st?.frozen||[]).includes(String(r.name).toLowerCase()));
+$('fFreeze').onclick=()=>{const r=riders.get(sel);if(r)send({cmd:'freeze',id:sel,on:!isFrozen(r)})};
 $('fKick').onclick=()=>{if(sel&&confirm(who()+' vom Berg werfen?'))send({cmd:'kick',id:sel,reason:$('fReason').value.trim()})};
 $('fBan').onclick=()=>{if(sel&&confirm(who()+' bannen?')){send({cmd:'ban',id:sel,minutes:Number($('fBanMin').value),reason:$('fReason').value.trim()});$('fReason').value=''}};
 $('fMute').onclick=()=>{if(sel)send({cmd:'mute',id:sel,minutes:60})};

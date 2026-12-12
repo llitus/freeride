@@ -37,7 +37,7 @@ const DEV={
   try{
    for(let t=0;t<sec;t+=dt){
     if(steer)steer(t,P);
-    simulate(dt);
+    if(!adminFrozen)simulate(dt);
     const isCrash=P.mode==='crash';if(isCrash&&!wasCrash)crashes.push({t:+t.toFixed(1),x:Math.round(P.p.x),z:Math.round(P.p.z),why});wasCrash=isCrash;
     vmax=Math.max(vmax,P.v.length());dist+=P.p.distanceTo(last);last.copy(P.p)
    }

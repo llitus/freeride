@@ -41,7 +41,7 @@ addEventListener('visibilitychange',()=>{if(!document.hidden&&performance.now()-
 function frame(now){requestAnimationFrame(frame);if(touchOn)tuiSync();let dt=Math.min(.085,(now-last)/1000);
  perfTick(now-last,now);last=now;if(started&&!naming)liveFrame(now,dt);if(picker||wardrobe||mapOn()){audioUpdate();return}
  if(naming||paused||helpOn())dt=0;time+=dt;
- if(started&&dt>0&&!spec&&!DBG.freeze)simulate(dt);
+ if(started&&dt>0&&!spec&&!DBG.freeze&&!adminFrozen)simulate(dt);
  if(dt>0){updateChairs(time);updateParticles(dt);updateSnowfall(dt)}
  placeRig(Math.max(dt,1e-4));poseSkier(Math.max(dt,1e-4));rig.visible=camMode!==3||!!spec;showEquipment();
 {const fp=camMode===3&&started&&!spec;SK.head.children.forEach(c=>{if(c.isMesh)c.visible=!fp})}

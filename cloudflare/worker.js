@@ -35,7 +35,7 @@ export class Mountain extends DurableObject{
   try{this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping','pong'))}catch{}
   this.ctx.blockConcurrencyWhile(async()=>{
    const g=async(k,d)=>(await this.ctx.storage.get(k))??d;
-   this.s={bans:await g('bans',[]),mutes:await g('mutes',[]),filter:await g('filter',[]),world:await g('world',null),
+   this.s={bans:await g('bans',[]),mutes:await g('mutes',[]),frozen:await g('frozen',[]),filter:await g('filter',[]),world:await g('world',null),
     announce:await g('announce',null),countdown:await g('countdown',null),chat:await g('chat',[]),stats:await g('stats',{})};
    this.msgs=0
   })
@@ -63,7 +63,7 @@ export class Mountain extends DurableObject{
  }
  adminState(){
   this.flushStats();
-  return {type:'admin',peers:this.riders().map(ws=>this.peerRow(ws)),chat:this.s.chat,bans:this.live(this.s.bans),mutes:this.live(this.s.mutes),
+  return {type:'admin',peers:this.riders().map(ws=>this.peerRow(ws)),frozen:this.s.frozen,chat:this.s.chat,bans:this.live(this.s.bans),mutes:this.live(this.s.mutes),
    filter:this.s.filter,world:this.s.world,announce:this.s.announce,countdown:this.s.countdown,stats:this.s.stats,now:Date.now()}
  }
  flushStats(){if(this.msgs){const d=today(),st=this.s.stats;(st[d]||(st[d]={names:[],peak:0,msgs:0,joins:0})).msgs+=this.msgs;this.msgs=0}return this.save('stats')}
@@ -87,7 +87,7 @@ export class Mountain extends DurableObject{
   if(others.length>=MAX_PEERS){this.drop(server,'full');return new Response(null,{status:101,webSocket:client})}
   this.send(server,{type:'hi',id,peers:others.map(ws=>this.info(ws).id)});
   this.send(server,{type:'sys',kind:'state',world:this.s.world,announce:this.s.announce,countdown:this.s.countdown,bans:this.banList(),
-   muted:!!this.match(this.s.mutes,info.name,info.uid)});
+   muted:!!this.match(this.s.mutes,info.name,info.uid),frozen:this.s.frozen.includes(lower(info.name))});
   this.toRiders({type:'join',id},server);
   this.count(info.name);const d=this.s.stats[today()];d.joins++;this.save('stats');
   this.toAdmins({type:'join',...this.peerRow(server)});
@@ -109,6 +109,7 @@ export class Mountain extends DurableObject{
    me.name=msg.d.n;if(typeof msg.d.u==='string'&&UID_RE.test(msg.d.u))me.uid=msg.d.u;this.setInfo(ws,me);
    const ban=this.match(this.s.bans,me.name,me.uid);if(ban)return this.drop(ws,'banned',{until:ban.until,reason:ban.reason||''});
    if(this.badWord(me.name))return this.drop(ws,'badname');
+   if(this.s.frozen.includes(lower(me.name)))this.send(ws,{type:'sys',kind:'freeze',on:true});
    this.count(me.name);this.toAdmins({type:'peer',...this.peerRow(ws)})
   }else if(me.n%10===1)this.setInfo(ws,me);
   if(msg.a==='chat'){
@@ -159,6 +160,11 @@ export class Mountain extends DurableObject{
     this.s.mutes=this.live(this.s.mutes).filter(b=>b.name!==t.name);this.s.mutes.push({name:t.name,uid:t.uid,label:t.label,until:until(),at:Date.now()});await this.save('mutes');
     for(const r of this.riders()){const i=this.info(r);if(lower(i.name)===t.name)this.send(r,{type:'sys',kind:'muted',on:true,until:until()})}
     ok(t.label+' stummgeschaltet');this.send(ws,this.adminState());break}
+   case 'freeze':{
+    const t=target();if(!t||!t.name)break;const on=!!c.on;
+    this.s.frozen=this.s.frozen.filter(n=>n!==t.name);if(on)this.s.frozen.push(t.name);await this.save('frozen');
+    for(const r of this.riders()){const i=this.info(r);if(lower(i.name)===t.name)this.send(r,{type:'sys',kind:'freeze',on})}
+    ok(t.label+(on?' eingefroren':' aufgetaut'));this.send(ws,this.adminState());break}
    case 'unmute':{this.s.mutes=this.live(this.s.mutes).filter(b=>b.name!==lower(c.name));await this.save('mutes');
     for(const r of this.riders()){const i=this.info(r);if(lower(i.name)===lower(c.name))this.send(r,{type:'sys',kind:'muted',on:false})}
     ok('Stummschaltung aufgehoben');this.send(ws,this.adminState());break}
