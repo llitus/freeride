@@ -61,3 +61,11 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
   PowerShell blockiert `npx.ps1`, und `npx.cmd` steht nicht im PATH dieser Sitzung.
 - `wrangler dev` legt auf diesem Rechner keine Durable Objects an (interner Fehler). Deshalb gegen den echten Server testen.
 - Erlaubte Seiten stehen in `ORIGINS` im Worker: GitHub Pages und localhost.
+
+## Admin-Dashboard
+- `admin.html` (https://llitus.github.io/freeride/admin.html): Login mit dem Cloudflare-Secret `ADMIN_KEY`
+  (setzen oder ändern: in `cloudflare/` → `npx.cmd wrangler secret put ADMIN_KEY`, das Passwort tippt der Nutzer selbst).
+- Funktionen: Spielerliste und Karte live, Kick, Ban (Name und Sitzungs-ID, mit Zeit), Stummschalten, Ansage, Countdown,
+  Wetter und Tageszeit für alle, Teleport (einzeln oder alle), private Nachricht, Wortfilter, Chat-Verlauf, Statistik für 30 Tage.
+- Server: `adminMessage` in `cloudflare/worker.js`. Spiel: `netSys` am Ende von `js/net.js`.
+- `MAPID` steht in admin.html fest auf `-v15`. Wenn sich `MAP_ID` in index.html ändert, dort mitändern.
