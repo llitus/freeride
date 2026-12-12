@@ -76,7 +76,7 @@ function gearPreview(){
   }
   return '<g transform="translate(24 '+y+')"><clipPath id="deck'+i+'"><rect width="452" height="'+h+'" rx="'+h/2+'"/></clipPath><g clip-path="url(#deck'+i+')"><rect width="452" height="'+h+'" fill="'+a[1]+'"/><path shape-rendering="crispEdges" fill="'+b[1]+'" transform="scale(2.5112 '+h/20+')" d="'+ink+'"/>'+[160,292].map((x,j)=>'<rect x="'+(x-12)+'" y="'+h*.12+'" width="24" height="'+h*.76+'" rx="5" fill="#142030" stroke="#bfcbd8" stroke-width="2" transform="rotate('+(k.board?(j?15:-15):0)+' '+x+' '+h/2+')"/>').join('')+(k.symbol?'<circle cx="376" cy="'+h/2+'" r="'+h*.42+'" fill="#111e36" stroke="white"/><text x="376" y="'+h*.71+'" text-anchor="middle" fill="white" style="font:bold '+h*.62+'px Arial">'+emblems[k.symbol]+'</text>':'')+'</g></g>'
  };
- const top=row===5?'<div class="kitshot"><img alt="" src="'+outfitShot(k.outfit)+'"><span>'+[o.jacket,o.yoke,o.pants,o.helmet].map(c=>'<i style="background:'+c+'"></i>').join('')+'</span></div>':'<svg viewBox="0 0 500 122">'+(k.board?slab(22,78,0):slab(21,32,0)+slab(69,32,1))+'</svg>';
+ const top=row===5?'<div class="kitshot"><img alt="" src="'+outfitShot(k.outfit)+'"><span>'+[o.jacket,o.yoke,o.pants,o.helmet].map(c=>'<i style="background:'+c+'"></i>').join('')+'</span></div>':'<svg viewBox="0 0 500 122">'+(k.board===2?sledSvg(a[1],b[1]):k.board?slab(22,78,0):slab(21,32,0)+slab(69,32,1))+'</svg>';
  return top+['Sportart','Grundfarbe','Akzent','Design','Symbol','Outfit'].map((name,i)=>'<div class="pickrow '+(row===i?'on':'')+'"><b>'+name+'</b><em>'+(i===1||i===2?'<i class="chip" style="background:'+palette[i===1?k.base:k.trim][1]+'"></i>':i===5?'<i class="chip" style="background:'+o.jacket+'"></i>':'')+'‹　'+names[i]+'　›</em></div>').join('')
 }
 function deckColor(x,y,z,kit,gear){
@@ -335,4 +335,21 @@ function contactShade(){
  if(!footprint.visible)return;
  footprint.position.set(x,y+.045,z);groundQuat(P.yaw,normalAt(x,z,tv4),footprint.quaternion);
  footprint.material.uniforms.power.value=.33*(1-sstep(.04,3,above));footprint.scale.setScalar(1+above*.3)
+}
+// Side view of the snowmobile for the gear picker, in the chosen base and accent colours.
+function sledSvg(base,trim){
+ const treads=Array.from({length:14},(_,i)=>'<rect x="'+(78+i*16)+'" y="104" width="8" height="5" rx="1" fill="#0c1118"/>').join('');
+ return '<g stroke-linejoin="round">'
+  +'<rect x="70" y="80" width="238" height="30" rx="15" fill="#1b2330" stroke="#7d8a9c" stroke-width="2"/>'+treads
+  +[92,152,212,282].map(x=>'<circle cx="'+x+'" cy="95" r="'+(x===92||x===282?11:8)+'" fill="#3a4656" stroke="#596678" stroke-width="2"/>').join('')
+  +'<path d="M372 76 L392 104" stroke="#9aa8ba" stroke-width="7" stroke-linecap="round"/>'
+  +'<path d="M318 108 H446 Q474 108 478 90" fill="none" stroke="#c4cfdc" stroke-width="7" stroke-linecap="round"/>'
+  +'<path d="M58 84 L66 60 L196 58 L236 46 L306 40 Q402 36 458 70 L448 86 L58 86 Z" fill="'+base+'" stroke="#dbe6f2" stroke-width="2.5"/>'
+  +'<path d="M214 64 L306 52 Q384 50 438 72 L430 79 L220 76 Z" fill="'+trim+'"/>'
+  +'<path d="M66 72 L196 70" stroke="'+trim+'" stroke-width="6" stroke-linecap="round"/>'
+  +'<rect x="88" y="42" width="132" height="18" rx="9" fill="#151a22" stroke="#7d8a9c" stroke-width="2"/>'
+  +'<path d="M296 42 L322 12 L350 16 L328 44 Z" fill="#a9dcff" fill-opacity=".75" stroke="#e6f6ff" stroke-width="2"/>'
+  +'<path d="M300 40 L314 22 M306 24 H324" stroke="#151a22" stroke-width="5" stroke-linecap="round"/>'
+  +'<ellipse cx="447" cy="68" rx="7" ry="5" fill="#fff4b8" stroke="#0f1722" stroke-width="2"/>'
+  +'</g>'
 }
