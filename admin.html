@@ -7,7 +7,7 @@
 <title>Freeride Summit · Admin</title>
 <style>
 :root{--bg:#0a1420;--panel:#122233;--line:#ffffff1f;--ink:#e8eef5;--dim:#8ea2b6;--acc:#ffda48;--red:#ff5a5f;--green:#4cd38a;--blue:#4aa8ff}
-*{box-sizing:border-box}
+*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,Segoe UI,Arial,sans-serif}
 h1{font-size:20px;margin:0}h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin:0 0 10px}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -28,7 +28,7 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 6px;
 th{color:var(--dim);font-weight:600;font-size:12px}
 tr.sel{background:#ffda4818}tr{cursor:pointer}
 .acts{display:flex;gap:4px;flex-wrap:wrap}.acts button{padding:3px 7px;font-size:12px}
-#map{width:100%;aspect-ratio:1;background:#0b1826;border-radius:8px;display:block;cursor:crosshair}
+#map{width:100%;aspect-ratio:1000/970;background:#e8eef5;touch-action:none;border-radius:8px;display:block;cursor:crosshair}
 #chat{height:340px;overflow:auto;background:#0b1826;border-radius:8px;padding:8px;font-size:13px}
 #chat div{padding:2px 0;border-bottom:1px solid #ffffff0a}#chat b{color:var(--blue)}#chat i{color:var(--dim);font-style:normal;font-size:11px;margin-right:6px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.row input[type=text]{flex:1;min-width:120px}
@@ -57,8 +57,8 @@ tr.sel{background:#ffda4818}tr{cursor:pointer}
   </section>
   <section>
    <h2>Karte</h2>
-   <canvas id="map" width="720" height="720"></canvas>
-   <div class="row muted" id="mapHint">Spieler anklicken zum Auswählen. Mit „Teleport“ und Klick auf die Karte wird der ausgewählte Spieler dorthin gebracht.</div>
+   <canvas id="map" width="1000" height="970"></canvas>
+   <div class="row muted" id="mapHint">Mausrad: zoomen · Ziehen: verschieben · Doppelklick: alles zeigen. Spieler anklicken zum Auswählen.</div>
    <div class="row"><button id="tpSel">Teleport: ausgewählter Spieler</button><button id="tpAll">Teleport: alle</button><span id="tpMode" class="pill" hidden>Klick auf die Karte …</span></div>
   </section>
   <section>
@@ -174,19 +174,35 @@ function renderPlayers(){
   '<button data-k="kick">Kick</button><button data-k="mute">Stumm</button><button data-k="ban" class="red">Ban</button></td></tr>').join('')
 }
 setInterval(()=>{if(loggedIn){renderPlayers();drawMap()}},1000);
-// ---- map: world -3000..3000, north (−z) up -------------------------------------------------------
-const W=3000,cv=$('map'),cx=cv.getContext('2d');
-const toPx=(x,z)=>[(x+W)/(2*W)*cv.width,(z+W)/(2*W)*cv.height],toWorld=(px,pz)=>[px/cv.width*2*W-W,pz/cv.height*2*W-W];
+// ---- map: the game's trail map (img/adminmap.jpg, made from the piste map in the game), north (−z) up.
+// MB = world area of the picture [x0,x1,z0,z1]. Wheel zooms, drag pans, double click shows everything.
+const MB=[-2520,2824,-2843,2340],cv=$('map'),cx=cv.getContext('2d'),mapImg=new Image();
+mapImg.onload=()=>drawMap();mapImg.src='img/adminmap.jpg?v=1';
+const view={s:1,ox:0,oz:0};
+const baseS=()=>cv.width/(MB[1]-MB[0]);
+const toPx=(x,z)=>{const s=baseS()*view.s;return [(x-MB[0])*s-view.ox,(z-MB[2])*s-view.oz]};
+const toWorld=(px,pz)=>{const s=baseS()*view.s;return [(px+view.ox)/s+MB[0],(pz+view.oz)/s+MB[2]]};
+function clampView(){const mx=cv.width*(view.s-1),mz=cv.height*(view.s-1);view.ox=Math.max(0,Math.min(mx,view.ox));view.oz=Math.max(0,Math.min(mz,view.oz))}
 function drawMap(){
- cx.fillStyle='#0b1826';cx.fillRect(0,0,cv.width,cv.height);
- cx.strokeStyle='#ffffff10';cx.lineWidth=1;for(let i=-W;i<=W;i+=500){const [a]=toPx(i,0),[,b]=toPx(0,i);cx.beginPath();cx.moveTo(a,0);cx.lineTo(a,cv.height);cx.moveTo(0,b);cx.lineTo(cv.width,b);cx.stroke()}
- const [vx,vz]=toPx(0,900);cx.fillStyle='#ffffff30';cx.font='12px Arial';cx.fillText('Dorf',vx-12,vz);
- for(const r of riders.values()){if(!Number.isFinite(r.x))continue;const [px,pz]=toPx(r.x,r.z),on=r.id===sel;
-  cx.fillStyle=on?'#ffda48':'#4aa8ff';cx.beginPath();cx.arc(px,pz,on?7:5,0,Math.PI*2);cx.fill();
-  cx.fillStyle='#fff';cx.font='bold 13px Arial';cx.fillText(r.name||'?',px+9,pz+4)}
+ cx.fillStyle='#e8eef5';cx.fillRect(0,0,cv.width,cv.height);
+ const [ix,iz]=toPx(MB[0],MB[2]),[jx,jz]=toPx(MB[1],MB[3]);if(mapImg.complete&&mapImg.naturalWidth)cx.drawImage(mapImg,ix,iz,jx-ix,jz-iz);
+ const k=Math.min(1.6,.8+.25*view.s);
+ for(const r of riders.values()){if(!Number.isFinite(r.x))continue;const [px,pz]=toPx(r.x,r.z),on=r.id===sel,rad=(on?11:8)*k;
+  cx.lineWidth=3*k;cx.strokeStyle='#0b1826';cx.fillStyle=on?'#ffda48':'#ff3d6e';cx.beginPath();cx.arc(px,pz,rad,0,Math.PI*2);cx.fill();cx.stroke();
+  cx.font='bold '+Math.round(20*k)+'px Arial';cx.lineJoin='round';cx.lineWidth=5*k;cx.strokeStyle='#fff';cx.strokeText(r.name||'?',px+rad+5,pz+7*k);cx.fillStyle='#0b1826';cx.fillText(r.name||'?',px+rad+5,pz+7*k)}
 }
+const evPx=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)/b.width*cv.width,(e.clientY-b.top)/b.height*cv.height]};
+cv.addEventListener('wheel',e=>{e.preventDefault();const [px,pz]=evPx(e),[x,z]=toWorld(px,pz);view.s=Math.max(1,Math.min(8,view.s*(e.deltaY<0?1.25:.8)));
+ const [qx,qz]=toPx(x,z);view.ox+=qx-px;view.oz+=qz-pz;clampView();drawMap()},{passive:false});
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,ox:view.ox,oz:view.oz,moved:false}});
+window.addEventListener('pointermove',e=>{if(!drag)return;const b=cv.getBoundingClientRect(),f=cv.width/b.width,dx=(e.clientX-drag.x)*f,dy=(e.clientY-drag.y)*f;
+ if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;if(drag.moved){view.ox=drag.ox-dx;view.oz=drag.oz-dy;clampView();drawMap()}});
+window.addEventListener('pointerup',()=>{setTimeout(()=>drag=null,0)});
+cv.addEventListener('dblclick',()=>{view.s=1;view.ox=view.oz=0;drawMap()});
 cv.addEventListener('click',e=>{
- const b=cv.getBoundingClientRect(),px=(e.clientX-b.left)/b.width*cv.width,pz=(e.clientY-b.top)/b.height*cv.height,[x,z]=toWorld(px,pz);
+ if(drag&&drag.moved)return;
+ const [px,pz]=evPx(e),[x,z]=toWorld(px,pz);
  if(tp){if(tp==='all'){if(confirm('Alle Spieler hierher teleportieren?'))send({cmd:'teleport',all:true,x:Math.round(x),z:Math.round(z)})}else send({cmd:'teleport',id:tp,x:Math.round(x),z:Math.round(z)});tp=null;$('tpMode').hidden=true;return}
  let best=null,bd=18;for(const r of riders.values()){if(!Number.isFinite(r.x))continue;const [qx,qz]=toPx(r.x,r.z),d=Math.hypot(qx-px,qz-pz);if(d<bd){bd=d;best=r.id}}
  if(best){sel=best;renderPlayers();drawMap()}
