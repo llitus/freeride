@@ -15,7 +15,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 
 ## Aufbau
 Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
-core → terrain → render → world → lifts → park → effects → rider → physics → animation → atmosphere → sled → ui → net →
+core → terrain → render → world → lifts → village → park → effects → rider → physics → animation → atmosphere → sled → ui → net →
 input → pistemap → wardrobe → race → leaderboards → main (+ `dev.js` nur auf localhost).
 
 **Achtung, Namenskonflikte:** Alle Skripte teilen sich einen globalen Namensraum. Ein doppeltes `const` oder `let`
@@ -27,7 +27,8 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | core.js | Helfer (`$`, `clamp`, `lerp`, `V3`, `store.get/set`), Zufall, Rauschen |
 | terrain.js | `WORLD=3000`; `hAt(x,z)=gridH+featH`; `regFeat({fn,bb})`; `PISTES` (neue Pisten **ans Ende** pushen), `RATING[name]`, `DIFF`, `DIFFORDER`; `LIFTS`; `pisteAt(p,s)` gibt `{x,z,dx,dz}` |
 | world.js | Gelände-Mesh, Pisten-Präparierung, Sprünge, Rails, Felsen, Bäume. Kollision: `addCol(x,z,r,top)` Kreis, `addRect(x,z,hw,hd,yaw,top,rr)` Rechteck (Häuser, Stationen), `rockCol(geo,matrix)` exakter Felsumriss; Abstand immer über `colDist(o,x,z)` |
-| lifts.js | `LIFTDATA`, Stationen, Sessel |
+| lifts.js | `LIFTDATA`, Stationen, Sessel, `chalet()` (Haus) |
+| village.js | Dorf ab 1.7.28: Straßen (`vilRoad`), Dorfplatz mit Weihnachtsmarkt (`VIL.sq`), Kirche, Hotel, Skiverleih, neue Häuser; `genVillage()` aus main.js |
 | park.js | `GATES` (Start-/Zieltore der Zeitmessung), Wälder, `TUNNELS` (Bogen `A:{R,H,Y0}`), `felsTunnel`, `BRIDGES`/`haengebruecke`, `genWaldpark`, `genAdlerkante`, `genFeatures` |
 | rider.js | `gear` (board: 0 Ski, 1 Snowboard, 2 Schneemobil), Outfits, Skelett, `applyGear` |
 | physics.js | `P` (Spielerzustand, `P.mode`: ski/air/grind/lift/crash), `K` (gedrückte Tasten, z. B. `K.KeyW`), `teleport`, `crash(reason)`, `simulate(dt)`, `checkGates`, `BEST`, `tunnelWalls`, `bridgeRails` |
