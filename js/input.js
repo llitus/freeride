@@ -114,7 +114,7 @@ function uiKey(c){
   return
  }
  if(c==='Escape'){if(buildOpen)closeBuild();else openMap();return}
- if(paused){if(['KeyP','KeyW','Space','KeyX'].includes(c))resumePlay();else return}
+ if(paused){resumePlay();if(c==='KeyP')return}
  else if(c==='KeyP'){releaseAll();paused=true;$('pause').style.display='flex';return}
  if(c==='KeyX'){returnToSnow();return}
  if(c==='KeyC'){if(race){toast('Building only in free ride');return}buildOpen=!buildOpen;$('bp').classList.toggle('on',buildOpen);return}
@@ -214,7 +214,8 @@ function tuiSync(){
  tap($('bp'),e=>{const b=e.target.closest('[data-b]');if(!b)return;if(b.dataset.b==='x')closeBuild();else build(b.dataset.b)});
  tap($('pickcard'),e=>{const r=e.target.closest('.crew[data-n]');if(r&&picker==='crew'){const p=crewRows[+r.dataset.n];if(p)beamTo(p)}})
 }
-addEventListener('blur',()=>{releaseAll();if(started&&!naming&&!picker&&!waiting&&!wardrobe&&!done&&!paused&&!mapOn()&&!helpOn()&&!spec)uiKey('KeyP')});
+addEventListener('blur',()=>{releaseAll();if(started&&!naming&&!picker&&!waiting&&!wardrobe&&!done&&!paused&&!mapOn()&&!helpOn()&&!spec){paused=autoPause=true}});
+const wake=()=>{if(autoPause&&!document.hidden){autoPause=false;if(paused&&!done)resumePlay()}};addEventListener('focus',wake);document.addEventListener('visibilitychange',wake);
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 
 // Dynamic stick: a touch anywhere on the free left half of the screen puts the joystick under the finger.

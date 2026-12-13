@@ -4,7 +4,7 @@ const P={p:new V3(),v:new V3(),yaw:0,mode:'ski',sw:false,n:new V3(0,1,0),steer:0
  grab:-1,grabT:0,grabName:'',takeSw:false,maxAlt:0,crashT:0,crashQ:new T.Quaternion(),tw:new V3(),grind:null,gs:0,gu:0,gSlide:0,gTime:0,gPts:0,lift:null,liftS:0,impact:0,idleT:0,pushT:0,pushPh:1,poleT:9,poleSide:1,lastSteer:0,
  combo:0,comboT:0,score:0,run:null,start:null,lastAir:0,lock:{L:0,R:0,U:0,D:0},trackAcc:0,prevX:0,prevZ:0,brakeSide:1,toGround:9,edge:0,pre:{s:0,f:0,g:-1},skidT:0,ollie:false};
 const AN={cr:.15,crV:0,phi:0,ctr:0,tuck:0,wob:0,brakeYaw:0,spinPitch:0,slide:0,grabW:0,grabK:0,nrm:new V3(0,1,0),look:0,pole:[0,0],pop:0,lean:0,wind:0,arm:0,land:0};
-const K={},KP={},KR={};let started=false,paused=false,time=0,camMode=store.get('fs3d_cam',0),tod=1,snowing=false,buildOpen=false;
+const K={},KP={},KR={};let started=false,paused=false,autoPause=false,time=0,camMode=store.get('fs3d_cam',0),tod=1,snowing=false,buildOpen=false;
 
 function resetAir(){P.spaceGrab=false;P.airT=0;P.spin=0;P.spinV=0;P.spinSnap=null;P.flip=0;P.flipV=0;P.flipSnap=null;P.grab=-1;P.grabT=0;P.maxAlt=0}
 function teleport(x,z,yaw){liftBonus=0;P.tun=null;hill.active=false;if(race)clearRace();x=clamp(x,-WORLD+15,WORLD-15);z=clamp(z,-WORLD+15,WORLD-15);P.mode='ski';P.p.set(x,hAt(x,z),z);P.v.set(0,0,0);P.yaw=yaw==null?downhillYaw(x,z):yaw;P.sw=false;P.brake=P.tuck=P.edge=P.steer=P.latA=AN.brakeYaw=AN.land=AN.phi=0;P.brakeSide=1;resetAir();P.crashT=0;P.charge=0;P.grind=null;P.lift=null;P.run=null;$('timer').style.display='none';

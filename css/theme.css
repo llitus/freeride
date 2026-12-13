@@ -128,3 +128,13 @@ kbd{font-family:Barlow,system-ui,sans-serif!important;font-weight:700}
 @media(prefers-reduced-motion:reduce){#mapsheet.on,.mcard.nope{animation:none}.mcard:hover{transform:none}}
 @media(max-height:520px){.mthumb{aspect-ratio:16/7}#mapsheet{gap:10px;padding:14px 18px}.mshead h3{font-size:26px}}
 @media(max-width:760px){#mapname b{font-size:24px}#mapsheet{padding:14px;width:100vw;max-height:100dvh;border-radius:0}.mshead h3{font-size:28px}.mscards{grid-template-columns:1fr}}
+
+/* Pause (since 1.7.33): a small card instead of a big button. Tabbing out pauses silently and coming back rides on. */
+#pause{background:rgba(4,12,22,.45)!important;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#pause .pcard{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 40px 20px;border-radius:var(--r);background:linear-gradient(180deg,#15314f,#0a1828);border:1px solid var(--frost);border-top:3px solid var(--sun);box-shadow:0 24px 60px -20px rgba(0,6,16,.9);animation:sheet .2s ease-out}
+#pause .pcard b{font:800 italic 46px/1 'Barlow Condensed',sans-serif!important;color:var(--snow);letter-spacing:.5px}
+#pause .pcard span{font:600 14px Barlow,sans-serif;color:var(--mute)}
+body.touch #pause .pcard{pointer-events:auto!important}
+@keyframes pcard{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#pause .pcard{animation-name:pcard}
+@media(prefers-reduced-motion:reduce){#pause .pcard{animation:none}}

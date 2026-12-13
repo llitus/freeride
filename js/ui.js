@@ -131,7 +131,7 @@ function launch(speed){
  P.v.set(Math.sin(P.yaw),0,Math.cos(P.yaw)).projectOnPlane(P.n).setLength(speed);
  cs.triOK=false;camSnap=true;camShake=0;hudT=0
 }
-function resumePlay(){paused=false;$('pause').style.display='none';if(AC.ctx&&AC.ctx.state==='suspended')AC.ctx.resume()}
+function resumePlay(){paused=autoPause=false;$('pause').style.display='none';if(AC.ctx&&AC.ctx.state==='suspended')AC.ctx.resume()}
 function returnToSnow(){
  releaseAll();
  if(race){raceBack();return}
