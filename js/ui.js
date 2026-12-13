@@ -88,7 +88,7 @@ function openMap(){
  $('help').classList.remove('on');releaseAll();cursor=null;pin=sel;draft=store.get('preferredMode',mode);zoom=1;mapCenter=null;
  $('map').classList.add('on');markPin(false);mapOpened()
 }
-function closeMap(){$('map').classList.remove('on');cursor=null;releaseAll()}
+function closeMap(){$('map').classList.remove('on');if(typeof toggleMapSheet==='function')toggleMapSheet(false);cursor=null;releaseAll()}
 function travel(a,i){
  if(!a)return;
  if(PISTES[i])store.set('preferredMode',draft);mode=PISTES[i]?draft:4;if(PISTES[i])sel=i;
@@ -99,6 +99,8 @@ function travel(a,i){
  }
 }
 function mapKey(c){
+ if(typeof mapSheetOn==='function'&&mapSheetOn()){if(['Escape','KeyM','KeyB'].includes(c))toggleMapSheet(false);else mapSheetKey(c);return}
+ if(c==='KeyB'){toggleMapSheet(true);return}
  if(c==='KeyG'){closeMap();openPicker('mode');return}
  if(['KeyM','Escape'].includes(c)){closeMap();return}
  if(['KeyF','Enter','Space'].includes(c)){travel(cursor||PINS[pin],cursor?-1:pin);return}

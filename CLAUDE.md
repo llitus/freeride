@@ -7,7 +7,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 - Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
 - Das Spiel heißt „Freeride“. Alle Texte im Spiel sind Englisch (seit 1.7.29); Orts-, Pisten- und Liftnamen bleiben deutsche Eigennamen.
 - **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
-  in `index.html`, 26-mal (`?v=` an jedem Skript und der Ladebildschirm): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
+  in `index.html`, 28-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
 - Commit-Nachricht auf Deutsch: `Version X: was neu ist`. Dazu die Co-Authored-By-Zeile.
 - Die alte Karte bleibt. Neue Ideen kommen als kleine Updates dazu.
@@ -17,7 +17,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 ## Aufbau
 Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
 core → terrain → render → world → lifts → village → park → effects → rider → physics → animation → atmosphere → sled → ui → net →
-input → pistemap → wardrobe → race → leaderboards → main (+ `dev.js` nur auf localhost).
+input → pistemap → maps → wardrobe → race → leaderboards → main (+ `dev.js` nur auf localhost).
 
 **Achtung, Namenskonflikte:** Alle Skripte teilen sich einen globalen Namensraum. Ein doppeltes `const` oder `let`
 bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest. Vor neuen globalen Namen deshalb
@@ -37,6 +37,8 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | ui.js | HUD, `toast`, `say`, Minimap, `openMap`, `askName`/`submitName`, `launch`, `resumePlay` |
 | net.js | Multiplayer: zuerst eigener Server (`NET_SERVER`, `wsRoom`), dazu Trystero 0.27 mit Nostr und MQTT als Ausweichwege (`NET_WAYS`), Peers nach Sitzungs-ID `u` zusammengeführt, Zeitstempel-Puffer für flüssige Wiedergabe. Ohne TURN-Server |
 | pistemap.js | Pistenplan (Taste M): Relief, Zoom, Legende, Liste |
+| maps.js | Kartenauswahl im Pistenplan (Taste B): `MAPS`, `curMap` (aktuell nur Rißer-Tal, weitere als „Coming soon“) |
+| css/theme.css | Design seit 1.7.30, lädt nach style.css und überschreibt nur Optik. Hinweis: style.css sperrt mit `*{pointer-events:none}` alle Mausklicks am Desktop, bedient wird per Tastatur; auf Touch sind Pistenplan und Menüs antippbar |
 | race.js | Modi (0 Abfahrt, 1 Slalom, 2 Tricks, 3 Lawine, 4 frei), `sel`, `order`, `current()`, `go()`, `finishRun`, `records` |
 | leaderboards.js | Weltweite Bestenlisten über Nostr, `lbPublish` |
 | main.js | Laden in Schritten (`setLoad`), danach `askName()` und die Bildschleife `frame` |
