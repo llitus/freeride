@@ -18,14 +18,14 @@ const lower=s=>String(s||'').toLowerCase();
 const today=()=>new Date().toISOString().slice(0,10);
 
 export default {
- async fetch(req,env){try{return await route(req,env)}catch(e){console.error('worker',e&&e.stack||e);return new Response('Fehler',{status:500})}}
+ async fetch(req,env){try{return await route(req,env)}catch(e){console.error('worker',e&&e.stack||e);return new Response('Error',{status:500})}}
 };
 async function route(req,env){
  const url=new URL(req.url),m=url.pathname.match(/^\/(room|admin)\/([^/]+)\/([^/]+)$/);
- if(!m)return new Response('Freeride Summit Multiplayer',{status:200});
- if(req.headers.get('Upgrade')!=='websocket')return new Response('WebSocket erwartet',{status:426});
- if(!ORIGINS.some(r=>r.test(req.headers.get('Origin')||'')))return new Response('Nicht erlaubt',{status:403});
- if(!ROOM_RE.test(m[2])||!ROOM_RE.test(m[3]))return new Response('Ungültiger Raum',{status:400});
+ if(!m)return new Response('Freeride Multiplayer',{status:200});
+ if(req.headers.get('Upgrade')!=='websocket')return new Response('WebSocket expected',{status:426});
+ if(!ORIGINS.some(r=>r.test(req.headers.get('Origin')||'')))return new Response('Not allowed',{status:403});
+ if(!ROOM_RE.test(m[2])||!ROOM_RE.test(m[3]))return new Response('Invalid room',{status:400});
  return env.MOUNTAIN.get(env.MOUNTAIN.idFromName(m[2]+'/'+m[3])).fetch(req)
 }
 
@@ -131,9 +131,9 @@ export class Mountain extends DurableObject{
   if(!me.auth){
    if(c.cmd!=='auth')return;
    const key=String(this.env.ADMIN_KEY||'').trim();
-   if(!key){this.send(ws,{type:'auth',ok:false,why:'Auf dem Server ist noch kein Admin-Passwort gesetzt.'});return}
+   if(!key){this.send(ws,{type:'auth',ok:false,why:'No admin password is set on the server yet.'});return}
    if(!safeEqual(String(c.key||'').trim(),key)){
-    me.tries=(me.tries||0)+1;this.setInfo(ws,me);this.send(ws,{type:'auth',ok:false,why:'Falsches Passwort.'});
+    me.tries=(me.tries||0)+1;this.setInfo(ws,me);this.send(ws,{type:'auth',ok:false,why:'Wrong password.'});
     if(me.tries>=3)try{ws.close(4001,'auth')}catch{}
     return
    }
@@ -146,49 +146,49 @@ export class Mountain extends DurableObject{
   const ok=t=>this.send(ws,{type:'ok',text:t});
   switch(c.cmd){
    case 'state':this.send(ws,this.adminState());break;
-   case 'kick':{const r=findRider();if(r){this.drop(r,'kick',{reason:String(c.reason||'').slice(0,120)});ok('Gekickt')}break}
+   case 'kick':{const r=findRider();if(r){this.drop(r,'kick',{reason:String(c.reason||'').slice(0,120)});ok('Kicked')}break}
    case 'ban':{
     const t=target();if(!t)break;
     this.s.bans=this.live(this.s.bans).filter(b=>b.name!==t.name);
     this.s.bans.push({name:t.name,uid:t.uid,label:t.label,until:until(),reason:String(c.reason||'').slice(0,120),at:Date.now()});await this.save('bans');
     for(const r of this.riders()){const i=this.info(r);if(lower(i.name)===t.name||(t.uid&&i.uid===t.uid))this.drop(r,'banned',{until:until(),reason:String(c.reason||'')})}
-    this.toRiders({type:'sys',kind:'bans',bans:this.banList()});ok(t.label+' gebannt');this.send(ws,this.adminState());break}
+    this.toRiders({type:'sys',kind:'bans',bans:this.banList()});ok(t.label+' banned');this.send(ws,this.adminState());break}
    case 'unban':{this.s.bans=this.live(this.s.bans).filter(b=>b.name!==lower(c.name));await this.save('bans');
-    this.toRiders({type:'sys',kind:'bans',bans:this.banList()});ok('Entbannt');this.send(ws,this.adminState());break}
+    this.toRiders({type:'sys',kind:'bans',bans:this.banList()});ok('Unbanned');this.send(ws,this.adminState());break}
    case 'mute':{
     const t=target();if(!t)break;
     this.s.mutes=this.live(this.s.mutes).filter(b=>b.name!==t.name);this.s.mutes.push({name:t.name,uid:t.uid,label:t.label,until:until(),at:Date.now()});await this.save('mutes');
     for(const r of this.riders()){const i=this.info(r);if(lower(i.name)===t.name)this.send(r,{type:'sys',kind:'muted',on:true,until:until()})}
-    ok(t.label+' stummgeschaltet');this.send(ws,this.adminState());break}
+    ok(t.label+' muted');this.send(ws,this.adminState());break}
    case 'freeze':{
     const t=target();if(!t||!t.name)break;const on=!!c.on;
     this.s.frozen=this.s.frozen.filter(n=>n!==t.name);if(on)this.s.frozen.push(t.name);await this.save('frozen');
     for(const r of this.riders()){const i=this.info(r);if(lower(i.name)===t.name)this.send(r,{type:'sys',kind:'freeze',on})}
-    ok(t.label+(on?' eingefroren':' aufgetaut'));this.send(ws,this.adminState());break}
+    ok(t.label+(on?' frozen':' thawed'));this.send(ws,this.adminState());break}
    case 'unmute':{this.s.mutes=this.live(this.s.mutes).filter(b=>b.name!==lower(c.name));await this.save('mutes');
     for(const r of this.riders()){const i=this.info(r);if(lower(i.name)===lower(c.name))this.send(r,{type:'sys',kind:'muted',on:false})}
-    ok('Stummschaltung aufgehoben');this.send(ws,this.adminState());break}
+    ok('Mute lifted');this.send(ws,this.adminState());break}
    case 'announce':{
     const text=String(c.text||'').slice(0,200);if(!text)break;
     this.s.announce={text,until:Date.now()+Math.min(3600,Math.max(3,Number(c.secs)||8))*1000};await this.save('announce');
-    this.toRiders({type:'sys',kind:'announce',announce:this.s.announce});ok('Ansage gesendet');break}
+    this.toRiders({type:'sys',kind:'announce',announce:this.s.announce});ok('Announcement sent');break}
    case 'countdown':{
     const text=String(c.text||'').slice(0,120);
     this.s.countdown=c.minutes>0&&text?{text,at:Date.now()+Number(c.minutes)*60000}:null;await this.save('countdown');
-    this.toRiders({type:'sys',kind:'countdown',countdown:this.s.countdown});ok(this.s.countdown?'Countdown läuft':'Countdown beendet');break}
+    this.toRiders({type:'sys',kind:'countdown',countdown:this.s.countdown});ok(this.s.countdown?'Countdown running':'Countdown stopped');break}
    case 'world':{
     this.s.world=c.world&&typeof c.world==='object'?{tod:Math.max(0,Math.min(9,Number(c.world.tod)|0)),snow:!!c.world.snow}:null;await this.save('world');
-    this.toRiders({type:'sys',kind:'world',world:this.s.world});ok(this.s.world?'Wetter für alle gesetzt':'Wetter wieder frei');break}
+    this.toRiders({type:'sys',kind:'world',world:this.s.world});ok(this.s.world?'Weather set for everyone':'Weather released');break}
    case 'teleport':{
     const x=Number(c.x),z=Number(c.z);if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>3000||Math.abs(z)>3000)break;
     const msg={type:'sys',kind:'teleport',x,z};
-    if(c.all){this.toRiders(msg);ok('Alle teleportiert')}else{const r=findRider();if(r){this.send(r,msg);ok('Teleportiert')}}break}
-   case 'whisper':{const r=findRider(),text=String(c.text||'').slice(0,200);if(r&&text){this.send(r,{type:'sys',kind:'whisper',text});ok('Nachricht gesendet')}break}
+    if(c.all){this.toRiders(msg);ok('Everyone teleported')}else{const r=findRider();if(r){this.send(r,msg);ok('Teleported')}}break}
+   case 'whisper':{const r=findRider(),text=String(c.text||'').slice(0,200);if(r&&text){this.send(r,{type:'sys',kind:'whisper',text});ok('Message sent')}break}
    case 'filter':{
     this.s.filter=(Array.isArray(c.words)?c.words:[]).map(w=>lower(w).trim()).filter(w=>w.length>=2).slice(0,300);await this.save('filter');
     for(const r of this.riders()){const i=this.info(r);if(i.name&&this.badWord(i.name))this.drop(r,'badname')}
-    ok('Wortfilter gespeichert');break}
-   case 'clearChat':{this.s.chat=[];await this.save('chat');ok('Chat-Verlauf geleert');this.send(ws,this.adminState());break}
+    ok('Word filter saved');break}
+   case 'clearChat':{this.s.chat=[];await this.save('chat');ok('Chat history cleared');this.send(ws,this.adminState());break}
   }
  }
  async webSocketClose(ws){this.leave(ws)}

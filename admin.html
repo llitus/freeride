@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Freeride · Leitstand</title>
+<title>Freeride · Control room</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -119,117 +119,117 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 <div id="login">
  <form class="gate" onsubmit="return false">
-  <h1>Leitstand</h1>
-  <p class="dim">Freeride · Verwaltung für den Multiplayer-Berg</p>
-  <label>Berg<select id="roomSel"><option value="live">Live-Berg mit allen Spielern</option><option value="test">Lokaler Testberg</option></select></label>
-  <label>Admin-Passwort<input id="pw" type="password" autocomplete="current-password" autofocus></label>
-  <button id="loginBtn" class="btn main" type="submit">Anmelden</button>
+  <h1>Control room</h1>
+  <p class="dim">Freeride · Admin for the multiplayer mountain</p>
+  <label>Mountain<select id="roomSel"><option value="live">Live mountain with all riders</option><option value="test">Local test mountain</option></select></label>
+  <label>Admin password<input id="pw" type="password" autocomplete="current-password" autofocus></label>
+  <button id="loginBtn" class="btn main" type="submit">Sign in</button>
   <div id="err" role="alert"></div>
  </form>
 </div>
 
 <div id="app" hidden>
  <header class="bar">
-  <div class="brand">Freeride<small>Leitstand</small></div>
-  <div class="live"><b id="count">0</b><span>am Berg</span></div>
-  <div class="conn" id="status"><i></i><span>verbinde …</span></div>
+  <div class="brand">Freeride<small>Control room</small></div>
+  <div class="live"><b id="count">0</b><span>on the mountain</span></div>
+  <div class="conn" id="status"><i></i><span>connecting …</span></div>
   <span id="toastA" role="status"></span>
-  <button id="logout" class="btn ghost small">Abmelden</button>
+  <button id="logout" class="btn ghost small">Sign out</button>
  </header>
 
  <div class="desk">
   <section class="board">
    <div class="mapwrap">
-    <canvas id="map" width="1000" height="970" aria-label="Karte mit allen Spielern"></canvas>
-    <div class="maptools"><button class="btn" id="zin" title="Hineinzoomen">+</button><button class="btn" id="zout" title="Herauszoomen">−</button><button class="btn" id="zfit" title="Ganze Karte">⤢</button></div>
-    <div class="aimhint" id="tpMode" hidden><span id="tpText">Klick auf die Karte, wohin teleportiert wird</span><button id="tpCancel">Abbrechen</button></div>
+    <canvas id="map" width="1000" height="970" aria-label="Map with all riders"></canvas>
+    <div class="maptools"><button class="btn" id="zin" title="Zoom in">+</button><button class="btn" id="zout" title="Zoom out">−</button><button class="btn" id="zfit" title="Whole map">⤢</button></div>
+    <div class="aimhint" id="tpMode" hidden><span id="tpText">Click the map where to teleport</span><button id="tpCancel">Cancel</button></div>
    </div>
-   <div class="mapnote dim">Mausrad zoomt, Ziehen verschiebt. Klick auf einen Spieler wählt ihn aus.</div>
+   <div class="mapnote dim">Scroll to zoom, drag to pan. Click a rider to select them.</div>
   </section>
 
   <aside class="side">
    <section class="board">
-    <div class="head"><h2>Spieler</h2><button class="btn small" id="tpAll">Alle teleportieren</button></div>
+    <div class="head"><h2>Riders</h2><button class="btn small" id="tpAll">Teleport all</button></div>
     <div class="roster" id="players"></div>
-    <div class="empty" id="noone">Gerade ist niemand am Berg. Sobald jemand spielt, erscheint er hier und auf der Karte.</div>
+    <div class="empty" id="noone">Nobody is on the mountain right now. Riders show up here and on the map as soon as they join.</div>
     <div class="focus" id="focus" hidden>
      <div class="who"><b id="fName"></b><span class="dim" id="fMode"></span></div>
      <div class="facts"><span><b id="fKmh"></b>km/h</span><span><b id="fOn"></b>online</span><span><b id="fVer"></b>Version</span></div>
-     <div class="split three"><button class="btn blue" id="tpSel">Teleportieren</button><button class="btn ice" id="fFreeze">Einfrieren</button><button class="btn" id="fMute">Stumm</button></div>
-     <div class="row"><input id="whText" type="text" maxlength="200" placeholder="Private Nachricht"><button class="btn" id="whBtn">Senden</button></div>
-     <div class="row"><input id="fReason" type="text" maxlength="120" placeholder="Grund für Kick oder Bann (optional)"></div>
-     <div class="row"><button class="btn" id="fKick">Kicken</button><select id="fBanMin" aria-label="Dauer des Banns"><option value="60">1 Stunde</option><option value="1440">1 Tag</option><option value="10080">1 Woche</option><option value="0">Dauerhaft</option></select><button class="btn danger" id="fBan">Bannen</button></div>
+     <div class="split three"><button class="btn blue" id="tpSel">Teleport</button><button class="btn ice" id="fFreeze">Freeze</button><button class="btn" id="fMute">Mute</button></div>
+     <div class="row"><input id="whText" type="text" maxlength="200" placeholder="Private message"><button class="btn" id="whBtn">Send</button></div>
+     <div class="row"><input id="fReason" type="text" maxlength="120" placeholder="Reason for kick or ban (optional)"></div>
+     <div class="row"><button class="btn" id="fKick">Kick</button><select id="fBanMin" aria-label="Ban length"><option value="60">1 hour</option><option value="1440">1 day</option><option value="10080">1 week</option><option value="0">Permanent</option></select><button class="btn danger" id="fBan">Ban</button></div>
     </div>
    </section>
    <section class="board">
-    <div class="head"><h2>Chat</h2><button class="btn small" id="clearChat">Verlauf leeren</button></div>
+    <div class="head"><h2>Chat</h2><button class="btn small" id="clearChat">Clear history</button></div>
     <div id="chat" aria-live="polite"></div>
    </section>
   </aside>
 
   <section class="board console">
    <div class="tabs" role="tablist">
-    <button class="tab" role="tab" aria-selected="true" data-tab="say">Ansagen</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="sky">Wetter</button>
+    <button class="tab" role="tab" aria-selected="true" data-tab="say">Announce</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="sky">Weather</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="mod">Moderation</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="num">Statistik</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="num">Stats</button>
    </div>
    <div class="pane" data-pane="say">
     <div class="cols">
      <div>
-      <h3>Ansage an alle</h3>
-      <p class="dim" style="margin:0 0 10px">Erscheint groß in der Bildmitte bei jedem Spieler.</p>
-      <div class="row"><input id="annText" type="text" maxlength="200" placeholder="Rennen um 18 Uhr auf der Panorama!"><select id="annSecs" aria-label="Anzeigedauer"><option value="8">8 Sekunden</option><option value="20">20 Sekunden</option><option value="60">1 Minute</option><option value="300">5 Minuten</option></select><button id="annBtn" class="btn main">Ansagen</button></div>
+      <h3>Announcement to everyone</h3>
+      <p class="dim" style="margin:0 0 10px">Shows large in the middle of every rider's screen.</p>
+      <div class="row"><input id="annText" type="text" maxlength="200" placeholder="Race at 6 pm on Panorama!"><select id="annSecs" aria-label="Display time"><option value="8">8 seconds</option><option value="20">20 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select><button id="annBtn" class="btn main">Announce</button></div>
      </div>
      <div>
       <h3>Countdown</h3>
-      <p class="dim" style="margin:0 0 10px">Läuft oben am Bildschirm, zum Beispiel bis zum Gruppenrennen.</p>
-      <div class="row"><input id="cdText" type="text" maxlength="120" placeholder="Gruppenrennen"><input id="cdMin" type="number" min="1" max="1440" value="5" style="width:76px" aria-label="Minuten"><span class="dim">Min.</span><button id="cdBtn" class="btn main">Starten</button><button id="cdStop" class="btn">Beenden</button></div>
+      <p class="dim" style="margin:0 0 10px">Runs at the top of the screen, for example until a group race.</p>
+      <div class="row"><input id="cdText" type="text" maxlength="120" placeholder="Group race"><input id="cdMin" type="number" min="1" max="1440" value="5" style="width:76px" aria-label="Minutes"><span class="dim">min</span><button id="cdBtn" class="btn main">Start</button><button id="cdStop" class="btn">Stop</button></div>
       <div class="state" id="cdNow" hidden></div>
      </div>
     </div>
    </div>
    <div class="pane" data-pane="sky" hidden>
-    <h3>Tageszeit und Wetter für alle</h3>
+    <h3>Time of day and weather for everyone</h3>
     <div class="tods" id="tods">
-     <button class="tod" data-tod="0" aria-pressed="false"><i style="background:linear-gradient(#5aa6f0,#cfe6fb)"></i>Sonniger Tag</button>
+     <button class="tod" data-tod="0" aria-pressed="false"><i style="background:linear-gradient(#5aa6f0,#cfe6fb)"></i>Sunny day</button>
      <button class="tod" data-tod="1" aria-pressed="false"><i style="background:linear-gradient(#f2a35a,#ffe2b0)"></i>Golden Hour</button>
-     <button class="tod" data-tod="2" aria-pressed="false"><i style="background:linear-gradient(#0d1730,#38507e)"></i>Mondnacht</button>
+     <button class="tod" data-tod="2" aria-pressed="false"><i style="background:linear-gradient(#0d1730,#38507e)"></i>Moonlit night</button>
     </div>
-    <div class="row"><label class="row" style="gap:6px"><input id="snow" type="checkbox"> Schneefall</label><span style="flex:1"></span><button id="worldFree" class="btn">Freigeben</button><button id="worldBtn" class="btn main">Für alle setzen</button></div>
+    <div class="row"><label class="row" style="gap:6px"><input id="snow" type="checkbox"> Snowfall</label><span style="flex:1"></span><button id="worldFree" class="btn">Release</button><button id="worldBtn" class="btn main">Set for everyone</button></div>
     <div class="state" id="worldNow"></div>
    </div>
    <div class="pane" data-pane="mod" hidden>
     <div class="cols">
      <div>
-      <h3>Gebannt</h3>
+      <h3>Banned</h3>
       <table><tbody id="bans"></tbody></table>
-      <div class="row" style="margin-top:10px"><input id="banName" type="text" placeholder="Name, auch wenn offline"><select id="banMin" aria-label="Dauer"><option value="60">1 Stunde</option><option value="1440">1 Tag</option><option value="10080">1 Woche</option><option value="0">Dauerhaft</option></select><button id="banBtn" class="btn danger">Bannen</button></div>
+      <div class="row" style="margin-top:10px"><input id="banName" type="text" placeholder="Name, even if offline"><select id="banMin" aria-label="Length"><option value="60">1 hour</option><option value="1440">1 day</option><option value="10080">1 week</option><option value="0">Permanent</option></select><button id="banBtn" class="btn danger">Ban</button></div>
      </div>
      <div>
-      <h3>Stummgeschaltet</h3>
+      <h3>Muted</h3>
       <table><tbody id="mutes"></tbody></table>
-      <div class="row" style="margin-top:10px"><input id="muteName" type="text" placeholder="Name"><select id="muteMin" aria-label="Dauer"><option value="10">10 Minuten</option><option value="60">1 Stunde</option><option value="1440">1 Tag</option><option value="0">Dauerhaft</option></select><button id="muteBtn" class="btn">Stummschalten</button></div>
+      <div class="row" style="margin-top:10px"><input id="muteName" type="text" placeholder="Name"><select id="muteMin" aria-label="Length"><option value="10">10 minutes</option><option value="60">1 hour</option><option value="1440">1 day</option><option value="0">Permanent</option></select><button id="muteBtn" class="btn">Mute</button></div>
      </div>
      <div>
-      <h3>Wortfilter</h3>
-      <p class="dim" style="margin:0 0 8px">Ein Wort pro Zeile. Im Chat wird es mit Sternchen ersetzt, Spieler mit dem Wort im Namen fliegen raus.</p>
+      <h3>Word filter</h3>
+      <p class="dim" style="margin:0 0 8px">One word per line. It is replaced with asterisks in chat, and riders with the word in their name are removed.</p>
       <textarea id="filter"></textarea>
-      <div class="row" style="margin-top:8px;justify-content:flex-end"><button id="filterBtn" class="btn main">Filter speichern</button></div>
+      <div class="row" style="margin-top:8px;justify-content:flex-end"><button id="filterBtn" class="btn main">Save filter</button></div>
      </div>
     </div>
    </div>
    <div class="pane" data-pane="num" hidden>
     <div class="cols">
      <div>
-      <h3>Spieler pro Tag</h3>
+      <h3>Riders per day</h3>
       <div class="spark" id="spark"></div>
-      <h3>Kostenloses Cloudflare-Kontingent heute</h3>
+      <h3>Free Cloudflare quota today</h3>
       <div class="row"><div class="meter"><i id="quota" style="width:0"></i></div><b id="quotaTxt">0 %</b></div>
-      <p class="dim" style="font-size:13px">Grob 2 Millionen Nachrichten pro Tag sind frei.</p>
+      <p class="dim" style="font-size:13px">Roughly 2 million messages a day are free.</p>
      </div>
      <div>
-      <table><thead><tr><th>Tag</th><th class="num">Spieler</th><th class="num">Gleichzeitig</th><th class="num">Verbindungen</th><th class="num">Nachrichten</th></tr></thead><tbody id="stats"></tbody></table>
+      <table><thead><tr><th>Day</th><th class="num">Riders</th><th class="num">At once</th><th class="num">Connections</th><th class="num">Messages</th></tr></thead><tbody id="stats"></tbody></table>
      </div>
     </div>
    </div>
@@ -241,15 +241,15 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 // The password is only sent to the server; it is never stored in this page or in the browser.
 const SERVER='wss://freeride-mp.freeride-sumit.workers.dev',MAPID='-v15';
 const APPS={live:'freeride-summit-multiplayer-v1'+MAPID,test:'freeride-summit-lokal-test'+MAPID};
-const MODES=['fährt','in der Luft','in der Luft','im Sessellift','auf der Rail','gestürzt','im Schlepplift','in der Gondel'];
+const MODES=['riding','in the air','in the air','on the chairlift','on a rail','crashed','on the T-bar','in the gondola'];
 const MODECOL=['#1d63d6','#f2b705','#f2b705','#1f8a5b','#7a3ad6','#d7263d','#1f8a5b','#1f8a5b'];
 const $=id=>document.getElementById(id);
 let ws=null,key='',st=null,riders=new Map(),sel=null,tp=null,reconnectT=0,loggedIn=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmtT=t=>t?'bis '+new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'dauerhaft';
+const fmtT=t=>t?'until '+new Date(t).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'permanent';
 const ago=t=>{const s=Math.floor((Date.now()-t)/1000);return s<60?s+' s':s<3600?Math.floor(s/60)+' min':Math.floor(s/3600)+' h '+Math.floor(s/60)%60+' min'};
 function note(t,bad){const e=$('toastA');e.textContent=t;e.style.color=bad?'#ff8a95':'var(--gold)';clearTimeout(note.t);note.t=setTimeout(()=>e.textContent='',4000)}
-function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));else note('Nicht verbunden',true)}
+function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));else note('Not connected',true)}
 const later=()=>setTimeout(()=>send({cmd:'state'}),300);
 if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))$('roomSel').value='test';
 function setConn(on,text){$('status').className='conn'+(on?' on':'');$('status').lastElementChild.textContent=text}
@@ -259,13 +259,13 @@ function connect(){
  ws=new WebSocket(SERVER+'/admin/'+APPS[$('roomSel').value]+'/berg');
  ws.onopen=()=>{ws.send(JSON.stringify({cmd:'auth',key}))};
  ws.onmessage=e=>{if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch{return}handle(m)};
- ws.onclose=()=>{setConn(false,'getrennt, verbinde neu …');if(loggedIn)reconnectT=setTimeout(connect,3000)};
+ ws.onclose=()=>{setConn(false,'disconnected, reconnecting …');if(loggedIn)reconnectT=setTimeout(connect,3000)};
 }
 setInterval(()=>{if(ws&&ws.readyState===1)ws.send('ping')},15000);
 function handle(m){
  if(m.type==='auth'){
-  if(!m.ok){loggedIn=false;$('err').textContent=m.why||'Anmeldung fehlgeschlagen';$('login').hidden=false;$('app').hidden=true;try{ws.close()}catch{};return}
-  loggedIn=true;$('login').hidden=true;$('app').hidden=false;setConn(true,$('roomSel').value==='live'?'Live-Berg':'Testberg');requestAnimationFrame(drawMap);return
+  if(!m.ok){loggedIn=false;$('err').textContent=m.why||'Sign-in failed';$('login').hidden=false;$('app').hidden=true;try{ws.close()}catch{};return}
+  loggedIn=true;$('login').hidden=true;$('app').hidden=false;setConn(true,$('roomSel').value==='live'?'Live mountain':'Test mountain');requestAnimationFrame(drawMap);return
  }
  if(m.type==='admin'){st=m;riders.clear();for(const p of m.peers)riders.set(p.id,{...p});renderAll();return}
  if(m.type==='ok'){note(m.text);return}
@@ -279,34 +279,34 @@ function handle(m){
 }
 function addChat(c){
  const box=$('chat'),d=document.createElement('div'),near=box.scrollTop+box.clientHeight>box.scrollHeight-30;
- d.innerHTML='<time>'+new Date(c.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+'</time><b>'+esc(c.name)+'</b>'+esc(c.text);box.appendChild(d);
+ d.innerHTML='<time>'+new Date(c.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'</time><b>'+esc(c.name)+'</b>'+esc(c.text);box.appendChild(d);
  while(box.children.length>300)box.firstChild.remove();if(near)box.scrollTop=box.scrollHeight
 }
 function renderAll(){
  $('chat').innerHTML='';(st.chat||[]).forEach(addChat);
- if(!(st.chat||[]).length)$('chat').innerHTML='<p class="dim">Noch keine Nachrichten.</p>';
+ if(!(st.chat||[]).length)$('chat').innerHTML='<p class="dim">No messages yet.</p>';
  renderPlayers();
- $('bans').innerHTML=(st.bans||[]).map(b=>'<tr><td><b>'+esc(b.label||b.name)+'</b><br><span class="dim">'+fmtT(b.until)+(b.reason?', '+esc(b.reason):'')+'</span></td><td class="num"><button class="btn small" data-unban="'+esc(b.name)+'">Entbannen</button></td></tr>').join('')||'<tr><td class="dim">Niemand gebannt.</td></tr>';
- $('mutes').innerHTML=(st.mutes||[]).map(b=>'<tr><td><b>'+esc(b.label||b.name)+'</b><br><span class="dim">'+fmtT(b.until)+'</span></td><td class="num"><button class="btn small" data-unmute="'+esc(b.name)+'">Aufheben</button></td></tr>').join('')||'<tr><td class="dim">Niemand stummgeschaltet.</td></tr>';
+ $('bans').innerHTML=(st.bans||[]).map(b=>'<tr><td><b>'+esc(b.label||b.name)+'</b><br><span class="dim">'+fmtT(b.until)+(b.reason?', '+esc(b.reason):'')+'</span></td><td class="num"><button class="btn small" data-unban="'+esc(b.name)+'">Unban</button></td></tr>').join('')||'<tr><td class="dim">Nobody banned.</td></tr>';
+ $('mutes').innerHTML=(st.mutes||[]).map(b=>'<tr><td><b>'+esc(b.label||b.name)+'</b><br><span class="dim">'+fmtT(b.until)+'</span></td><td class="num"><button class="btn small" data-unmute="'+esc(b.name)+'">Lift</button></td></tr>').join('')||'<tr><td class="dim">Nobody muted.</td></tr>';
  if(document.activeElement!==$('filter'))$('filter').value=(st.filter||[]).join('\n');
- const names=['Sonniger Tag','Golden Hour','Mondnacht'];
+ const names=['Sunny day','Golden Hour','Moonlit night'];
  $('worldNow').className='state'+(st.world?' on':'');
- $('worldNow').textContent=st.world?'Gerade für alle festgelegt: '+names[st.world.tod]+(st.world.snow?' mit Schneefall':'')+'. Spieler können es nicht selbst ändern.':'Freigegeben: Jeder Spieler wählt selbst mit K und N.';
+ $('worldNow').textContent=st.world?'Set for everyone right now: '+names[st.world.tod]+(st.world.snow?' with snowfall':'')+'. Riders cannot change it themselves.':'Released: every rider picks their own with K and N.';
  if(st.world){pickTod(st.world.tod);$('snow').checked=st.world.snow}
- $('cdNow').hidden=!st.countdown;if(st.countdown){$('cdNow').className='state on';$('cdNow').textContent='Läuft: '+st.countdown.text+', endet um '+new Date(st.countdown.at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}
+ $('cdNow').hidden=!st.countdown;if(st.countdown){$('cdNow').className='state on';$('cdNow').textContent='Running: '+st.countdown.text+', ends at '+new Date(st.countdown.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
  const days=Object.keys(st.stats||{}).sort();
- $('stats').innerHTML=days.slice().reverse().map(d=>{const x=st.stats[d];return '<tr><td>'+new Date(d).toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})+'</td><td class="num">'+x.names.length+'</td><td class="num">'+x.peak+'</td><td class="num">'+x.joins+'</td><td class="num">'+(x.msgs||0).toLocaleString('de-DE')+'</td></tr>'}).join('')||'<tr><td colspan="5" class="dim">Noch keine Daten.</td></tr>';
+ $('stats').innerHTML=days.slice().reverse().map(d=>{const x=st.stats[d];return '<tr><td>'+new Date(d).toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'2-digit'})+'</td><td class="num">'+x.names.length+'</td><td class="num">'+x.peak+'</td><td class="num">'+x.joins+'</td><td class="num">'+(x.msgs||0).toLocaleString('en-GB')+'</td></tr>'}).join('')||'<tr><td colspan="5" class="dim">No data yet.</td></tr>';
  const max=Math.max(1,...days.map(d=>st.stats[d].names.length));
- $('spark').innerHTML=days.slice(-30).map(d=>'<i title="'+d+': '+st.stats[d].names.length+' Spieler" style="height:'+Math.max(3,st.stats[d].names.length/max*100)+'%"></i>').join('');
+ $('spark').innerHTML=days.slice(-30).map(d=>'<i title="'+d+': '+st.stats[d].names.length+' riders" style="height:'+Math.max(3,st.stats[d].names.length/max*100)+'%"></i>').join('');
  const todayMsgs=(st.stats?.[new Date().toISOString().slice(0,10)]?.msgs)||0,q=Math.min(100,todayMsgs/2e6*100);
- $('quota').style.width=q+'%';$('quota').style.background=q>80?'var(--red)':q>50?'var(--gold)':'var(--green)';$('quotaTxt').textContent=q.toFixed(1).replace('.',',')+' %'
+ $('quota').style.width=q+'%';$('quota').style.background=q>80?'var(--red)':q>50?'var(--gold)':'var(--green)';$('quotaTxt').textContent=q.toFixed(1)+' %'
 }
 function renderPlayers(){
  const list=[...riders.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name)));
  $('count').textContent=list.length;$('noone').hidden=list.length>0;
- $('players').innerHTML=list.map(r=>'<div class="rider'+(r.id===sel?' sel':'')+'" data-id="'+r.id+'" tabindex="0"><span class="stripe" style="background:'+(MODECOL[r.mode]||'#9aa7b8')+'"></span><div><div class="nm">'+esc(r.name||'lädt …')+(isFrozen(r)?'<span class="ice">eingefroren</span>':'')+'</div><div class="sub">'+(MODES[r.mode]||'verbunden')+', seit '+ago(r.since)+'</div></div><div class="kmh">'+(r.kmh??'–')+'<small>km/h</small></div></div>').join('');
+ $('players').innerHTML=list.map(r=>'<div class="rider'+(r.id===sel?' sel':'')+'" data-id="'+r.id+'" tabindex="0"><span class="stripe" style="background:'+(MODECOL[r.mode]||'#9aa7b8')+'"></span><div><div class="nm">'+esc(r.name||'loading …')+(isFrozen(r)?'<span class="ice">frozen</span>':'')+'</div><div class="sub">'+(MODES[r.mode]||'connected')+', for '+ago(r.since)+'</div></div><div class="kmh">'+(r.kmh??'–')+'<small>km/h</small></div></div>').join('');
  const r=sel&&riders.get(sel);$('focus').hidden=!r;
- if(r){$('fName').textContent=r.name||'lädt …';const fz=isFrozen(r);$('fFreeze').textContent=fz?'Auftauen':'Einfrieren';$('fFreeze').classList.toggle('on',fz);$('fMode').textContent=MODES[r.mode]||'';$('fKmh').textContent=r.kmh??'–';$('fOn').textContent=ago(r.since);$('fVer').textContent=r.v||'?'}
+ if(r){$('fName').textContent=r.name||'loading …';const fz=isFrozen(r);$('fFreeze').textContent=fz?'Thaw':'Freeze';$('fFreeze').classList.toggle('on',fz);$('fMode').textContent=MODES[r.mode]||'';$('fKmh').textContent=r.kmh??'–';$('fOn').textContent=ago(r.since);$('fVer').textContent=r.v||'?'}
 }
 setInterval(()=>{if(loggedIn){renderPlayers();drawMap()}},1000);
 // ---- map: the game's trail map (img/adminmap.jpg, made from the piste map in the game), north (−z) up.
@@ -339,11 +339,11 @@ window.addEventListener('pointermove',e=>{if(!drag)return;const b=cv.getBounding
  if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;if(drag.moved){view.ox=drag.ox-dx;view.oz=drag.oz-dy;clampView();drawMap()}});
 window.addEventListener('pointerup',()=>{setTimeout(()=>drag=null,0)});
 cv.addEventListener('dblclick',()=>{view.s=1;view.ox=view.oz=0;drawMap()});
-function aim(who){tp=who;$('tpText').textContent=who==='all'?'Klick auf die Karte: alle Spieler kommen dorthin':'Klick auf die Karte: '+(riders.get(who)?.name||'Spieler')+' kommt dorthin';$('tpMode').hidden=!who;cv.classList.toggle('aim',!!who)}
+function aim(who){tp=who;$('tpText').textContent=who==='all'?'Click the map: all riders go there':'Click the map: '+(riders.get(who)?.name||'the rider')+' goes there';$('tpMode').hidden=!who;cv.classList.toggle('aim',!!who)}
 cv.addEventListener('click',e=>{
  if(drag&&drag.moved)return;
  const [px,pz]=evPx(e),[x,z]=toWorld(px,pz);
- if(tp){if(tp==='all'){if(confirm('Alle Spieler hierher teleportieren?'))send({cmd:'teleport',all:true,x:Math.round(x),z:Math.round(z)})}else send({cmd:'teleport',id:tp,x:Math.round(x),z:Math.round(z)});aim(null);return}
+ if(tp){if(tp==='all'){if(confirm('Teleport all riders here?'))send({cmd:'teleport',all:true,x:Math.round(x),z:Math.round(z)})}else send({cmd:'teleport',id:tp,x:Math.round(x),z:Math.round(z)});aim(null);return}
  let best=null,bd=24;for(const r of riders.values()){if(!Number.isFinite(r.x))continue;const [qx,qz]=toPx(r.x,r.z),d=Math.hypot(qx-px,qz-pz);if(d<bd){bd=d;best=r.id}}
  if(best){sel=best;renderPlayers();drawMap()}
 });
@@ -354,11 +354,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tp)aim(null)});
 // ---- actions -------------------------------------------------------------------------------------
 $('players').addEventListener('click',e=>{const d=e.target.closest('.rider');if(!d)return;sel=sel===d.dataset.id?null:d.dataset.id;renderPlayers();drawMap()});
 $('players').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click()}});
-const who=()=>riders.get(sel)?.name||'den Spieler';
+const who=()=>riders.get(sel)?.name||'this rider';
 const isFrozen=r=>!!(r&&r.name&&(st?.frozen||[]).includes(String(r.name).toLowerCase()));
 $('fFreeze').onclick=()=>{const r=riders.get(sel);if(r)send({cmd:'freeze',id:sel,on:!isFrozen(r)})};
-$('fKick').onclick=()=>{if(sel&&confirm(who()+' vom Berg werfen?'))send({cmd:'kick',id:sel,reason:$('fReason').value.trim()})};
-$('fBan').onclick=()=>{if(sel&&confirm(who()+' bannen?')){send({cmd:'ban',id:sel,minutes:Number($('fBanMin').value),reason:$('fReason').value.trim()});$('fReason').value=''}};
+$('fKick').onclick=()=>{if(sel&&confirm('Kick '+who()+' off the mountain?'))send({cmd:'kick',id:sel,reason:$('fReason').value.trim()})};
+$('fBan').onclick=()=>{if(sel&&confirm('Ban '+who()+'?')){send({cmd:'ban',id:sel,minutes:Number($('fBanMin').value),reason:$('fReason').value.trim()});$('fReason').value=''}};
 $('fMute').onclick=()=>{if(sel)send({cmd:'mute',id:sel,minutes:60})};
 $('whBtn').onclick=()=>{const t=$('whText').value.trim();if(sel&&t){send({cmd:'whisper',id:sel,text:t});$('whText').value=''}};
 $('whText').addEventListener('keydown',e=>{if(e.key==='Enter')$('whBtn').click()});
@@ -377,7 +377,7 @@ document.querySelectorAll('.tod').forEach(b=>b.onclick=()=>pickTod(Number(b.data
 $('worldBtn').onclick=()=>{send({cmd:'world',world:{tod:todSel,snow:$('snow').checked}});later()};
 $('worldFree').onclick=()=>{send({cmd:'world',world:null});later()};
 $('filterBtn').onclick=()=>send({cmd:'filter',words:$('filter').value.split('\n')});
-$('clearChat').onclick=()=>{if(confirm('Chat-Verlauf auf dem Server leeren?'))send({cmd:'clearChat'})};
+$('clearChat').onclick=()=>{if(confirm('Clear the chat history on the server?'))send({cmd:'clearChat'})};
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
  document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',String(x===t)));
  document.querySelectorAll('.pane').forEach(p=>p.hidden=p.dataset.pane!==t.dataset.tab)});
