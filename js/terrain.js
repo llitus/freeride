@@ -1,11 +1,15 @@
 // Freeride Summit · Mountain shape, height grid, feature registry, piste and lift definitions
 // The old world inside ±1720 m: unchanged, so every existing run, jump and tree stays where it was.
+// Ridges only count inside their own box. Near its edge a ridge fades out over RFADE metres, and so does the extra
+// height the smooth merge adds; otherwise the ground jumps by metres along the straight box edge (since 1.7.27).
+const RFADE=120;
+function ridgeMix(m,mw,best,bw,k){if(m<=0)return [best,bw];const hi=Math.max(m,best);return [hi+Math.min(bw,mw)*(smax(m,best,k)-hi),Math.max(mw,bw)]}
 function baseH(x,z){
- const fl=floorH(x,z);let m=0;
- for(let r=0;r<RIDGES.length;r++){const R=RIDGES[r],iw=2.2/R.w;let best=0;
-  for(let i=0;i<R.s.length;i++){const s=R.s[i];if(x<s[7]||x>s[8]||z<s[9]||z>s[10])continue;let t=((x-s[0])*s[3]+(z-s[1])*s[4])*s[6];t=t<0?0:t>1?1:t;
-   const ex=x-s[0]-s[3]*t,ez=z-s[1]-s[4]*t,u=Math.sqrt(ex*ex+ez*ez)*iw,rel=s[2]+s[5]*t-fl;if(rel<=0)continue;const c=rel*(1+u)*Math.exp(-u);if(c>best)best=c}
-  if(best>0)m=m>0?smax(m,best,70):best}
+ const fl=floorH(x,z);let m=0,mw=0;
+ for(let r=0;r<RIDGES.length;r++){const R=RIDGES[r],iw=2.2/R.w;let best=0,bw=0;
+  for(let i=0;i<R.s.length;i++){const s=R.s[i];if(x<s[7]||x>s[8]||z<s[9]||z>s[10])continue;const ew=sstep(0,RFADE,Math.min(x-s[7],s[8]-x,z-s[9],s[10]-z));let t=((x-s[0])*s[3]+(z-s[1])*s[4])*s[6];t=t<0?0:t>1?1:t;
+   const ex=x-s[0]-s[3]*t,ez=z-s[1]-s[4]*t,u=Math.sqrt(ex*ex+ez*ez)*iw,rel=s[2]+s[5]*t-fl;if(rel<=0)continue;const c=rel*(1+u)*Math.exp(-u)*ew;if(c>best){best=c;bw=ew}}
+  if(best>0)[m,mw]=ridgeMix(m,mw,best,bw,70)}
  let h=fl+m;
  const hi=sstep(260,560,h);
  h+=hi*(ridged(x*.0026+3.1,z*.0026-1.7,4)-.45)*80;
@@ -97,11 +101,11 @@ const extFloor=(x,z)=>25+.085*clamp(900-z,-500,3900)+.000016*x*x+fbm(x*.0011+3,z
 XR.forEach(r=>{r.p.forEach(q=>{q[3]=Math.max(q[3],1.3*(q[2]-extFloor(q[0],q[1])))});r.s=[];
  for(let i=0;i<r.p.length-1;i++){const[a,b,c,w0]=r.p[i],[d,e,f,w1]=r.p[i+1],dx=d-a,dz=e-b,l2=dx*dx+dz*dz,wm=Math.max(w0,w1)*3.2;r.s.push([a,b,c,dx,dz,f-c,1/l2,Math.min(a,d)-wm,Math.max(a,d)+wm,Math.min(b,e)-wm,Math.max(b,e)+wm,w0,w1-w0])}});
 function extH(x,z){
- const fl=extFloor(x,z),wx=x+130*fbm(x*.0013+4.1,z*.0013-2.7,3),wz=z+130*fbm(x*.0013-6.3,z*.0013+8.8,3);let m=0;
- for(let r=0;r<XR.length;r++){const S=XR[r].s;let best=0;
-  for(let i=0;i<S.length;i++){const s=S[i];if(wx<s[7]||wx>s[8]||wz<s[9]||wz>s[10])continue;let t=((wx-s[0])*s[3]+(wz-s[1])*s[4])*s[6];t=t<0?0:t>1?1:t;
-   const ex=wx-s[0]-s[3]*t,ez=wz-s[1]-s[4]*t,u=Math.sqrt(ex*ex+ez*ez)*2.2/(s[11]+s[12]*t),rel=s[2]+s[5]*t-fl;if(rel<=0)continue;const c=rel*(1+u)*Math.exp(-u);if(c>best)best=c}
-  if(best>0)m=m>0?smax(m,best,90):best}
+ const fl=extFloor(x,z),wx=x+130*fbm(x*.0013+4.1,z*.0013-2.7,3),wz=z+130*fbm(x*.0013-6.3,z*.0013+8.8,3);let m=0,mw=0;
+ for(let r=0;r<XR.length;r++){const S=XR[r].s;let best=0,bw=0;
+  for(let i=0;i<S.length;i++){const s=S[i];if(wx<s[7]||wx>s[8]||wz<s[9]||wz>s[10])continue;const ew=sstep(0,RFADE,Math.min(wx-s[7],s[8]-wx,wz-s[9],s[10]-wz));let t=((wx-s[0])*s[3]+(wz-s[1])*s[4])*s[6];t=t<0?0:t>1?1:t;
+   const ex=wx-s[0]-s[3]*t,ez=wz-s[1]-s[4]*t,u=Math.sqrt(ex*ex+ez*ez)*2.2/(s[11]+s[12]*t),rel=s[2]+s[5]*t-fl;if(rel<=0)continue;const c=rel*(1+u)*Math.exp(-u)*ew;if(c>best){best=c;bw=ew}}
+  if(best>0)[m,mw]=ridgeMix(m,mw,best,bw,90)}
  // Foothills: the mass rises gradually away from the old border.
  m*=lerp(.62,1,sstep(0,1300,Math.hypot(Math.max(0,Math.abs(x)-OW),Math.max(0,Math.abs(z)-OW))));
  let h=fl+m;
@@ -116,7 +120,8 @@ function seamAt(s){
   SEAM=new Float32Array(n);for(let i=0;i<n;i++){let a=0,c=0;for(let j=-12;j<=12;j++){const w=13-Math.abs(j);a+=raw[(i+j+n)%n]*w;c+=w}SEAM[i]=a/c}}
  const n=SEAM.length,f=s/10,i=Math.floor(f);return lerp(SEAM[(i%n+n)%n],SEAM[((i+1)%n+n)%n],f-i)}
 function rawH(x,z){const R=Math.max(Math.abs(x),Math.abs(z));if(R<=OW)return baseH(x,z);
- const q=borderOf(x,z),fade=800+260*noise(q.s*.0021+3.3,.5),Rr=Math.pow(x**4+z**4,.25)+40*noise(x*.003+1.7,z*.003-4.1),far=sstep(WORLD-350,WORLD+900,Rr);
+ const q=borderOf(x,z),fade=800+260*lerp(noise(q.s*.0021+3.3,.5),noise((q.s-PER)*.0021+3.3,.5),sstep(PER-400,PER,q.s)),// border length wraps at the NW corner: no jump there (1.7.27)
+ Rr=Math.pow(x**4+z**4,.25)+40*noise(x*.003+1.7,z*.003-4.1),far=sstep(WORLD-350,WORLD+900,Rr);
  let h=extH(x,z)+seamAt(q.s)*(1-sstep(0,fade,q.d));const w=sstep(0,230,q.d);
  if(w<1)h=lerp(baseH(x,z),h,w);
  return far>0?lerp(h,alpineHorizon(x,z),far):h}
