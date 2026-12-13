@@ -26,7 +26,7 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 |---|---|
 | core.js | Helfer (`$`, `clamp`, `lerp`, `V3`, `store.get/set`), Zufall, Rauschen |
 | terrain.js | `WORLD=3000`; `hAt(x,z)=gridH+featH`; `regFeat({fn,bb})`; `PISTES` (neue Pisten **ans Ende** pushen), `RATING[name]`, `DIFF`, `DIFFORDER`; `LIFTS`; `pisteAt(p,s)` gibt `{x,z,dx,dz}` |
-| world.js | Gelände-Mesh, Pisten-Präparierung, Sprünge, Rails, Felsen, Bäume; `addCol(x,z,r,top)` für Kollisionskreise |
+| world.js | Gelände-Mesh, Pisten-Präparierung, Sprünge, Rails, Felsen, Bäume. Kollision: `addCol(x,z,r,top)` Kreis, `addRect(x,z,hw,hd,yaw,top,rr)` Rechteck (Häuser, Stationen), `rockCol(geo,matrix)` exakter Felsumriss; Abstand immer über `colDist(o,x,z)` |
 | lifts.js | `LIFTDATA`, Stationen, Sessel |
 | park.js | `GATES` (Start-/Zieltore der Zeitmessung), Wälder, `TUNNELS` (Bogen `A:{R,H,Y0}`), `felsTunnel`, `BRIDGES`/`haengebruecke`, `genWaldpark`, `genAdlerkante`, `genFeatures` |
 | rider.js | `gear` (board: 0 Ski, 1 Snowboard, 2 Schneemobil), Outfits, Skelett, `applyGear` |

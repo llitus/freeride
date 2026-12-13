@@ -307,7 +307,45 @@ function removeRail(r){scene.remove(r.mesh);unregFeat(r.ramp);RAILS.splice(RAILS
 
 const COLB=new Map(),CBS=12,ckey=(i,j)=>(i+500)*2000+(j+500);
 function addCol(x,z,r,top){const k=ckey(Math.floor(x/CBS),Math.floor(z/CBS));let a=COLB.get(k);if(!a)COLB.set(k,a=[]);const o={x,z,r,top};a.push(o);return o}
-function remCol(o){const a=COLB.get(ckey(Math.floor(o.x/CBS),Math.floor(o.z/CBS)));if(a){const i=a.indexOf(o);if(i>=0)a.splice(i,1)}}
+function remCol(o){for(const k of colCells(o)){const a=COLB.get(k);if(a){const i=a.indexOf(o);if(i>=0)a.splice(i,1)}}}
+// Rounded rectangle collider for houses, stations and long rocks: centre x,z, half sizes hw/hd along the object's own
+// x and z axes, turned by yaw like rotation.y, corner radius rr. It sits in every grid cell it touches; r is its outer radius.
+function addRect(x,z,hw,hd,yaw,top,rr=.25){rr=Math.min(rr,hw,hd);const o={x,z,r:Math.hypot(hw,hd),top,rect:{hw,hd,rr,c:Math.cos(yaw),s:Math.sin(yaw)}};
+ for(const k of colCells(o)){let a=COLB.get(k);if(!a)COLB.set(k,a=[]);a.push(o)}return o}
+function colCells(o){const n=o.rect||o.poly?Math.ceil(o.r/CBS):0,i0=Math.floor(o.x/CBS),j0=Math.floor(o.z/CBS),out=[];
+ for(let i=i0-n;i<=i0+n;i++)for(let j=j0-n;j<=j0+n;j++)out.push(ckey(i,j));return out}
+// Distance from (px,pz) to a collider's outline (negative inside) and the outward direction there: [d,nx,nz].
+function colDist(o,px,pz){const dx=px-o.x,dz=pz-o.z;
+ if(o.poly)return polyDist(o.poly,px,pz);
+ if(!o.rect){const d=Math.hypot(dx,dz);return [d-o.r,d?dx/d:1,d?dz/d:0]}
+ const R=o.rect,lx=dx*R.c-dz*R.s,lz=dx*R.s+dz*R.c,ix=R.hw-R.rr,iz=R.hd-R.rr,ex=lx-clamp(lx,-ix,ix),ez=lz-clamp(lz,-iz,iz),e=Math.hypot(ex,ez);
+ let d,ux,uz;
+ if(e>1e-6){d=e-R.rr;ux=ex/e;uz=ez/e}
+ else if(ix-Math.abs(lx)<iz-Math.abs(lz)){d=Math.abs(lx)-ix-R.rr;ux=Math.sign(lx)||1;uz=0}
+ else{d=Math.abs(lz)-iz-R.rr;ux=0;uz=Math.sign(lz)||1}
+ return [d,ux*R.c+uz*R.s,-ux*R.s+uz*R.c]}
+// Convex outline collider (rocks): poly = [[x,z],...] counter-clockwise. Same answer as colDist.
+function polyDist(P,px,pz){let inside=true,best=1e9,cx=0,cz=0,ox=0,oz=0;
+ for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],ex=b[0]-a[0],ez=b[1]-a[1],l2=ex*ex+ez*ez||1e-9;
+  if(ex*(pz-a[1])-ez*(px-a[0])<0)inside=false;
+  const t=clamp(((px-a[0])*ex+(pz-a[1])*ez)/l2,0,1),qx=a[0]+ex*t,qz=a[1]+ez*t,d=Math.hypot(px-qx,pz-qz);
+  if(d<best){best=d;cx=qx;cz=qz;const l=Math.sqrt(l2);ox=ez/l;oz=-ex/l}}
+ if(inside)return [-best,ox,oz];return [best,(px-cx)/(best||1),(pz-cz)/(best||1)]}
+// Collider that follows a rock's real shape: its exact outline between the snow and 1.8 m above it (the height of a
+// rider), as a convex polygon. Returns null if nothing sticks out of the snow.
+function rockCol(geo,m){const p=geo.attributes.position,ix=geo.index,n=ix?ix.count:p.count,V=[],e=m.elements,g=hAt(e[12],e[14]),y0=g+.05,y1=g+1.8,pts=[];let top=-1e9;
+ for(let i=0;i<p.count;i++){const v=new V3().fromBufferAttribute(p,i).applyMatrix4(m);V.push(v);top=Math.max(top,v.y);if(v.y>=y0&&v.y<=y1)pts.push([v.x,v.z])}
+ if(top<g+.25)return null;
+ for(let f=0;f<n;f+=3)for(let k=0;k<3;k++){const a=V[ix?ix.getX(f+k):f+k],b=V[ix?ix.getX(f+(k+1)%3):f+(k+1)%3];
+  for(const yp of [y0,y1])if((a.y-yp)*(b.y-yp)<0){const t=(yp-a.y)/(b.y-a.y);pts.push([a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t])}}
+ if(pts.length<3)return null;
+ pts.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],hi=[];
+ for(const q of pts){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}
+ for(let i=pts.length-1;i>=0;i--){const q=pts[i];while(hi.length>1&&cr(hi[hi.length-2],hi[hi.length-1],q)<=0)hi.pop();hi.push(q)}
+ const poly=lo.slice(0,-1).concat(hi.slice(0,-1));if(poly.length<3)return null;
+ let x=0,z=0;for(const q of poly){x+=q[0];z+=q[1]}x/=poly.length;z/=poly.length;let r=0;for(const q of poly)r=Math.max(r,Math.hypot(q[0]-x,q[1]-z));
+ const o={x,z,r,top,poly}; if(location.hostname==="localhost")o.dbg=[geo,m.clone()];// shape for tests on localhost
+ for(const k of colCells(o)){let a=COLB.get(k);if(!a)COLB.set(k,a=[]);a.push(o)}return o}
 
 function treeGeo(kind){
  const parts=[],tiers=MOBILE?(kind?4:5):(kind?6:7),seg=MOBILE?10:14,height=kind?7.4:6.5;
@@ -376,8 +414,8 @@ function genTrees(){
     const d=sign*(island&&sign===(Math.floor(i/(trees?8:4))%2?1:-1)?4:trees?13+3*Math.sin(i*4+sign):12);
     const x=a.x-a.dz*d,z=a.z+a.dx*d,y=hAt(x,z),scale=trees?1+.25*Math.cos(i):1.8;
     if(featH(x,z)>.2)continue;
-    list.push(new T.Matrix4().compose(new V3(x,y-.15,z),new T.Quaternion().setFromAxisAngle(UPV,i),new V3(scale,scale,scale)));
-    TREES.push(addCol(x,z,trees?.66:1.65,y+(trees?7:1.5)));
+    const M=new T.Matrix4().compose(new V3(x,y-.15,z),new T.Quaternion().setFromAxisAngle(UPV,i),new V3(scale,scale,scale));list.push(M);
+    if(trees)TREES.push(addCol(x,z,.66,y+7));else rockCol(geo,M);
    }
   }
   if(!list.length)continue;
@@ -399,18 +437,18 @@ function genTrees(){
    const h=gridH(X,Z),r=7+4*Math.cos(j*.88+i*.3);rc[k]++;if(EDGE[o]<21||nearLift(X,Z,21))continue;
    q.setFromEuler(te.set(.14,yaw,-.13,'YXZ'));
    mtx.compose(tv1.set(X,h-r*.29,Z),q,tv2.set(9,r*1.72,5.6));
-   rocks[k].setMatrixAt(put[k]++,mtx);addCol(X,Z,5.8,h+r)
+   rocks[k].setMatrixAt(put[k]++,mtx);rockCol(rocks[k].geometry,mtx)
   }
  }
  for(let i=0;i<40000&&rc[0]+rc[1]<RN*2;i++){const x=(rnd()*2-1)*(OW-8),z=(rnd()*2-1)*(OW-8),v=vIdx(x,z),sl=OSL(v),hh=OH()[v];
   if(EDGE_OLD[v]<6||featHOld(x,z)>.01||nearLift(x,z,8,true))continue;const high=hh>430&&rnd()<.25;if(!(sl>.62||high||rnd()<.04))continue;const k=rnd()<.5?0:1;if(rc[k]>=RN)continue;
   const s=sl>.62||high?1.2+rnd()*rnd()*7:.6+rnd()*1.6,h=HG[v];q.setFromEuler(te.set(rnd()*.5,rnd()*TAU,rnd()*.5));mtx.compose(tv1.set(x,h-s*.35,z),q,tv2.set(s*(1+rnd()*.6),s*(.6+rnd()*.5),s*(1+rnd()*.6)));rc[k]++;
-  if(clear(x,z,14,10)){rocks[k].setMatrixAt(put[k]++,mtx);addCol(x,z,s*.85,h+s*.45)}}
+  if(clear(x,z,14,10)){rocks[k].setMatrixAt(put[k]++,mtx);rockCol(rocks[k].geometry,mtx)}}
  // Rocks of the new massifs: steep faces, high shoulders and a few boulders in the woods.
  withSeed(55117,()=>{for(let i=0,n=0;i<60000&&n<RNX*2;i++){const x=(rnd()*2-1)*(WORLD-8),z=(rnd()*2-1)*(WORLD-8);if(Math.max(Math.abs(x),Math.abs(z))<OW)continue;
   const v=vIdx(x,z),sl=Math.hypot(TGX[v],TGZ[v]),hh=HG[v];if(!clear(x,z,14,10))continue;const high=hh>600&&rnd()<.25;if(!(sl>.62||high||rnd()<.03))continue;
   const k=rnd()<.5?0:1;if(put[k]>=RN+RNX)continue;const s=sl>.62||high?1.4+rnd()*rnd()*8:.6+rnd()*1.6;
-  q.setFromEuler(te.set(rnd()*.5,rnd()*TAU,rnd()*.5));mtx.compose(tv1.set(x,hh-s*.35,z),q,tv2.set(s*(1+rnd()*.6),s*(.6+rnd()*.5),s*(1+rnd()*.6)));rocks[k].setMatrixAt(put[k]++,mtx);addCol(x,z,s*.85,hh+s*.45);n++}});
+  q.setFromEuler(te.set(rnd()*.5,rnd()*TAU,rnd()*.5));mtx.compose(tv1.set(x,hh-s*.35,z),q,tv2.set(s*(1+rnd()*.6),s*(.6+rnd()*.5),s*(1+rnd()*.6)));rocks[k].setMatrixAt(put[k]++,mtx);rockCol(rocks[k].geometry,mtx);n++}});
  rocks.forEach((m,k)=>m.count=put[k]);EDGE_OLD=HGO=TGXO=TGZO=null}
 // Distant tree tiles swap to light cones.
 const TREE_FAR=MOBILE?380:620;

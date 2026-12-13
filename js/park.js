@@ -265,8 +265,8 @@ function genFeatures(){
     for(const delta of [0,off?Math.sign(off)*5:2.6]){
      const l=off+delta,x=a.x-a.dz*l,z=a.z+a.dx*l,y=hAt(x,z),r=delta?2.45:3.35;
      const rock=new T.Mesh(rockGeo(i+13+delta),stone);
-     rock.scale.set(r,r*1.35,r);rock.position.set(x,y+.12,z);rock.castShadow=true;scene.add(rock);
-     addCol(x,z,r*.94,y+r*1.08)
+     rock.scale.set(r,r*1.35,r);rock.position.set(x,y+.12,z);rock.castShadow=true;scene.add(rock);rock.updateMatrix();
+     rockCol(rock.geometry,rock.matrix)
     }
    }
    for(const [s,l] of [[615,8],[962,-8]]){

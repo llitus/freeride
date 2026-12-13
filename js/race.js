@@ -84,7 +84,7 @@ function raceStep(dt){
  if(p.k===6&&P.mode==='ski'&&P.v.length()>17){
   const near=COLB.get(ckey(Math.floor(x/CBS),Math.floor(z/CBS)));
   if(near)for(const o of near){
-   const gap=Math.hypot(x-o.x,z-o.z)-o.r-.3;
+   const gap=colDist(o,x,z)[0]-.3;
    if(gap>.05&&gap<1.1&&o.lastRun!==r.id&&P.v.x*(x-o.x)+P.v.z*(z-o.z)>0){
     o.lastRun=r.id;scoreTrick('Haarscharf!',125,'Knapp am Baum vorbei');P.v.multiplyScalar(1.055)
    }

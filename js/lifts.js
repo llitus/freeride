@@ -45,7 +45,7 @@ function chalet(x,z,w,d,hh,rot,big){const g=new T.Group(),gh=Math.min(hAt(x-w/2,
  }
  beam(w*.22,2.1+hh+w*.3,d*.2,1.02,.16,1.02,snow);
  g.add(new T.Mesh(mergeGeos(details),timberMat),new T.Mesh(mergeGeos(lamps),WINMAT));
- g.position.set(x,gh,z);g.rotation.y=rot;g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);return g}// no collider: riders pass through houses (since 1.7.16)
+ g.position.set(x,gh,z);g.rotation.y=rot;g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);addRect(x,z,(w+.4)/2,(d+.4)/2,rot,gh+1+hh+w*.42,.2);return g}// collider = stone base under the walls (since 1.7.26)
 
 const fleet={};
 const liftType=L=>L.kind==='tow'?'Schlepplift':L.kind==='cabin'?'Gondel':'Sessellift';
@@ -109,13 +109,13 @@ function genLifts(){
    }
   }
   towers.forEach(t=>{const x=L.ax+L.dx*t.s,z=L.az+L.dz*t.s,gh=hAt(x,z);if(t.st)return;const hh=t.y-gh+.4,c=new T.Mesh(new T.CylinderGeometry(.32,.48,hh,10),MAT_STEEL);c.position.set(x,gh+hh/2-.4,z);c.castShadow=true;scene.add(c);
-   const arm=new T.Mesh(new T.BoxGeometry(6.2,.35,.35),MAT_STEEL);arm.position.set(x,t.y+.2,z);arm.rotation.y=Math.atan2(L.dx,L.dz);arm.castShadow=true;scene.add(arm);addCol(x,z,.7,t.y)});
+   const arm=new T.Mesh(new T.BoxGeometry(6.2,.35,.35),MAT_STEEL);arm.position.set(x,t.y+.2,z);arm.rotation.y=Math.atan2(L.dx,L.dz);arm.castShadow=true;scene.add(arm);addCol(x,z,.5,t.y)});
   for(const sd of[-1,1]){const pts=towers.map(t=>new V3(L.ax+L.dx*t.s+L.px*sd*2.5,t.y,L.az+L.dz*t.s+L.pz*sd*2.5));scene.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),lineMat))}
   [[L.ax,L.az,1],[L.bx,L.bz,-1]].forEach(([x,z,dirS],k)=>{const g=new T.Group(),gh=Math.min(hAt(x,z),hAt(x+L.dx*6,z+L.dz*6),hAt(x-L.dx*6,z-L.dz*6));
    const hall=new T.Mesh(new T.BoxGeometry(9,5.5,13),MAT_WOOD);hall.position.y=2.2;g.add(hall);const rf=new T.Mesh(roofGeo(10.5,14.5,3),MAT_ROOF);rf.position.y=4.95;g.add(rf);
    const wh=new T.Mesh(new T.TorusGeometry(2.5,.16,8,28),MAT_STEEL);wh.rotation.x=PI/2;wh.position.set(0,cableY(L,k?L.len-7.5:7.5)-gh-.1,dirS*7.5);g.add(wh);
    const sg=new T.Mesh(new T.PlaneGeometry(6,1.6),new T.MeshBasicMaterial({map:textTex([L.name,liftType(L)],L.kind==='tow'?'#14635d':L.kind==='cabin'?'#a53417':'#c4142a','#fff',640,170),toneMapped:false}));sg.position.set(0,4.2,dirS*6.52);if(dirS<0)sg.rotation.y=PI;g.add(sg);
-   g.position.set(x,gh,z);g.rotation.y=Math.atan2(L.dx,L.dz);g.traverse(o=>{if(o.isMesh&&o.material!==sg.material){o.castShadow=true;o.receiveShadow=true}});scene.add(g);const col=addCol(x-L.dx*dirS*1,z-L.dz*dirS*1,5,gh+6);if(!k)col.lift=L});
+   g.position.set(x,gh,z);g.rotation.y=Math.atan2(L.dx,L.dz);g.traverse(o=>{if(o.isMesh&&o.material!==sg.material){o.castShadow=true;o.receiveShadow=true}});scene.add(g);const col=addRect(x,z,4.5,6.5,Math.atan2(L.dx,L.dz),gh+8,.3);if(!k)col.lift=L});
   L.load={x:L.ax+L.dx*12,z:L.az+L.dz*12}})}
 function updateChairs(t){
  const m=new T.Matrix4(),q=new T.Quaternion();

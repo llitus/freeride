@@ -141,11 +141,11 @@ function stepCrash(h){const p=P.p,v=P.v;P.crashT-=h;const gh=hAt(p.x,p.z);
  P.tw.multiplyScalar(Math.exp(-1.3*h));
  if(P.crashT<=0){P.mode='ski';P.v.multiplyScalar(0);P.sw=false;P.yaw=downhillYaw(p.x,p.z);P.steer=P.edge=P.skidT=0;P.v.set(Math.sin(P.yaw),0,Math.cos(P.yaw)).projectOnPlane(normalAt(p.x,p.z,P.n)).setLength(6);resetAir();AN.spinPitch=0;spinner.quaternion.identity();AN.cr=.6}}
 function collide(){const p=P.p,i0=Math.floor(p.x/CBS),j0=Math.floor(p.z/CBS);
- for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++){const a=COLB.get(ckey(i,j));if(!a)continue;for(const o of a){const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz),r=o.r+.3;if(d>=r||p.y>o.top)continue;
+ for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++){const a=COLB.get(ckey(i,j));if(!a)continue;for(const o of a){if(p.y>o.top)continue;const [dd,nx,nz]=colDist(o,p.x,p.z),pad=.3;if(dd>=pad)continue;
   if(o.lift&&!race&&(P.mode==='ski'||P.mode==='air')){boardLift(o.lift);return}
-  const sp=Math.hypot(P.v.x,P.v.z),nx=dx/(d||1),nz=dz/(d||1),into=-(P.v.x*nx+P.v.z*nz);
+  const sp=Math.hypot(P.v.x,P.v.z),into=-(P.v.x*nx+P.v.z*nz);
   if(into>7.5&&P.mode!=='crash'){crash('Hindernis erwischt');P.v.x*=.2;P.v.z*=.2}else if(into>0){P.v.x+=nx*into*1.3;P.v.z+=nz*into*1.3;P.v.multiplyScalar(.8)}
-  p.x=o.x+nx*r;p.z=o.z+nz*r;if(sp>4)burst(6,p,P.v,2,.4)}}}
+  p.x+=nx*(pad-dd);p.z+=nz*(pad-dd);if(sp>4)burst(6,p,P.v,2,.4)}}}
 // Tunnel shells are solid: whoever is inside stays inside (also under the roof), whoever is outside stays out.
 // Only the two open portals let riders in and out.
 function tunnelWalls(soft){
@@ -249,7 +249,7 @@ function simulate(dt){
 
 // Spawn points: never inside a station, house or tree; prefer a calm spot close to the wanted one.
 function spotBlocked(x,z,m){const i0=Math.floor(x/CBS),j0=Math.floor(z/CBS);
- for(let i=i0-2;i<=i0+2;i++)for(let j=j0-2;j<=j0+2;j++){const a=COLB.get(ckey(i,j));if(a)for(const o of a)if(Math.hypot(x-o.x,z-o.z)<o.r+m)return true}
+ for(let i=i0-2;i<=i0+2;i++)for(let j=j0-2;j<=j0+2;j++){const a=COLB.get(ckey(i,j));if(a)for(const o of a)if(colDist(o,x,z)[0]<m)return true}
  const n=normalAt(x,z,new V3(),1.5);return n.y<.94}
 function freeSpot(x,z,yaw,jitter){
  if(jitter){const a=Math.random()*TAU,r=Math.sqrt(Math.random())*jitter;x+=Math.cos(a)*r;z+=Math.sin(a)*r}
