@@ -1,20 +1,20 @@
-// Freeride Summit · Game flow: modes, starting, racing and finishing
+// Freeride · Game flow: modes, starting, racing and finishing
 const order=PISTES.map((p,i)=>i);
 const modes=[
- ['Abfahrt','Fahr auf Bestzeit. Gelbe Tore geben extra Schub.'],
- ['Slalom','Wechsle zwischen roten und blauen Toren. Pro verpasstem Tor gibt es 3 Strafsekunden.'],
- ['Trick-Session','Sammle bis ins Ziel Punkte mit Sprüngen, Grabs und Rails. Saubere Landungen halten die Combo.'],
- ['Lawinenflucht','Bleib vor der Schneewolke! Gelbe Tore geben Schub. Bei 0 m Vorsprung ist Schluss.'],
- ['Freies Fahren','M öffnet die Karte. Fahr durch ein Starttor zur Zeitmessung oder erkunde den Berg auf eigene Faust.']
+ ['Downhill','Race for the best time. Yellow gates give an extra boost.'],
+ ['Slalom','Alternate between red and blue gates. Every missed gate costs 3 penalty seconds.'],
+ ['Trick session','Score points with jumps, grabs and rails all the way to the finish. Clean landings keep the combo.'],
+ ['Avalanche escape','Stay ahead of the snow cloud! Yellow gates give a boost. At 0 m lead it is over.'],
+ ['Free ride','M opens the map. Ride through a start gate for timing or explore the mountain your own way.']
 ];
 let sel=0,mode=store.get("preferredMode",4),race=null,done=false,pin=0;
-const current=()=>PISTES[order[sel]],keyOf=()=>current().key+'_'+mode,records=store.get('alpine_records',{}),valueOfRun=v=>mode===2?v.toLocaleString('de-DE')+' Pkt.':fmtT(v);
+const current=()=>PISTES[order[sel]],keyOf=()=>current().key+'_'+mode,records=store.get('alpine_records',{}),valueOfRun=v=>mode===2?v.toLocaleString('en-US')+' Pkt.':fmtT(v);
 function clearRace(){
  if(race){const disposed=new Set();race.group.traverse(o=>{for(const v of [o.geometry,o.material])if(v&&!disposed.has(v)){v.dispose();disposed.add(v)}});scene.remove(race.group)}
  race=null;$('timer').style.display='none'
 }
 let waiting=true;
-const STANDBAR='M Karte · G Modus · I Ausrüstung · T Chat · H Hilfe';
+const STANDBAR='M map · G mode · I gear · T chat · H help';
 function stand(name){hill.active=false;
  releaseAll();launch(0);waiting=true;P.idleT=1;P.v.set(0,0,0);
  $('trail').textContent=(name||current().name)+'  ·  '+modes[mode][0];
@@ -24,10 +24,10 @@ function stand(name){hill.active=false;
 function depart(){
  if(naming||!waiting||picker||paused||wardrobe||mapOn()||done||$('help').classList.contains('on'))return;
  waiting=false;$('ready').style.display='none';
- launch(race?13:11);if(!race)freeBar();if(current().k===20)toast('Gerade anfahren · Leertaste an der Kante lösen · K 120')
+ launch(race?13:11);if(!race)freeBar();if(current().k===20)toast('Ride in straight · release Space at the lip · K 120')
 }
 
-function freeBar(){$('racebar').textContent='M Karte · T Chat · Z Spieler · H Hilfe'}
+function freeBar(){$('racebar').textContent='M map · T chat · Z riders · H help'}
 function go(){releaseAll();
  clearRace();done=false;paused=false;started=true;document.body.classList.add('playing');
  $('finish').style.display=$('pause').style.display='none';$('help').classList.remove('on');$('bp').classList.remove('on');buildOpen=false;
@@ -35,7 +35,7 @@ function go(){releaseAll();
  Object.assign(P,{combo:0,comboT:0,steer:0,edge:0,skidT:0,brake:0,tuck:0,lastAir:0,pushT:0});
  stand();
  trickT=toastT=0;hudT=0;camShake=0;cs.triOK=false;
- $('racebar').style.display='block';if(mode===4)return;if(isSled()){toast('Rennen nur mit Ski oder Snowboard');return}
+ $('racebar').style.display='block';if(mode===4)return;if(isSled()){toast('Races only on ski or snowboard');return}
  const group=new T.Group();scene.add(group);
  race={id:Symbol(),p,group,s:9,t:0,next:0,hit:0,marks:[],base:P.score,idx:3,miss:0,peak:0,lead:64};
  const r=race;
@@ -62,22 +62,22 @@ function go(){releaseAll();
 function raceHUD(){
  const r=race;
  $('tTime').textContent=mode===2?valueOfRun(P.score-r.base):mode===3?Math.ceil(r.lead)+' m':fmtT(r.t+r.miss*3);
- $('tBest').textContent=mode===1?r.hit+' / '+r.marks.length+' Tore   ·   +'+r.miss*3+' s':mode===3?'Vorsprung  ·  '+fmtT(r.t):mode===2?'Trickpunkte  ·  '+fmtT(r.t):r.hit+'× Turbo  ·  '+Math.round(r.peak)+' km/h';
- if(r.offLine){$('racebar').textContent='Spiralgrat verlassen · X zurück zur letzten Linie (+2 s)';return}
+ $('tBest').textContent=mode===1?r.hit+' / '+r.marks.length+' gates   ·   +'+r.miss*3+' s':mode===3?'Lead  ·  '+fmtT(r.t):mode===2?'Trick points  ·  '+fmtT(r.t):r.hit+'× Turbo  ·  '+Math.round(r.peak)+' km/h';
+ if(r.offLine){$('racebar').textContent='Left the Spiralgrat · X back to the last line (+2 s)';return}
  const mark=r.marks[r.next],a=mark?mark.a:pisteAt(r.p,finS(r.p)),o=mark?mark.off:0,dx=a.x-a.dz*o-P.p.x,dz=a.z+a.dx*o-P.p.z;
  const ahead=(mark?mark.s:finS(r.p))-r.s;
  const target=ahead>48?pisteAt(r.p,r.s+36):null;
  const angle=wrapA((target?Math.atan2(target.x-P.p.x,target.z-P.p.z):Math.atan2(dx,dz))-(waiting?P.yaw:cs.yaw));
- $('racebar').textContent=(Math.abs(angle)>1.8?(angle>0?'↶ Umkehren':'↷ Umkehren'):angle>.1?'◀ Links':angle<-.1?'Rechts ▶':'▲ Geradeaus')+'　'+Math.round(target?ahead:Math.hypot(dx,dz))+' m bis '+(mark?'zum Tor':'ins Ziel')+'　'
+ $('racebar').textContent=(Math.abs(angle)>1.8?(angle>0?'↶ Turn around':'↷ Turn around'):angle>.1?'◀ Left':angle<-.1?'Right ▶':'▲ Straight on')+'　'+Math.round(target?ahead:Math.hypot(dx,dz))+' m to '+(mark?'the gate':'the finish')+'　'
 }
 function finishRun(lost){
  const r=race,pts=P.score-r.base,score=mode===2?pts:r.t+r.miss*3,key=keyOf(),best=records[key],win=!lost&&!isSled()&&(best==null||(mode===2?score>best:score<best));
  if(win){records[key]=score;store.set('alpine_records',records)}
  $('resultLabel').textContent=r.p.name+'  /  '+modes[mode][0];
- $('result').textContent=lost?'Eingeholt!':valueOfRun(score);
- $('breakdown').textContent=(lost?Math.round(r.s)+' m geschafft':win?'Neuer Rekord!':'Rekord  '+valueOfRun(best))+'  ·  '+(mode===1?r.hit+' Tore, '+r.miss*3+' s Strafe':mode===3&&!lost?Math.round(r.lead)+' m Vorsprung':Math.round(r.peak)+' km/h Spitze');
+ $('result').textContent=lost?'Caught!':valueOfRun(score);
+ $('breakdown').textContent=(lost?Math.round(r.s)+' m made':win?'New record!':'Record  '+valueOfRun(best))+'  ·  '+(mode===1?r.hit+' gates, '+r.miss*3+' s penalty':mode===3&&!lost?Math.round(r.lead)+' m lead':Math.round(r.peak)+' km/h top speed');
  $('finish').style.display='flex';done=paused=true;if(!lost)sfx.chime(5);
- lbShow($('lbBox'),key,'Weltweit · '+r.p.name+' · '+LB_MODES[mode],lost?null:score)
+ lbShow($('lbBox'),key,'Worldwide · '+r.p.name+' · '+LB_MODES[mode],lost?null:score)
 }
 function raceStep(dt){
  const r=race,p=r.p,x=P.p.x,z=P.p.z;r.t+=dt;
@@ -86,7 +86,7 @@ function raceStep(dt){
   if(near)for(const o of near){
    const gap=colDist(o,x,z)[0]-.3;
    if(gap>.05&&gap<1.1&&o.lastRun!==r.id&&P.v.x*(x-o.x)+P.v.z*(z-o.z)>0){
-    o.lastRun=r.id;scoreTrick('Haarscharf!',125,'Knapp am Baum vorbei');P.v.multiplyScalar(1.055)
+    o.lastRun=r.id;scoreTrick('Close call!',125,'Just missed the tree');P.v.multiplyScalar(1.055)
    }
   }
  }r.peak=Math.max(r.peak,P.v.length()*3.6);
@@ -100,8 +100,8 @@ function raceStep(dt){
   if(Math.abs(lat)<=m.w&&P.mode!=='crash'){
    r.hit++;sfx.chime(2);
    if(mode!==1){const v=P.v.length();if(v>1)P.v.setLength(Math.min(v+4.6,Math.max(v,36)));toast('⚡ TURBO')}
-   else toast('Tor '+r.hit+'  ✓')
-  }else if(mode===1){r.miss++;toast('Tor verpasst  +3 s')}
+   else toast('Gate '+r.hit+'  ✓')
+  }else if(mode===1){r.miss++;toast('Gate missed  +3 s')}
  }
  if(mode===3){
   const front=-55+r.t*(p.k===4?12:p.k===3?16:p.high?25:21);r.lead=r.s-front;
@@ -117,4 +117,4 @@ function unlock(){if(!AC.ctx)audioInit();if(AC.ctx&&AC.ctx.state==='suspended')A
 addEventListener('keydown',unlock,{once:true});
 
 // Leave the finish screen without a restart: free riding from where the run ended (map, mode and gear work from here too).
-function leaveFinish(){if(!done)return;clearRace();$('finish').style.display='none';done=false;mode=4;resumePlay();stand(zoneInfo()?.name||'Freies Gelände')}
+function leaveFinish(){if(!done)return;clearRace();$('finish').style.display='none';done=false;mode=4;resumePlay();stand(zoneInfo()?.name||'Open terrain')}

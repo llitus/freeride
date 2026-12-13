@@ -1,4 +1,4 @@
-// Freeride Summit · Pistenplan (M): a painted relief like a printed trail map, with runs in difficulty colours,
+// Freeride · Trail map (M): a painted relief like a printed trail map, with runs in difficulty colours,
 // lifts, numbers and names drawn live on top so they stay sharp at every zoom. Smooth zoom with wheel, pinch,
 // double tap and buttons; a sharper relief patch is painted for the visible area once the view settles.
 const MV={z:1,cx:MW/2,cy:MW/2,tz:1,tcx:MW/2,tcy:MW/2,cw:0,ch:0,dpr:1,raf:0,hover:null,hide:{},patch:null,patchT:0,scr:[],lscr:[],badges:[],alt:false};
@@ -43,12 +43,12 @@ function genMap(){
  PIN_ORDER.forEach((i,n)=>PINS[i].number=n+1);
  let last='';
  $('pins').innerHTML=PIN_ORDER.map(i=>{const p=PINS[i],grp=i<PISTES.length?PISTES[i].diff:'lift';let head='';
-  if(grp!==last){last=grp;head='<h4>'+(grp==='lift'?'LIFTE &amp; DORF':'<span class="dot" style="background:'+DIFF[grp][0]+'"></span>'+DIFF[grp][1].toUpperCase()+' · '+DIFF[grp][2].toUpperCase())+'</h4>'}
-  const pi=PISTES[i],meta=pi?(pi.L/1000).toFixed(1).replace('.',',')+' km':'';
+  if(grp!==last){last=grp;head='<h4>'+(grp==='lift'?'LIFTS &amp; VILLAGE':'<span class="dot" style="background:'+DIFF[grp][0]+'"></span>'+DIFF[grp][1].toUpperCase()+' · '+DIFF[grp][2].toUpperCase())+'</h4>'}
+  const pi=PISTES[i],meta=pi?(pi.L/1000).toFixed(1)+' km':'';
   return head+'<button data-i="'+i+'" data-d="'+grp+'"><i style="background:'+p.col+(grp==='gelb'?';color:#1a1404':'')+'">'+p.number+'</i><span>'+p.n+'</span><em>'+meta+'</em></button>'}).join('');
  // Legend doubles as a filter.
  const used=DIFFORDER.filter(d=>PISTES.some(p=>p.diff===d));
- $('legend').innerHTML=used.map(d=>'<button data-d="'+d+'"><i style="background:'+DIFF[d][0]+'"></i>'+DIFF[d][1]+'<small>'+DIFF[d][2]+'</small></button>').join('')+'<button data-d="lift"><i class="lift"></i>Lifte</button>'
+ $('legend').innerHTML=used.map(d=>'<button data-d="'+d+'"><i style="background:'+DIFF[d][0]+'"></i>'+DIFF[d][1]+'<small>'+DIFF[d][2]+'</small></button>').join('')+'<button data-d="lift"><i class="lift"></i>Lifts</button>'
 }
 
 // ---------- view ----------
@@ -70,7 +70,7 @@ function fitBox(b,maxZ){const w=Math.max(b[1]-b[0],30),h=Math.max(b[3]-b[2],30),
 function pinBox(i){if(PISTES[i])return MAPX.paths[i].bb;const L=LIFTDATA[i-PISTES.length];if(L){const[a,b]=mp(L.ax,L.az),[c,d]=mp(L.bx,L.bz);return[Math.min(a,c),Math.max(a,c),Math.min(b,d),Math.max(b,d)]}const p=PINS[i],[x,y]=mp(p.x,p.z);return[x-20,x+20,y-20,y+20]}
 function focusPin(i){pin=i;cursor=null;fitBox(pinBox(i));markPin()}
 function mapToggleZoom(){if(MV.tz>1.3){const b=MAPX.bb;setView(1,(b[0]+b[1])/2,(b[2]+b[3])/2)}else fitBox(pinBox(pin));drawMapHint()}
-function drawMapHint(){$('zoom').textContent=MV.tz>1.3?'Übersicht · Z':'Zoom · Z'}
+function drawMapHint(){$('zoom').textContent=MV.tz>1.3?'Overview · Z':'Zoom · Z'}
 function mapOpened(){requestAnimationFrame(()=>{mapSize();const b=MAPX.bb;setView(1,(b[0]+b[1])/2,(b[2]+b[3])/2,true);drawMapHint()})}
 addEventListener('resize',()=>{if(mapOn()){mapSize();setView(MV.tz,MV.tcx,MV.tcy)}});
 
@@ -141,8 +141,8 @@ function renderMap(){
    const nr=[mx-hb,my-vb,mx+hb,my+vb];if(free(nr)){placed.push(nr);draw.push({t:'ln',x:mx,y:my,a,txt:L.name})}}}});
  // Places.
  const poi=(wx,wz,txt,kind,min)=>{if(pxm<min)return;const[a,b]=mp(wx,wz),x=X(a),y=Y(b);c.font='bold 12px Arial';const tw=c.measureText(txt).width,r=[x-9,y-9,x+14+tw,y+9];if(!free(r))return;placed.push(r);draw.push({t:'poi',x,y,txt,kind})};
- poi(0,880,'Dorf','house',0);for(const B of BRIDGES)poi(B.P0[0]+B.ux*B.L/2-B.px*14,B.P0[1]+B.uz*B.L/2-B.pz*14,'Hängebrücke','bridge',.12);
- for(const T0 of TUNNELS){const n=T0.s0+Math.round(T0.count/2);poi(T0.p.X[n],T0.p.Z[n],T0.A?'Felstunnel':'Eistunnel','tunnel',.22)}
+ poi(0,880,'Village','house',0);for(const B of BRIDGES)poi(B.P0[0]+B.ux*B.L/2-B.px*14,B.P0[1]+B.uz*B.L/2-B.pz*14,'Suspension bridge','bridge',.12);
+ for(const T0 of TUNNELS){const n=T0.s0+Math.round(T0.count/2);poi(T0.p.X[n],T0.p.Z[n],T0.A?'Rock tunnel':'Ice tunnel','tunnel',.22)}
  for(const it of draw){
   if(it.t==='b'){const [x0,y0,x1,y1]=it.r;rrect(c,x0,y0,x1-x0,y1-y0,4);c.fillStyle=diffCol(it.p);c.fill();c.lineWidth=it.act?3:1.6;c.strokeStyle=it.act?'#ffce21':'#fff';c.stroke();
    c.fillStyle=it.p.diff==='gelb'?'#1a1404':'#fff';c.font=bfont;c.textAlign='center';c.textBaseline='middle';c.fillText(it.num,(x0+x1)/2,(y0+y1)/2+.5)}
@@ -174,7 +174,7 @@ function mapPick(x,y){for(const b of MV.badges){const r=b.r;if(x>=r[0]-2&&x<=r[2
  MV.lscr.forEach((q,li)=>{if(!q)return;const d=segD(x,y,q[0],q[1],q[2],q[3]);if(d<8&&(best<0||d<bd)){bd=d;best=PISTES.length+li}});
  const [a,b]=mp(0,880),s=fitS()*MV.z;if(Math.hypot((a-MV.cx)*s+MV.cw/2-x,(b-MV.cy)*s+MV.ch/2-y)<12)best=PINS.length-1;return best}
 function mapTip(i,x,y){const t=$('mtip');if(i<0){t.style.display='none';return}const p=PISTES[i],L=LIFTDATA[i-PISTES.length];
- t.innerHTML='<b style="background:'+PINS[i].col+'">'+PINS[i].number+'</b>'+(p?p.name+' · '+diffName(p)+' · '+(p.L/1000).toFixed(2).replace('.',',')+' km · ↓ '+Math.round(p.G[0]-p.G[p.n])+' m':L?L.name+' · '+liftType(L):PINS[i].n);
+ t.innerHTML='<b style="background:'+PINS[i].col+'">'+PINS[i].number+'</b>'+(p?p.name+' · '+diffName(p)+' · '+(p.L/1000).toFixed(2)+' km · ↓ '+Math.round(p.G[0]-p.G[p.n])+' m':L?L.name+' · '+liftType(L):PINS[i].n);
  t.style.display='block';const w=t.offsetWidth;t.style.left=Math.min(x,MV.cw-w-24)+'px';t.style.top=(y>MV.ch-60?y-48:y)+'px'}
 {
  const mc=$('mc'),pts=new Map();let drag=null,pinch=0,moved=false,lastTap=0;

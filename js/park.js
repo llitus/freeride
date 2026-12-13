@@ -1,4 +1,4 @@
-// Freeride Summit · Gates, forests, tunnels with sponsor posters, piste dressing, ski jump and feature placement
+// Freeride · Gates, forests, tunnels with sponsor posters, piste dressing, ski jump and feature placement
 const GATES=[];
 function mountainWoods(kinds,mats){
  for(const p of PISTES.slice(15)){
@@ -23,7 +23,7 @@ function mountainWoods(kinds,mats){
  }
 }
 const sponsors=[['z0nexSMP','#112635','#78f8b8','SERVER  /  01'],['BlueBull','#0b2884','#ffcb3d','ALPINE SERIES'],['torion969','#340d4c','#ff76be','FREERIDE CLUB'],
- ['Blox.Net','#0a1f3d','#3fc4ff','SERVER HOSTING'],['QUEEPERS','#7a0d18','#ffd66b','WEIHNACHTSMARKT'],['KONG STRONG','#151515','#ff8a1f','POWER DRINK']];
+ ['Blox.Net','#0a1f3d','#3fc4ff','SERVER HOSTING'],['QUEEPERS','#7a0d18','#ffd66b','CHRISTMAS MARKET'],['KONG STRONG','#151515','#ff8a1f','POWER DRINK']];
 const panels=[];
 function bannerMat(slot){
  if(!panels[slot]){
@@ -161,7 +161,7 @@ function genPisteDressing(){
   const plate=new T.Mesh(new T.PlaneGeometry(2.6,1.3),new T.MeshBasicMaterial({map:textTex([p.name,diffName(p)],p.col,p.diff==='gelb'?'#1a1404':'#fff',520,260),side:T.DoubleSide,toneMapped:false}));plate.position.y=3;sg.add(plate);
   sg.position.set(sx,hAt(sx,sz),sz);sg.rotation.y=Math.atan2(a.dx,a.dz)+PI;scene.add(sg);
   if(!p.timed)return;
-  [[gateS(p,22,1),'START'],[finS(p),'ZIEL']].forEach(([s,label],k)=>{const g=pisteAt(p,s),ww=p.key==='powder'?14:p.w+1,gg=new T.Group(),hh=hAt(g.x,g.z);
+  [[gateS(p,22,1),'START'],[finS(p),'FINISH']].forEach(([s,label],k)=>{const g=pisteAt(p,s),ww=p.key==='powder'?14:p.w+1,gg=new T.Group(),hh=hAt(g.x,g.z);
    for(const sd of[1,-1]){const x=g.x-g.dz*ww*sd,z=g.z+g.dx*ww*sd,pm=new T.Mesh(new T.CylinderGeometry(.35,.42,4.4,12),new T.MeshStandardMaterial({color:lin(p.key==='black'?'#2b2f36':p.col),roughness:.5}));pm.position.set(x,hAt(x,z)+2.2-.2,z);pm.castShadow=true;scene.add(pm);addCol(x,z,.5,hAt(x,z)+4)}
    const ban=new T.Mesh(new T.PlaneGeometry(ww*2,1.6),new T.MeshBasicMaterial({map:textTex([label,p.name],p.col,p.diff==='gelb'?'#1a1404':'#fff',1024,200),side:T.DoubleSide,toneMapped:false}));
    ban.position.set(g.x,hh+3.8,g.z);ban.rotation.y=Math.atan2(g.dx,g.dz)+PI;scene.add(ban);GATES.push({p,k,x:g.x,z:g.z,dx:g.dx,dz:g.dz,w:ww+2})})})}
@@ -462,7 +462,7 @@ function felsTunnel(){
   lamps.push(new T.Matrix4().compose(new V3(...q),new T.Quaternion().setFromAxisAngle(UPV,Math.atan2(p.DX[n],p.DZ[n])),new V3(1,1,1)))}
  const lm=new T.InstancedMesh(new T.BoxGeometry(.35,.45,1.8),new T.MeshBasicMaterial({color:lin('#ffcf85'),toneMapped:false}),lamps.length);lamps.forEach((m,i)=>lm.setMatrixAt(i,m));scene.add(lm);
  // Sign above the upper portal, facing the riders coming down.
- {const n=s0,g=gridH(p.X[n],p.Z[n]),q=pt(n,0,g+A.Y0+A.H+2.6),sg=new T.Mesh(new T.PlaneGeometry(10,2.6),new T.MeshStandardMaterial({map:textTex(['FELSTUNNEL','Kupferkar · Licht an'],'#2b2f36','#ffd27a'),roughness:.7}));
+ {const n=s0,g=gridH(p.X[n],p.Z[n]),q=pt(n,0,g+A.Y0+A.H+2.6),sg=new T.Mesh(new T.PlaneGeometry(10,2.6),new T.MeshStandardMaterial({map:textTex(['ROCK TUNNEL','Kupferkar · lights on'],'#2b2f36','#ffd27a'),roughness:.7}));
   sg.position.set(q[0]-p.DX[n]*.6,q[1],q[2]-p.DZ[n]*.6);sg.rotation.y=Math.atan2(-p.DX[n],-p.DZ[n]);scene.add(sg)}
  // The rock mantle is solid from outside: a row of colliders along both flanks.
  for(let i=0;i<=count;i+=Math.max(1,Math.round(3.5/p.ds))){const n=s0+i,g=gridH(p.X[n],p.Z[n]);for(const la of [A.R+4,-(A.R+4)]){const q=pt(n,la,0);addCol(q[0],q[2],2.6,g+A.Y0+A.H+6)}}
@@ -502,5 +502,5 @@ function haengebruecke(){
   // Prayer-flag style pennants along the cable.
   const cols=['#e3402d','#f2c230','#2f8fd8','#3fae5a','#f4f4f4'];for(let i=3;i<45;i+=2){const p=cp[i],fl=new T.Mesh(new T.PlaneGeometry(.5,.6),new T.MeshStandardMaterial({color:lin(cols[i%5]),side:T.DoubleSide,roughness:.9}));fl.position.set(p.x,p.y-.35,p.z);fl.rotation.y=yaw;grp.add(fl)}}
  // Sign at the Lärchenweg end.
- {const sg=new T.Mesh(new T.PlaneGeometry(4.6,1.4),new T.MeshStandardMaterial({map:textTex(['HÄNGEBRÜCKE','zum Panorama · 112 m'],'#5c3a22','#f3e2c4'),roughness:.8}));const p=at(-2,0,h0+TH-1.9);sg.position.copy(p).addScaledVector(new V3(ux,0,uz),-.35);sg.rotation.y=yaw+PI;grp.add(sg)}
+ {const sg=new T.Mesh(new T.PlaneGeometry(4.6,1.4),new T.MeshStandardMaterial({map:textTex(['SUSPENSION BRIDGE','to Panorama · 112 m'],'#5c3a22','#f3e2c4'),roughness:.8}));const p=at(-2,0,h0+TH-1.9);sg.position.copy(p).addScaledVector(new V3(ux,0,uz),-.35);sg.rotation.y=yaw+PI;grp.add(sg)}
  BRIDGES.push({P0,L,ux,uz,px,pz,hw,deck})}

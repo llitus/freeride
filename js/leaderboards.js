@@ -1,4 +1,4 @@
-// Freeride Summit · Worldwide leaderboards on public Nostr relays
+// Freeride · Worldwide leaderboards on public Nostr relays
 // ---- Worldwide leaderboards on public Nostr relays ----
 // Every rider signs their best per board with a key kept in this browser (kind 30078, one replaceable event per board).
 const LB_RELAYS=['wss://nos.lol','wss://nostr.mom','wss://relay.primal.net','wss://relay.snort.social','wss://relay.damus.io','wss://relay.nostr.net'];
@@ -33,9 +33,9 @@ function lbValid(b,v){
  const p=lbPiste(b);return v<3600&&(!p||p.L/v<46)
 }
 function lbFormat(b,v){
- if(b==='steez')return Math.round(v).toLocaleString('de-DE')+' Steez';
- if(b==='adler')return v.toFixed(1).replace('.',',')+' m';
- return /_2$/.test(b)?Math.round(v).toLocaleString('de-DE')+' Pkt.':fmtT(v)
+ if(b==='steez')return Math.round(v).toLocaleString('en-US')+' Steez';
+ if(b==='adler')return v.toFixed(1)+' m';
+ return /_2$/.test(b)?Math.round(v).toLocaleString('en-US')+' pts':fmtT(v)
 }
 async function lbPublish(b,v){
  if(!riderName||isSled()||!lbValid(b,v))return false;
@@ -63,8 +63,8 @@ async function lbFetch(b){
  rows.sort((x,y)=>lbHigher(b)?y.v-x.v:x.v-y.v);lbCache[b]=rows;return rows
 }
 function lbList(b,rows,limit){
- if(!rows)return '<div class="lbnone">Keine Verbindung zur weltweiten Bestenliste.</div>';
- if(!rows.length)return '<div class="lbnone">Noch keine Einträge. Der erste Platz ist frei.</div>';
+ if(!rows)return '<div class="lbnone">No connection to the world leaderboard.</div>';
+ if(!rows.length)return '<div class="lbnone">No entries yet. First place is up for grabs.</div>';
  const me=lbMe&&lbMe.pk,mine=rows.findIndex(r=>r.pk===me);
  const row=(r,i)=>'<li'+(r.pk===me?' class="me"':'')+'><b>'+(i+1)+'</b><span>'+escH(r.name)+(r.pk===me?' · Du':'')+'</span><em>'+lbFormat(b,r.v)+'</em></li>';
  return '<ol class="lb">'+rows.slice(0,limit).map(row).join('')+(mine>=limit?'<li class="gap">· · ·</li>'+row(rows[mine],mine):'')+'</ol>'+(rows.length>limit?'<div class="lbnone">'+rows.length+' Fahrer auf dieser Liste</div>':'')
@@ -72,7 +72,7 @@ function lbList(b,rows,limit){
 // Load the board, add the rider's own result if it beats their entry, then show it in box.
 async function lbShow(box,b,title,score){
  const token={};box.lbToken=token;
- box.innerHTML='<div class="lbh">'+escH(title)+'</div><div class="lbnone">Weltweite Bestenliste lädt …</div>';
+ box.innerHTML='<div class="lbh">'+escH(title)+'</div><div class="lbnone">Loading world leaderboard …</div>';
  let rows=null;try{rows=await lbFetch(b)}catch{}
  if(box.lbToken!==token)return;
  if(rows&&score!=null&&riderName&&lbValid(b,score)){
@@ -85,7 +85,7 @@ async function lbShow(box,b,title,score){
  box.innerHTML='<div class="lbh">'+escH(title)+'</div>'+lbList(b,rows,box.id==='lbBox'?10:15)
 }
 // L: browse every board. A D change the run, W S the mode.
-const LB_MODES=['Abfahrt','Slalom','Trick-Session','Lawinenflucht','Freies Fahren · Torzeit'];
+const LB_MODES=['Downhill','Slalom','Trick session','Avalanche escape','Free ride · gate time'];
 let lbView={i:0,m:0};
 function lbBoards(){return ['steez','adler',...PIN_ORDER.filter(i=>i<PISTES.length&&PISTES[i].timed)]}
 function lbMine(b){
@@ -101,13 +101,13 @@ function openBoards(){
 function drawBoards(){
  const list=lbBoards(),it=list[lbView.i],h=$('help');
  let b,title,sub;
- if(it==='steez'){b='steez';title='Steez · alle Fahrer';sub='Gesammelter Steez aus allen Tricks'}
- else if(it==='adler'){b='adler';title='Adlerschanze · Weite';sub='Weitester Sprung über die K-120-Schanze'}
- else{const p=PISTES[it];b=p.key+'_'+lbView.m;title=p.name+' · '+LB_MODES[lbView.m];sub=diffName(p)+' · '+(p.L/1000).toFixed(2).replace('.',',')+' km'}
+ if(it==='steez'){b='steez';title='Steez · all riders';sub='Steez collected from all tricks'}
+ else if(it==='adler'){b='adler';title='Adlerschanze · distance';sub='Longest jump off the K 120 hill'}
+ else{const p=PISTES[it];b=p.key+'_'+lbView.m;title=p.name+' · '+LB_MODES[lbView.m];sub=diffName(p)+' · '+(p.L/1000).toFixed(2)+' km'}
  const mine=lbMine(b);
- h.innerHTML='<h2>Bestenlisten</h2><div class="lbsub">'+escH(sub)+'</div><div id="lbPanel"></div>'+
-  '<div class="lbown">Dein Rekord: <b>'+(mine==null?'–':lbFormat(b,mine))+'</b></div>'+
-  '<p class="hfoot"><kbd>A</kbd> <kbd>D</kbd> Strecke · '+(typeof it==='number'?'<kbd>W</kbd> <kbd>S</kbd> Modus · ':'')+'<kbd>L</kbd> schließen</p>';
+ h.innerHTML='<h2>Leaderboards</h2><div class="lbsub">'+escH(sub)+'</div><div id="lbPanel"></div>'+
+  '<div class="lbown">Your record: <b>'+(mine==null?'–':lbFormat(b,mine))+'</b></div>'+
+  '<p class="hfoot"><kbd>A</kbd> <kbd>D</kbd> run · '+(typeof it==='number'?'<kbd>W</kbd> <kbd>S</kbd> mode · ':'')+'<kbd>L</kbd> close</p>';
  lbShow($('lbPanel'),b,title,mine)
 }
 function boardsKey(c){

@@ -1,23 +1,23 @@
-// Freeride Summit · Outfits, gear, rider skeleton, skis, snowboard and first-person parts
+// Freeride · Outfits, gear, rider skeleton, skis, snowboard and first-person parts
 const OUTFITS=[
  {name:'Ember',jacket:'#d8432a',yoke:'#20283a',acc:'#ffc93a',pants:'#232a38',helmet:'#f1efea',ski:'#15181e',skiAcc:'#ffc93a',boot:'#2b303a',pack:'#20283a',glove:'#1b1e24',gaiter:'#2e3747',frame:'#16181d'},
  {name:'Glacier',jacket:'#1597b2',yoke:'#eef3f8',acc:'#0f2238',pants:'#e9eef4',helmet:'#0f2238',ski:'#f2f2f0',skiAcc:'#1597b2',boot:'#e6ebf1',pack:'#0f2238',glove:'#0f2238',gaiter:'#0f2238',frame:'#eef3f8'},
  {name:'Moss',jacket:'#5f7a35',yoke:'#e6decb',acc:'#ee8a2d',pants:'#3b3229',helmet:'#ee8a2d',ski:'#2c2520',skiAcc:'#ee8a2d',boot:'#3b3229',pack:'#e6decb',glove:'#2a241e',gaiter:'#e6decb',frame:'#2a241e'}];
 [
- ['Gipfelrot','#eb202c','#fff4e1','#cf1726','#f53339','#fff4e1'],
- ['Kobalt','#1757ed','#111e42','#0c183f','#256ef4','#f5aa27'],
- ['Himbeere','#fa3283','#f5f5f7','#361d45','#fafafa','#fa3283'],
- ['Sonnenstrahl','#ffbe05','#202d45','#223049','#ffc21e','#fff5b3'],
+ ['Summit Red','#eb202c','#fff4e1','#cf1726','#f53339','#fff4e1'],
+ ['Cobalt','#1757ed','#111e42','#0c183f','#256ef4','#f5aa27'],
+ ['Raspberry','#fa3283','#f5f5f7','#361d45','#fafafa','#fa3283'],
+ ['Sunbeam','#ffbe05','#202d45','#223049','#ffc21e','#fff5b3'],
  ['Retro','#08c3c3','#f62aa2','#483ba7','#ffffff','#ee4baf'],
- ['Polarlicht','#101827','#b4ed25','#141720','#101722','#b4ed25']
+ ['Aurora','#101827','#b4ed25','#141720','#101722','#b4ed25']
 ].forEach(([name,jacket,yoke,pants,helmet,acc])=>OUTFITS.push({...OUTFITS[0],name,jacket,yoke,pants,helmet,acc,pack:yoke,skiAcc:acc,frame:helmet,ski:pants}));
 // Unlockable outfits: worn only once the rider has collected 'need' Steez (since 1.7.17).
 [
- ['Blue-Bull-Helm','#1d2a5a','#ffcb3d','#14193a','#0b2884','#ffcb3d',500000],
- ['JAKO-Jacke Neon','#ff3b1f','#111111','#1a1a1a','#111111','#ff7a1a',1000000],
+ ['Blue Bull Helmet','#1d2a5a','#ffcb3d','#14193a','#0b2884','#ffcb3d',500000],
+ ['JAKO Jacket Neon','#ff3b1f','#111111','#1a1a1a','#111111','#ff7a1a',1000000],
  ['Jesper Tjärden','#005293','#fecb00','#f2f2f2','#fecb00','#005293',5000000]
 ].forEach(([name,jacket,yoke,pants,helmet,acc,need])=>OUTFITS.push({...OUTFITS[0],name,jacket,yoke,pants,helmet,acc,pack:yoke,skiAcc:acc,frame:helmet,ski:pants,need}));
-const kitLocked=o=>!!o&&!!o.need&&steez<o.need,kitNeed=o=>o.name+' · Freischaltung ab '+o.need.toLocaleString('de-DE')+' Steez';
+const kitLocked=o=>!!o&&!!o.need&&steez<o.need,kitNeed=o=>o.name+' · unlocks at '+o.need.toLocaleString('en-US')+' Steez';
 let OUT=OUTFITS[clamp(store.get('fs3d_kit',0),0,OUTFITS.length-1)];
 const BODY=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.02}),SKIN=new T.MeshStandardMaterial({color:lin('#d79f82'),roughness:.72}),
  SHELL=new T.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.05}),
@@ -35,10 +35,10 @@ LENS.onBeforeCompile=shader=>{
  float ridge=.11*sin(mirrorRay.x*11.)+.04*sin(mirrorRay.x*26.);
  totalEmissiveRadiance+=mix(vec3(.12,.025,.014),vec3(.92,.44,.09),smoothstep(ridge-.06,ridge+.08,mirrorRay.y))+.44*vec3(1.,.73,.35)*smoothstep(.93,.99,mirrorRay.y);`)
 };
-const palette=[['Nachtblau','#102741'],['Gletscher','#31e5e2'],['Glutrot','#ff4735'],['Zitrone','#ffda32'],['Violett','#9653fa'],['Schnee','#f4f9ff'],['Pink','#ff3986'],['Moos','#5ed38d']];
-palette.push(['Mandarine','#ff8525'],['Lagune','#018ba0'],['Anthrazit','#262634'],['Flieder','#c7adff'],['Limette','#baf529'],['Kirschrot','#96113c'],['Sand','#f4c996'],['Eisblau','#86c4ff']);
-const patterns=['Rennstreifen','Blockfarben','Blitz','Zickzack','Zebra','Doppelkante','Schachbrett','Welle'];
-const symbols=['Ohne','Gipfel','Blitz','Stern','Raute','Kompass','Krone'];
+const palette=[['Midnight','#102741'],['Glacier','#31e5e2'],['Ember','#ff4735'],['Lemon','#ffda32'],['Violet','#9653fa'],['Snow','#f4f9ff'],['Pink','#ff3986'],['Moss','#5ed38d']];
+palette.push(['Tangerine','#ff8525'],['Lagoon','#018ba0'],['Charcoal','#262634'],['Lilac','#c7adff'],['Lime','#baf529'],['Cherry','#96113c'],['Sand','#f4c996'],['Ice Blue','#86c4ff']);
+const patterns=['Racing stripe','Color block','Lightning','Zigzag','Zebra','Double edge','Checker','Wave'];
+const symbols=['None','Peak','Bolt','Star','Diamond','Compass','Crown'];
 const emblems=['','▲','ϟ','★','◆','✦','♛'];
 
 let gear={symbol:0,board:0,base:0,trim:3,style:0,...store.get('alpinGear7',{})};
@@ -48,7 +48,7 @@ function cycleGear(dir){
  do{kitDraft[key]=(kitDraft[key]+n+dir)%n}while((row===1||row===2)&&kitDraft.base===kitDraft.trim)
 }
 function gearHint(){
- return ['Ski mit zwei Kanten, Snowboard mit seitlichem Stand oder Schneemobil mit 100 km/h (W Gas, S Bremse; keine Zeitrennen).','Wähle die Grundfarbe. Deine Auswahl bleibt beim Outfitwechsel erhalten.','Die Kontrastfarbe erscheint auf dem Belag und an den Spitzen.','Die Grafik ist in beiden Kameraperspektiven sichtbar.','Wähle ein Emblem für die Spitzen.','Dein Outfit. A D oder 1–9 wechseln, O zeigt alle Outfits groß.'][row]
+ return ['Ski with two edges, snowboard with a sideways stance, or a snowmobile at 100 km/h (W throttle, S brake; no timed races).','Pick the base color. It stays when you change outfits.','The accent color shows on the base and the tips.','The graphic is visible from both camera views.','Pick an emblem for the tips.','Your outfit. A D or 1–9 to switch, O shows all outfits large.'][row]
 }
 function design(u,t,k){
  switch(k.style){
@@ -63,7 +63,7 @@ function design(u,t,k){
  }
 }
 function gearPreview(){
- const k=kitDraft,a=palette[k.base],b=palette[k.trim],o=OUTFITS[k.outfit]||OUT,names=[['Ski','Snowboard','Schneemobil'][k.board],a[0],b[0],patterns[k.style],symbols[k.symbol],(k.outfit+1)+' · '+o.name+(kitLocked(o)?' · ab '+o.need.toLocaleString('de-DE')+' Steez':'')];
+ const k=kitDraft,a=palette[k.base],b=palette[k.trim],o=OUTFITS[k.outfit]||OUT,names=[['Ski','Snowboard','Snowmobile'][k.board],a[0],b[0],patterns[k.style],symbols[k.symbol],(k.outfit+1)+' · '+o.name+(kitLocked(o)?' · ab '+o.need.toLocaleString('en-US')+' Steez':'')];
  const slab=(y,h,i)=>{
   let ink='';
   for(let j=0;j<20;j++){
@@ -77,7 +77,7 @@ function gearPreview(){
   return '<g transform="translate(24 '+y+')"><clipPath id="deck'+i+'"><rect width="452" height="'+h+'" rx="'+h/2+'"/></clipPath><g clip-path="url(#deck'+i+')"><rect width="452" height="'+h+'" fill="'+a[1]+'"/><path shape-rendering="crispEdges" fill="'+b[1]+'" transform="scale(2.5112 '+h/20+')" d="'+ink+'"/>'+[160,292].map((x,j)=>'<rect x="'+(x-12)+'" y="'+h*.12+'" width="24" height="'+h*.76+'" rx="5" fill="#142030" stroke="#bfcbd8" stroke-width="2" transform="rotate('+(k.board?(j?15:-15):0)+' '+x+' '+h/2+')"/>').join('')+(k.symbol?'<circle cx="376" cy="'+h/2+'" r="'+h*.42+'" fill="#111e36" stroke="white"/><text x="376" y="'+h*.71+'" text-anchor="middle" fill="white" style="font:bold '+h*.62+'px Arial">'+emblems[k.symbol]+'</text>':'')+'</g></g>'
  };
  const top=row===5?'<div class="kitshot"><img alt="" src="'+outfitShot(k.outfit)+'"><span>'+[o.jacket,o.yoke,o.pants,o.helmet].map(c=>'<i style="background:'+c+'"></i>').join('')+'</span></div>':'<svg viewBox="0 0 500 122">'+(k.board===2?sledSvg(a[1],b[1]):k.board?slab(22,78,0):slab(21,32,0)+slab(69,32,1))+'</svg>';
- return top+['Sportart','Grundfarbe','Akzent','Design','Symbol','Outfit'].map((name,i)=>'<div class="pickrow '+(row===i?'on':'')+'"><b>'+name+'</b><em>'+(i===1||i===2?'<i class="chip" style="background:'+palette[i===1?k.base:k.trim][1]+'"></i>':i===5?'<i class="chip" style="background:'+o.jacket+'"></i>':'')+'‹　'+names[i]+'　›</em></div>').join('')
+ return top+['Sport','Base color','Accent','Design','Symbol','Outfit'].map((name,i)=>'<div class="pickrow '+(row===i?'on':'')+'"><b>'+name+'</b><em>'+(i===1||i===2?'<i class="chip" style="background:'+palette[i===1?k.base:k.trim][1]+'"></i>':i===5?'<i class="chip" style="background:'+o.jacket+'"></i>':'')+'‹　'+names[i]+'　›</em></div>').join('')
 }
 function deckColor(x,y,z,kit,gear){
  if(y<-.009)return '#101923';
@@ -244,7 +244,7 @@ function applyGear(k){
  const same=Object.keys(g).every(key=>g[key]===gear[key]);
  gear={symbol:0,...g};store.set('alpinGear7',gear);trPrev[0]=trPrev[1]=null;
  if(!same){repaint();showEquipment();photos.length=0;shots.length=0}
- toast(locked?kitNeed(OUTFITS[outfit]):['Ski','Snowboard','Schneemobil'][gear.board]+' · '+patterns[gear.style]+(changed?' · '+OUT.name:''))
+ toast(locked?kitNeed(OUTFITS[outfit]):['Ski','Snowboard','Snowmobile'][gear.board]+' · '+patterns[gear.style]+(changed?' · '+OUT.name:''))
 }
 const blades=SK.ski.map(ski=>{const copy=ski.clone(false);for(const item of ski.children)if(!item.userData.boot)copy.add(item.clone());nearScene.add(copy);return copy});
 const markMats=emblems.map(glyph=>{

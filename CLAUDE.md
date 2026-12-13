@@ -1,12 +1,13 @@
-# Freeride Summit – Arbeitsnotizen für Claude
+# Freeride – Arbeitsnotizen für Claude
 
 three.js-Skispiel ohne Build-Schritt und ohne Server. Läuft über GitHub Pages vom Branch `main`:
 https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 
 ## Regeln
 - Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
+- Das Spiel heißt „Freeride“. Alle Texte im Spiel sind Englisch (seit 1.7.29); Orts-, Pisten- und Liftnamen bleiben deutsche Eigennamen.
 - **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
-  in `index.html`, 25-mal (`?v=` an jedem Skript und der Ladebildschirm): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
+  in `index.html`, 26-mal (`?v=` an jedem Skript und der Ladebildschirm): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
 - Commit-Nachricht auf Deutsch: `Version X: was neu ist`. Dazu die Co-Authored-By-Zeile.
 - Die alte Karte bleibt. Neue Ideen kommen als kleine Updates dazu.

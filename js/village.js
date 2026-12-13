@@ -1,4 +1,4 @@
-// Freeride Summit · Village update (1.7.28): main street, lanes, village square with Christmas market,
+// Freeride · Village update (1.7.28): main street, lanes, village square with Christmas market,
 // church, hotel, ski rental, inn and new chalets south of the old houses. The old houses stay where they were.
 // Everything coloured is merged into a few meshes; window glow uses WINMAT so it follows the time of day.
 const VIL={glow:new T.MeshBasicMaterial({vertexColors:true}),sq:[40,1000],signs:[]};
@@ -92,7 +92,7 @@ function vilShop(x,z,ry){
   box(0,h0+.9,-d/2-1.6,8,.12,.12,'#3a2416');for(let i=0;i<14;i++)box(-3.6+i*.55,h0+1.1,-d/2-1.45,.12,2,.05,['#ff6b1a','#2f80ff','#ffd23a','#e84393','#20c997'][i%5],0);
   for(const s of [-1,1])win(s*w/2+s*.05,h0+2.2,0,.1,1.6,2)
  },4);
- const [lo,hi]=vilGround(x,z,w,d,ry),s=vilSign('SKIVERLEIH',7,1.3,'#ff6b1a','#ffffff'),hold=new T.Group();hold.add(s);
+ const [lo,hi]=vilGround(x,z,w,d,ry),s=vilSign('SKI RENTAL',7,1.3,'#ff6b1a','#ffffff'),hold=new T.Group();hold.add(s);
  hold.position.set(x,lo,z);hold.rotation.y=ry;s.position.set(0,hi-lo+1.2+4.2,-d/2-.12);s.rotation.y=PI;scene.add(hold);return g}
 
 // Market stall: wooden booth, glowing counter, striped roof in its own colour.

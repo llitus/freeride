@@ -1,4 +1,4 @@
-// Freeride Summit · Renderer, lights, sky, stars and snow materials
+// Freeride · Renderer, lights, sky, stars and snow materials
 const renderer=new T.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,MOBILE?1.25:1.6));renderer.setSize(innerWidth,innerHeight);
 renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;

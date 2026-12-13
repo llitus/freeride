@@ -1,4 +1,4 @@
-// Freeride Summit · Live multiplayer over Trystero (WebRTC, Nostr signaling), chat and beaming
+// Freeride · Live multiplayer over Trystero (WebRTC, Nostr signaling), chat and beaming
 // ---------------------------------------------------------------------------------------------
 // Multiplayer without an own server (works on GitHub Pages).
 // Browsers find each other through public Nostr relays (Trystero) and then talk directly via
@@ -22,7 +22,7 @@ let joinedAt=0,hiddenAt=0,aliveCheck=0,blockedAt=-1e9;
 // STUN finds the public address so two browsers can talk directly. (The free openrelay TURN server is gone, so none is listed.)
 const NET_RTC={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun.cloudflare.com:3478"]},{urls:["stun:stun.nextcloud.com:443","stun:global.stun.twilio.com:3478"]}]};
 function liveLabel(){
- const txt=!netOK?(failures?'Verbinde neu …':'Verbinde …'):peers.size?peers.size+' weitere '+(peers.size===1?'Person':'Personen'):performance.now()-blockedAt<60000?'Mitspieler gefunden, Netz blockiert':'Allein am Berg';
+ const txt=!netOK?(failures?'Reconnecting …':'Connecting …'):peers.size?peers.size+' more '+(peers.size===1?'rider':'riders'):performance.now()-blockedAt<60000?'Riders found, network blocked':'Alone on the mountain';
  if(picker==='crew')roster();
  $('online').textContent=txt+' · Z';$('online').classList.toggle('off',!netOK);
  $('liveMap').textContent='● '+txt
@@ -116,10 +116,10 @@ function acceptPeer(id0,d,now=performance.now(),rk){
  if(!p){
   if(peers.size>=MAX_PEERS)return;
   p={pos:new V3(s[0],s[1],s[2]),yaw:s[6],pitch:s[7],lean:s[8],ping:0,chat:[]};peers.set(id,p);
-  if(!greeted.has(id)){greeted.add(id);sysMsg(name+' ist am Berg');sfx.chime?.(1)}
+  if(!greeted.has(id)){greeted.add(id);sysMsg(name+' joined the mountain');sfx.chime?.(1)}
   p.name=name;liveLabel()
  }
- if(p.name!==name){sysMsg(p.name+' heißt jetzt '+name)}
+ if(p.name!==name){sysMsg(p.name+' is now called '+name)}
  p.name=name;const type=[name,s[9],s[10],s[13],s[15],s[16],s[25]].join('/');
  if(p.type!==type)freeRider(p);
  if(rk)(p.routes||(p.routes=new Set)).add(rk);
@@ -189,11 +189,11 @@ async function connect(){
  try{
   const libs=await Promise.all(NET_WAYS.map(w=>'server' in w?(w.server?{joinRoom:(c,rm)=>wsRoom(w.server,c.appId,rm)}:null):loadLib(w.urls)));
   if(epoch!==netEpoch)return;
-  if(!libs.some(Boolean))throw Error('Multiplayer-Bibliothek nicht erreichbar');
+  if(!libs.some(Boolean))throw Error('Multiplayer library not reachable');
   const R={list:[],failed:new Set()};room=R;joinedAt=performance.now();
   libs.forEach((lib,ri)=>{
    if(!lib)return;let r;
-   try{r=lib.joinRoom({appId:NET_APP,rtcConfig:NET_RTC,...NET_WAYS[ri].cfg},ROOM)}catch(e){console.warn('Vermittlung',NET_WAYS[ri].name,e);return}
+   try{r=lib.joinRoom({appId:NET_APP,rtcConfig:NET_RTC,...NET_WAYS[ri].cfg},ROOM)}catch(e){console.warn('Relay',NET_WAYS[ri].name,e);return}
    const st=r.makeAction('st'),ch=r.makeAction('chat'),x={r,st,ch,ri};R.list.push(x);
    st.onMessage((d,{peerId})=>{if(room===R)acceptPeer(peerId,d,performance.now(),ri+':'+peerId)});
    ch.onMessage((d,{peerId})=>{if(room===R)gotChat(ri+':'+peerId,d)});
@@ -207,7 +207,7 @@ async function connect(){
     if(e.code==='relay-failed'){R.failed.add(ri);failures++;if(R.failed.size>=R.list.length&&!peers.size&&!livePeerCount()){netOK=false;liveLabel();rejoinMountain(4000)}}
    })
   });
-  if(!R.list.length)throw Error('Keine Vermittlung');
+  if(!R.list.length)throw Error('No relay');
   sendState=(d,target,ri)=>{for(const x of R.list)if(!target||x.ri===ri)x.st.send(d,target?{target}:undefined).catch(()=>{})};
   sendChat=t=>{for(const x of R.list)x.ch.send(t).catch(()=>{})};
   netOK=true;failures=0;nextSync=0
@@ -220,7 +220,7 @@ const statePacket=()=>({s:packet(),n:riderName,t:Math.round(performance.now()),u
 function dropRoute(rk){
  const id=alias.get(rk)||rk;alias.delete(rk);const p=peers.get(id);if(!p)return;
  p.routes?.delete(rk);if(p.routes&&p.routes.size)return;
- greeted.delete(id);sysMsg(p.name+' hat den Berg verlassen');removePeer(id,p);liveLabel()
+ greeted.delete(id);sysMsg(p.name+' left the mountain');removePeer(id,p);liveLabel()
 }
 // Called every frame: connect lazily (only after a name was chosen) and send our state.
 function netTick(now){
@@ -281,10 +281,10 @@ function closeChat(){chatOpen=false;$('chatbar').hidden=true;$('chatlog').classL
 function submitChat(){
  const t=cleanText($('chatIn').value);closeChat();if(!t)return;
  const now=performance.now();myChat=myChat.filter(x=>now-x<5000);
- if(myChat.length>=5){toast('Nicht so schnell · kurz warten');return}myChat.push(now);
+ if(myChat.length>=5){toast('Not so fast · wait a moment');return}myChat.push(now);
  chatLine(riderName,t,'me');
- if(adminMuted){toast('Du bist im Chat stummgeschaltet');return}
- if(!sendChat)toast('Noch nicht verbunden');else if(!peers.size)toast('Gerade ist niemand sonst am Berg');else sendChat(t)
+ if(adminMuted){toast('You are muted in chat');return}
+ if(!sendChat)toast('Not connected yet');else if(!peers.size)toast('Nobody else is on the mountain right now');else sendChat(t)
 }
 $('chatIn').addEventListener('blur',()=>{if(chatOpen)setTimeout(()=>{if(chatOpen&&document.activeElement!==$('chatIn'))closeChat()},150)});
 
@@ -293,7 +293,7 @@ function beamTo(p){
  if(!p||!p.s)return;
  closePicker();resumePlay();releaseAll();$('help').classList.remove('on');$('bp').classList.remove('on');buildOpen=false;
  const x=p.pos.x+Math.cos(p.yaw)*3,z=p.pos.z-Math.sin(p.yaw)*3;
- const start=P.start;teleport(x,z,p.yaw);P.start=start;stand(zoneInfo()?.name||'Freies Gelände');
+ const start=P.start;teleport(x,z,p.yaw);P.start=start;stand(zoneInfo()?.name||'Open terrain');
  toast('Zu '+p.name+' gebeamt')
 }
 function liveFrame(now,dt){
@@ -350,7 +350,7 @@ function liveFrame(now,dt){
    edge:p.lean,steer:p.lean,gSlide:p.lean,brakeSide:s[24]?1:-1,tuck:s[17]/100,charge:s[18]/100,
    brake:s[19]/100,grab:s[20]-1,latA:s[21]-40,spinV:s[22]-40,flipV:s[23]-40});
   poseSkier(Math.min(dt,.05),a)
- }catch(err){console.warn('Live-Fahrer entfernt',err);removePeer(id,p);liveLabel()}
+ }catch(err){console.warn('Live rider removed',err);removePeer(id,p);liveLabel()}
  if(mapOn()&&now-mapTick>90){drawMap();mapTick=now}
 }
 
@@ -371,7 +371,7 @@ function showAnnounce(a){
  clearTimeout(showAnnounce.t);
  if(!a||!a.text||a.until<=Date.now()){e.style.display='none';return}
  e.innerHTML='<div style="font-size:.45em;letter-spacing:.2em;color:#ffda48">ANSAGE</div>';e.appendChild(document.createTextNode(a.text));e.style.display='block';
- sysMsg('Ansage: '+a.text);sfx.chime?.(3);
+ sysMsg('Announcement: '+a.text);sfx.chime?.(3);
  showAnnounce.t=setTimeout(()=>{e.style.display='none'},a.until-Date.now())
 }
 function showCountdown(c){adminCountAt=c&&c.at>Date.now()-5000?c.at:0;adminCountText=c?String(c.text||''):'';tickCountdown()}
@@ -381,7 +381,7 @@ function tickCountdown(){
  const left=Math.ceil((adminCountAt-Date.now())/1000);
  if(left<-5){adminCountAt=0;e.style.display='none';return}
  e.style.display='block';
- e.textContent=adminCountText+' · '+(left>0?Math.floor(left/3600)?Math.floor(left/3600)+':'+String(Math.floor(left/60)%60).padStart(2,'0')+':'+String(left%60).padStart(2,'0'):Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'JETZT!')
+ e.textContent=adminCountText+' · '+(left>0?Math.floor(left/3600)?Math.floor(left/3600)+':'+String(Math.floor(left/60)%60).padStart(2,'0')+':'+String(left%60).padStart(2,'0'):Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'NOW!')
 }
 setInterval(tickCountdown,500);
 function applyAdminWorld(w){
@@ -394,15 +394,15 @@ function netSys(m){
   case 'bans':adminBans=m.bans||adminBans;dropBanned();break;
   case 'announce':showAnnounce(m.announce);break;
   case 'countdown':showCountdown(m.countdown);break;
-  case 'world':{const was=!!adminWorld;applyAdminWorld(m.world);if(m.world)toast('Admin: '+TOD[tod].name+(snowing?' · Schneefall':''));else if(was)toast('Wetter wieder frei');break}
-  case 'teleport':if(started&&Number.isFinite(m.x)&&Number.isFinite(m.z)){closePicker?.();teleport(m.x,m.z,P.yaw);stand(zoneInfo()?.name||'Freies Gelände');toast('Vom Admin teleportiert')}break;
+  case 'world':{const was=!!adminWorld;applyAdminWorld(m.world);if(m.world)toast('Admin: '+TOD[tod].name+(snowing?' · Schneefall':''));else if(was)toast('Weather is yours again');break}
+  case 'teleport':if(started&&Number.isFinite(m.x)&&Number.isFinite(m.z)){closePicker?.();teleport(m.x,m.z,P.yaw);stand(zoneInfo()?.name||'Open terrain');toast('Teleported by the admin')}break;
   case 'whisper':chatLine('Admin',String(m.text||''),'sys');say('Admin',String(m.text||'').replace(/[<>&]/g,''),'admin');sfx.chime?.(2);break;
   case 'freeze':setFrozen(!!m.on);break;
-  case 'muted':adminMuted=!!m.on;toast(m.on?'Du bist im Chat stummgeschaltet':'Du darfst wieder chatten');break;
-  case 'kick':adminOut('Vom Admin vom Berg geworfen'+(m.reason?': '+String(m.reason):'')+'. In einer Minute geht es weiter.',60000);break;
+  case 'muted':adminMuted=!!m.on;toast(m.on?'You are muted in chat':'You can chat again');break;
+  case 'kick':adminOut('Kicked off the mountain by the admin'+(m.reason?': '+String(m.reason):'')+'. You can rejoin in one minute.',60000);break;
   case 'banned':{const u=m.until||Date.now()+3650*864e5;store.set(banKey(),u);
-   adminOut('Du bist gebannt'+(m.until?' bis '+new Date(m.until).toLocaleString('de-DE'):'')+(m.reason?': '+String(m.reason):''),Math.min(2**31-1,u-Date.now()));break}
-  case 'badname':adminOut('Dieser Name ist nicht erlaubt. Bitte wähle einen anderen Namen.',2**31-1);askName?.();break
+   adminOut('You are banned'+(m.until?' until '+new Date(m.until).toLocaleString('en-US'):'')+(m.reason?': '+String(m.reason):''),Math.min(2**31-1,u-Date.now()));break}
+  case 'badname':adminOut('This name is not allowed. Please pick another one.',2**31-1);askName?.();break
  }
 }
 // Frozen by the admin: the rider stands still (no physics) until thawed; others still see him.
@@ -411,5 +411,5 @@ function setFrozen(on,quiet){
  if(on){P.v.set(0,0,0);if(race)clearRace();if(P.run){P.run=null;$('timer').style.display='none'}}
  const e=adminBox('adminFreeze','position:fixed;inset:0;z-index:78;pointer-events:none;box-shadow:inset 0 0 120px 30px #9fd8ffcc;border:6px solid #bfe6ff;display:none');
  e.style.display=on?'block':'none';
- if(!quiet||on){say(on?'Eingefroren':'Aufgetaut',on?'Der Admin hat dich angehalten':'Du kannst weiterfahren','admin');toast(on?'Vom Admin eingefroren':'Wieder aufgetaut')}
+ if(!quiet||on){say(on?'Frozen':'Thawed',on?'The admin stopped you':'You can ride on','admin');toast(on?'Frozen by the admin':'Thawed again')}
 }

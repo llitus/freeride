@@ -1,4 +1,4 @@
-// Freeride Summit · Shared helpers, random numbers and noise
+// Freeride · Shared helpers, random numbers and noise
 window.onerror=(m,u,l)=>{const d=document.createElement('div');d.className='err';d.textContent='Error: '+m+' (line '+l+')';document.body.appendChild(d)};
 const T=THREE,PI=Math.PI,TAU=PI*2,$=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};

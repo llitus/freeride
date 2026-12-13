@@ -1,25 +1,25 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Freeride Ski 3D</title>
-<meta name="version" content="1.7.28">
-<link rel="stylesheet" href="css/style.css?v=1.7.28">
+<title>Freeride</title>
+<meta name="version" content="1.7.29">
+<link rel="stylesheet" href="css/style.css?v=1.7.29">
 </head><body>
-<div id="identity" hidden><section><small>FREERIDE SUMMIT <span class="ver">v1.7.28</span></small><h2>Dein Fahrername</h2>
-<input type="text" id="riderName" placeholder="Spitzname" maxlength="16" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" aria-label="Fahrername" enterkeyhint="go">
-<div id="nameError" role="alert"></div><div id="nameInfo">Wähle einen Spitznamen. Du fährst immer live mit allen anderen auf demselben Berg. Sie sehen deinen Namen, deine Position, deine Bestzeiten und deine Chatnachrichten.</div>
-<strong id="nameGo">Zum Berg <kbd>ENTER ↵</kbd></strong></section></div>
+<div id="identity" hidden><section><small>FREERIDE <span class="ver">v1.7.29</span></small><h2>Your rider name</h2>
+<input type="text" id="riderName" placeholder="Nickname" maxlength="16" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" aria-label="Rider name" enterkeyhint="go">
+<div id="nameError" role="alert"></div><div id="nameInfo">Pick a nickname. You always ride live with everyone else on the same mountain. They see your name, your position, your best times and your chat messages.</div>
+<strong id="nameGo">Hit the slopes <kbd>ENTER ↵</kbd></strong></section></div>
 <canvas id="gl"></canvas>
 <div id="tui" aria-hidden="true"><div id="joy"><i></i></div>
-<b class="tb" id="tJump" data-k="Space">SPRUNG</b>
-<b class="tb menu" data-k="OK" style="--x:118px;--y:26px">OK</b><b class="tb menu" data-k="Escape" style="--x:104px;--y:100px">ZURÜCK</b>
+<b class="tb" id="tJump" data-k="Space">JUMP</b>
+<b class="tb menu" data-k="OK" style="--x:118px;--y:26px">OK</b><b class="tb menu" data-k="Escape" style="--x:104px;--y:100px">BACK</b>
 <b class="tb" id="tMenu" data-k="MENU">☰</b>
-<div id="tgrid"><b class="tb" data-k="KeyM">Karte<br>M</b><b class="tb" data-k="KeyG">Modus<br>G</b><b class="tb" data-k="KeyI">Ausrüstung<br>I</b><b class="tb" data-k="KeyO">Outfit<br>O</b><b class="tb" data-k="KeyL">Listen<br>L</b><b class="tb" data-k="KeyT">Chat<br>T</b><b class="tb" data-k="KeyZ">Spieler<br>Z</b><b class="tb" data-k="KeyY">Zuschauen<br>Y</b><b class="tb" data-k="KeyV">Kamera<br>V</b><b class="tb" data-k="KeyK">Tageszeit<br>K</b><b class="tb" data-k="KeyN">Schnee<br>N</b><b class="tb" data-k="KeyU">Ton<br>U</b><b class="tb" data-k="KeyC">Bauen<br>C</b><b class="tb" data-k="KeyX">Zur Piste<br>X</b><b class="tb" data-k="KeyR">Neustart<br>R</b><b class="tb" data-k="KeyP">Pause<br>P</b><b class="tb" data-k="KeyH">Hilfe<br>H</b></div></div>
+<div id="tgrid"><b class="tb" data-k="KeyM">Map<br>M</b><b class="tb" data-k="KeyG">Mode<br>G</b><b class="tb" data-k="KeyI">Gear<br>I</b><b class="tb" data-k="KeyO">Outfit<br>O</b><b class="tb" data-k="KeyL">Boards<br>L</b><b class="tb" data-k="KeyT">Chat<br>T</b><b class="tb" data-k="KeyZ">Riders<br>Z</b><b class="tb" data-k="KeyY">Watch<br>Y</b><b class="tb" data-k="KeyV">Camera<br>V</b><b class="tb" data-k="KeyK">Time<br>K</b><b class="tb" data-k="KeyN">Snow<br>N</b><b class="tb" data-k="KeyU">Sound<br>U</b><b class="tb" data-k="KeyC">Build<br>C</b><b class="tb" data-k="KeyX">To run<br>X</b><b class="tb" data-k="KeyR">Restart<br>R</b><b class="tb" data-k="KeyP">Pause<br>P</b><b class="tb" data-k="KeyH">Help<br>H</b></div></div>
 <div id="vig"></div>
 <div id="hud">
  <div class="panel" id="speedo"><span id="spd">0</span><span id="spdu">KM/H</span><span id="spdbar"><i></i></span></div>
  <div class="panel" id="zonebox"><div id="zone"><i></i><span>Panorama</span></div>
-  <div id="stats"><b>Höhe</b><span id="sAlt">0 m</span><b>Punkte</b><span id="sScore">0</span><b>Flugzeit</b><span id="sAir">–</span></div></div>
+  <div id="stats"><b>Altitude</b><span id="sAlt">0 m</span><b>Points</b><span id="sScore">0</span><b>Airtime</b><span id="sAir">–</span></div></div>
 </div>
 <div id="timer" class="panel"><div class="tn" id="tName"></div><div class="tt" id="tTime">0:00.00</div><div class="tn" id="tBest"></div></div>
 <aside id="feedback"><div id="combo"></div>
@@ -27,77 +27,77 @@
 <div id="charge"><i></i></div><div id="chl"></div>
 <canvas id="mm" width="312" height="312" aria-label="Minimap, click to open the map"></canvas>
 <div id="tools">
-<button class="btn" data-k="KeyM">Karte <kbd>M</kbd></button>
-<button class="btn" data-k="KeyI">Ausrüstung <kbd>I</kbd></button>
-<button class="btn" data-k="KeyR">Neustart <kbd>R</kbd></button>
-<button class="btn" data-k="KeyX">Zur Piste <kbd>X</kbd></button>
+<button class="btn" data-k="KeyM">Map <kbd>M</kbd></button>
+<button class="btn" data-k="KeyI">Gear <kbd>I</kbd></button>
+<button class="btn" data-k="KeyR">Restart <kbd>R</kbd></button>
+<button class="btn" data-k="KeyX">To run <kbd>X</kbd></button>
 <button class="btn" data-k="KeyP">Pause <kbd>P</kbd></button>
-<button class="btn" data-k="KeyH">Hilfe <kbd>H</kbd></button>
-<button class="btn" data-k="KeyC">Bauen <kbd>C</kbd></button>
-<button class="btn" data-k="KeyV">Kamera <kbd>V</kbd></button>
-<button class="btn" data-k="KeyK">Tageszeit <kbd>K</kbd></button>
+<button class="btn" data-k="KeyH">Help <kbd>H</kbd></button>
+<button class="btn" data-k="KeyC">Build <kbd>C</kbd></button>
+<button class="btn" data-k="KeyV">Camera <kbd>V</kbd></button>
+<button class="btn" data-k="KeyK">Time of day <kbd>K</kbd></button>
 <button class="btn" data-k="KeyT">Chat <kbd>T</kbd></button>
 <button class="btn" data-k="KeyO">Outfit <kbd>O</kbd></button>
-<button class="btn" data-k="KeyN">Schnee <kbd>N</kbd></button>
-<button class="btn" data-k="KeyU">Ton <kbd>U</kbd></button>
+<button class="btn" data-k="KeyN">Snow <kbd>N</kbd></button>
+<button class="btn" data-k="KeyU">Sound <kbd>U</kbd></button>
 </div>
-<div id="bp" class="panel"><h3>Bauen · vor dir</h3>
- <button class="btn" data-b="k1">Kicker mittel <kbd>1</kbd></button>
- <button class="btn" data-b="k2">Kicker groß <kbd>2</kbd></button>
+<div id="bp" class="panel"><h3>Build · ahead of you</h3>
+ <button class="btn" data-b="k1">Medium kicker <kbd>1</kbd></button>
+ <button class="btn" data-b="k2">Big kicker <kbd>2</kbd></button>
  <button class="btn" data-b="bx">Box <kbd>3</kbd></button>
  <button class="btn" data-b="rl">Rail <kbd>4</kbd></button>
- <button class="btn" data-b="tr">Baum <kbd>5</kbd></button>
- <button class="btn" data-b="z">Letztes entfernen <kbd>Z</kbd></button>
- <button class="btn" data-b="x">Fertig <kbd>C</kbd></button>
+ <button class="btn" data-b="tr">Tree <kbd>5</kbd></button>
+ <button class="btn" data-b="z">Undo last <kbd>Z</kbd></button>
+ <button class="btn" data-b="x">Done <kbd>C</kbd></button>
 </div>
 <div id="toast" class="panel"></div>
 <div id="chatlog" aria-live="polite"></div>
-<div id="chatbar" hidden><input type="text" id="chatIn" maxlength="120" placeholder="Nachricht · Enter senden · Esc abbrechen" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Chatnachricht" enterkeyhint="send"></div>
+<div id="chatbar" hidden><input type="text" id="chatIn" maxlength="120" placeholder="Message · Enter to send · Esc to cancel" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Chat message" enterkeyhint="send"></div>
 <div id="help" class="panel"></div>
 <section hidden id="picker"><div id="pickcard"></div></section>
 <div id="map"><div id="mapc" class="panel">
-<header><strong>Pistenplan</strong><div id="legend"></div><span id="liveWrap"><span id="liveMap" style="color:#ff92c0">Live</span></span><div class="mbtn"><button class="btn zb" id="zout" aria-label="Rauszoomen">−</button><button class="btn zb" id="zin" aria-label="Reinzoomen">+</button><button class="btn" id="zoom">Zoom · Z</button><button class="btn" id="listT">Liste</button><button class="btn" id="mx">Zurück <kbd>M</kbd></button></div></header>
+<header><strong>Trail map</strong><div id="legend"></div><span id="liveWrap"><span id="liveMap" style="color:#ff92c0">Live</span></span><div class="mbtn"><button class="btn zb" id="zout" aria-label="Zoom out">−</button><button class="btn zb" id="zin" aria-label="Zoom in">+</button><button class="btn" id="zoom">Zoom · Z</button><button class="btn" id="listT">List</button><button class="btn" id="mx">Back <kbd>M</kbd></button></div></header>
 <div id="mapgrid"><div id="mapwrap"><canvas id="mc" width="800" height="800"></canvas><div id="mtip"></div></div>
 <div id="maplist"><div id="pins"></div></div></div>
-<footer><div class="minfo"><div id="mi"></div><div id="tip"></div></div><button class="cta" id="fly">Los <small>J</small></button></footer>
+<footer><div class="minfo"><div id="mi"></div><div id="tip"></div></div><button class="cta" id="fly">Go <small>J</small></button></footer>
 </div></div>
-<div id="pause"><button class="cta" data-action="KeyP">Weiter · P</button></div>
+<div id="pause"><button class="cta" data-action="KeyP">Resume · P</button></div>
 <div id="closet">
  <div class="ward">
-  <header><div><div class="cap">FREERIDE　 /　 AUSRÜSTUNG</div><h2>Outfits</h2></div><button class="btn" id="wearClose">Zurück <kbd>I</kbd></button></header>
+  <header><div><div class="cap">FREERIDE　 /　 GEAR</div><h2>Outfits</h2></div><button class="btn" id="wearClose">Back <kbd>I</kbd></button></header>
   <div class="showroom">
    <div id="model"><canvas width="450" height="600" id="full"></canvas><div class="caption"><span id="kitn"></span><div id="colors"></div></div></div>
    <div id="kits"></div>
   </div>
-  <footer><span>1–9 oder W A S D Outfit wählen · F fertig · I zur Ausrüstung</span><button class="cta" id="wear">Fertig <small>F</small></button></footer>
+  <footer><span>1–9 or W A S D pick outfit · F done · I gear</span><button class="cta" id="wear">Done <small>F</small></button></footer>
  </div>
 </div>
-<div id="ready"><div id="trail"></div><button id="kick">Losfahren <kbd>W</kbd></button></div>
+<div id="ready"><div id="trail"></div><button id="kick">Drop in <kbd>W</kbd></button></div>
 <div id="racebar" class="panel"></div>
-<div id="finish"><section><div class="eyebrow" id="resultLabel"></div><strong id="result"></strong><div id="breakdown"></div><div id="lbBox"></div><div id="again"><button class="btn" data-action="KeyW">Weiterfahren · W</button><button class="btn" data-action="KeyR">Nochmal · R</button><button class="btn" data-action="KeyM">Karte · M</button><button class="btn" data-action="KeyL">Alle Listen · L</button></div></section></div>
-<div id="load"><div class="lt">FREERIDE</div><div class="lb"><i id="lbar"></i></div><div class="lm" id="lmsg">Loading three.js</div><div class="lv">Version 1.7.28</div></div>
-<script src="js/vendor/three.min.js?v=1.7.28"></script>
+<div id="finish"><section><div class="eyebrow" id="resultLabel"></div><strong id="result"></strong><div id="breakdown"></div><div id="lbBox"></div><div id="again"><button class="btn" data-action="KeyW">Ride on · W</button><button class="btn" data-action="KeyR">Again · R</button><button class="btn" data-action="KeyM">Map · M</button><button class="btn" data-action="KeyL">All boards · L</button></div></section></div>
+<div id="load"><div class="lt">FREERIDE</div><div class="lb"><i id="lbar"></i></div><div class="lm" id="lmsg">Loading three.js</div><div class="lv">Version 1.7.29</div></div>
+<script src="js/vendor/three.min.js?v=1.7.29"></script>
 <script>var MAP_ID="-v15";</script>
 <script>/* Test helpers (DEV) only on a local test copy, see CLAUDE.md */if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))document.write('<script src="js/dev.js?t='+Date.now()+'"><\/script>')</script>
-<script src="js/core.js?v=1.7.28"></script>
-<script src="js/terrain.js?v=1.7.28"></script>
-<script src="js/render.js?v=1.7.28"></script>
-<script src="js/world.js?v=1.7.28"></script>
-<script src="js/lifts.js?v=1.7.28"></script>
-<script src="js/village.js?v=1.7.28"></script>
-<script src="js/park.js?v=1.7.28"></script>
-<script src="js/effects.js?v=1.7.28"></script>
-<script src="js/rider.js?v=1.7.28"></script>
-<script src="js/physics.js?v=1.7.28"></script>
-<script src="js/animation.js?v=1.7.28"></script>
-<script src="js/atmosphere.js?v=1.7.28"></script>
-<script src="js/sled.js?v=1.7.28"></script>
-<script src="js/ui.js?v=1.7.28"></script>
-<script src="js/net.js?v=1.7.28"></script>
-<script src="js/input.js?v=1.7.28"></script>
-<script src="js/pistemap.js?v=1.7.28"></script>
-<script src="js/wardrobe.js?v=1.7.28"></script>
-<script src="js/race.js?v=1.7.28"></script>
-<script src="js/leaderboards.js?v=1.7.28"></script>
-<script src="js/main.js?v=1.7.28"></script>
+<script src="js/core.js?v=1.7.29"></script>
+<script src="js/terrain.js?v=1.7.29"></script>
+<script src="js/render.js?v=1.7.29"></script>
+<script src="js/world.js?v=1.7.29"></script>
+<script src="js/lifts.js?v=1.7.29"></script>
+<script src="js/village.js?v=1.7.29"></script>
+<script src="js/park.js?v=1.7.29"></script>
+<script src="js/effects.js?v=1.7.29"></script>
+<script src="js/rider.js?v=1.7.29"></script>
+<script src="js/physics.js?v=1.7.29"></script>
+<script src="js/animation.js?v=1.7.29"></script>
+<script src="js/atmosphere.js?v=1.7.29"></script>
+<script src="js/sled.js?v=1.7.29"></script>
+<script src="js/ui.js?v=1.7.29"></script>
+<script src="js/net.js?v=1.7.29"></script>
+<script src="js/input.js?v=1.7.29"></script>
+<script src="js/pistemap.js?v=1.7.29"></script>
+<script src="js/wardrobe.js?v=1.7.29"></script>
+<script src="js/race.js?v=1.7.29"></script>
+<script src="js/leaderboards.js?v=1.7.29"></script>
+<script src="js/main.js?v=1.7.29"></script>
 </body></html>

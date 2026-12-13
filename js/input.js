@@ -1,16 +1,16 @@
-// Freeride Summit · Key map, help, sound, spectator, keyboard and touch controls
+// Freeride · Key map, help, sound, spectator, keyboard and touch controls
 // ---- Keys: only letters, digits, Space and Shift --------------------------------------------------
 const KEYMAP=[
- ['Fahren',[['W','Gas geben · losfahren'],['S','Bremsen'],['A D','Lenken'],['Leertaste','Halten lädt Sprung, loslassen springt'],['X','Zurück zur Piste'],['R','Neustart'],['P','Pause']]],
- ['In der Luft',[['A D','Drehen'],['W S','Flip vor · zurück'],['Leertaste','Mute Grab'],['Q','Tail Grab'],['F','Safety Grab'],['Shift','Japan Grab'],['','Grabs gehen mit jedem Spin und Flip. Vor der Landung loslassen.']]],
- ['Menüs',[['M','Karte · Pisten und Lifte'],['G','Spielmodus'],['I','Ausrüstung'],['O','Outfit wechseln'],['L','Bestenlisten'],['C','Bauen · 1–5 · Z weg'],['U','Lautstärke']]],
- ['Live & Ansicht',[['T','Chat'],['Z','Spieler · 1–9 beamen'],['Y','Zuschauen · Y nächster'],['V','Kamera'],['K','Tageszeit'],['N','Schneefall'],['B','Touch-Steuerung an/aus'],['H','Diese Hilfe']]]
+ ['Riding',[['W','Push · start'],['S','Brake'],['A D','Steer'],['Space','Hold to charge, release to jump'],['X','Back to the run'],['R','Restart'],['P','Pause']]],
+ ['In the air',[['A D','Spin'],['W S','Front · back flip'],['Space','Mute grab'],['Q','Tail grab'],['F','Safety grab'],['Shift','Japan grab'],['','Grabs work with every spin and flip. Let go before landing.']]],
+ ['Menus',[['M','Map · runs, lifts, maps'],['G','Game mode'],['I','Gear'],['O','Change outfit'],['L','Leaderboards'],['C','Build · 1–5 · Z undo'],['U','Volume']]],
+ ['Live & view',[['T','Chat'],['Z','Riders · 1–9 teleport'],['Y','Spectate · Y next'],['V','Camera'],['K','Time of day'],['N','Snowfall'],['B','Touch controls on/off'],['H','This help']]]
 ];
 const HELPTEXT=[
- ['Lifte','Fahr in das Haus der Talstation. Leertaste spult die Fahrt vor.'],
- ['Rennen','Fahr durch ein Starttor oder wähle mit M eine Piste und mit G den Modus. Im Ziel kommt die weltweite Bestenliste.'],
- ['Rails','A D für Boardslides, Leertaste zum Abspringen.'],
- ['Steez','Jeder Trick bringt Steez, unter einem Lift doppelt. Steez und Rekorde bleiben gespeichert.']
+ ['Lifts','Ride into the bottom station. Space fast-forwards the ride.'],
+ ['Races','Ride through a start gate, or pick a run with M and a mode with G. The finish shows the world leaderboard.'],
+ ['Rails','A D for boardslides, Space to pop off.'],
+ ['Steez','Every trick earns Steez, double under a lift. Steez and records are saved.']
 ];
 let helpKind='';
 const helpOn=()=>$('help').classList.contains('on');
@@ -18,15 +18,15 @@ function keyCaps(k){return k?k.split(' ').map(x=>'<kbd>'+x+'</kbd>').join(' '):'
 // H: every key in four groups, then a few short tips and the piste colours.
 function openHelp(){
  releaseAll();helpKind='help';const h=$('help');h.classList.add('wide');
- h.innerHTML='<header class="hhead"><h2>Hilfe</h2><span><kbd>H</kbd> schließen</span></header>'
+ h.innerHTML='<header class="hhead"><h2>Help</h2><span><kbd>H</kbd> close</span></header>'
   +'<div class="kgrid">'+KEYMAP.map(([t,rows])=>'<section><h3>'+t+'</h3><div class="keys">'+rows.map(([k,d])=>k?'<span>'+keyCaps(k)+'</span><span>'+d+'</span>':'<span class="knote">'+d+'</span>').join('')+'</div></section>').join('')+'</div>'
   +'<div class="tips">'+HELPTEXT.map(([t,d])=>'<p><b>'+t+'</b>'+d+'</p>').join('')+'</div>'
-  +'<div class="pdots"><b>Pisten</b>'+DIFFORDER.map(k=>'<span><i style="background:'+DIFF[k][0]+'"></i>'+DIFF[k][1]+' · '+DIFF[k][2]+'</span>').join('')+'</div>';
+  +'<div class="pdots"><b>Runs</b>'+DIFFORDER.map(k=>'<span><i style="background:'+DIFF[k][0]+'"></i>'+DIFF[k][1]+' · '+DIFF[k][2]+'</span>').join('')+'</div>';
  h.classList.add('on')
 }
 function setTouch(on){
  touchOn=on;store.set('fs3d_touch2',on);document.body.classList.toggle('touch',on);
- joyRelease();$('tgrid').classList.remove('on');toast(on?'Touch-Steuerung an · B':'Touch-Steuerung aus · B')
+ joyRelease();$('tgrid').classList.remove('on');toast(on?'Touch controls on · B':'Touch controls off · B')
 }
 function closeHelp(){$('help').classList.remove('on');helpKind=''}
 function openCrew(){releaseAll();closeHelp();picker='crew';crewPage=0;$('picker').hidden=false;roster()}
@@ -35,7 +35,7 @@ function raceBack(){
  const r=race,a=pisteAt(r.p,clamp(r.s-8,9,r.p.L-48));race=null;
  teleport(a.x,a.z,Math.atan2(a.dx,a.dz));race=r;r.offLine=false;r.t+=2;r.s=clamp(r.s-8,9,r.p.L-48);
  stand();
- P.combo=P.comboT=P.steer=P.edge=P.skidT=0;$('timer').style.display='block';raceHUD();toast('Zurück auf der Piste  +2 s')
+ P.combo=P.comboT=P.steer=P.edge=P.skidT=0;$('timer').style.display='block';raceHUD();toast('Back on the run  +2 s')
 }
 // Sound: 0 (mute) to 10, 8 is the old default loudness.
 let vol=clamp(Math.round(Number(store.get('fs3d_vol',store.get('fs3d_snd',true)?8:0))||0),0,10);
@@ -47,9 +47,9 @@ function setVol(v){
  if(vol)sfx.chime?.(1)
 }
 function drawSound(){
- $('pickcard').innerHTML='<small>FREERIDE　/　TON</small><h2>Lautstärke</h2><div class="volbar"><i style="width:'+vol*10+'%"></i><b>'+(vol?vol*10+' %':'Stumm')+'</b></div>'+
+ $('pickcard').innerHTML='<small>FREERIDE　/　SOUND</small><h2>Volume</h2><div class="volbar"><i style="width:'+vol*10+'%"></i><b>'+(vol?vol*10+' %':'Muted')+'</b></div>'+
  '<div class="volticks">'+Array.from({length:11},(_,i)=>'<span class="'+(i===vol?'on':'')+'">'+(i===10?'10':i)+'</span>').join('')+'</div>'+
- '<p>A und D machen leiser oder lauter. 0–9 springt direkt auf eine Stufe, 0 ist stumm.</p><footer><span>A D ändern</span><b>F fertig</b><span>U zurück</span></footer>'
+ '<p>A and D turn it down or up. 0–9 jumps to a level, 0 is mute.</p><footer><span>A D change</span><b>F done</b><span>U back</span></footer>'
 }
 function soundKey(c){
  if(['KeyU','KeyF','Escape','Enter','Space'].includes(c)){closePicker();return}
@@ -62,20 +62,20 @@ function soundKey(c){
 // Spectator: follow other riders. Your own rider waits where it is.
 let spec=null;
 function specList(){return Array.from(peers.entries()).filter(([,p])=>p.s).sort((a,b)=>a[1].name.localeCompare(b[1].name,'de')).map(([id])=>id)}
-function specBar(){const p=spec&&peers.get(spec.id);if(p)$('racebar').textContent='Zuschauen · '+p.name+' · Y nächster · X zurück zu dir'}
+function specBar(){const p=spec&&peers.get(spec.id);if(p)$('racebar').textContent='Spectating · '+p.name+' · Y next · X back to you'}
 function spectate(){
  const list=specList();
- if(!list.length){spec&&stopSpec();toast(!netOK?'Noch nicht mit dem Berg verbunden':'Gerade ist niemand sonst am Berg');return}
- if(!spec&&race){toast('Zuschauen geht im freien Fahren · X beendet das Rennen');return}
+ if(!list.length){spec&&stopSpec();toast(!netOK?'Not connected to the mountain yet':'Nobody else is on the mountain right now');return}
+ if(!spec&&race){toast('Spectating works in free ride · X ends the race');return}
  const i=spec?list.indexOf(spec.id)+1:0;
  if(spec&&i>=list.length){stopSpec();return}
  if(!spec){releaseAll();closeBuild();P.charge=0;$('ready').style.display='none';spec={id:'',pos:new V3(),look:new V3(),snap:true}}
- spec.id=list[i];spec.snap=true;specBar();toast('Du schaust '+peers.get(spec.id).name+' zu')
+ spec.id=list[i];spec.snap=true;specBar();toast('Watching '+peers.get(spec.id).name)
 }
 function stopSpec(){
  if(!spec)return;spec=null;camSnap=true;cs.triOK=false;releaseAll();
  if(waiting){$('racebar').textContent=STANDBAR;$('ready').style.display='flex'}else if(!race)freeBar();
- toast('Zurück bei dir')
+ toast('Back to you')
 }
 function specKey(c){
  if(c==='KeyY'){spectate();return true}
@@ -110,19 +110,19 @@ function uiKey(c){
  if(done){if(['KeyR','Enter','KeyJ'].includes(c))go();else if(['KeyW','Space','ArrowUp'].includes(c))leaveFinish();else if(c==='Escape'){leaveFinish();openMap()}return}
  if(c==='KeyY'){spectate();return}
  if(c==='KeyR'){
-  if(race)go();else{resumePlay();releaseAll();closeHelp();closeBuild();const a=P.start;teleport(a.x,a.z,a.yaw);stand(zoneInfo()?.name||'Freies Gelände')}
+  if(race)go();else{resumePlay();releaseAll();closeHelp();closeBuild();const a=P.start;teleport(a.x,a.z,a.yaw);stand(zoneInfo()?.name||'Open terrain')}
   return
  }
  if(c==='Escape'){if(buildOpen)closeBuild();else openMap();return}
  if(paused){if(['KeyP','KeyW','Space','KeyX'].includes(c))resumePlay();else return}
  else if(c==='KeyP'){releaseAll();paused=true;$('pause').style.display='flex';return}
  if(c==='KeyX'){returnToSnow();return}
- if(c==='KeyC'){if(race){toast('Bauen nur im freien Fahren');return}buildOpen=!buildOpen;$('bp').classList.toggle('on',buildOpen);return}
+ if(c==='KeyC'){if(race){toast('Building only in free ride');return}buildOpen=!buildOpen;$('bp').classList.toggle('on',buildOpen);return}
  if(buildOpen&&BK[c]){build(BK[c]);return}
- if(c==='KeyV'){camSnap=true;camMode=(camMode+1)%4;store.set('fs3d_cam',camMode);cs.triOK=false;toast(P.mode==='lift'?['Bergblick','Seitlich','Talblick','Mitfahren'][camMode]:['Verfolger','Tief','Panorama','Ego'][camMode])}
- else if((c==='KeyK'||c==='KeyN')&&adminWorld)toast('Wetter und Tageszeit steuert gerade der Admin')
+ if(c==='KeyV'){camSnap=true;camMode=(camMode+1)%4;store.set('fs3d_cam',camMode);cs.triOK=false;toast(P.mode==='lift'?['Uphill view','Side view','Downhill view','Ride along'][camMode]:['Chase','Low','Panorama','First person'][camMode])}
+ else if((c==='KeyK'||c==='KeyN')&&adminWorld)toast('The admin controls weather and time of day right now')
  else if(c==='KeyK'){tod=(tod+1)%TOD.length;applyTOD();toast(TOD[tod].name)}
- else if(c==='KeyN'){snowing=!snowing;snowfall.visible=snowing;applyTOD();toast(snowing?'Schneefall an':'Schneefall aus')}
+ else if(c==='KeyN'){snowing=!snowing;snowfall.visible=snowing;applyTOD();toast(snowing?'Snowfall on':'Snowfall off')}
 }
 function keyCode(e){
  if(/^[yz]$/i.test(e.key))return 'Key'+e.key.toUpperCase();

@@ -1,4 +1,4 @@
-// Freeride Summit · Test helpers, loaded only on localhost (see index.html). Never part of the real game.
+// Freeride · Test helpers, loaded only on localhost (see index.html). Never part of the real game.
 // Everything sits on one global object DEV, so no other global names are taken.
 const DEV={
  errors:[],

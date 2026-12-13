@@ -1,4 +1,4 @@
-// Freeride Summit · Rider state, controls, skiing, air, tricks, crashes, rails, lifts and the simulation step
+// Freeride · Rider state, controls, skiing, air, tricks, crashes, rails, lifts and the simulation step
 const G=9.81;
 const P={p:new V3(),v:new V3(),yaw:0,mode:'ski',sw:false,n:new V3(0,1,0),steer:0,latA:0,skid:0,snowG:1,tuck:0,brake:0,charge:0,airT:0,spin:0,spinV:0,spinSnap:null,flip:0,flipV:0,flipSnap:null,pitch:0,
  grab:-1,grabT:0,grabName:'',takeSw:false,maxAlt:0,crashT:0,crashQ:new T.Quaternion(),tw:new V3(),grind:null,gs:0,gu:0,gSlide:0,gTime:0,gPts:0,lift:null,liftS:0,impact:0,idleT:0,pushT:0,pushPh:1,poleT:9,poleSide:1,lastSteer:0,
@@ -33,7 +33,7 @@ function stepSki(h,pop){
  const latC=clamp(vl/h,-grip,grip);acc.addScaledVector(lV,-latC);
  P.latA=damp(P.latA,clamp(sp*yr,-grip*1.1,grip*1.1)+(Math.abs(vl)>.3?-Math.sign(vl)*Math.min(4,Math.abs(vl)*3):0),14,h);
  P.skid=damp(P.skid,Math.min(1,Math.max(0,Math.abs(vl)-grip*h)*2.2+P.brake*sstep(2,8,sp)),8,h);
- P.skidT=P.skid>.8&&sp>19&&!P.brake?P.skidT+h:Math.max(0,P.skidT-h*2);if(P.skidT>1.35&&!isSled()){P.skidT=0;crash('Verkantet');return}
+ P.skidT=P.skid>.8&&sp>19&&!P.brake?P.skidT+h:Math.max(0,P.skidT-h*2);if(P.skidT>1.35&&!isSled()){P.skidT=0;crash('Caught an edge');return}
  const Nf=G*Math.max(.25,n.y),mu=lerp(.026,.075,pw)+P.brake*(gear.board===1?1.18:gear.board?.8:.52)+P.skid*.06,cd=lerp(.0039,.0022,P.tuck)*(1+P.charge*.15)*(1-.12*gr);// groomed snow runs a bit faster (since 1.7.15)
  const dec=mu*Nf+cd*sp*sp+pw*.055*sp*(1-.5*sstep(10,24,sp)),vtl=vt.length();
  if(vtl>1e-4)acc.addScaledVector(vt,-Math.min(dec,vtl/h)/vtl);
@@ -91,7 +91,7 @@ function land(){
  const hard=Math.max(0,vn-6.5)/(hill.active?17:13),q=Math.max(sr/.62,fr/.85,hard,P.grab>=0?.8:0);
  if(vn>0)P.v.addScaledVector(n,vn);
  P.lastAir=P.airT;
- if(q>=1){crash(sr>=.62?'Überdreht':fr>=.85?'Flip nicht beendet':hard>=1?'Zu hart gelandet':'Grab zu lange gehalten');return}
+ if(q>=1){crash(sr>=.62?'Over-rotated':fr>=.85?'Flip not finished':hard>=1?'Landed too hard':'Held the grab too long');return}
  P.mode='ski';if(half%2!==0)P.sw=!P.sw;if(isSled())P.sw=false;const hs=Math.hypot(P.v.x,P.v.z),res=P.spin-half*PI;if(hs>.5)P.yaw=Math.atan2(P.v.x,P.v.z)+res*.45;
  P.v.multiplyScalar(1-Math.min(.22,hard*.25+Math.max(0,vn-4)*.012));P.edge=P.steer=0;P.latA=0;
  AN.spinPitch=P.flip-fl*TAU+P.pitch;AN.crV+=Math.min(5.5,vn*.42)+(q>.5?1.2:0);AN.land=Math.min(1,vn/9);AN.wob=q>.6?(q-.35)*.8:0;P.impact=0;
@@ -109,8 +109,8 @@ function land(){
   if(dist>0&&Math.abs(P.p.x-hill.x)<20){
    hill.last=dist;const pb=dist>hill.best;
    if(pb){hill.best=dist;store.set('adlerPB',dist);lbPublish('adler',dist)}
-   say(dist.toFixed(1).replace('.',',')+' m',(pb?'Persönliche Bestweite':'Bestweite '+hill.best+' m')+' · K 120')
-  }else toast('Außerhalb des Aufsprunghangs')
+   say(dist.toFixed(1)+' m',(pb?'Personal best':'Best '+hill.best+' m')+' · K 120')
+  }else toast('Missed the landing')
  }
 }
 let steez=0,liftBonus=0;
@@ -131,10 +131,10 @@ function scoreTrick(name,pts,sub){
   steez=Math.min(2147483647,Math.max(steez,Number(store.get(steezKey(),0))||0)+tot);
   store.set(steezKey(),steez)
  }
- say(name,'+'+tot.toLocaleString('de-DE')+' Steez'+(bonus?' · Lift ×2':'')+(sub?' · '+sub:''));sfx.chime(P.combo)
+ say(name,'+'+tot.toLocaleString('en-US')+' Steez'+(bonus?' · Lift ×2':'')+(sub?' · '+sub:''));sfx.chime(P.combo)
 }
 function crash(reason){liftBonus=0;hill.active=false;P.mode='crash';P.crashT=1.35;P.charge=0;P.grind=null;sfx.grind(0);P.tw.set((rnd()-.5)*3,(rnd()-.5)*4,0).add(tv1.set(Math.cos(P.yaw),0,-Math.sin(P.yaw)).multiplyScalar(5+rnd()*4));
- P.crashQ.copy(spinner.quaternion);P.combo=0;P.comboT=0;say('STURZ',reason,'bad');sfx.land(14);burst(60,P.p,P.v,5,.9);camShake=.45}
+ P.crashQ.copy(spinner.quaternion);P.combo=0;P.comboT=0;say('WIPEOUT',reason,'bad');sfx.land(14);burst(60,P.p,P.v,5,.9);camShake=.45}
 function stepCrash(h){const p=P.p,v=P.v;P.crashT-=h;const gh=hAt(p.x,p.z);
  if(p.y>gh+.05){v.y-=G*h}else{const n=normalAt(p.x,p.z,P.n);v.y-=G*h;vt.copy(v).addScaledVector(n,-v.dot(n));const l=vt.length();if(l>1e-4)v.addScaledVector(vt,-Math.min(l/h,G*.55+.05*l*l)*h/l)}
  p.addScaledVector(v,h);clampWorld();const g2=hAt(p.x,p.z);if(p.y<g2){p.y=g2;normalAt(p.x,p.z,tv3);const vn=v.dot(tv3);if(vn<0)v.addScaledVector(tv3,-vn*1.25)}
@@ -144,7 +144,7 @@ function collide(){const p=P.p,i0=Math.floor(p.x/CBS),j0=Math.floor(p.z/CBS);
  for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++){const a=COLB.get(ckey(i,j));if(!a)continue;for(const o of a){if(p.y>o.top)continue;const [dd,nx,nz]=colDist(o,p.x,p.z),pad=.3;if(dd>=pad)continue;
   if(o.lift&&!race&&(P.mode==='ski'||P.mode==='air')){boardLift(o.lift);return}
   const sp=Math.hypot(P.v.x,P.v.z),into=-(P.v.x*nx+P.v.z*nz);
-  if(into>7.5&&P.mode!=='crash'){crash('Hindernis erwischt');P.v.x*=.2;P.v.z*=.2}else if(into>0){P.v.x+=nx*into*1.3;P.v.z+=nz*into*1.3;P.v.multiplyScalar(.8)}
+  if(into>7.5&&P.mode!=='crash'){crash('Hit an obstacle');P.v.x*=.2;P.v.z*=.2}else if(into>0){P.v.x+=nx*into*1.3;P.v.z+=nz*into*1.3;P.v.multiplyScalar(.8)}
   p.x+=nx*(pad-dd);p.z+=nz*(pad-dd);if(sp>4)burst(6,p,P.v,2,.4)}}}
 // Tunnel shells are solid: whoever is inside stays inside (also under the roof), whoever is outside stays out.
 // Only the two open portals let riders in and out.
@@ -169,7 +169,7 @@ function tunnelWalls(soft){
  p.x+=lx*la*(s-1);p.z+=lz*la*(s-1);if(yy>0)p.y+=yy*(s-1);
  const into=dir*(P.v.x*nx+P.v.y*ny+P.v.z*nz);
  if(into>0){
-  if(!soft&&into>9&&P.mode!=='crash'){crash('Gegen die Tunnelwand');P.v.multiplyScalar(.25)}
+  if(!soft&&into>9&&P.mode!=='crash'){crash('Hit the tunnel wall');P.v.multiplyScalar(.25)}
   else{P.v.x-=dir*nx*into*1.2;P.v.y-=dir*ny*into*1.2;P.v.z-=dir*nz*into*1.2;P.v.multiplyScalar(.9)}
  }
  if(Math.hypot(P.v.x,P.v.z)>4)burst(5,p,P.v,2,.4)
@@ -189,7 +189,7 @@ function stepLift(dt){
  if(s>=L.len-11){const x=L.bx-L.px*11+L.dx*2,z=L.bz-L.pz*11+L.dz*2;teleport(x,z);stand(L.name);return}
  const x=L.ax+L.dx*s-L.px*2.5,z=L.az+L.dz*s-L.pz*2.5,y=rideHeight(L,s,x,z);
  const vy=dt?(y-P.p.y)/dt:0;P.p.set(x,y,z);P.v.set(L.dx*speed,clamp(vy,-90,90),L.dz*speed);
- $('racebar').textContent=L.name+' · '+Math.ceil(L.len-11-s)+' m · V Kamera · Leertaste vorspulen · X Bergstation'
+ $('racebar').textContent=L.name+' · '+Math.ceil(L.len-11-s)+' m · V camera · Space fast-forward · X top station'
 }
 function liftCamera(dt){
  const L=P.lift,p=P.p,tow=L.kind==='tow',cabin=L.kind==='cabin';
@@ -207,12 +207,12 @@ function liftCamera(dt){
  cam.lookAt(cs.look);cam.fov=camMode===3?64:55;cam.updateProjectionMatrix();cs.yaw=liftYaw;camSnap=false;fpSnap=true
 }
 // Boarding: ride into the valley station house (or slowly through the loading gate in front of it).
-function boardLift(L){P.mode='lift';P.lift=L;P.liftS=12;P.yaw=Math.atan2(L.dx,L.dz);P.sw=false;P.charge=0;resetAir();P.tuck=P.edge=P.steer=P.brake=AN.brakeYaw=0;camSnap=true;stepLift(0);P.run=null;$('timer').style.display='none';$('racebar').textContent=L.name+' · '+liftType(L)+' · V Kamera · Leertaste vorspulen · X Bergstation';sfx.chime?.(1)}
+function boardLift(L){P.mode='lift';P.lift=L;P.liftS=12;P.yaw=Math.atan2(L.dx,L.dz);P.sw=false;P.charge=0;resetAir();P.tuck=P.edge=P.steer=P.brake=AN.brakeYaw=0;camSnap=true;stepLift(0);P.run=null;$('timer').style.display='none';$('racebar').textContent=L.name+' · '+liftType(L)+' · V camera · Space fast-forward · X top station';sfx.chime?.(1)}
 function inStation(L,x,z,m=0){const u=(x-L.ax)*L.dx+(z-L.az)*L.dz,v=(x-L.ax)*L.px+(z-L.az)*L.pz;return Math.abs(u)<6.5+m&&Math.abs(v)<4.5+m}
 function checkLifts(){if(P.mode!=='ski'&&P.mode!=='air')return;for(const L of LIFTDATA){if(inStation(L,P.p.x,P.p.z,1.6)&&P.p.y<hAt(L.ax,L.az)+7||P.mode==='ski'&&Math.hypot(P.p.x-L.load.x,P.p.z-L.load.z)<7&&P.v.length()<16){boardLift(L);return}}}
 function checkGates(){const x=P.p.x,z=P.p.z;if(isSled()){P.prevX=x;P.prevZ=z;return}for(const g of GATES){const a0=(P.prevX-g.x)*g.dx+(P.prevZ-g.z)*g.dz,a1=(x-g.x)*g.dx+(z-g.z)*g.dz,lat=Math.abs(-(x-g.x)*g.dz+(z-g.z)*g.dx);
- if(g.p.k!==3&&a0<0&&a1>=0&&lat<g.w){if(g.k===0){P.run={p:g.p,t:0};$('timer').style.display='block';$('tName').textContent=g.p.name;const b=BEST[g.p.key];$('tBest').textContent=b?'Best '+fmtT(b):'Noch keine Bestzeit';sfx.chime(1)}
-  else if(P.run&&P.run.p===g.p){const t=P.run.t,b=BEST[g.p.key],nb=!b||t<b;if(nb){BEST[g.p.key]=t;store.set('fs3d_best',BEST);lbPublish(g.p.key+'_4',t)}say(fmtT(t),nb?'Bestzeit auf '+g.p.name+'!':g.p.name+' · best '+fmtT(b));sfx.chime(4);P.run=null;setTimeout(()=>{if(!P.run&&!race)$('timer').style.display='none'},2600)}}}
+ if(g.p.k!==3&&a0<0&&a1>=0&&lat<g.w){if(g.k===0){P.run={p:g.p,t:0};$('timer').style.display='block';$('tName').textContent=g.p.name;const b=BEST[g.p.key];$('tBest').textContent=b?'Best '+fmtT(b):'No best time yet';sfx.chime(1)}
+  else if(P.run&&P.run.p===g.p){const t=P.run.t,b=BEST[g.p.key],nb=!b||t<b;if(nb){BEST[g.p.key]=t;store.set('fs3d_best',BEST);lbPublish(g.p.key+'_4',t)}say(fmtT(t),nb?'Best time on '+g.p.name+'!':g.p.name+' · best '+fmtT(b));sfx.chime(4);P.run=null;setTimeout(()=>{if(!P.run&&!race)$('timer').style.display='none'},2600)}}}
  P.prevX=x;P.prevZ=z}
 const BEST=store.get('fs3d_best',{});
 const fmtT=t=>{const c=Math.round(t*100);return Math.floor(c/6000)+':'+String(Math.floor(c/100)%60).padStart(2,'0')+'.'+String(c%100).padStart(2,'0')};
@@ -226,7 +226,7 @@ function simulate(dt){
    let d=Infinity,j=0;
    for(let i=0;i<=p.n;i++){const ds=(p.X[i]-P.p.x)**2+(p.Z[i]-P.p.z)**2;if(ds<d){j=i;d=ds}}
 
-   $('racebar').textContent=p.name+'　·　'+Math.max(0,Math.round(p.L-j*p.ds-26))+' m bis zum Ziel'
+   $('racebar').textContent=p.name+'　·　'+Math.max(0,Math.round(p.L-j*p.ds-26))+' m to the finish'
   }
  }
  liftBonus=Math.max(0,liftBonus-dt);

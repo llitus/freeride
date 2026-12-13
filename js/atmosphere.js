@@ -1,4 +1,4 @@
-// Freeride Summit · Time of day and audio
+// Freeride · Time of day and audio
 const TOD=[
  {name:'Bluebird day',el:29,az:-51,sun:'#fff0d6',si:2.24,top:'#255ea4',hor:'#c4ddf7',hs:'#b6d6ff',hg:'#c1d5f3',hi:.79,exp:.83,fog:.000255,night:0,win:.12,lamp:0},
  {name:'Golden Hour',el:11,az:-96,sun:'#ffc28a',si:2.42,top:'#4568a2',hor:'#ffd0a6',hs:'#a6bee7',hg:'#ffe0cf',hi:.69,exp:.96,fog:.000255,night:.15,win:1.55,lamp:0},

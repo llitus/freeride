@@ -1,4 +1,4 @@
-// Freeride Summit · Rider pose (IK, grabs), rig placement and cameras
+// Freeride · Rider pose (IK, grabs), rig placement and cameras
 const pelv=new V3(),hip=new V3(),ank=[new V3(),new V3()],knee=new V3(),endP=new V3(),hand=new V3(),elb=new V3(),tip=new V3(),hint=new V3(),shw=new V3(),skP=[new V3(),new V3()],skQ=[new T.Quaternion(),new T.Quaternion()],torQ=new T.Quaternion(),pelQ=new T.Quaternion();
 const lumP=new V3(),cheP=new V3(),chM=new T.Matrix4(),one=new V3(1,1,1),tmpA=new V3(),tmpB=new V3(),ahint=new V3();
 function ik2(a,c,l1,l2,hn,outK,outE){tv1.subVectors(c,a);let d=tv1.length();if(d<1e-6)tv1.set(0,-1,0);else tv1.multiplyScalar(1/d);d=clamp(d,Math.abs(l1-l2)+.02,l1+l2-.003);

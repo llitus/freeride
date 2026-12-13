@@ -1,4 +1,4 @@
-// Freeride Summit · Terrain mesh, pistes, horizon ring, jumps, pipe, rails, rocks and trees
+// Freeride · Terrain mesh, pistes, horizon ring, jumps, pipe, rails, rocks and trees
 function genBase(){for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++)HB[iz*NV+ix]=rawH(axis[ix],axis[iz])}
 function contourRoute(pi,k){
  const pts=pi.pts.map(([x,z])=>new V3(x,0,z));

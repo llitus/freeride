@@ -1,4 +1,4 @@
-// Freeride Summit · Lifts, stations, chalets and chairs
+// Freeride · Lifts, stations, chalets and chairs
 const LIFTDATA=[];
 function nearLift(x,z,r,oldOnly){for(const L of LIFTDATA){if(oldOnly&&L.ext)continue;const t=clamp(((x-L.ax)*L.dx+(z-L.az)*L.dz)/L.len,0,1),ex=x-L.ax-L.dx*L.len*t,ez=z-L.az-L.dz*L.len*t;if(ex*ex+ez*ez<(r+5)*(r+5))return true}return false}
 function prepLifts(){LIFTS.forEach(l=>{const ax=l.a[0],az=l.a[1],bx=l.b[0],bz=l.b[1],len=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/len,dz=(bz-az)/len;LIFTDATA.push({name:l.name,kind:l.kind||"chair",ext:!!l.ext,ax,az,bx,bz,len,dx,dz,px:dz,pz:-dx})})}
@@ -48,7 +48,7 @@ function chalet(x,z,w,d,hh,rot,big){const g=new T.Group(),gh=Math.min(hAt(x-w/2,
  g.position.set(x,gh,z);g.rotation.y=rot;g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);addRect(x,z,(w+.4)/2,(d+.4)/2,rot,gh+1+hh+w*.42,.2);return g}// collider = stone base under the walls (since 1.7.26)
 
 const fleet={};
-const liftType=L=>L.kind==='tow'?'Schlepplift':L.kind==='cabin'?'Gondel':'Sessellift';
+const liftType=L=>L.kind==='tow'?'T-bar':L.kind==='cabin'?'Gondola':'Chairlift';
 function makeFleet(chairG){
  const box=new T.BoxGeometry(),cyl=new T.CylinderGeometry(1,1,1,12),dark='#1a2b3c',red='#c42932',ice='#f5ecd7';
  const cabin=[[box,dark,M4(0,-.1,0,2.64,.18,2.4)],[box,red,M4(0,2.22,0,2.72,.21,2.5)],

@@ -1,4 +1,4 @@
-// Freeride Summit · HUD, map, minimap, pickers, building and rider name
+// Freeride · HUD, map, minimap, pickers, building and rider name
 const say=(t,s,cls)=>{$('trick').innerHTML='<div class="t '+(cls||'')+'">'+t+'</div>'+(s?'<div class="s">'+s+'</div>':'');trickT=2.4};let trickT=0,toastT=0;
 const toast=t=>{const e=$('toast');e.textContent=t;e.style.opacity=1;toastT=2.6};
 
@@ -23,7 +23,7 @@ function updateHUD(dt){
  if(P.run)$('tTime').textContent=fmtT(P.run.t);
  hudT-=dt;if(hudT>0)return;hudT=.15;
  const z=P.mode==='lift'?null:zoneInfo();const zi=$('zone');zi.firstChild.style.background=P.mode==='lift'?'#c4142a':z?z.col:'#ffffff';zi.lastChild.textContent=P.mode==='lift'?P.lift.name:z?(z.key==='powder'?z.name+' · off-piste':z.name):regionName(P.p.x,P.p.z);
- $('sAlt').textContent=(Math.round(P.p.y+1460)).toLocaleString('de-DE')+' m';$('sScore').textContent=P.score.toLocaleString('de-DE');$('sAir').textContent=P.lastAir>.2?P.lastAir.toFixed(2)+' s':'–';drawMini()}
+ $('sAlt').textContent=(Math.round(P.p.y+1460)).toLocaleString('en-US')+' m';$('sScore').textContent=P.score.toLocaleString('en-US');$('sAir').textContent=P.lastAir>.2?P.lastAir.toFixed(2)+' s':'–';drawMini()}
 
 // Map coordinates stay 800 units wide; the base images are drawn sharper (MR pixels) because the world grew.
 const MW=800,MR=MOBILE?1280:2048,mapBase=document.createElement('canvas'),miniBase=document.createElement('canvas');mapBase.width=mapBase.height=miniBase.width=miniBase.height=MR;const MS=2*WORLD/MW,mp=(x,z)=>[(x+WORLD)/MS,(z+WORLD)/MS];let PINS=[];
@@ -40,9 +40,9 @@ const choices=[4,0,1,2,3];
 function drawPicker(){
  if(picker==='sound'){drawSound();return}
  const isMode=picker==='mode';
- const page=isMode?'Spielmodus':'Ausrüstung',details=isMode?modes[choices[row]][1]:gearHint();
- const body=isMode?choices.map((m,i)=>'<div class="pickrow '+(row===i?'on':'')+'"><strong>'+(i+1)+'</strong><b>'+modes[m][0]+'</b><em>'+(m===mode?'Aktiv':'')+'</em></div>').join(''):gearPreview();
- $('pickcard').innerHTML='<small>FREERIDE　/　'+(isMode?current().name.toUpperCase():'WERKSTATT')+'</small><h2>'+page+'</h2>'+body+'<p>'+details+'</p><footer><span>W S wählen · '+(isMode?'1–5 wählen':'A D ändern')+'</span><b>F '+(isMode&&mode!==choices[row]?'Neustart':'Übernehmen')+'</b><span>'+(isMode?'G':'I')+' zurück</span></footer>'
+ const page=isMode?'Game mode':'Gear',details=isMode?modes[choices[row]][1]:gearHint();
+ const body=isMode?choices.map((m,i)=>'<div class="pickrow '+(row===i?'on':'')+'"><strong>'+(i+1)+'</strong><b>'+modes[m][0]+'</b><em>'+(m===mode?'Active':'')+'</em></div>').join(''):gearPreview();
+ $('pickcard').innerHTML='<small>FREERIDE　/　'+(isMode?current().name.toUpperCase():'WORKSHOP')+'</small><h2>'+page+'</h2>'+body+'<p>'+details+'</p><footer><span>W S select · '+(isMode?'1–5 pick':'A D change')+'</span><b>F '+(isMode&&mode!==choices[row]?'Restart':'Apply')+'</b><span>'+(isMode?'G':'I')+' back</span></footer>'
 }
 function openPicker(which){
  releaseAll();$('help').classList.remove('on');picker=which;row=which==='mode'?choices.indexOf(mode):0;
@@ -79,9 +79,9 @@ function markPin(scroll=true){
  if(scroll&&!cursor){const b=all[pin],box=$('maplist'),rect=b.getBoundingClientRect(),outer=box.getBoundingClientRect();if(rect.bottom>outer.bottom)box.scrollTop+=rect.bottom-outer.bottom+3;else if(rect.top<outer.top)box.scrollTop-=outer.top-rect.top+3}
  drawMapHint();drawMap([a.x,a.z]);
  const p=cursor?null:PISTES[pin],rec=p?records[p.key+'_'+draft]:null;
- $('mi').textContent=(a.n||'Freier Punkt')+'  ·  '+(p?(p.L/1000).toFixed(2).replace('.',',')+' km  ·  ↓ '+Math.round(p.G[0]-p.G[p.n])+' m':'Höhe '+Math.round(hAt(a.x,a.z)+1460)+' m')+(p?' · '+diffName(p)+' · '+p.label:'');
- $('tip').textContent=(p?'W S Piste · I J K L frei · '+modes[draft][0]+' (G)':'Lifte und freie Punkte starten im freien Fahren.')+(rec==null?'':' · Rekord '+(draft===2?rec+' Pkt.':fmtT(rec)));
- $('fly').innerHTML=(a.lift?'Lift nehmen':'Hier starten')+' <small>F</small>'
+ $('mi').textContent=(a.n||'Free spot')+'  ·  '+(p?(p.L/1000).toFixed(2)+' km  ·  ↓ '+Math.round(p.G[0]-p.G[p.n])+' m':'Altitude '+Math.round(hAt(a.x,a.z)+1460)+' m')+(p?' · '+diffName(p)+' · '+p.label:'');
+ $('tip').textContent=(p?'W S run · I J K L free · '+modes[draft][0]+' (G)':'Lifts and free spots start in free ride.')+(rec==null?'':' · Record '+(draft===2?rec+' pts':fmtT(rec)));
+ $('fly').innerHTML=(a.lift?'Take lift':'Start here')+' <small>F</small>'
 }
 function openMap(){
  if(!started)return;
@@ -95,7 +95,7 @@ function travel(a,i){
  go();
  if(i<0||i>=PISTES.length){
   if(a.lift){const l=LIFTDATA[i-PISTES.length];teleport(l.load.x,l.load.z,Math.atan2(l.dx,l.dz));checkLifts();waiting=false;$('ready').style.display='none'}
-  else{const q=freeSpot(a.x,a.z,a.yaw,1);teleport(q.x,q.z,a.yaw);stand(a.n||'Freies Gelände')}
+  else{const q=freeSpot(a.x,a.z,a.yaw,1);teleport(q.x,q.z,a.yaw);stand(a.n||'Open terrain')}
  }
 }
 function mapKey(c){
@@ -114,8 +114,8 @@ function buildObj(t,x,z,dx,dz,save=true){let o={t,x,z,dx,dz};
  else if(t==='bx'||t==='rl'){o.r=mkRail(t==='bx'?'box':'rail',x,z,dx,dz,t==='bx'?10:12,t==='bx'?.45:.85)}
  else if(t==='tr'){const g=new T.Mesh(treeMeshes[0].geometry,treeMeshes[0].material);const h=hAt(x,z);g.position.set(x,h-.15,z);g.scale.setScalar(1.1);g.castShadow=true;scene.add(g);o.m=g;o.c=addCol(x,z,.55,h+7)}
  BUILT.push(o);if(save)store.set('fs3d_build',BUILT.map(b=>[b.t,b.x,b.z,b.dx,b.dz]));return o}
-function build(t){if(t==='z'){const o=BUILT.pop();if(!o)return;if(o.f)unregFeat(o.f);if(o.r)removeRail(o.r);if(o.m){scene.remove(o.m);remCol(o.c)}store.set('fs3d_build',BUILT.map(b=>[b.t,b.x,b.z,b.dx,b.dz]));toast('Entfernt');return}
- if(P.mode!=='ski'){toast('Zum Bauen auf den Schnee stellen');return}const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw),d=t[0]==='k'?22:t==='tr'?9:12;buildObj(t,P.p.x+fx*d,P.p.z+fz*d,fx,fz);toast({k1:'Mittlerer Kicker',k2:'Großer Kicker',bx:'Box',rl:'Rail',tr:'Baum'}[t]+' platziert')}
+function build(t){if(t==='z'){const o=BUILT.pop();if(!o)return;if(o.f)unregFeat(o.f);if(o.r)removeRail(o.r);if(o.m){scene.remove(o.m);remCol(o.c)}store.set('fs3d_build',BUILT.map(b=>[b.t,b.x,b.z,b.dx,b.dz]));toast('Removed');return}
+ if(P.mode!=='ski'){toast('Stand on the snow to build');return}const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw),d=t[0]==='k'?22:t==='tr'?9:12;buildObj(t,P.p.x+fx*d,P.p.z+fz*d,fx,fz);toast({k1:'Medium kicker',k2:'Big kicker',bx:'Box',rl:'Rail',tr:'Tree'}[t]+' placed')}
 
 const BK={Digit1:'k1',Digit2:'k2',Digit3:'bx',Digit4:'rl',Digit5:'tr',KeyZ:'z'};
 const actions={KeyJ:'Space'},heldTouches=new Map();
@@ -151,7 +151,7 @@ function askName(){
 function submitName(){
  const field=$('riderName'),name=field.value.trim();
  if(!/^[A-Za-z0-9ÄÖÜäöüß_-]{1,16}$/.test(name)){
-  $('nameError').textContent='Bitte 1–16 Zeichen eingeben. Erlaubt sind Buchstaben, Zahlen, _ und -.';return
+  $('nameError').textContent='Use 1–16 characters: letters, numbers, _ and -.';return
  }
  riderName=name;steez=clamp(Math.round(Number(store.get(steezKey(),0))||0),0,2147483647);store.set('alpinNick9',name);naming=false;
  if(kitLocked(OUT))wearKit(0);
@@ -162,10 +162,10 @@ function roster(){
  const size=innerHeight<560?3:innerHeight<740?6:9,pages=Math.max(1,Math.ceil(sorted.length/size));
  crewPage=clamp(crewPage,0,pages-1);
  const rows=sorted.slice(crewPage*size,crewPage*size+size);crewRows=rows;
- const own='<div class="crew me"><b>'+riderName+' · Du</b><span>'+steez.toLocaleString('de-DE')+' Steez · '+['Ski','Snowboard','Schneemobil'][gear.board]+'</span></div>';
- const names=rows.map((p,i)=>'<div class="crew" data-n="'+i+'"><b>'+(i<9?'<kbd>'+(i+1)+'</kbd>':'')+p.name+'</b><span>'+p.s[26].toLocaleString('de-DE')+' Steez · '+(p.s[10]?'Snowboard':'Ski')+' · '+Math.round(p.pos.distanceTo(P.p))+' m'+(p.ping?' · '+p.ping+' ms':'')+'</span></div>').join('');
- $('pickcard').innerHTML='<small>FREERIDE　/　LIVE</small><h2>Am Berg · '+(sorted.length+1)+'</h2>'+own+names+
- '<p>'+(!netOK?(failures?'Keine Verbindung · neuer Versuch läuft …':'Verbindung zum Berg wird aufgebaut …'):!sorted.length?'Gerade bist du allein am Berg. Alle, die das Spiel öffnen, landen automatisch hier.':(pages>1?'W S blättern · '+(crewPage+1)+' / '+pages+' · ':'')+'1–9 zu einem Fahrer beamen · Y zuschauen')+'</p><footer><span>N Name ändern · T Chat</span><b>1–9 beamen</b><span>Z zurück</span></footer>'
+ const own='<div class="crew me"><b>'+riderName+' · You</b><span>'+steez.toLocaleString('en-US')+' Steez · '+['Ski','Snowboard','Snowmobile'][gear.board]+'</span></div>';
+ const names=rows.map((p,i)=>'<div class="crew" data-n="'+i+'"><b>'+(i<9?'<kbd>'+(i+1)+'</kbd>':'')+p.name+'</b><span>'+p.s[26].toLocaleString('en-US')+' Steez · '+(p.s[10]?'Snowboard':'Ski')+' · '+Math.round(p.pos.distanceTo(P.p))+' m'+(p.ping?' · '+p.ping+' ms':'')+'</span></div>').join('');
+ $('pickcard').innerHTML='<small>FREERIDE　/　LIVE</small><h2>On the mountain · '+(sorted.length+1)+'</h2>'+own+names+
+ '<p>'+(!netOK?(failures?'No connection · retrying …':'Connecting to the mountain …'):!sorted.length?'You are alone on the mountain right now. Everyone who opens the game lands here automatically.':(pages>1?'W S page · '+(crewPage+1)+' / '+pages+' · ':'')+'1–9 teleport to a rider · Y spectate')+'</p><footer><span>N change name · T chat</span><b>1–9 teleport</b><span>Z back</span></footer>'
 }
 let crewRows=[];
 function crewKey(c){
