@@ -98,11 +98,11 @@ function freeRider(p){
  scene.remove(m.root);m.owned.forEach(g=>g.dispose());m.skeleton.dispose?.();
  m.marker.material.map.dispose();m.marker.material.dispose();p.model=null
 }
-function removePeer(id,p){freeRider(p);peers.delete(id)}
+function removePeer(id,p){freeRider(p);peers.delete(id);trackReset('p'+id)}
 const smallInt=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max;
 function validState(s){
  return Array.isArray(s)&&s.length===27&&s.every(Number.isFinite)&&s.every(v=>Math.abs(v)<1e10)&&
-  smallInt(s[9],OUTFITS.length-1)&&smallInt(s[10],1)&&smallInt(s[11],7)&&smallInt(s[12],1)&&
+  smallInt(s[9],OUTFITS.length-1)&&smallInt(s[10],2)&&smallInt(s[11],7)&&smallInt(s[12],1)&&
   smallInt(s[13],63)&&smallInt(s[14],1)&&smallInt(s[15],63)&&smallInt(s[16],63)&&smallInt(s[20],8)&&
   smallInt(s[24],1)&&smallInt(s[25],63)&&s[26]>=0
 }
@@ -351,7 +351,8 @@ function liveFrame(now,dt){
   Object.assign(a.P,{mode:['ski','air','air','lift','grind','crash','ski','ski'][s[11]],sw:!!s[12],idleT:1,
    edge:p.lean,steer:p.lean,gSlide:p.lean,brakeSide:s[24]?1:-1,tuck:s[17]/100,charge:s[18]/100,
    brake:s[19]/100,grab:s[20]-1,latA:s[21]-40,spinV:s[22]-40,flipV:s[23]-40});
-  poseSkier(Math.min(dt,.05),a)
+  poseSkier(Math.min(dt,.05),a);
+  if(!s[11]&&near<160)trackStep('p'+id,Math.hypot(s[3],s[5])*dt,p.pos.x,p.pos.z,p.yaw,s[10],s[19]/100,a.AN.brakeYaw);else trackReset('p'+id)
  }catch(err){console.warn('Live rider removed',err);removePeer(id,p);liveLabel()}
  if(mapOn()&&now-mapTick>90){drawMap();mapTick=now}
 }

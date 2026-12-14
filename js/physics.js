@@ -8,7 +8,7 @@ const K={},KP={},KR={};let started=false,paused=false,autoPause=false,time=0,cam
 
 function resetAir(){P.spaceGrab=false;P.airT=0;P.spin=0;P.spinV=0;P.spinSnap=null;P.flip=0;P.flipV=0;P.flipSnap=null;P.grab=-1;P.grabT=0;P.maxAlt=0}
 function teleport(x,z,yaw){liftBonus=0;P.tun=null;hill.active=false;if(race)clearRace();x=clamp(x,-WORLD+15,WORLD-15);z=clamp(z,-WORLD+15,WORLD-15);P.mode='ski';P.p.set(x,hAt(x,z),z);P.v.set(0,0,0);P.yaw=yaw==null?downhillYaw(x,z):yaw;P.sw=false;P.brake=P.tuck=P.edge=P.steer=P.latA=AN.brakeYaw=AN.land=AN.phi=0;P.brakeSide=1;resetAir();P.crashT=0;P.charge=0;P.grind=null;P.lift=null;P.run=null;$('timer').style.display='none';
- P.start={x,z,yaw:P.yaw};trPrev[0]=trPrev[1]=null;P.prevX=x;P.prevZ=z;normalAt(x,z,P.n);AN.nrm.copy(P.n);groundQuat(P.yaw,P.n,rig.quaternion);AN.spinPitch=0;spinner.quaternion.identity();camSnap=true;closeMap()}
+ P.start={x,z,yaw:P.yaw};trackReset('me');P.prevX=x;P.prevZ=z;normalAt(x,z,P.n);AN.nrm.copy(P.n);groundQuat(P.yaw,P.n,rig.quaternion);AN.spinPitch=0;spinner.quaternion.identity();camSnap=true;closeMap()}
 function groundQuat(yaw,n,out){tv1.set(Math.sin(yaw),0,Math.cos(yaw));tv1.addScaledVector(n,-tv1.dot(n)).normalize();tv2.crossVectors(n,tv1).normalize();tm4.makeBasis(tv2,n,tv1);return out.setFromRotationMatrix(tm4)}
 
 const inL=()=>K.KeyA||K.ArrowLeft,inR=()=>K.KeyD||K.ArrowRight,inU=()=>K.KeyW||K.ArrowUp,inD=()=>K.KeyS||K.ArrowDown;
@@ -242,10 +242,10 @@ function simulate(dt){
  if(hill.active)$('racebar').textContent='ADLERSCHANZE　 ·　 '+Math.max(0,Math.round(P.p.z-hill.z))+' m　 ·　 K 120　 ·　 Bestweite '+hill.best+' m';
  P.poleT+=dt;if(P.pushPh<1)P.pushPh+=dt/.8;
  if(P.mode==='ski'){const sp=P.v.length();accTrack+=sp*dt;normalAt(P.p.x,P.p.z,tv3);fV.set(Math.sin(P.yaw),0,Math.cos(P.yaw));lV.crossVectors(tv3,fV).normalize();
-  const pw=1-P.snowG;if(accTrack>.42&&sp>.6){accTrack=0;const w=lerp(.1,.3,pw)+P.skid*.25,col=P.skid>.4?C_TRKS:pw>.5?C_TRKP:C_TRK;if(gear.board)addTrack(0,P.p.x,P.p.z,.26+P.skid*.16+Math.abs(Math.sin(AN.brakeYaw))*.74,col);else for(const s of[0,1]){const o=s?-.115:.115;addTrack(s,P.p.x+lV.x*o,P.p.z+lV.z*o,w,col)}}
+  const pw=1-P.snowG;if(sp>.6)trackStep('me',sp*dt,P.p.x,P.p.z,P.yaw,gear.board,P.skid,AN.brakeYaw);
   const rate=sp*(P.skid*1.4+Math.abs(AN.phi)*.35+pw*.9+P.brake*1.6)*(sp>3?1:0)*(MOBILE?.5:1),cnt=rate*dt*5;for(let i=0;i<cnt;i++){const sd=rnd()<.5?1:-1,o=sd*.12,out=-Math.sign(AN.phi||P.brakeSide);
    emit(P.p.x+lV.x*o-fV.x*.5,P.p.y+.06,P.p.z+lV.z*o-fV.z*.5,P.v.x*.35+lV.x*out*sp*.18,1.2+rnd()*2+pw*1.5,P.v.z*.35+lV.z*out*sp*.18,1.6+pw*2,.14+pw*.32+P.skid*.16,.6+pw*.5)}}
- else{trPrev[0]=trPrev[1]=null;accTrack=0}}
+ else{trackReset('me');accTrack=0}}
 
 // Spawn points: never inside a station, house or tree; prefer a calm spot close to the wanted one.
 function spotBlocked(x,z,m){const i0=Math.floor(x/CBS),j0=Math.floor(z/CBS);

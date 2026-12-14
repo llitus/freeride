@@ -42,7 +42,7 @@ function frame(now){requestAnimationFrame(frame);if(touchOn)tuiSync();let dt=Mat
  perfTick(now-last,now);last=now;if(started&&!naming)liveFrame(now,dt);if(picker||wardrobe||mapOn()){audioUpdate();return}
  if(naming||paused||helpOn())dt=0;time+=dt;
  if(started&&dt>0&&!spec&&!DBG.freeze&&!adminFrozen)simulate(dt);
- if(dt>0){updateChairs(time);updateParticles(dt);updateSnowfall(dt)}
+ if(dt>0){updateChairs(time);updateParticles(dt);updateSnowfall(dt);trkFrame(dt)}
  placeRig(Math.max(dt,1e-4));poseSkier(Math.max(dt,1e-4));rig.visible=camMode!==3||!!spec;showEquipment();
 {const fp=camMode===3&&started&&!spec;SK.head.children.forEach(c=>{if(c.isMesh)c.visible=!fp})}
  rig.updateMatrixWorld(true);updateCam(Math.max(dt,1e-4));

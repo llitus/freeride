@@ -243,7 +243,7 @@ function applyGear(k){
  const {outfit,...g}=k,want=OUTFITS[outfit]&&OUTFITS[outfit]!==OUT,changed=want&&wearKit(outfit),locked=want&&!changed;
 
  const same=Object.keys(g).every(key=>g[key]===gear[key]);
- gear={symbol:0,...g};store.set('alpinGear7',gear);trPrev[0]=trPrev[1]=null;
+ gear={symbol:0,...g};store.set('alpinGear7',gear);trackReset('me');
  if(!same){repaint();showEquipment();photos.length=0;shots.length=0}
  toast(locked?kitNeed(OUTFITS[outfit]):['Ski','Snowboard','Snowmobile'][gear.board]+' · '+patterns[gear.style]+(changed?' · '+OUT.name:''))
 }
