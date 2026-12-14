@@ -367,9 +367,63 @@ function treeGeo(kind){
  }
  return mergeGeos(parts)
 }
-function rockGeo(seed){const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position;
- for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=1+.32*noise(x*1.7+seed,z*1.7+y*1.3)+.12*noise(x*4+seed,y*4);p.setXYZ(i,x*n,y*n*.8,z*n)}
- g.computeVertexNormals();return mergeGeos([[g,(x,y,z,ny)=>ny>.55?'#eef3fa':(noise(x*3+seed,z*3)>0?'#5a5550':'#3c3835')]])}
+// Rock surface (desktop): granite drawn per pixel in world space, so every boulder gets grain, darker bands,
+// thin cracks, lichen patches and snow on its upward faces, however large it is.
+function rockMat(){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.93,flatShading:true});
+ m.onBeforeCompile=s=>{
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRockW;').replace('#include <begin_vertex>',`#include <begin_vertex>
+  #ifdef USE_INSTANCING
+  vRockW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+  #else
+  vRockW=(modelMatrix*vec4(transformed,1.)).xyz;
+  #endif`);
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+  varying vec3 vRockW;
+  float rockH(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+  float rockN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+   return mix(mix(mix(rockH(i),rockH(i+vec3(1,0,0)),f.x),mix(rockH(i+vec3(0,1,0)),rockH(i+vec3(1,1,0)),f.x),f.y),
+              mix(mix(rockH(i+vec3(0,0,1)),rockH(i+vec3(1,0,1)),f.x),mix(rockH(i+vec3(0,1,1)),rockH(i+vec3(1,1,1)),f.x),f.y),f.z);}`).replace('#include <color_fragment>',`#include <color_fragment>
+  {
+   vec3 fn=normalize(cross(dFdx(vRockW),dFdy(vRockW)));
+   float n1=rockN(vRockW*.45),n2=rockN(vRockW*1.6+3.1),n3=rockN(vRockW*6.5),n4=rockN(vRockW*19.);
+   vec3 rock=mix(vec3(.09,.088,.085),vec3(.3,.29,.27),n1*.6+n2*.4);
+   rock*=.82+.22*n3+.12*n4;
+   float band=sin(vRockW.y*2.6+n1*7.+n2*2.);
+   rock=mix(rock,rock*.7,smoothstep(.9,.99,band));
+   rock=mix(rock,rock*1.25,smoothstep(.9,.99,-band));
+   float crack=(1.-smoothstep(.0,.022,abs(rockN(vRockW*.8+n2*.6)-.5)))*smoothstep(.55,.72,rockN(vRockW*.25+5.));
+   rock=mix(rock,vec3(.03,.028,.026),crack*.75);
+   float li=smoothstep(.7,.78,rockN(vRockW*2.2+11.)*.7+n4*.3)*smoothstep(-.3,.2,fn.y);
+   rock=mix(rock,vec3(.13,.135,.1)*(.85+.3*n4),li*.5);
+   float sn=smoothstep(.55,.78,fn.y+(n2-.5)*.4+(n3-.5)*.12);
+   vec3 snowC=vec3(.8,.86,.95)*(.93+.07*n3);
+   diffuseColor.rgb=mix(rock,snowC,sn);
+  }`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n  roughnessFactor=mix(roughnessFactor,.75,smoothstep(.5,.72,normalize(cross(dFdx(vRockW),dFdy(vRockW))).y));')};
+ return m}
+// Rocks since 1.7.35: a finer shell broken by a few flat fracture planes, so every boulder gets chunky faces and
+// sharp edges. Colors follow the stone: grey granite in bands, dark cracks, lichen, and snow on the upward faces.
+function rockGeo(seed){
+ const g=new T.IcosahedronGeometry(1,MOBILE?1:2),p=g.attributes.position,h=k=>{const s=Math.sin(seed*91.7+k*47.3)*43758.5453;return s-Math.floor(s)};
+ const cuts=[];for(let k=0;k<6;k++){const a=h(k)*TAU,e=(h(k+20)-.3)*1.2,d=new V3(Math.cos(a)*Math.cos(e),Math.sin(e),Math.sin(a)*Math.cos(e)).normalize();cuts.push([d,.8+.18*h(k+40)])}
+ const v=new V3();
+ for(let i=0;i<p.count;i++){v.set(p.getX(i),p.getY(i),p.getZ(i));
+  const n=1+.3*noise(v.x*1.6+seed,v.z*1.6+v.y*1.2)+.14*noise(v.x*3.7+seed,v.y*3.7-v.z)+.06*noise(v.x*8+seed,v.z*8+v.y*5);
+  v.multiplyScalar(n);v.y*=.8;
+  for(const [d,o] of cuts){const s=v.dot(d);if(s>o)v.addScaledVector(d,(o-s)*.82)}
+  if(v.y<-.42)v.y=-.42+(v.y+.42)*.25;
+  p.setXYZ(i,v.x,v.y,v.z)}
+ g.computeVertexNormals();
+ const lo=new T.Color('#57524b'),mid=new T.Color('#7b756c'),hi=new T.Color('#a19a8f'),crack=new T.Color('#2e2a26'),lichen=new T.Color('#8a8456'),
+  rust=new T.Color('#6b5444'),snow=new T.Color('#eef3fa'),dust=new T.Color('#c4cfdb'),c=new T.Color();
+ return mergeGeos([[g,(x,y,z,ny)=>{
+  const grain=noise(x*2.4+seed,z*2.4+y*1.9),band=Math.sin(y*10+noise(x*1.2+seed,z*1.2)*3),patch=noise(x*3.1-seed,z*3.1+y*2);
+  const cover=ny-.22*noise(x*4+seed*3,z*4)-(y<.1?.25:0);
+  if(cover>.74)return snow;
+  if(cover>.64)return dust;
+  c.copy(mid).lerp(grain>0?hi:lo,Math.min(1,Math.abs(grain)*1.6));
+  if(band>.86)c.lerp(crack,.75);else if(band<-.9)c.lerp(hi,.35);
+  if(patch>.42&&ny>-.2)c.lerp(lichen,.55);else if(patch<-.5)c.lerp(rust,.35);
+  return c.lerp(lo,clamp(-y*.6,0,.35))}]])}
 
 let TREES=[];const treeMeshes=[],TREE_TILES=[];
 // Old placements are judged against the old world (old run edges, old jumps, old lifts), so they
@@ -419,10 +473,10 @@ function genTrees(){
    }
   }
   if(!list.length)continue;
-  const m=new T.InstancedMesh(geo,mats,list.length);list.forEach((a,i)=>{m.setMatrixAt(i,a);m.setColorAt(i,new T.Color(1,1,1))});m.frustumCulled=false;m.castShadow=true;scene.add(m)
+  const m=new T.InstancedMesh(geo,trees||MOBILE?mats:rockMat(),list.length);list.forEach((a,i)=>{m.setMatrixAt(i,a);m.setColorAt(i,new T.Color(1,1,1))});m.frustumCulled=false;m.castShadow=true;scene.add(m)
  }
  mountainWoods(kinds,mats);
- const rmat=MOBILE?new T.MeshLambertMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.92,flatShading:true}),RN=MOBILE?320:800,RNX=MOBILE?280:760;
+ const rmat=MOBILE?new T.MeshLambertMaterial({vertexColors:true}):rockMat(),RN=MOBILE?320:800,RNX=MOBILE?280:760;
  const rocks=[rockGeo(1),rockGeo(7)].map(g=>{const m=new T.InstancedMesh(g,rmat,RN+RNX);m.castShadow=!MOBILE;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m});
  // rc counts as the old world did (it steers the old random draws); put is where rocks really go.
  const rc=[0,0],put=[0,0],clear=(x,z,e,r)=>!(EDGE[vIdx(x,z)]<e||featH(x,z)>.01||nearLift(x,z,r));

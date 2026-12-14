@@ -77,3 +77,28 @@ audioUpdate=function(){_audioBase();sledEffects();const c=AC.ctx;if(!c)return;
 function sledEffects(){const now=performance.now()/1000,dt=Math.min(.1,now-sledClock);sledClock=now;if(!isSled()||P.mode!=='ski'||!P.sledThr)return;const sp=P.v.length();if(sp<3)return;
  sledPlume+=dt;if(sledPlume<(MOBILE?.09:.045))return;sledPlume=0;
  const bx=P.p.x-Math.sin(P.yaw)*1.6,bz=P.p.z-Math.cos(P.yaw)*1.6;burst(MOBILE?1:2,new V3(bx,P.p.y,bz),new V3(-P.v.x*.6,2+sp*.08,-P.v.z*.6),1.2,.5)}
+
+// Studio photo of the real snowmobile model in the chosen colors (gear picker, since 1.7.35). Cached per color pair.
+const sledShots=new Map();
+function sledShot(base,trim){
+ const key=base+'/'+trim;if(sledShots.has(key))return sledShots.get(key);
+ const g=sledModel.g,parent=g.parent,vis=g.visible,pos=g.position.clone(),rot=g.rotation.clone();
+ const b0=sledModel.body.color.clone(),t0=sledModel.trim.color.clone(),gl0=sledModel.glowMat.color.clone();
+ const W=1000,H=300,studio=new T.Scene(),camera=new T.PerspectiveCamera(24,W/H,.1,50);
+ const keyL=new T.DirectionalLight(0xfff3e4,2.4),rim=new T.DirectionalLight(0xbfe6ff,2.2),fill=new T.HemisphereLight(0xf4f8ff,0x8aa0b8,1.25);
+ keyL.position.set(4,6,5);rim.position.set(-5,3,-4);studio.add(keyL,rim,fill);
+ const rt=new T.WebGLRenderTarget(W,H,{encoding:T.sRGBEncoding,samples:4}),px=new Uint8Array(W*H*4),old=renderer.getRenderTarget(),bg=renderer.getClearColor(new T.Color()),al=renderer.getClearAlpha();
+ let url='';
+ try{
+  if(palette[base])sledModel.body.color.set(lin(palette[base][1]));
+  if(palette[trim]){const c=lin(palette[trim][1]);sledModel.trim.color.set(c);sledModel.glowMat.color.set(c)}
+  studio.add(g);g.visible=true;g.position.set(0,.95,0);g.rotation.set(0,-.95,0);
+  camera.position.set(4.6,2.05,2.1);camera.lookAt(0,.42,0);
+  renderer.setRenderTarget(rt);renderer.setClearColor(0,0);renderer.clear();renderer.render(studio,camera);renderer.readRenderTargetPixels(rt,0,0,W,H,px);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),img=x.createImageData(W,H);
+  for(let j=0;j<H;j++)img.data.set(px.subarray(j*W*4,(j+1)*W*4),(H-j-1)*W*4);x.putImageData(img,0,0);url=c.toDataURL('image/png')
+ }catch(e){console.warn('sledShot',e)}
+ finally{renderer.setRenderTarget(old);renderer.setClearColor(bg,al);rt.dispose();
+  parent.add(g);g.visible=vis;g.position.copy(pos);g.rotation.copy(rot);sledModel.body.color.copy(b0);sledModel.trim.color.copy(t0);sledModel.glowMat.color.copy(gl0)}
+ if(url)sledShots.set(key,url);return url
+}

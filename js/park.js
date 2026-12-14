@@ -257,7 +257,7 @@ function genFeatures(){
    const a=at(u);all.push(add(mkMoguls(a.x,a.z,a.dx,a.dz,66,16,.52)))
   }
   if(p.k===15){
-   const stone=new T.MeshStandardMaterial({vertexColors:true,roughness:.94});
+   const stone=MOBILE?new T.MeshStandardMaterial({vertexColors:true,roughness:.94}):rockMat();
    // Keep the gates clear. The central outcrops offer two lines, the pairs alternate.
    for(const [i,[s,off]] of [[249,0],[411,-5],[526,5],[852,0],[1078,5],[1186,-5]].entries()){
     if(s>p.L-100)continue;
