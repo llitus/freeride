@@ -143,3 +143,11 @@ body.touch #pause .pcard{pointer-events:auto!important}
 #pickcard .sledshot{position:relative;height:min(19vh,150px);margin:10px 0;border-radius:13px;overflow:hidden;background:radial-gradient(ellipse at 50% 85%,rgba(127,224,255,.22),transparent 60%),linear-gradient(160deg,#2c4a68,#0f2135)}
 #pickcard .sledshot::after{content:'';position:absolute;left:12%;right:12%;bottom:10%;height:10%;border-radius:50%;background:rgba(0,8,20,.45);filter:blur(10px)}
 #pickcard .sledshot img{position:relative;z-index:1;display:block;width:100%;height:100%;object-fit:contain}
+/* Accounts (1.7.39): password under the name, one quiet line about syncing */
+#identity #riderPass{margin-top:10px;font-size:18px!important;letter-spacing:.06em}
+#identity #riderPass::placeholder{letter-spacing:0;font-weight:500}
+#acctInfo{color:var(--mute);font:500 13px/1.45 Barlow,sans-serif;margin:10px 2px 0}
+#acctInfo b{color:var(--snow)}
+#acctOut{color:var(--sun);white-space:nowrap;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#nameError.ok{color:#9fd8ff}
+#identity.busy #nameGo{opacity:.6;filter:saturate(.6)}

@@ -134,8 +134,9 @@ addEventListener('keydown',e=>{
  if(naming){
   if(e.isComposing)return;
   if(e.key==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(!e.repeat&&!$('identity').hidden)submitName();return}
-  if(e.key==='Tab'){e.preventDefault();$('riderName').focus();return}
-  if(document.activeElement!==$('riderName')&&!$('identity').hidden){
+  if(e.key==='Tab'){e.preventDefault();(document.activeElement===$('riderName')?$('riderPass'):$('riderName')).focus();return}
+  if(e.key==='F2'){e.preventDefault();acctLogout();return}
+  if(document.activeElement!==$('riderName')&&document.activeElement!==$('riderPass')&&!$('identity').hidden){
    const f=$('riderName');f.focus();
    if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();f.value=(f.value+e.key).slice(0,16)}
   }
@@ -206,6 +207,8 @@ function tuiSync(){
   b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up)
  });
  $('nameGo').addEventListener('pointerdown',e=>{e.preventDefault();if(naming&&!$('identity').hidden)submitName()});
+ $('acctInfo').addEventListener('click',e=>{if(e.target.id==='acctOut'){e.preventDefault();acctLogout()}});
+ $('riderName').addEventListener('input',()=>{acctConfirm='';acctShow()});
  // The map and the result buttons can simply be tapped.
  const tap=(el,fn)=>el&&el.addEventListener('click',e=>{e.preventDefault();unlock();fn(e)});
  tap($('zoom'),()=>mapKey('KeyZ'));tap($('zin'),()=>zoomMap(1.4));tap($('zout'),()=>zoomMap(1/1.4));tap($('mx'),()=>closeMap());tap($('fly'),()=>mapKey('KeyF'));

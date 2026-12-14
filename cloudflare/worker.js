@@ -22,6 +22,7 @@ export default {
 };
 async function route(req,env){
  const url=new URL(req.url),m=url.pathname.match(/^\/(room|admin)\/([^/]+)\/([^/]+)$/);
+ const am=url.pathname.match(/^\/acct\/([a-z]+)$/);if(am)return acctRoute(req,env,am[1]);
  if(!m)return new Response('Freeride Multiplayer',{status:200});
  if(req.headers.get('Upgrade')!=='websocket')return new Response('WebSocket expected',{status:426});
  if(!ORIGINS.some(r=>r.test(req.headers.get('Origin')||'')))return new Response('Not allowed',{status:403});
@@ -203,4 +204,90 @@ export class Mountain extends DurableObject{
 function safeEqual(a,b){
  const x=new TextEncoder().encode(a),y=new TextEncoder().encode(b);let d=x.length^y.length;
  for(let i=0;i<Math.max(x.length,y.length);i++)d|=(x[i]||0)^(y[i]||0);return d===0
+}
+
+// ---------------------------------------------------------------------------------------------
+// Accounts (since 1.7.39): POST https://<worker>/acct/<op> with a JSON body (sent as text/plain, no preflight).
+// The browser turns the password into a 256-bit key with PBKDF2 (100 000 rounds, salt = name); the password
+// itself never leaves the device. The server stores only SHA-256(random salt + key). A login gives a random
+// token (up to 8 devices); load, save and logout use it. All accounts live in one Durable Object.
+// Synced data: steez, gear, outfit, best times, race records, ski jump best, leaderboard key, language.
+// ---------------------------------------------------------------------------------------------
+const HEX64=/^[0-9a-f]{64}$/,HEXTOK=/^[0-9a-f]{48}$/,ACCT_OPS=new Set(['check','register','login','load','save','logout']);
+async function acctRoute(req,env,op){
+ const origin=req.headers.get('Origin')||'',okOrigin=ORIGINS.some(r=>r.test(origin));
+ const cors={'Access-Control-Allow-Origin':okOrigin?origin:'null','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'86400','Vary':'Origin'};
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+ if(!okOrigin)return new Response('Not allowed',{status:403,headers:cors});
+ if(req.method!=='POST'||!ACCT_OPS.has(op))return new Response('Not found',{status:404,headers:cors});
+ const body=await req.text();if(body.length>40000)return new Response('Too large',{status:413,headers:cors});
+ const r=await env.ACCOUNTS.get(env.ACCOUNTS.idFromName('all')).fetch('https://acct/'+op,{method:'POST',body,headers:{'X-IP':req.headers.get('CF-Connecting-IP')||'?'}});
+ return new Response(r.body,{status:r.status,headers:{...cors,'Content-Type':'application/json','Cache-Control':'no-store'}})
+}
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const rndHex=n=>hex(crypto.getRandomValues(new Uint8Array(n)));
+const sha=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
+const num=(v,lo,hi)=>{v=Number(v);return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):null};
+function numMap(o,max){const out={};if(o&&typeof o==='object')for(const [k,v] of Object.entries(o).slice(0,max)){const n=num(v,0,1e9);if(/^[\w.-]{1,60}$/.test(k)&&n!==null)out[k]=n}return out}
+// Only known fields with sane values are kept.
+function cleanData(d){
+ d=d&&typeof d==='object'?d:{};const out={};
+ const s=num(d.steez,0,2147483647);if(s!==null)out.steez=Math.round(s);
+ if(d.gear&&typeof d.gear==='object'){out.gear={};for(const k of ['symbol','board','base','trim','style']){const v=num(d.gear[k],0,99);if(v!==null)out.gear[k]=Math.round(v)}}
+ if(typeof d.kit==='string')out.kit=d.kit.slice(0,40);
+ out.best=numMap(d.best,400);out.records=numMap(d.records,800);
+ const a=num(d.adler,0,1000);if(a!==null)out.adler=a;
+ if(typeof d.lbkey==='string'&&HEX64.test(d.lbkey))out.lbkey=d.lbkey;
+ if(d.lang==='en'||d.lang==='de')out.lang=d.lang;
+ return out
+}
+// Two devices can play at the same time: keep the higher Steez and the better times instead of overwriting.
+function mergeData(old,neu){
+ old=old||{};const m={...old,...neu};
+ m.steez=Math.max(old.steez||0,neu.steez||0);m.adler=Math.max(old.adler||0,neu.adler||0);
+ m.best={...(old.best||{})};for(const [k,v] of Object.entries(neu.best||{}))if(!(k in m.best)||v<m.best[k])m.best[k]=v;
+ m.records={...(old.records||{})};for(const [k,v] of Object.entries(neu.records||{})){const hi=/_2$/.test(k);if(!(k in m.records)||(hi?v>m.records[k]:v<m.records[k]))m.records[k]=v}
+ return m
+}
+export class Accounts extends DurableObject{
+ constructor(ctx,env){super(ctx,env);this.tries=new Map()}
+ // Sliding-window limit kept in memory: enough to stop password guessing at scale.
+ limit(k,max,ms){
+  const now=Date.now(),a=(this.tries.get(k)||[]).filter(t=>now-t<ms);
+  if(this.tries.size>20000)this.tries.clear();
+  if(a.length>=max){this.tries.set(k,a);return false}a.push(now);this.tries.set(k,a);return true
+ }
+ async fetch(req){
+  const op=new URL(req.url).pathname.slice(1),ip=req.headers.get('X-IP')||'?',J=(o)=>new Response(JSON.stringify(o));
+  let b;try{b=JSON.parse(await req.text())}catch{return J({ok:false,err:'bad'})}
+  const name=String(b&&b.name||'');if(!NAME_RE.test(name))return J({ok:false,err:'name'});
+  const low=lower(name),key='u:'+low,st=this.ctx.storage;
+  if(op==='check'){if(!this.limit('c'+ip,120,60e3))return J({ok:false,err:'slow'});return J({ok:true,taken:!!(await st.get(key))})}
+  if(op==='register'){
+   if(!HEX64.test(String(b.key)))return J({ok:false,err:'bad'});
+   if(!this.limit('r'+ip,8,3600e3))return J({ok:false,err:'slow'});
+   if(await st.get(key))return J({ok:false,err:'taken'});
+   const salt=rndHex(16),tok=rndHex(24),now=Date.now();
+   const acc={name,salt,h:await sha(salt+b.key),toks:[await sha(tok)],data:cleanData(b.data),made:now,seen:now};
+   await st.put(key,acc);await st.put('count',((await st.get('count'))||0)+1);
+   return J({ok:true,token:tok,name,data:acc.data})
+  }
+  const acc=await st.get(key);
+  if(op==='login'){
+   if(!this.limit('l'+ip,20,900e3)||!this.limit('n'+low,40,900e3))return J({ok:false,err:'slow'});
+   if(!acc)return J({ok:false,err:'none'});
+   if(!HEX64.test(String(b.key))||!safeEqual(await sha(acc.salt+b.key),acc.h))return J({ok:false,err:'wrong'});
+   const tok=rndHex(24);acc.toks=[await sha(tok),...acc.toks].slice(0,8);acc.seen=Date.now();await st.put(key,acc);
+   return J({ok:true,token:tok,name:acc.name,data:acc.data})
+  }
+  if(!acc||!HEXTOK.test(String(b.token)))return J({ok:false,err:'token'});
+  const th=await sha(b.token);if(!acc.toks.includes(th))return J({ok:false,err:'token'});
+  if(op==='logout'){acc.toks=acc.toks.filter(t=>t!==th);await st.put(key,acc);return J({ok:true})}
+  if(op==='save'){
+   if(!this.limit('s'+low,30,60e3))return J({ok:false,err:'slow'});
+   acc.data=mergeData(acc.data,cleanData(b.data))
+  }
+  acc.seen=Date.now();await st.put(key,acc);
+  return J({ok:true,name:acc.name,data:acc.data})
+ }
 }

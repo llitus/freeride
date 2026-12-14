@@ -272,7 +272,7 @@ body.touch.playing #touch{display:block}body.playing #tools{display:grid;grid-te
 #tui{display:none}
 body.touch #tui{display:block;position:fixed;inset:0;z-index:200;pointer-events:none}
 body.touch.tmap #tui{display:none}
-body.touch #help,body.touch #help *,body.touch #bp [data-b],body.touch .crew[data-n],body.touch #riderName,body.touch #chatIn,body.touch #nameGo,#tui .tb,#tui #joy,body.touch #map,body.touch #map *,body.touch [data-action],body.touch #lbBox,body.touch #lbPanel,body.touch #ready{pointer-events:auto!important}
+body.touch #help,body.touch #help *,body.touch #bp [data-b],body.touch .crew[data-n],body.touch #riderName,body.touch #riderPass,body.touch #acctOut,body.touch #chatIn,body.touch #nameGo,#tui .tb,#tui #joy,body.touch #map,body.touch #map *,body.touch [data-action],body.touch #lbBox,body.touch #lbPanel,body.touch #ready{pointer-events:auto!important}
 #tui .tb{position:fixed;right:calc(var(--x,20px) + env(safe-area-inset-right,0px));bottom:calc(var(--y,20px) + env(safe-area-inset-bottom,0px));width:62px;height:62px;display:grid;place-items:center;border-radius:50%;background:#0a2440c4;border:1.5px solid #ffffff8f;color:#fff;font:800 12px/1.05 'Barlow Condensed',sans-serif;letter-spacing:.04em;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #tui .tb.on{background:#ffda48;color:#041328;border-color:#ffda48}
 #tui #tJump{--x:22px;--y:26px;width:136px;height:136px;font-size:21px;background:#ff8a1fd9}

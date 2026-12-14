@@ -92,6 +92,14 @@ const DE_WORDS={
  'Ski with two edges, snowboard with a sideways stance, or a snowmobile at 100 km/h (W throttle, S brake; no timed races).':'Ski mit zwei Kanten, Snowboard quer stehend oder ein Schneemobil mit 100 km/h (W Gas, S Bremse; keine Zeitrennen).',
  'W S select':'W S wählen','F Apply':'F übernehmen','I back':'I zurück','1–5 pick':'1–5 wählen','G back':'G zurück',
  'Charcoal':'Anthrazit','Cherry':'Kirsche','Lagoon':'Lagune','Lemon':'Zitrone','Lilac':'Flieder','Lime':'Limette','Midnight':'Mitternacht','Sand':'Sand','Tangerine':'Mandarine','Violet':'Violett','Ice Blue':'Eisblau',
+ 'Password (optional)':'Passwort (optional)','Password':'Passwort','Logged in ✓':'Angemeldet ✓','on this device ·':'auf diesem Gerät ·','F2 log out':'F2 abmelden',
+ 'With a password your Steez, outfits and best times sync to every device. A new name with a password creates an account.':'Mit Passwort landen Steez, Outfits und Bestzeiten auf all deinen Geräten. Ein neuer Name mit Passwort legt einen Account an.',
+ 'Logged out on this device.':'Auf diesem Gerät abgemeldet.','The password needs at least 6 characters.':'Das Passwort braucht mindestens 6 Zeichen.','Checking …':'Prüfe …',
+ 'Loading your account …':'Lade deinen Account …','Session expired. Enter your password.':'Sitzung abgelaufen. Gib dein Passwort ein.','Wrong password.':'Falsches Passwort.',
+ 'Too many tries. Wait a few minutes.':'Zu viele Versuche. Warte ein paar Minuten.','This name was just taken.':'Dieser Name wurde gerade vergeben.',
+ 'Account server unreachable. Clear the password to ride as a guest.':'Account-Server nicht erreichbar. Lösch das Passwort, um als Gast zu fahren.',
+ 'Something went wrong. Try again.':'Etwas ist schiefgelaufen. Versuch es nochmal.','Account created':'Account angelegt','progress syncs to every device':'Fortschritt läuft auf allen Geräten mit',
+ 'synced':'abgeglichen','Account session expired':'Account-Sitzung abgelaufen','log in again':'neu anmelden',
  'X back to the last line (+2 s)':'X zurück zur letzten Linie (+2 s)','Space':'Leertaste','Trail map ·':'Pistenplan ·','Admin controls':'Admin-Steuerung'
 };
 const DE_RULES=[
@@ -99,7 +107,7 @@ const DE_RULES=[
  [/^best (.+)$/,'Bestzeit $1'],[/^Best (.+ m)$/,'Bestweite $1'],[/^Gate (\d+)  ✓$/,'Tor $1  ✓'],[/^(.+) placed$/,(m,a)=>trS(a)+' platziert'],
  [/^unlocks at (.+) Steez$/,'frei ab $1 Steez'],[/^(.+) joined the mountain$/,'$1 ist jetzt am Berg'],[/^(.+) left the mountain$/,'$1 hat den Berg verlassen'],
  [/^(.+) is now called (.+)$/,'$1 heißt jetzt $2'],[/^(.+) km\/h top speed$/,'$1 km/h Spitze'],[/^(.+) m lead$/,'$1 m Vorsprung'],[/^(.+) s penalty$/,'$1 s Strafe'],
-[/^‹　(.+)　›$/,(m,a)=>'‹　'+trS(a)+'　›'],[/^Left the (.+)$/,'$1 verlassen'],[/^(.+) \((\w)\)$/,(m,a,k)=>trS(a)+' ('+k+')'],[/^Announcement: (.+)$/,'Ansage: $1'],[/^Version (.+)$/,'Version $1']
+[/^No account “(.+)” yet\. Press Enter again to create it\.$/,'Noch kein Account „$1“. Drück nochmal Enter, um ihn anzulegen.'],[/^“(.+)” belongs to an account\. Enter its password\.$/,'„$1“ gehört zu einem Account. Gib sein Passwort ein.'],[/^Logged in as (.+)$/,'Angemeldet als $1'],[/^‹　(.+)　›$/,(m,a)=>'‹　'+trS(a)+'　›'],[/^Left the (.+)$/,'$1 verlassen'],[/^(.+) \((\w)\)$/,(m,a,k)=>trS(a)+' ('+k+')'],[/^Announcement: (.+)$/,'Ansage: $1'],[/^Version (.+)$/,'Version $1']
 ];
 let LANG=store.get('fs3d_lang','')||(/^de/i.test(navigator.language||'')?'de':'en');
 function trS(s){

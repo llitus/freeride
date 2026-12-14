@@ -11,3 +11,11 @@ class_name = "Mountain"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Mountain"]
+
+[[durable_objects.bindings]]
+name = "ACCOUNTS"
+class_name = "Accounts"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Accounts"]

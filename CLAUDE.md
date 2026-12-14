@@ -7,7 +7,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 - Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
 - Das Spiel heißt „Freeride“. Alle Texte im Spiel sind Englisch (seit 1.7.29); Orts-, Pisten- und Liftnamen bleiben deutsche Eigennamen.
 - **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
-  in `index.html`, 29-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
+  in `index.html`, 30-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
 - Commit-Nachricht auf Deutsch: `Version X: was neu ist`. Dazu die Co-Authored-By-Zeile.
 - Die alte Karte bleibt. Neue Ideen kommen als kleine Updates dazu.
@@ -17,7 +17,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 ## Aufbau
 Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
 core → lang → terrain → render → world → lifts → village → park → effects → rider → physics → animation → atmosphere → sled → ui → net →
-input → pistemap → maps → wardrobe → race → leaderboards → main (+ `dev.js` nur auf localhost).
+input → pistemap → maps → wardrobe → race → leaderboards → account → main (+ `dev.js` nur auf localhost).
 
 **Achtung, Namenskonflikte:** Alle Skripte teilen sich einen globalen Namensraum. Ein doppeltes `const` oder `let`
 bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest. Vor neuen globalen Namen deshalb
@@ -42,6 +42,7 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | css/theme.css | Design seit 1.7.30, lädt nach style.css und überschreibt nur Optik. Hinweis: style.css sperrt mit `*{pointer-events:none}` alle Mausklicks am Desktop, bedient wird per Tastatur; auf Touch sind Pistenplan und Menüs antippbar |
 | race.js | Modi (0 Abfahrt, 1 Slalom, 2 Tricks, 3 Lawine, 4 frei), `sel`, `order`, `current()`, `go()`, `finishRun`, `records` |
 | leaderboards.js | Weltweite Bestenlisten über Nostr, `lbPublish` |
+| account.js | Accounts ab 1.7.39: Name + Passwort im Startfenster (`acctSubmit`, `enterAs` in ui.js). Passwort → PBKDF2 im Browser, Server speichert nur Hash. `acctCollect`/`acctApply` (Steez, Ausrüstung, Outfit, Bestzeiten, Rekorde, Schanze, Bestenlisten-Schlüssel, Sprache), Abgleich alle 20 s. Server: Klasse `Accounts` in cloudflare/worker.js, Wege `/acct/check|register|login|load|save|logout` |
 | main.js | Laden in Schritten (`setLoad`), danach `askName()` und die Bildschleife `frame` |
 
 ## Testen

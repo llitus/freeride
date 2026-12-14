@@ -148,16 +148,20 @@ let riderName='',naming=true,crewPage=0;
 function askName(){
  releaseAll();naming=true;$('identity').hidden=false;
  const field=$('riderName');field.value=riderName||store.get('alpinNick9','');
- $('nameError').textContent='';field.focus?.();field.select?.()
+ $('nameError').textContent='';field.focus?.();field.select?.();$('riderPass').value='';acctShow()
 }
 function submitName(){
  const field=$('riderName'),name=field.value.trim();
  if(!/^[A-Za-z0-9ÄÖÜäöüß_-]{1,16}$/.test(name)){
   $('nameError').textContent='Use 1–16 characters: letters, numbers, _ and -.';return
  }
+ acctSubmit(name,$('riderPass').value)
+}
+function enterAs(name){
+ const field=$('riderName');acctOn=false;
  riderName=name;steez=clamp(Math.round(Number(store.get(steezKey(),0))||0),0,2147483647);store.set('alpinNick9',name);naming=false;
  if(kitLocked(OUT))wearKit(0);
- field.blur?.();$('identity').hidden=true;releaseAll();nextSync=0;if(!room)retryAt=0;liveLabel()
+ field.blur?.();$('identity').hidden=true;$('riderPass').blur?.();releaseAll();nextSync=0;if(!room)retryAt=0;liveLabel()
 }
 function roster(){
  const sorted=Array.from(peers.values()).sort((a,b)=>a.name.localeCompare(b.name,'de'));
