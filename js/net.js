@@ -18,11 +18,12 @@ const NAME_RE=/^[A-Za-z0-9ÄÖÜäöüß_-]{1,16}$/;
 const peers=new Map(),greeted=new Set();
 let nextSync=0,netEpoch=0,netOK=false,failures=0,mapTick=0;
 let room=null,connecting=false,retryAt=0,pingAt=0,sendState=null,sendChat=null;
-let joinedAt=0,hiddenAt=0,aliveCheck=0,blockedAt=-1e9;
+let joinedAt=0,hiddenAt=0,aliveCheck=0,blockedAt=-1e9,srvUp=false,srvDownAt=0;
 // STUN finds the public address so two browsers can talk directly. (The free openrelay TURN server is gone, so none is listed.)
 const NET_RTC={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun.cloudflare.com:3478"]},{urls:["stun:stun.nextcloud.com:443","stun:global.stun.twilio.com:3478"]}]};
 function liveLabel(){
- const txt=!netOK?(failures?'Reconnecting …':'Connecting …'):peers.size?peers.size+' more '+(peers.size===1?'rider':'riders'):performance.now()-blockedAt<60000?'Riders found, network blocked':'Alone on the mountain';
+ const now=performance.now(),srvOut=!!NET_SERVER&&!srvUp&&now-srvDownAt>5000,blocked=now-blockedAt<60000;
+ const txt=!netOK?(failures?'Reconnecting …':'Connecting …'):peers.size?peers.size+' more '+(peers.size===1?'rider':'riders'):srvOut?(blocked?'Server unreachable, network blocked':'Server unreachable · direct only'):blocked?'Rider found, but not on the server':'Alone on the mountain';
  if(picker==='crew')roster();
  $('online').textContent=txt+' · Z';$('online').classList.toggle('off',!netOK);
  $('liveMap').textContent='● '+txt
@@ -149,7 +150,8 @@ function wsRoom(base,appId,roomId){
  const who=()=>url+'?n='+encodeURIComponent(riderName||'')+'&u='+UID+'&v='+encodeURIComponent(NET_VERSION);
  const lost=id=>{if(peerSet.delete(id))leaves.forEach(f=>f({peerId:id}))},found=id=>{if(!peerSet.has(id)){peerSet.add(id);joins.forEach(f=>f({peerId:id}))}};
  const open=()=>{
-  if(!alive)return;try{ws=new WebSocket(who())}catch{timer=setTimeout(open,5000);return}
+  if(!alive)return;try{ws=new WebSocket(who())}catch{timer=setTimeout(open,3000);return}
+  ws.onopen=()=>{srvUp=true;liveLabel()};
   ws.onmessage=e=>{
    if(e.data==='pong'){rtt=performance.now()-pingAt;return}
    let m;try{m=JSON.parse(e.data)}catch{return}
@@ -159,10 +161,10 @@ function wsRoom(base,appId,roomId){
    else if(m.type==='sys')netSys(m);
    else if(m.a&&acts[m.a]&&typeof m.from==='string')acts[m.a].forEach(f=>f(m.d,{peerId:m.from}))
   };
-  ws.onclose=()=>{if(!alive)return;[...peerSet].forEach(lost);timer=setTimeout(open,Math.min(15000,800*2**tries++))}
+  ws.onclose=()=>{if(srvUp){srvUp=false;srvDownAt=performance.now()}if(!alive)return;[...peerSet].forEach(lost);timer=setTimeout(open,Math.min(8000,600*2**tries++));setTimeout(liveLabel,5200)}
  };
  const beat=setInterval(()=>{if(ws&&ws.readyState===1){pingAt=performance.now();ws.send('ping')}},4000);
- open();
+ srvUp=false;srvDownAt=performance.now();setTimeout(liveLabel,5200);open();
  return {
   makeAction(name){acts[name]=[];return {
    send(d,o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o&&o.target?{a:name,d,to:o.target}:{a:name,d}));return Promise.resolve()},
