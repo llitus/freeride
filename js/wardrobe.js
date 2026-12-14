@@ -30,8 +30,8 @@ function takePhotos(){
   }
  }finally{renderer.setRenderTarget(old);renderer.setClearColor(bg,alpha);rt.dispose();scene.add(rig);restore(saved);OUT=prior;repaint();rig.updateMatrixWorld(true)}
 }
-$('kits').innerHTML=OUTFITS.map((o,i)=>'<button data-o="'+i+'" class="look"><kbd>'+(i+1)+'</kbd><canvas width="216" height="222"></canvas><span>'+o.name+'</span>'+(o.need?'<em class="need">ab '+(o.need/1e6).toLocaleString('en-US')+' Mio. Steez</em>':'')+'</button>').join('');
-function wearKit(i){const o=OUTFITS[i];if(!o)return false;if(kitLocked(o)){toast(kitNeed(o));return false}OUT=o;store.set('fs3d_kit',i);repaint();return true}
+$('kits').innerHTML=OUTFITS.map((o,i)=>'<button data-o="'+i+'" class="look"><kbd>'+(i+1)+'</kbd><canvas width="216" height="222"></canvas><span>'+o.name+'</span>'+(o.need?'<em class="need">'+(o.need>=1e6?o.need/1e6+'M':o.need/1e3+'k')+' Steez</em>':'')+'</button>').join('');
+function wearKit(i){const o=OUTFITS[i];if(!o)return false;if(kitLocked(o)){toast(kitNeed(o));return false}OUT=o;store.set('fs3d_kitname',o.name);repaint();return true}
 const shots=[];
 function outfitShot(i){if(!photos.length)takePhotos();return shots[i]||(shots[i]=photos[i]?photos[i].toDataURL('image/png'):'')}
 function setKit(i){

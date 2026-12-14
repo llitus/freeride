@@ -44,7 +44,7 @@ function frame(now){requestAnimationFrame(frame);if(touchOn)tuiSync();let dt=Mat
  if(started&&dt>0&&!spec&&!DBG.freeze&&!adminFrozen)simulate(dt);
  if(dt>0){updateChairs(time);updateParticles(dt);updateSnowfall(dt);trkFrame(dt)}
  placeRig(Math.max(dt,1e-4));poseSkier(Math.max(dt,1e-4));rig.visible=camMode!==3||!!spec;showEquipment();
-{const fp=camMode===3&&started&&!spec;SK.head.children.forEach(c=>{if(c.isMesh)c.visible=!fp})}
+{const fp=camMode===3&&started&&!spec;SK.head.children.forEach(c=>{if(c.isMesh)c.visible=!fp&&kitOn(c)})}
  rig.updateMatrixWorld(true);updateCam(Math.max(dt,1e-4));
  const fp=spec&&peers.get(spec.id)?peers.get(spec.id).pos:started?P.p:cs.look;sun.position.copy(fp).addScaledVector(sunDir,300);sun.target.position.copy(fp);sky.position.copy(cam.position);stars.position.copy(cam.position);
  if(started){updateHUD(dt);contactShade()}audioUpdate();

@@ -6,19 +6,30 @@ const OUTFITS=[
 [
  ['Summit Red','#eb202c','#fff4e1','#cf1726','#f53339','#fff4e1'],
  ['Cobalt','#1757ed','#111e42','#0c183f','#256ef4','#f5aa27'],
- ['Raspberry','#fa3283','#f5f5f7','#361d45','#fafafa','#fa3283'],
- ['Sunbeam','#ffbe05','#202d45','#223049','#ffc21e','#fff5b3'],
- ['Retro','#08c3c3','#f62aa2','#483ba7','#ffffff','#ee4baf'],
  ['Aurora','#101827','#b4ed25','#141720','#101722','#b4ed25']
 ].forEach(([name,jacket,yoke,pants,helmet,acc])=>OUTFITS.push({...OUTFITS[0],name,jacket,yoke,pants,helmet,acc,pack:yoke,skiAcc:acc,frame:helmet,ski:pants}));
-// Unlockable outfits: worn only once the rider has collected 'need' Steez (since 1.7.17).
+// Unlockable outfits: worn only once the rider has collected 'need' Steez (since 1.7.17). Since 1.7.37 each one
+// has its own cut ('form'): which add-on parts it wears and which standard parts it leaves off.
 [
- ['Blue Bull Helmet','#1d2a5a','#ffcb3d','#14193a','#0b2884','#ffcb3d',500000],
- ['JAKO Jacket Neon','#ff3b1f','#111111','#1a1a1a','#111111','#ff7a1a',1000000],
- ['Jesper Tjäder','#005293','#fecb00','#f2f2f2','#fecb00','#005293',5000000]
-].forEach(([name,jacket,yoke,pants,helmet,acc,need])=>OUTFITS.push({...OUTFITS[0],name,jacket,yoke,pants,helmet,acc,pack:yoke,skiAcc:acc,frame:helmet,ski:pants,need}));
+ ['Park Rat','#e2a72e','#2b2f3a','#5d6b3a','#1f2430','#ff5a36',10000,{noPack:1,beanie:1,hood:1,baggy:1}],
+ ['Speed Suit','#e8112d','#ffffff','#e8112d','#ffffff','#111827',50000,{noPack:1,chin:1,bib:1}],
+ ['Expedition','#f26b1d','#2a2f36','#2a2f36','#f4f4f2','#ffd23f',100000,{coat:1,fur:1,bigpack:1}],
+ ['Blue Bull Helmet','#1d2a5a','#ffcb3d','#14193a','#0b2884','#ffcb3d',500000,{noPack:1,baggy:1}],
+ ['JAKO Jacket Neon','#ff3b1f','#111111','#1a1a1a','#111111','#ff7a1a',1000000,{noPack:1}],
+ ['Jesper Tjäder','#005293','#fecb00','#f2f2f2','#fecb00','#005293',5000000,{}]
+].forEach(([name,jacket,yoke,pants,helmet,acc,need,form])=>OUTFITS.push({...OUTFITS[0],name,jacket,yoke,pants,helmet,acc,pack:yoke,skiAcc:acc,frame:helmet,ski:pants,need,form}));
+OUTFITS.find(o=>o.name==='Park Rat').glove='#2b2f3a';OUTFITS.find(o=>o.name==='Speed Suit').gaiter='#e8112d';
+OUTFITS.find(o=>o.name==='Expedition').pack='#3f4a3a';
 const kitLocked=o=>!!o&&!!o.need&&steez<o.need,kitNeed=o=>o.name+' · unlocks at '+o.need.toLocaleString('en-US')+' Steez';
-let OUT=OUTFITS[clamp(store.get('fs3d_kit',0),0,OUTFITS.length-1)];
+// The saved outfit is kept by name since 1.7.37 (the list changed); older saves are translated from the old order.
+let OUT=(()=>{const old=['Ember','Glacier','Moss','Summit Red','Cobalt','Raspberry','Sunbeam','Retro','Aurora','Blue Bull Helmet','JAKO Jacket Neon','Jesper Tjäder'],
+ name=store.get('fs3d_kitname',null)||old[store.get('fs3d_kit',0)]||'Ember';return OUTFITS.find(o=>o.name===name)||OUTFITS[0]})();
+// Which outfit parts are worn: 'pack' (small avalanche pack), 'straps' (its shoulder straps, also on the big pack),
+// 'helmet' (shell, vents, ear pads) and the add-ons named in the outfit's form.
+function kitShows(k,kit){const f=kit.form||{};return k==='pack'?!f.noPack&&!f.bigpack:k==='straps'?!f.noPack:k==='helmet'?!f.beanie:!!f[k]}
+function kitOn(o,kit=OUT){return !o.userData.kp||kitShows(o.userData.kp,kit)}
+const KPARTS=[],SKINX=[];
+function applyKitForm(kit=OUT,map=o=>o){for(const o of KPARTS){const t=map(o);if(t)t.visible=kitShows(o.userData.kp,kit)}}
 const BODY=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.02}),SKIN=new T.MeshStandardMaterial({color:lin('#d79f82'),roughness:.72}),
  SHELL=new T.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.05}),
  CLOTH=new T.MeshStandardMaterial({vertexColors:true,roughness:.7,metalness:0,skinning:true}),
@@ -89,7 +100,7 @@ const okey=(k,o)=>k[0]==='#'?k:o[k];
 function paint(g,fn,kit=OUT,equipment=gear){const p=g.attributes.position,old=g.attributes.color,c=old?old.array:new Float32Array(p.count*3),col=new T.Color();for(let i=0;i<p.count;i++){col.set(okey(fn(p.getX(i),p.getY(i),p.getZ(i),kit,equipment),kit)).convertSRGBToLinear();c[i*3]=col.r;c[i*3+1]=col.g;c[i*3+2]=col.b}if(old)old.needsUpdate=true;else g.setAttribute('color',new T.BufferAttribute(c,3))}
 function part(g,fn,mat=BODY){paint(g,fn);PAINTS.push([g,fn]);const m=new T.Mesh(g,mat);m.castShadow=true;return m}
 const SKINKEYS=[];let skinGeo=null;
-function repaint(){updateMarks();PAINTS.forEach(([g,fn])=>paint(g,fn));if(skinGeo){const a=skinGeo.attributes.color,col=new T.Color();SKINKEYS.forEach((k,i)=>{col.set(okey(k,OUT)).convertSRGBToLinear();a.setXYZ(i,col.r,col.g,col.b)});a.needsUpdate=true}}
+function repaint(){updateMarks();PAINTS.forEach(([g,fn])=>paint(g,fn));applyKitForm();for(const x of SKINX){const a=x.geo.attributes.color,col=new T.Color();x.keys.forEach((k,i)=>{col.set(okey(k,OUT)).convertSRGBToLinear();a.setXYZ(i,col.r,col.g,col.b)});a.needsUpdate=true}if(skinGeo){const a=skinGeo.attributes.color,col=new T.Color();SKINKEYS.forEach((k,i)=>{col.set(okey(k,OUT)).convertSRGBToLinear();a.setXYZ(i,col.r,col.g,col.b)});a.needsUpdate=true}}
 function skiGeo(){const g=new T.BoxGeometry(.105,.022,1.74,8,1,104),p=g.attributes.position;
  for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const u=z/.87;x*=.84+.16*u*u;if(u>.7){const t=(u-.7)/.3;y+=t*t*.12;x*=1-t*t*.5}if(u<-.82){const t=(-u-.82)/.18;y+=t*t*.06;x*=1-t*t*.4}p.setXYZ(i,x,y,z)}
  g.computeVertexNormals();return g}
@@ -101,7 +112,7 @@ const fx1=new V3(),fy1=new V3(),fz1=new V3(),fm1=new T.Matrix4();
 function frameMat(out,a,dir,hint){fy1.copy(dir).normalize();fz1.copy(hint).addScaledVector(fy1,-hint.dot(fy1));if(fz1.lengthSq()<1e-8)fz1.set(0,0,1).addScaledVector(fy1,-fy1.z);fz1.normalize();fx1.crossVectors(fy1,fz1);return out.makeBasis(fx1,fy1,fz1).setPosition(a)}
 function setBone(i,a,b,hint,BONES){frameMat(fm1,a,tv4.subVectors(b,a),hint);const B=BONES[i];B.position.copy(a);B.quaternion.setFromRotationMatrix(fm1)}
 {
- const seg=MOBILE?12:16,P3=[],KEY=[],SI=[],SW=[],IDX=[],v=new V3();
+ const seg=MOBILE?12:16,v=new V3(),tagKp=(m,k)=>(m.userData.kp=k,m);let P3=[],KEY=[],SI=[],SW=[],IDX=[];
  const tube=(prof,bind,ns,wfn,cfn,capA,capB)=>{const base=P3.length/3,R=prof.length;
   for(let r=0;r<R;r++){const[y,rx,rz,zc,pe]=prof[r],[b0,b1,w]=wfn(y);for(let i=0;i<ns;i++){const a=i/ns*TAU,sa=Math.sin(a),ca=Math.cos(a),e=2/(pe||2);
    const px=Math.sign(sa)*Math.pow(Math.abs(sa),e)*rx,pz=Math.sign(ca)*Math.pow(Math.abs(ca),e)*rz+(zc||0);v.set(px,y,pz).applyMatrix4(bind);P3.push(v.x,v.y,v.z);KEY.push(cfn(y,px,pz,r));SI.push(b0,b1,0,0);SW.push(1-w,w,0,0)}}
@@ -129,14 +140,14 @@ function setBone(i,a,b,hint,BONES){frameMat(fm1,a,tv4.subVectors(b,a),hint);cons
  skinGeo=g;KEY.forEach(k=>SKINKEYS.push(k));
  const body=new T.SkinnedMesh(g,CLOTH);body.frustumCulled=false;body.castShadow=true;skel.add(body);body.bind(new T.Skeleton(BONES,BINV),new T.Matrix4());SK.body=body;
  const che=BONES[BI.che];
- const pk=new T.SphereGeometry(1,12,10);pk.scale(.14,.19,.065);pk.translate(0,.16,-.16);const pack=part(pk,(x,y,z)=>y>.3?'acc':'pack');che.add(pack);
+ const pk=new T.SphereGeometry(1,12,10);pk.scale(.14,.19,.065);pk.translate(0,.16,-.16);const pack=part(pk,(x,y,z)=>y>.3?'acc':'pack');che.add(tagKp(pack,'pack'));
  const hd=new T.Group();hd.position.set(0,LEN.neck-.015,.012);che.add(hd);SK.head=hd;
  const face=new T.Mesh(new T.SphereGeometry(.086,16,12).scale(.9,1.12,1),SKIN);face.position.set(0,.105,.018);face.castShadow=true;hd.add(face);
  const buff=new T.CylinderGeometry(.084,.072,.1,18,1,false);buff.translate(0,.045,.012);hd.add(part(buff,()=>'gaiter'));
  const hel=new T.SphereGeometry(.128,22,14,0,TAU,0,PI*.52);hel.scale(1,1,1.13);hel.translate(0,.118,-.006);
- hd.add(part(hel,(x,y,z)=>Math.abs(x)<.018&&y>.2?'acc':(y>.235&&Math.abs(x)<.06&&z>-.02&&z<.07&&Math.abs(Math.abs(x)-.035)<.009)?'#1a1d22':'helmet',SHELL));
- const skirt=new T.CylinderGeometry(.13,.122,.075,20,1,true,.95,TAU-1.9);skirt.scale(1,1,1.13);skirt.translate(0,.087,-.006);hd.add(part(skirt,(x,y,z)=>y<.056?'#1a1d22':'helmet',SHELL));
- const brim=new T.CylinderGeometry(.134,.132,.018,18,1,true,-1.05,2.1);brim.scale(1,1,1.13);brim.translate(0,.128,-.004);hd.add(part(brim,()=>'helmet',SHELL));
+ hd.add(tagKp(part(hel,(x,y,z)=>Math.abs(x)<.018&&y>.2?'acc':(y>.235&&Math.abs(x)<.06&&z>-.02&&z<.07&&Math.abs(Math.abs(x)-.035)<.009)?'#1a1d22':'helmet',SHELL),'helmet'));
+ const skirt=new T.CylinderGeometry(.13,.122,.075,20,1,true,.95,TAU-1.9);skirt.scale(1,1,1.13);skirt.translate(0,.087,-.006);hd.add(tagKp(part(skirt,(x,y,z)=>y<.056?'#1a1d22':'helmet',SHELL),'helmet'));
+ const brim=new T.CylinderGeometry(.134,.132,.018,18,1,true,-1.05,2.1);brim.scale(1,1,1.13);brim.translate(0,.128,-.004);hd.add(tagKp(part(brim,()=>'helmet',SHELL),'helmet'));
  const fr=new T.CylinderGeometry(.137,.134,.062,22,1,true,-1.2,2.4);fr.scale(1,1,1.13);fr.translate(0,.093,-.004);hd.add(part(fr,()=>'frame',SHELL));
  const ln=new T.CylinderGeometry(.1395,.1365,.046,22,1,true,-1.08,2.16);ln.scale(1,1,1.13);ln.translate(0,.094,-.004);const lens=new T.Mesh(ln,LENS);hd.add(lens);
  const st=new T.CylinderGeometry(.133,.131,.032,20,1,true,1.15,TAU-2.3);st.scale(1,1,1.13);st.translate(0,.094,-.006);hd.add(part(st,(x,y,z)=>Math.abs(y-.094)<.005?'#f4f6f8':'acc'));
@@ -169,17 +180,17 @@ function setBone(i,a,b,hint,BONES){frameMat(fm1,a,tv4.subVectors(b,a),hint);cons
   const mesh=part(g,()=>key,material);mesh.position.set(x,y,z);mesh.rotation.z=rot;parent.add(mesh);return mesh
  };
  for(const side of [-1,1]){
-  detail(che,new T.BoxGeometry(.035,.34,.026),'pack',side*.112,.17,.113,side*.12);
-  detail(che,new T.BoxGeometry(.034,.07,.02),'acc',side*.11,.205,.133);
-  detail(che,new T.BoxGeometry(.023,.307,.035),'acc',side*.096,.16,-.204,side*.07);
-  detail(che,new T.SphereGeometry(1,16,10).scale(.044,.109,.045),'gaiter',side*.126,.125,-.163);
-  const pad=detail(hd,new T.CylinderGeometry(.056,.051,.036,20),'gaiter',side*.112,.071,-.014);pad.rotation.z=PI/2;
-  detail(hd,new T.BoxGeometry(.012,.017,.065),'acc',side*.132,.071,-.015);
-  for(let j=0;j<3;j++)detail(hd,new T.SphereGeometry(1,10,6).scale(.009,.006,.023),'#192137',side*.052,.237,-.054+j*.045)
+  tagKp(detail(che,new T.BoxGeometry(.035,.34,.026),'pack',side*.112,.17,.113,side*.12),'straps');
+  tagKp(detail(che,new T.BoxGeometry(.034,.07,.02),'acc',side*.11,.205,.133),'straps');
+  tagKp(detail(che,new T.BoxGeometry(.023,.307,.035),'acc',side*.096,.16,-.204,side*.07),'pack');
+  tagKp(detail(che,new T.SphereGeometry(1,16,10).scale(.044,.109,.045),'gaiter',side*.126,.125,-.163),'pack');
+  const pad=tagKp(detail(hd,new T.CylinderGeometry(.056,.051,.036,20),'gaiter',side*.112,.071,-.014),'helmet');pad.rotation.z=PI/2;
+  tagKp(detail(hd,new T.BoxGeometry(.012,.017,.065),'acc',side*.132,.071,-.015),'helmet');
+  for(let j=0;j<3;j++)tagKp(detail(hd,new T.SphereGeometry(1,10,6).scale(.009,.006,.023),'#192137',side*.052,.237,-.054+j*.045),'helmet')
  }
  detail(che,new T.BoxGeometry(.013,.31,.013),'acc',0,.17,.147);
- detail(che,new T.SphereGeometry(1,22,12).scale(.106,.102,.036),'yoke',0,.135,-.219);
- for(let j=0;j<2;j++)detail(che,new T.BoxGeometry(.077,.015,.013),'acc',0,.112+j*.044,-.256);
+ tagKp(detail(che,new T.SphereGeometry(1,22,12).scale(.106,.102,.036),'yoke',0,.135,-.219),'pack');
+ for(let j=0;j<2;j++)tagKp(detail(che,new T.BoxGeometry(.077,.015,.013),'acc',0,.112+j*.044,-.256),'pack');
  detail(che,new T.TorusGeometry(.136,.026,10,32),'yoke',0,.291,-.025).rotation.x=PI/2;
  for(const [i,sg] of SK.ski.entries()){
   const side=i?1:-1;
@@ -192,9 +203,51 @@ function setBone(i,a,b,hint,BONES){frameMat(fm1,a,tv4.subVectors(b,a),hint);cons
   detail(sg,new T.BoxGeometry(.031,.005,.20),'yoke',0,.028,.32,0,SHELL);
   detail(sg,new T.BoxGeometry(.079,.028,.057),'acc',0,.067,.242,0,SHELL)
  }
+ // Outfit cuts (since 1.7.37): extra skinned layers and add-on parts that only some outfits wear (see kitShows).
+ const CLOTH2=CLOTH.clone();CLOTH2.side=T.DoubleSide;CLOTH2.skinning=true;CLOTH2.onBeforeCompile=CLOTH.onBeforeCompile;
+ const layer=(k,build)=>{P3=[];KEY=[];SI=[];SW=[];IDX=[];build();
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P3,3));g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(P3.length),3));
+  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(SI,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(SW,4));g.setIndex(IDX);g.computeVertexNormals();
+  const m=new T.SkinnedMesh(g,CLOTH2);m.frustumCulled=false;m.castShadow=true;skel.add(m);m.bind(body.skeleton,new T.Matrix4());SKINX.push({geo:g,keys:KEY.slice(),mesh:m});return tagKp(m,k)};
+ // Baggy trousers: wide, straight legs that bunch over the boots.
+ layer('baggy',()=>{for(const s of[1,-1]){const a=new V3(s*LEN.hipX,LEN.hipY,0),bm=frameMat(new T.Matrix4(),a,DN,FW),it=BI.th[s>0?0:1],is=BI.sh[s>0?0:1];
+  tube([[-.075,.104,.104,-.012,2],[0,.124,.126,-.008,2],[.1,.132,.136,-.002,2],[.25,.128,.132,.004,2],[.37,.12,.126,.01,2],[.45,.118,.124,.012,2],[.55,.122,.126,.008,2],[.6,.127,.131,.006,2],[.645,.124,.128,.004,2],[.67,.106,.11,0,2]],
+   bm,seg,y=>y<.14?[BI.pel,it,sstep(-.05,.14,y)]:[it,is,sstep(.33,.52,y)],(y,x,z,r)=>r>=9?'acc':'pants',false,false)}});
+ // Long expedition parka: flares over the hips down to mid-thigh, zip and hem in the accent colour.
+ layer('coat',()=>tube([[.26,.194,.144,.004,2.5],[.12,.192,.144,.004,2.4],[.02,.199,.152,0,2.3],[-.07,.21,.165,-.004,2.2],[-.16,.226,.182,-.008,2.1],[-.25,.24,.196,-.01,2],[-.275,.238,.194,-.01,2]],
+  new T.Matrix4(),seg+4,y=>[BI.pel,BI.che,sstep(.08,.27,y)],(y,x,z,r)=>r>=5?'acc':Math.abs(x)<.016&&z>0?'yoke':'jacket',false,false));
+ // Knit beanie with a turned-up cuff and a pompom.
+ const bn=new T.SphereGeometry(.117,22,12,0,TAU,0,PI*.56);bn.scale(1,1.14,1.1);bn.translate(0,.12,-.012);
+ hd.add(tagKp(part(bn,(x,y,z,kit)=>Math.sin(Math.atan2(x,z)*18)>.6?'#'+new T.Color(kit.helmet).multiplyScalar(.8).getHexString():'helmet'),'beanie'));
+ const bc=new T.CylinderGeometry(.122,.12,.052,24,3,true);bc.scale(1,1,1.1);bc.translate(0,.122,-.012);hd.add(tagKp(part(bc,(x,y)=>Math.abs(y-.122)<.01?'acc':'helmet'),'beanie'));
+ const pom=new T.IcosahedronGeometry(.043,2),pp=pom.attributes.position;for(let i=0;i<pp.count;i++){const q=new V3(pp.getX(i),pp.getY(i),pp.getZ(i)),n=1+.22*noise(q.x*90+3,q.y*90+q.z*70);pp.setXYZ(i,q.x*n,q.y*n,q.z*n)}
+ pom.computeVertexNormals();pom.translate(0,.27,-.014);hd.add(tagKp(part(pom,()=>'acc'),'beanie'));
+ // Hoodie hood lying on the shoulders, with drawstrings.
+ const hood=new T.SphereGeometry(1,18,12);hood.scale(.15,.1,.085);hood.rotateX(.35);hood.translate(0,.3,-.13);che.add(tagKp(part(hood,(x,y,z)=>z>-.08&&y>.33?'yoke':'jacket'),'hood'));
+ for(const s of[1,-1]){const ds=new T.CylinderGeometry(.006,.006,.12,6);ds.translate(s*.045,.2,.152);che.add(tagKp(part(ds,(x,y)=>y<.15?'acc':'#f2f2f2'),'hood'))}
+ // Downhill race helmet: chin guard and a dark vent grill.
+ const chin=new T.CatmullRomCurve3(Array.from({length:9},(_,i)=>{const a=-1.18+i*2.36/8;return new V3(Math.sin(a)*.13,.03+.018*(1-Math.cos(a)),Math.cos(a)*.148)}));
+ hd.add(tagKp(part(new T.TubeGeometry(chin,26,.025,10,false),(x,y,z)=>Math.abs(x)<.035&&z>.12?'#1a1d22':'helmet',SHELL),'chin'));
+ // Race bib with a start number, front and back.
+ const bibC=document.createElement('canvas');bibC.width=128;bibC.height=128;{const x=bibC.getContext('2d');x.fillStyle='#f6f7f9';x.fillRect(0,0,128,128);x.fillStyle='#e8112d';x.fillRect(0,0,128,26);
+  x.fillStyle='#fff';x.font='bold 17px sans-serif';x.textAlign='center';x.fillText('FREERIDE',64,19);x.fillStyle='#111827';x.font='bold 74px sans-serif';x.fillText('27',64,104)}
+ const bibM=new T.MeshStandardMaterial({map:new T.CanvasTexture(bibC),roughness:.75,side:T.DoubleSide});bibM.map.encoding=T.sRGBEncoding;
+ for(const s of[1,-1]){const b=new T.Mesh(new T.CylinderGeometry(.205,.205,.19,16,1,true,-.5,1),bibM);b.scale.set(1,1,.78);b.rotation.y=s>0?0:PI;b.position.set(0,.1,-s*.003);
+  b.castShadow=true;che.add(tagKp(b,'bib'))}
+ // Fur ruff around the collar.
+ const fur=new T.TorusGeometry(.142,.05,10,40),fp=fur.attributes.position;
+ for(let i=0;i<fp.count;i++){const x=fp.getX(i),y=fp.getY(i),z=fp.getZ(i),a=Math.atan2(y,x),cx=Math.cos(a)*.142,cy=Math.sin(a)*.142,n=1+.45*Math.max(0,noise(x*60+1,y*60+z*80));fp.setXYZ(i,cx+(x-cx)*n,cy+(y-cy)*n,z*n)}
+ fur.computeVertexNormals();fur.rotateX(PI/2);fur.scale(1,1,1.12);fur.translate(0,.3,-.022);che.add(tagKp(part(fur,(x,y,z)=>noise(x*70,z*70+y*50)>.25?'#c9b996':'#eee5d2'),'fur'));
+ // Big expedition pack with a lid, a rolled sleeping mat and an ice axe.
+ const bp=new T.SphereGeometry(1,18,14);bp.scale(.172,.27,.118);bp.translate(0,.15,-.252);che.add(tagKp(part(bp,(x,y,z)=>y>.36?'acc':z<-.355&&Math.abs(x)<.09&&y<.2&&y>-.02?'yoke':'pack'),'bigpack'));
+ const lid=new T.SphereGeometry(1,16,8);lid.scale(.16,.065,.125);lid.translate(0,.39,-.25);che.add(tagKp(part(lid,()=>'acc'),'bigpack'));
+ const roll=new T.CylinderGeometry(.062,.062,.42,18,6);roll.rotateZ(PI/2);roll.translate(0,.47,-.245);che.add(tagKp(part(roll,x=>Math.abs(Math.abs(x)-.13)<.016?'#20262e':'#4fb0c6'),'bigpack'));
+ const axe=new T.CylinderGeometry(.012,.014,.44,8);axe.rotateZ(.12);axe.translate(.165,.13,-.29);che.add(tagKp(part(axe,(x,y)=>y>.31?'#c9ced6':'#20262e',SHELL),'bigpack'));
+ const pick=new T.BoxGeometry(.17,.024,.03);pick.rotateZ(.12);pick.translate(.19,.345,-.29);che.add(tagKp(part(pick,()=>'#c9ced6',SHELL),'bigpack'));
 
 }
 
+spinner.traverse(o=>{if(o.userData.kp)KPARTS.push(o)});
 // Near-field perspective pass uses the same curved ski meshes and materials as the skier.
 const nearScene=new T.Scene(),nearCam=new T.PerspectiveCamera(62,1,.025,6);
 // One curved twin-tip deck with steel edges and two angled boot bindings.

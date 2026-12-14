@@ -66,12 +66,16 @@ function makeRider(s,name){
  function copy(src){
   const dst=src.clone(false);nodes.set(src,dst);if(src.userData.emblem)applyMark(dst,equipment.symbol);
   const g=src.geometry;
-  if(g&&(g===skinGeo||paintRules.has(g))){
+  const sx=g&&SKINX.find(x=>x.geo===g);
+  if(g&&(g===skinGeo||sx||paintRules.has(g))){
    if(!owned.has(g)){
     const geo=g.clone();owned.set(g,geo);
     if(g===skinGeo){
      const attr=geo.attributes.color,col=new T.Color();
      SKINKEYS.forEach((key,i)=>{col.set(okey(key,kit)).convertSRGBToLinear();attr.setXYZ(i,col.r,col.g,col.b)})
+    }else if(sx){
+     const attr=geo.attributes.color,col=new T.Color();
+     sx.keys.forEach((key,i)=>{col.set(okey(key,kit)).convertSRGBToLinear();attr.setXYZ(i,col.r,col.g,col.b)})
     }else paint(geo,paintRules.get(g),kit,equipment)
    }
    dst.geometry=owned.get(g)
@@ -81,12 +85,12 @@ function makeRider(s,name){
  }
  const body=copy(spinner),get=o=>nodes.get(o),bones=BONES.map(get),skin=get(SK.body);
  const skeleton=new T.Skeleton(bones,BINV.map(m=>m.clone()));
- skin.bind(skeleton,new T.Matrix4());root.add(body);
+ skin.bind(skeleton,new T.Matrix4());for(const x of SKINX)get(x.mesh).bind(skeleton,new T.Matrix4());root.add(body);
  const actor={BONES:bones,SK:{head:get(SK.head),ski:SK.ski.map(get),cuff:SK.cuff.map(get),pole:SK.pole.map(get),body:skin},
   deck:get(deck),bootGaiters:bootGaiters.map(get),gear:equipment,
   AN:{...AN,cr:.2,crV:0,phi:0,ctr:0,wob:0,land:0,grabW:0,grabK:0,lean:0,wind:0,tuck:0,slide:0,brakeYaw:0,pole:[0,0]},
   P:{v:new V3(),pre:{s:0,f:0},pushPh:1,poleT:2,airT:1,toGround:1,brakeSide:1}};
- actor.SK.head.children.forEach(o=>o.visible=true);
+ actor.SK.head.children.forEach(o=>o.visible=true);applyKitForm(kit,get);
  actor.deck.visible=equipment.board===1;actor.bootGaiters.forEach(o=>o.visible=equipment.board===1);{const sl=get(sledModel.g);if(sl)sl.visible=equipment.board===2}
  actor.SK.ski.forEach(o=>o.visible=!equipment.board);actor.SK.cuff.forEach(o=>o.visible=!equipment.board);
  const label=textTex([name],'#0a1c32','#ffffff',512,104);
