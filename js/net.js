@@ -300,7 +300,7 @@ function beamTo(p){
  closePicker();resumePlay();releaseAll();$('help').classList.remove('on');$('bp').classList.remove('on');buildOpen=false;
  const x=p.pos.x+Math.cos(p.yaw)*3,z=p.pos.z-Math.sin(p.yaw)*3;
  const start=P.start;teleport(x,z,p.yaw);P.start=start;stand(zoneInfo()?.name||'Open terrain');
- toast('Zu '+p.name+' gebeamt')
+ toast('Beamed to '+p.name)
 }
 function liveFrame(now,dt){
  if(document.hidden)return;
@@ -401,7 +401,7 @@ function netSys(m){
   case 'bans':adminBans=m.bans||adminBans;dropBanned();break;
   case 'announce':showAnnounce(m.announce);break;
   case 'countdown':showCountdown(m.countdown);break;
-  case 'world':{const was=!!adminWorld;applyAdminWorld(m.world);if(m.world)toast('Admin: '+TOD[tod].name+(snowing?' · Schneefall':''));else if(was)toast('Weather is yours again');break}
+  case 'world':{const was=!!adminWorld;applyAdminWorld(m.world);if(m.world)toast('Admin: '+TOD[tod].name+(snowing?' · Snowfall':''));else if(was)toast('Weather is yours again');break}
   case 'teleport':if(started&&Number.isFinite(m.x)&&Number.isFinite(m.z)){closePicker?.();teleport(m.x,m.z,P.yaw);stand(zoneInfo()?.name||'Open terrain');toast('Teleported by the admin')}break;
   case 'whisper':chatLine('Admin',String(m.text||''),'sys');say('Admin',String(m.text||'').replace(/[<>&]/g,''),'admin');sfx.chime?.(2);break;
   case 'freeze':setFrozen(!!m.on);break;

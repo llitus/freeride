@@ -4,7 +4,7 @@ const KEYMAP=[
  ['Riding',[['W','Push · start'],['S','Brake'],['A D','Steer'],['Space','Hold to charge, release to jump'],['X','Back to the run'],['R','Restart'],['P','Pause']]],
  ['In the air',[['A D','Spin'],['W S','Front · back flip'],['Space','Mute grab'],['Q','Tail grab'],['F','Safety grab'],['Shift','Japan grab'],['','Grabs work with every spin and flip. Let go before landing.']]],
  ['Menus',[['M','Map · runs, lifts, maps'],['G','Game mode'],['I','Gear'],['O','Change outfit'],['L','Leaderboards'],['C','Build · 1–5 · Z undo'],['U','Volume']]],
- ['Live & view',[['T','Chat'],['Z','Riders · 1–9 teleport'],['Y','Spectate · Y next'],['V','Camera'],['K','Time of day'],['N','Snowfall'],['B','Touch controls on/off'],['H','This help']]]
+ ['Live & view',[['T','Chat'],['Z','Riders · 1–9 teleport'],['Y','Spectate · Y next'],['V','Camera'],['K','Time of day'],['N','Snowfall'],['B','Touch controls on/off'],['E','English · Deutsch'],['H','This help']]]
 ];
 const HELPTEXT=[
  ['Lifts','Ride into the bottom station. Space fast-forwards the ride.'],
@@ -122,6 +122,7 @@ function uiKey(c){
  if(c==='KeyV'){camSnap=true;camMode=(camMode+1)%4;store.set('fs3d_cam',camMode);cs.triOK=false;toast(P.mode==='lift'?['Uphill view','Side view','Downhill view','Ride along'][camMode]:['Chase','Low','Panorama','First person'][camMode])}
  else if((c==='KeyK'||c==='KeyN')&&adminWorld)toast('The admin controls weather and time of day right now')
  else if(c==='KeyK'){tod=(tod+1)%TOD.length;applyTOD();toast(TOD[tod].name)}
+else if(c==='KeyE')setLang(LANG==='de'?'en':'de');
  else if(c==='KeyN'){snowing=!snowing;snowfall.visible=snowing;applyTOD();toast(snowing?'Snowfall on':'Snowfall off')}
 }
 function keyCode(e){

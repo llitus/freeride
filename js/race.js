@@ -8,7 +8,7 @@ const modes=[
  ['Free ride','M opens the map. Ride through a start gate for timing or explore the mountain your own way.']
 ];
 let sel=0,mode=store.get("preferredMode",4),race=null,done=false,pin=0;
-const current=()=>PISTES[order[sel]],keyOf=()=>current().key+'_'+mode,records=store.get('alpine_records',{}),valueOfRun=v=>mode===2?v.toLocaleString('en-US')+' Pkt.':fmtT(v);
+const current=()=>PISTES[order[sel]],keyOf=()=>current().key+'_'+mode,records=store.get('alpine_records',{}),valueOfRun=v=>mode===2?v.toLocaleString('en-US')+' pts':fmtT(v);
 function clearRace(){
  if(race){const disposed=new Set();race.group.traverse(o=>{for(const v of [o.geometry,o.material])if(v&&!disposed.has(v)){v.dispose();disposed.add(v)}});scene.remove(race.group)}
  race=null;$('timer').style.display='none'

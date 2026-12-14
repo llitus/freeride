@@ -66,7 +66,7 @@ function lbList(b,rows,limit){
  if(!rows)return '<div class="lbnone">No connection to the world leaderboard.</div>';
  if(!rows.length)return '<div class="lbnone">No entries yet. First place is up for grabs.</div>';
  const me=lbMe&&lbMe.pk,mine=rows.findIndex(r=>r.pk===me);
- const row=(r,i)=>'<li'+(r.pk===me?' class="me"':'')+'><b>'+(i+1)+'</b><span>'+escH(r.name)+(r.pk===me?' · Du':'')+'</span><em>'+lbFormat(b,r.v)+'</em></li>';
+ const row=(r,i)=>'<li'+(r.pk===me?' class="me"':'')+'><b>'+(i+1)+'</b><span>'+escH(r.name)+(r.pk===me?' · You':'')+'</span><em>'+lbFormat(b,r.v)+'</em></li>';
  return '<ol class="lb">'+rows.slice(0,limit).map(row).join('')+(mine>=limit?'<li class="gap">· · ·</li>'+row(rows[mine],mine):'')+'</ol>'+(rows.length>limit?'<div class="lbnone">'+rows.length+' Fahrer auf dieser Liste</div>':'')
 }
 // Load the board, add the rider's own result if it beats their entry, then show it in box.
