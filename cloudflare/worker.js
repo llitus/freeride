@@ -235,7 +235,7 @@ function numMap(o,max){const out={};if(o&&typeof o==='object')for(const [k,v] of
 function cleanData(d){
  d=d&&typeof d==='object'?d:{};const out={};
  const s=num(d.steez,0,2147483647);if(s!==null)out.steez=Math.round(s);
- if(d.gear&&typeof d.gear==='object'){out.gear={};for(const [k,max] of Object.entries({symbol:6,board:2,base:15,trim:15,style:7})){const v=num(d.gear[k],0,max);if(v!==null)out.gear[k]=Math.round(v)}}
+ if(d.gear&&typeof d.gear==='object'){out.gear={};for(const [k,max] of Object.entries({symbol:6,board:3,base:15,trim:15,style:7})){const v=num(d.gear[k],0,max);if(v!==null)out.gear[k]=Math.round(v)}}
  if(typeof d.kit==='string')out.kit=d.kit.slice(0,40);
  out.best=numMap(d.best,400);out.records=numMap(d.records,800);
  const a=num(d.adler,0,1000);if(a!==null)out.adler=a;

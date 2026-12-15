@@ -457,7 +457,7 @@ function genWaldpark(){
  for(const d of [-1,1]){const post=new T.Mesh(new T.CylinderGeometry(.28,.32,5.4,8),MAT_WOOD2);post.position.set(d*hw,2.5,0);post.castShadow=true;g.add(post);
   const wx=a.x+Math.cos(yaw)*d*hw,wz=a.z-Math.sin(yaw)*d*hw;addCol(wx,wz,.5,hAt(wx,wz)+5)}
  const beam=new T.Mesh(new T.BoxGeometry(hw*2+1,.45,.45),MAT_WOOD);beam.position.y=5;g.add(beam);
- const sign=new T.Mesh(new T.PlaneGeometry(6,1.9),new T.MeshStandardMaterial({map:textTex(['WALDPARK','Holz · Kicker · Wellen'],'#5c3a22','#f3e2c4'),side:T.DoubleSide,roughness:.8}));sign.position.y=3.95;sign.rotation.y=PI;g.add(sign);
+ const sign=new T.Mesh(new T.PlaneGeometry(6,1.9),new T.MeshStandardMaterial({map:textTex(['WALDPARK','Holz · Kicker · Wellen'],'#5c3a22','#f3e2c4'),roughness:.8}));sign.position.set(0,3.95,-.01);sign.rotation.y=PI;g.add(sign);{const back=sign.clone();back.rotation.y=0;back.position.z=.01;g.add(back)}
  g.position.set(a.x,y-.3,a.z);g.rotation.y=yaw;scene.add(g)}
 // Waldpark woods: two to three rows of firs hugging both edges, and small islands in the middle that split the park into two lines.
 function waldWoods(p,L){

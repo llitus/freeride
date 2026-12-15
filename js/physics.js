@@ -183,7 +183,7 @@ function tunnelWalls(soft){
  }
  if(Math.hypot(P.v.x,P.v.z)>4)burst(5,p,P.v,2,.4)
 }
-function checkGrind(){if(P.v.y>3)return;const p=P.p;for(const r of RAILS){if(Math.abs(p.x-r.mid.x)>r.len/2+3||Math.abs(p.z-r.mid.z)>r.len/2+3)continue;
+function checkGrind(){if(P.v.y>3||isFoot())return;const p=P.p;for(const r of RAILS){if(Math.abs(p.x-r.mid.x)>r.len/2+3||Math.abs(p.z-r.mid.z)>r.len/2+3)continue;
  tv1.subVectors(p,r.a);const s=tv1.dot(r.dir);if(s<.15||s>r.len-.4)continue;tv2.copy(r.a).addScaledVector(r.dir,s);const dy=p.y-tv2.y,lat=Math.hypot(p.x-tv2.x,p.z-tv2.z);
  if(lat<r.hw+.2&&dy>-.34&&dy<.8){const u=P.v.dot(r.dir);if(u<1.2)continue;const rel=wrapA(P.yaw+(P.sw?PI:0)+(P.mode==='air'?P.spin:0)-Math.atan2(r.dir.x,r.dir.z));
   P.mode='grind';P.grind=r;P.gs=s;P.gu=u;P.gSlide=Math.abs(Math.abs(rel)-PI/2)<.6?1:0;P.gTime=0;P.gPts=0;resetAir();sfx.grind(1);burst(8,p,P.v,1.5,.3);return}}}
@@ -255,7 +255,7 @@ function checkLifts(){
  }
  return false
 }
-function checkGates(){const x=P.p.x,z=P.p.z;if(isSled()){P.prevX=x;P.prevZ=z;return}for(const g of GATES){const a0=(P.prevX-g.x)*g.dx+(P.prevZ-g.z)*g.dz,a1=(x-g.x)*g.dx+(z-g.z)*g.dz,lat=Math.abs(-(x-g.x)*g.dz+(z-g.z)*g.dx);
+function checkGates(){const x=P.p.x,z=P.p.z;if(noTimes()){P.prevX=x;P.prevZ=z;return}for(const g of GATES){const a0=(P.prevX-g.x)*g.dx+(P.prevZ-g.z)*g.dz,a1=(x-g.x)*g.dx+(z-g.z)*g.dz,lat=Math.abs(-(x-g.x)*g.dz+(z-g.z)*g.dx);
  if(g.p.k!==3&&a0<0&&a1>=0&&lat<g.w){if(g.k===0){P.run={p:g.p,t:0};$('timer').style.display='block';$('tName').textContent=g.p.name;const b=BEST[g.p.key];$('tBest').textContent=b?'Best '+fmtT(b):'No best time yet';sfx.chime(1)}
   else if(P.run&&P.run.p===g.p){const t=P.run.t,b=BEST[g.p.key],nb=!b||t<b;if(nb){BEST[g.p.key]=t;store.set('fs3d_best',BEST);lbPublish(g.p.key+'_4',t)}say(fmtT(t),nb?'Best time on '+g.p.name+'!':g.p.name+' · best '+fmtT(b));sfx.chime(4);P.run=null;setTimeout(()=>{if(!P.run&&!race)$('timer').style.display='none'},2600)}}}
  P.prevX=x;P.prevZ=z}
@@ -283,7 +283,7 @@ function simulate(dt){
  if(P.mode==='lift'){liftBonus=0;stepLift(dt);return}
  const n=Math.max(1,Math.ceil(dt/.0075)),h=dt/n;
  for(let i=0;i<n;i++){const first=i===0;
-  if(P.mode==='ski')stepSki(h,first&&pop);else if(P.mode==='air')stepAir(h,first&&pop);else if(P.mode==='grind')stepGrind(h,first&&pop);else if(P.mode==='crash')stepCrash(h);
+  if(isFoot()&&(P.mode==='ski'||P.mode==='air')){if(P.mode==='ski')stepFoot(h,first&&KP.Space);else stepFootAir(h)}else if(P.mode==='ski')stepSki(h,first&&pop);else if(P.mode==='air')stepAir(h,first&&pop);else if(P.mode==='grind')stepGrind(h,first&&pop);else if(P.mode==='crash')stepCrash(h);
   if(Lodge.approach()||checkLifts())return;
   if(P.mode==='ski'||P.mode==='air'){checkGrind();if(P.mode!=='grind'){collide();tunnelWalls(false);bridgeRails()}}else if(P.mode==='crash')tunnelWalls(true)}
  if(P.impact>1.6)AN.crV+=Math.min(3,P.impact*.07);P.impact=0;
@@ -293,7 +293,7 @@ function simulate(dt){
  if(P.mode==='ski'){const sp=P.v.length();accTrack+=sp*dt;normalAt(P.p.x,P.p.z,tv3);fV.set(Math.sin(P.yaw),0,Math.cos(P.yaw));lV.crossVectors(tv3,fV).normalize();
   const pw=1-P.snowG;if(sp>.6)trackStep('me',sp*dt,P.p.x,P.p.z,P.yaw,gear.board,P.skid,AN.brakeYaw,AN.phi);
   const rate=sp*(P.skid*1.4+Math.abs(AN.phi)*.35+pw*.9+P.brake*1.6)*(sp>3?1:0)*(MOBILE?.5:1),cnt=rate*dt*5;for(let i=0;i<cnt;i++){const sd=rnd()<.5?1:-1,o=sd*.12,out=-Math.sign(AN.phi||P.brakeSide);
-   emit(P.p.x+lV.x*o-fV.x*.5,P.p.y+.06,P.p.z+lV.z*o-fV.z*.5,P.v.x*.35+lV.x*out*sp*.18,1.2+rnd()*2+pw*1.5,P.v.z*.35+lV.z*out*sp*.18,1.6+pw*2,.14+pw*.32+P.skid*.16,.6+pw*.5)}}
+   if(isFoot())break;emit(P.p.x+lV.x*o-fV.x*.5,P.p.y+.06,P.p.z+lV.z*o-fV.z*.5,P.v.x*.35+lV.x*out*sp*.18,1.2+rnd()*2+pw*1.5,P.v.z*.35+lV.z*out*sp*.18,1.6+pw*2,.14+pw*.32+P.skid*.16,.6+pw*.5)}}
  else{trackReset('me');accTrack=0}}
 
 // Spawn points: never inside a station, house or tree; prefer a calm spot close to the wanted one.

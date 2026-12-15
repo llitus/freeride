@@ -183,8 +183,8 @@ function roster(){
  const size=innerHeight<560?3:innerHeight<740?6:9,pages=Math.max(1,Math.ceil(sorted.length/size));
  crewPage=clamp(crewPage,0,pages-1);
  const rows=sorted.slice(crewPage*size,crewPage*size+size);crewRows=rows;
- const own='<div class="crew me"><b>'+riderName+' · You</b><span>'+wallet().toLocaleString(LANG)+' Steez · '+['Ski','Snowboard','Snowmobile'][gear.board]+'</span></div>';
- const names=rows.map((p,i)=>'<div class="crew" data-n="'+i+'"><b>'+(i<9?'<kbd>'+(i+1)+'</kbd>':'')+p.name+'</b><span>'+p.s[26].toLocaleString('en-US')+' Steez · '+['Ski','Snowboard','Snowmobile'][p.s[10]]+' · '+Math.round(p.pos.distanceTo(P.p))+' m'+(p.ping?' · '+p.ping+' ms':'')+'</span></div>').join('');
+ const own='<div class="crew me"><b>'+riderName+' · You</b><span>'+wallet().toLocaleString(LANG)+' Steez · '+SPORTS[gear.board]+'</span></div>';
+ const names=rows.map((p,i)=>'<div class="crew" data-n="'+i+'"><b>'+(i<9?'<kbd>'+(i+1)+'</kbd>':'')+p.name+'</b><span>'+p.s[26].toLocaleString('en-US')+' Steez · '+SPORTS[p.s[10]]+' · '+Math.round(p.pos.distanceTo(P.p))+' m'+(p.ping?' · '+p.ping+' ms':'')+'</span></div>').join('');
  $('pickcard').innerHTML='<small>FREERIDE　/　LIVE</small><h2>On the mountain · '+(sorted.length+1)+'</h2>'+own+names+
  '<p>'+(OFFLINE?'Offline':!netOK?(failures?'No connection · retrying …':'Connecting to the mountain …'):!sorted.length?'You are alone on the mountain right now. Everyone who opens the game lands here automatically.':(pages>1?'W S page · '+(crewPage+1)+' / '+pages+' · ':'')+'1–9 teleport to a rider · Y spectate')+'</p><footer><span>N change name'+(acctOn||OFFLINE?'':' · P add a password')+' · T chat</span><b>1–9 teleport</b><span>Z back</span></footer>'
 }

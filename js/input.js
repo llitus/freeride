@@ -4,6 +4,7 @@ const KEYMAP=[
  ['Riding',[['W','Push · start'],['S','Brake'],['A D','Steer'],['Space','Hold to charge, release to jump'],['X','Back to the run'],['R','Restart'],['P','Pause']]],
  ['In the air',[['A D','Spin'],['W S','Front · back flip'],['Space','Mute grab'],['Q','Tail grab'],['F','Safety grab'],['Shift','Japan grab'],['','Grabs work with every spin and flip. Let go before landing.']]],
  ['Menus',[['M','Map · runs, lifts, maps'],['G','Game mode'],['I','Gear'],['O','Change outfit'],['L','Leaderboards'],['C','Build · 1–5 · Z undo'],['U','Volume'],['0','Après-Ski · Gipfelstube'],['9','Add a password']]],
+ ['On foot',[['W','Walk'],['Shift','Run'],['S','Step back'],['A D','Turn'],['Space','Jump'],['','Pick it under Gear (I). Lifts and the Gipfelstube work on foot too.']]],
  ['Live & view',[['T','Chat'],['Z','Riders · 1–9 teleport'],['Y','Spectate · Y next'],['V','Camera'],['K','Time of day'],['N','Snowfall'],['B','Touch controls on/off'],['E','English · Deutsch'],['H','This help']]]
 ];
 const HELPTEXT=[

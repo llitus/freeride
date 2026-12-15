@@ -50,7 +50,7 @@ const DEV={
   acceptPeer(id,{s,n:name,t:Math.round(performance.now()),u:('dev'+name.toLowerCase()).replace(/[^a-z0-9]/g,'').padEnd(6,'0').slice(0,20)},performance.now(),'9:'+id);
   return peers.size
  },
- state(){return {mode:P.mode,kmh:Math.round(P.v.length()*3.6),pos:[Math.round(P.p.x),Math.round(P.p.y),Math.round(P.p.z)],board:['Ski','Snowboard','Schneemobil'][gear.board],race:!!race,run:!!P.run,peers:peers.size,zone:zoneInfo()?.name||'',errors:DEV.errors.length}}
+ state(){return {mode:P.mode,kmh:Math.round(P.v.length()*3.6),pos:[Math.round(P.p.x),Math.round(P.p.y),Math.round(P.p.z)],board:['Ski','Snowboard','Schneemobil','Zu Fuß'][gear.board],race:!!race,run:!!P.run,peers:peers.size,zone:zoneInfo()?.name||'',errors:DEV.errors.length}}
 };
 addEventListener('error',e=>DEV.errors.push((e.message||'')+' @'+(e.filename||'').split('/').pop()+':'+e.lineno));
 addEventListener('unhandledrejection',e=>DEV.errors.push('Promise: '+(e.reason?.message||e.reason)));

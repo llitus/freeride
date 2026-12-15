@@ -52,7 +52,7 @@ function acctApply(d){
  if(d.lbkey&&d.lbkey!==store.get('fs3d_lbkey','')){store.set('fs3d_lbkey',d.lbkey);lbMe=null}
  if(d.lang&&d.lang!==LANG)setLang(d.lang,true);
  const kit=OUTFITS.find(o=>o.name===(d.kit==='Jesper Tjäden'?'Jesper Tjäder':d.kit)&&!kitLocked(o));
- if(d.gear||kit){const g={...gear,...(d.gear||{})};g.board=clamp(g.board|0,0,2);if((kit&&kit!==OUT)||Object.keys(g).some(k=>g[k]!==gear[k]))applyGear({...g,outfit:OUTFITS.indexOf(kit||OUT)})}
+ if(d.gear||kit){const g={...gear,...(d.gear||{})};g.board=clamp(g.board|0,0,3);if((kit&&kit!==OUT)||Object.keys(g).some(k=>g[k]!==gear[k]))applyGear({...g,outfit:OUTFITS.indexOf(kit||OUT)})}
 }
 function acctMsg(t,err){const e=$('nameError');e.textContent=t;e.classList.toggle('ok',!err)}
 function acctShow(){

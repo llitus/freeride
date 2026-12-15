@@ -1,6 +1,6 @@
-# Freeride Summit 1.8.3
+# Freeride Summit 1.8.4
 
-Ski, Snowboard und Schneemobil im Rißer-Tal. Dieses Paket enthält die vollständige Webversion und den Cloudflare-Server. Ausgangspunkt war der Stand 1.7.39 von `llitus/freeride` (Commit `981ea432350e7c58fb5eb4f5d5d692dd0f3661b9`).
+Ski, Snowboard, Schneemobil und zu Fuß im Rißer-Tal. Dieses Paket enthält die vollständige Webversion und den Cloudflare-Server. Ausgangspunkt war der Stand 1.7.39 von `llitus/freeride` (Commit `981ea432350e7c58fb5eb4f5d5d692dd0f3661b9`).
 
 ## Direkt zur Gipfelstube
 
@@ -175,6 +175,8 @@ GitHub Pages liefert die Projektdateien direkt aus dem Repository aus.
 | `js/lang.js` | Deutsch und Englisch |
 | `js/village.js`, `js/lodge.js`, `js/apres.js` | Dorf, Hütte mit Wirt, Musik und Darts, Bewegung zu Fuß und Fahreffekte |
 | `js/sled.js` | Schneemobil und Vorschau |
+| `js/foot.js` | Zu Fuß gehen, rennen, springen, Fußspuren |
+| `js/cloth.js` | Bewegte Kleidung: Federn und Stoff-Shader |
 | `js/main.js` | Adaptive Auflösung, Bildschleife, Laden |
 
 Die Skripte sind normale (keine Modul-)Skripte und teilen sich einen globalen Namensraum.

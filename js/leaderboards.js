@@ -39,7 +39,7 @@ function lbFormat(b,v){
  return /_2$/.test(b)?Math.round(v).toLocaleString('en-US')+' pts':fmtT(v)
 }
 async function lbPublish(b,v){
- if(OFFLINE||!riderName||isSled()||!lbValid(b,v))return false;
+ if(OFFLINE||!riderName||noTimes()||!lbValid(b,v))return false;
  try{
   const m=await lbLib(),k=await lbSigner();
   const ev=m.finalizeEvent({kind:30078,created_at:Math.floor(Date.now()/1000),tags:[['d',LB_APP+':'+b],['t',LB_APP+'-'+b]],content:JSON.stringify({n:riderName,v,g:gear.board?1:0})},k.sk);

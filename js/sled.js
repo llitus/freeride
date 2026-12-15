@@ -53,8 +53,8 @@ const sledModel=(()=>{
  g.visible=false;spinner.add(g);return {g,body,trim,glowMat}
 })();
 function showSled(){const on=isSled();sledModel.g.visible=on&&!onFootInLift;
- // Races and timed runs are for ski and snowboard only: getting on the sled ends them without a time.
- if(on&&(race||P.run)){const was=!!race;P.run=null;if(race)clearRace();$("timer").style.display="none";if(typeof started!=="undefined"&&started)toast(was?"Race cancelled · no times on the snowmobile":"Timing cancelled · no times on the snowmobile")}
+ // Races and timed runs are for ski and snowboard only: getting on the sled or walking ends them without a time.
+ if(noTimes()&&(race||P.run)){const was=!!race;P.run=null;if(race)clearRace();$("timer").style.display="none";if(typeof started!=="undefined"&&started)toast((was?'Race cancelled':'Timing cancelled')+(on?' · no times on the snowmobile':' · no times on foot'))}
  if(palette[gear.base])sledModel.body.color.set(lin(palette[gear.base][1]));if(palette[gear.trim]){const c=lin(palette[gear.trim][1]);sledModel.trim.color.set(c);sledModel.glowMat.color.set(c)}}
 // Engine: full power to 100 km/h on the flat and downhill; uphill the reachable speed drops with the grade
 // (about 75 km/h at 30 %, 55 km/h at 60 %). Without throttle the engine brakes gently.

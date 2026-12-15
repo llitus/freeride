@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.3','version');
+test(VERSION==='1.8.4','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyE');test(LANG==='en','language toggle');press('KeyE');
@@ -17,14 +17,14 @@ for(const key of ['ski','board','sled','deepski','deep','deepsled']){
  }
  if(!found)throw Error('missing test spot')
 }
-for(const type of [0,1,2]){
+for(const type of [0,1,2,3]){
  applyGear({...gear,board:type,outfit:0});press('Digit0');vkey('KeyW',true);
- for(let i=0;i<160&&!Lodge.inside();i++)simulate(.016);
+ for(let i=0;i<(type===3?500:160)&&!Lodge.inside();i++)simulate(.016);
  vkey('KeyW',false);
  test(Lodge.inside(),'entry '+type);Lodge.render(.016);
  press('KeyX');test(P.mode==='ski','exit '+type)
 }
-teleport(20,974,0);stand('Gipfelstube');press('KeyW');
+applyGear({...gear,board:2});teleport(20,974,0);stand('Gipfelstube');press('KeyW');
 for(let i=0;i<180&&!Lodge.inside();i++)simulate(.016);
 test(Lodge.inside(),'ski rack');
 vkey('KeyW',true);for(let i=0;i<130;i++)simulate(.016);vkey('KeyW',false);
@@ -51,6 +51,16 @@ const other=acctCollectFor('Unrelated');
 test(!other.best.ski&&!other.lbkey&&!other.steez&&!other.spent,'separate registration');
 enterAs('Unrelated');test(!acctSpent&&!BEST.ski&&gear.board===0,'new profile');
 enterAs('Tester');test(acctSpent===100000&&wallet()===20000&&BEST.ski===13&&gear.board===2,'restored gear and local profile');
+{ // On foot: walk, run, step back, jump, no timed races, every lift, and the state other riders get.
+ applyGear({...gear,board:3});const a=pisteAt(PISTES.find(p=>p.name==='Waldpark'),30);
+ const go3=(keys,n)=>{teleport(a.x,a.z,Math.atan2(a.dx,a.dz));waiting=false;keys.forEach(k=>vkey(k,true));const yaw=P.yaw;for(let i=0;i<n;i++){time+=.016;simulate(.016);for(const k in KP)delete KP[k]}const r=[P.v.x*Math.sin(yaw)+P.v.z*Math.cos(yaw),P.mode];keys.forEach(k=>vkey(k,false));return r};
+ const w=go3(['KeyW'],80),r=go3(['KeyW','ShiftLeft'],80),b=go3(['KeyS'],80);
+ test(w[0]>1.6&&w[0]<2.8&&r[0]>4&&r[0]<6.6&&b[0]<-1&&b[0]>-2,'walk, run, step back');
+ test(go3(['Space'],12)[1]==='air'&&go3(['Space'],90)[1]==='ski','jump on foot');
+ test(validState(packet())&&packet()[10]===3&&noTimes()&&!lbValid(null,null),'foot state');
+ let miss=0;for(const L of LIFTDATA){teleport(L.ax+L.dx*11,L.az+L.dz*11,Math.atan2(-L.dx,-L.dz));waiting=false;vkey('KeyW',true);for(let i=0;i<400&&P.mode==='ski';i++)simulate(.016);vkey('KeyW',false);if(P.mode!=='lift')miss++}
+ test(!miss,'all lifts on foot');press('KeyX')
+}
 applyGear({...gear,board:0,outfit:0});
 let liftFailures=[];
 for(const L of LIFTDATA){

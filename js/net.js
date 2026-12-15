@@ -80,12 +80,13 @@ function makeRider(s,name){
    }
    dst.geometry=owned.get(g)
   }
-  for(const child of src.children)if(!child.isLight)dst.add(copy(child));
+  // Parts this outfit does not wear are left out altogether.
+  for(const child of src.children)if(!child.isLight&&(!child.userData.kp||kitShows(child.userData.kp,kit)))dst.add(copy(child));
   return dst
  }
  const body=copy(spinner),get=o=>nodes.get(o),bones=BONES.map(get),skin=get(SK.body);
  const skeleton=new T.Skeleton(bones,BINV.map(m=>m.clone()));
- skin.bind(skeleton,new T.Matrix4());for(const x of SKINX)get(x.mesh).bind(skeleton,new T.Matrix4());root.add(body);
+ skin.bind(skeleton,new T.Matrix4());for(const x of SKINX)get(x.mesh)?.bind(skeleton,new T.Matrix4());root.add(body);
  const actor={BONES:bones,SK:{head:get(SK.head),ski:SK.ski.map(get),cuff:SK.cuff.map(get),pole:SK.pole.map(get),body:skin},
   deck:get(deck),bootGaiters:bootGaiters.map(get),gear:equipment,
   AN:{...AN,cr:.2,crV:0,phi:0,ctr:0,wob:0,land:0,grabW:0,grabK:0,lean:0,wind:0,tuck:0,slide:0,brakeYaw:0,pole:[0,0]},
@@ -94,8 +95,8 @@ function makeRider(s,name){
  actor.deck.visible=equipment.board===1;actor.bootGaiters.forEach(o=>o.visible=equipment.board===1);{const sl=get(sledModel.g);if(sl)sl.visible=equipment.board===2}
  actor.SK.ski.forEach(o=>o.visible=!equipment.board);actor.SK.cuff.forEach(o=>o.visible=!equipment.board);
  bootsOnly(actor.SK,false);
- if(s[11]===8||(s[10]===2&&(s[11]===3||s[11]===7))){
-  actor.gear={...equipment,board:0};
+ if(s[11]===8||s[10]===3||(s[10]===2&&(s[11]===3||s[11]===7))){
+  actor.gear={...equipment,board:s[10]===3&&s[11]!==8?3:0};
   actor.deck.visible=false;actor.bootGaiters.forEach(o=>o.visible=false);
   get(sledModel.g).visible=false;
   actor.SK.pole.forEach(o=>o.visible=false);actor.SK.cuff.forEach(o=>o.visible=true);
@@ -114,7 +115,7 @@ function removePeer(id,p){freeRider(p);peers.delete(id);trackReset('p'+id)}
 const smallInt=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max;
 function validState(s){
  return Array.isArray(s)&&s.length===27&&s.every(Number.isFinite)&&s.every(v=>Math.abs(v)<1e10)&&
-  smallInt(s[9],OUTFITS.length-1)&&smallInt(s[10],2)&&smallInt(s[11],8)&&(s[11]!==8||(Math.abs(s[0]-16)<=6&&Math.abs(s[2]-988)<=5))&&smallInt(s[12],1)&&
+  smallInt(s[9],OUTFITS.length-1)&&smallInt(s[10],3)&&smallInt(s[11],8)&&(s[11]!==8||(Math.abs(s[0]-16)<=6&&Math.abs(s[2]-988)<=5))&&smallInt(s[12],1)&&
   smallInt(s[13],palette.length-1)&&smallInt(s[14],1)&&smallInt(s[15],palette.length-1)&&smallInt(s[16],patterns.length-1)&&smallInt(s[20],8)&&
   smallInt(s[24],1)&&smallInt(s[25],symbols.length-1)&&s[26]>=0
 }
@@ -350,7 +351,7 @@ function liveFrame(now,dt){
   marker.scale.set(w,w*.203,1);marker.position.y=2.15+w*.115;root.position.copy(p.pos);
   if(!s[11]||s[11]===6){
    root.position.y=hAt(p.pos.x,p.pos.z);
-   groundQuat(p.yaw,normalAt(p.pos.x,p.pos.z,tv4),root.quaternion);if(s[10])root.quaternion.multiply(tq1.setFromAxisAngle(UPV,p.model.actor.AN.brakeYaw))
+   normalAt(p.pos.x,p.pos.z,tv4);if(s[10]===3){root.quaternion.setFromAxisAngle(UPV,p.yaw);footSlope(p.model.actor.AN,tv4,p.yaw,dt)}else groundQuat(p.yaw,tv4,root.quaternion);if(s[10]&&s[10]!==3)root.quaternion.multiply(tq1.setFromAxisAngle(UPV,p.model.actor.AN.brakeYaw))
   }else root.quaternion.setFromAxisAngle(UPV,p.yaw);
   body.rotation.set(p.pitch,0,0,'YXZ');
   const kind=s[11]===7?'cabin':s[11]===6?'tow':s[11]===3?'chair':'';
@@ -371,7 +372,7 @@ function liveFrame(now,dt){
   if(kind==='cabin')marker.position.y+=.76;
   const a=p.model.actor;
   a.SK.pole.forEach(o=>o.visible=!s[10]);
-  a.P.v.set(s[3],s[4],s[5]);
+  a.P.v.set(s[3],s[4],s[5]);a.P.back=s[3]*Math.sin(p.yaw)+s[5]*Math.cos(p.yaw)<-.2;
   Object.assign(a.P,{mode:['ski','air','air','lift','grind','crash','ski','ski'][s[11]],sw:!!s[12],idleT:1,
    edge:p.lean,steer:p.lean,gSlide:p.lean,brakeSide:s[24]?1:-1,tuck:s[17]/100,charge:s[18]/100,
    brake:s[19]/100,grab:s[20]-1,latA:s[21]-40,spinV:s[22]-40,flipV:s[23]-40});

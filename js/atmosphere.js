@@ -11,7 +11,7 @@ function applyTOD(){const d=TOD[tod],e=d.el*PI/180,a=d.az*PI/180;sunDir.set(Math
  renderer.toneMappingExposure=d.exp;stars.visible=d.night>.5&&!snowing;WINMAT.emissiveIntensity=d.win;SK.lamp.intensity=d.lamp;SPARK.value=d.night?.4:1;partU.uCol.value.copy(lin(d.night?'#8ea2c8':'#f4f8ff'))}
 
 const AC={ctx:null,on:store.get('fs3d_snd',true)};const sfx={pop(){},land(){},chime(){},grind(){}};
-function audioInit(){if(AC.ctx)return;try{const C=window.AudioContext||window.webkitAudioContext,ctx=new C();AC.ctx=ctx;const len=ctx.sampleRate*2,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);let b=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;b=(b+.02*w)/1.02;d[i]=w*.5+b*3}
+function audioInit(){if(AC.ctx)return;try{const C=window.AudioContext||window.webkitAudioContext,ctx=new C();AC.ctx=ctx;const len=ctx.sampleRate*2,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);let b=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;b=(b+.02*w)/1.02;d[i]=w*.5+b*3}AC.noise=buf;
  const master=ctx.createGain();master.gain.value=volGain();master.connect(ctx.destination);AC.master=master;
  const mk=(type,f,q)=>{const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;const fl=ctx.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=ctx.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(master);s.start(0,Math.random()*1.9);return{f:fl,g}};
  AC.wind=mk('lowpass',400,.6);AC.carve=mk('bandpass',2400,.9);AC.pow=mk('lowpass',700,.5);AC.grind=mk('bandpass',3600,7);

@@ -24,7 +24,7 @@ function stand(name){hill.active=false;
 function depart(){
  if(naming||!waiting||picker||paused||wardrobe||mapOn()||done||$('help').classList.contains('on'))return;
  waiting=false;$('ready').style.display='none';
- launch(race?13:11);if(!race)freeBar();if(current().k===20)toast('Ride in straight · release Space at the lip · K 120')
+ launch(isFoot()?0:race?13:11);if(!race)freeBar();if(current().k===20)toast('Ride in straight · release Space at the lip · K 120')
 }
 
 function freeBar(){$('racebar').textContent=OFFLINE?STANDBAR:'M map · T chat · Z riders · H help'}
@@ -35,7 +35,7 @@ function go(){releaseAll();
  Object.assign(P,{combo:0,comboT:0,steer:0,edge:0,skidT:0,brake:0,tuck:0,lastAir:0,pushT:0});
  stand();
  trickT=toastT=0;hudT=0;camShake=0;cs.triOK=false;
- $('racebar').style.display='block';if(mode===4)return;if(isSled()){toast('Races only on ski or snowboard');return}
+ $('racebar').style.display='block';if(mode===4)return;if(noTimes()){toast('Races only on ski or snowboard');return}
  const group=new T.Group();scene.add(group);
  race={id:Symbol(),p,group,s:startS(p),t:0,next:0,hit:0,marks:[],base:P.score,idx:3,miss:0,peak:0,lead:64};
  const r=race;
@@ -71,7 +71,7 @@ function raceHUD(){
  $('racebar').textContent=(Math.abs(angle)>1.8?(angle>0?'↶ Turn around':'↷ Turn around'):angle>.1?'◀ Left':angle<-.1?'Right ▶':'▲ Straight on')+'　'+Math.round(target?ahead:Math.hypot(dx,dz))+' m to '+(mark?'the gate':'the finish')+'　'
 }
 function finishRun(lost){
- const r=race,pts=P.score-r.base,score=mode===2?pts:r.t+r.miss*3,key=keyOf(),best=records[key],win=!lost&&!isSled()&&(best==null||(mode===2?score>best:score<best));
+ const r=race,pts=P.score-r.base,score=mode===2?pts:r.t+r.miss*3,key=keyOf(),best=records[key],win=!lost&&!noTimes()&&(best==null||(mode===2?score>best:score<best));
  if(win){records[key]=score;store.set('alpine_records',records)}
  $('resultLabel').textContent=r.p.name+'  /  '+modes[mode][0];
  $('result').textContent=lost?'Caught!':valueOfRun(score);

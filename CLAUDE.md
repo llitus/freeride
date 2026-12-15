@@ -7,7 +7,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 - Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
 - Das Spiel heißt „Freeride“. Alle Texte im Spiel sind Englisch (seit 1.7.29); Orts-, Pisten- und Liftnamen bleiben deutsche Eigennamen.
 - **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
-  in `index.html`, 35-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
+  in `index.html`, 37-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
 - Commit-Nachricht auf Deutsch: `Version X: was neu ist`. Dazu die Co-Authored-By-Zeile.
 - Die alte Karte bleibt. Neue Ideen kommen als kleine Updates dazu.
@@ -16,7 +16,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 
 ## Aufbau
 Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
-core → lang → terrain → render → trees → world → lifts → village → park → effects → rider → physics → animation → atmosphere → sled → ui → net →
+core → lang → terrain → render → trees → world → lifts → village → park → effects → cloth → rider → physics → animation → atmosphere → sled → foot → ui → net →
 input → pistemap → maps → wardrobe → race → leaderboards → account → band → apres → lodge → main (+ `dev.js` nur auf localhost).
 
 **Achtung, Namenskonflikte:** Alle Skripte teilen sich einen globalen Namensraum. Ein doppeltes `const` oder `let`
@@ -33,9 +33,11 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | lifts.js | `LIFTDATA`, Talstationen als offene Garage (`garage`, Einstieg nur von vorne in `checkLifts`), Seilräder und Leuchtpfeile (`liftLights`), `chalet()` (Haus). Seit 1.8.3: `BAY` (Maße der Garage), `bayPad` (ebener Boden), `pylon` (Stütze), `chairParts`/`cabinParts`/`towParts` mit einfachen Fernformen ab `FLEET_NEAR`. Umsehen im Lift: `LiftLook` in physics.js |
 | village.js | Dorf ab 1.7.28: Straßen (`vilRoad`), Dorfplatz mit Weihnachtsmarkt (`VIL.sq`), Kirche, Hotel, Skiverleih, neue Häuser; `genVillage()` aus main.js |
 | park.js | `GATES` (Start-/Zieltore der Zeitmessung), Wälder, `TUNNELS` (Bogen `A:{R,H,Y0}`), `felsTunnel`, `BRIDGES`/`haengebruecke`, `genWaldpark`, `genAdlerkante`, `genFeatures` |
-| rider.js | `gear` (board: 0 Ski, 1 Snowboard, 2 Schneemobil), Outfits, Skelett, `applyGear` |
+| rider.js | `gear` (board: 0 Ski, 1 Snowboard, 2 Schneemobil, 3 zu Fuß; Namen in `SPORTS`), Outfits, Skelett, `applyGear`. Kleidung ab 1.8.4 aus Lagen (`garment`, `shell`, `band`), welche ein Outfit trägt, entscheidet `kitShows` |
 | physics.js | `P` (Spielerzustand, `P.mode`: ski/air/grind/lift/crash/walk), `K` (gedrückte Tasten, z. B. `K.KeyW`), `teleport`, `crash(reason)`, `simulate(dt)`, `checkGates`, `BEST`, `tunnelWalls`, `bridgeRails` |
 | sled.js | Schneemobil, `isSled()`, `showSled()`: Wechsel aufs Mobil bricht Rennen und Zeitmessung ab |
+| cloth.js | Kleidung in Bewegung ab 1.8.4 (`Cloth`): `step` rechnet gedämpfte Federn für Hosenbeine, Ärmel, Saum und Kapuze (Knochen 10–15, 16 = Wind), `compile` macht Flattern, Falten und Stoffstruktur im Shader |
+| foot.js | Zu Fuß ab 1.8.4 (`isFoot()`, `noTimes()` = kein Rennen, keine Zeiten): `stepFoot`, `stepFootAir`, `footSlope`, `footSteps`. `P.mode` bleibt draußen `ski`, `walk` heißt weiter „in der Gipfelstube“ |
 | ui.js | HUD, `toast`, `say`, Minimap, `openMap`, `askName`/`submitName`, `launch`, `resumePlay` |
 | net.js | Multiplayer: zuerst eigener Server (`NET_SERVER`, `wsRoom`), dazu Trystero 0.27 mit Nostr und MQTT als Ausweichwege (`NET_WAYS`), Peers nach Sitzungs-ID `u` zusammengeführt, Zeitstempel-Puffer für flüssige Wiedergabe. Ohne TURN-Server |
 | pistemap.js | Pistenplan (Taste M): Relief, Zoom, Legende, Liste |
