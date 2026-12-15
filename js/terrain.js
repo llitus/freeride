@@ -254,6 +254,9 @@ LIFTS.push({name:'Bogenbahn',kind:'cabin',a:[99,-1110],b:[-12,-1622]});
 // Lifts of the new areas. Each valley station collects the runs of its area.
 LIFTS.push({name:'Gamskarbahn',kind:'cabin',ext:1,a:[-1735,880],b:[-2325,-375]},{name:'Gletscherbahn',kind:'cabin',ext:1,a:[-800,-1310],b:[-1310,-2415]},{name:'Bachlift',ext:1,a:[-735,-1235],b:[-665,-985]},{name:'Hochkogelbahn',kind:'cabin',ext:1,a:[1805,345],b:[2405,-1045]},{name:'Hochkogelbahn Ostgrat',kind:'cabin',ext:1,a:[1776,362],b:[1090,-385]},{name:'Kogellift',ext:1,a:[1865,410],b:[2585,160]},{name:'Sonnleitenbahn',ext:1,a:[1470,1365],b:[2190,1965]},{name:'Skicross-Lift',kind:'tow',ext:1,a:[-790,1292],b:[-742,892]},{name:'Adlerkantenbahn',ext:1,a:[1738,-1140],b:[2335,-1150]});
 Object.assign(PISTES.find(p=>p.name==='Gletscherpipe'),{grade:[.22,.58],bank:46});
+// Runs whose first metres lead through a lift station start behind it: metres along the run (default 9).
+for(const [n,s] of [['Kogelwald',30],['Ostgrat',50],['Kogeltal',52]])PISTES.find(p=>p.name===n).from=s;
+const startS=p=>p.from||9;
 // Fully groomed into the terrain, also where they run close to the old area (they used to keep its bumps).
 for(const n of ['Murmeltier','Ostgrat'])PISTES.find(p=>p.name===n).full=1;
 function smoothArr(a,r){const b=Float32Array.from(a),n=a.length;for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.max(0,i-r);j<=Math.min(n-1,i+r);j++){s+=b[j];c++}a[i]=s/c}}

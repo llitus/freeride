@@ -347,26 +347,6 @@ function rockCol(geo,m){const p=geo.attributes.position,ix=geo.index,n=ix?ix.cou
  const o={x,z,r,top,poly}; if(location.hostname==="localhost")o.dbg=[geo,m.clone()];// shape for tests on localhost
  for(const k of colCells(o)){let a=COLB.get(k);if(!a)COLB.set(k,a=[]);a.push(o)}return o}
 
-function treeGeo(kind){
- const parts=[],tiers=MOBILE?(kind?4:5):(kind?6:7),seg=MOBILE?10:14,height=kind?7.4:6.5;
- parts.push([new T.CylinderGeometry(.095,.21,3.8,6,1,true),'#473833',M4(0,1.9,0)]);
- // Offset, irregular whorls with drooping tips and overhanging layers of snow.
- for(let i=0;i<tiers;i++){
-  const t=i/tiers,r=(kind?2.05:1.75)*Math.pow(1-t,.72),y=.69+t*(height-1.6),a=i*2.37;
-  const h=Math.min(height-y,(kind?2.68:2.26)-t*.54);
-  for(let cap=0;cap<2;cap++){
-   const pos=[],col=cap?(i>tiers-3?'#eff7ff':'#c6daec'):(i%2?'#164436':'#0c342c');
-   function tip(j){
-    const ang=j/seg*TAU+a,f=j%2?.74:1.06,rad=r*f*(.94+.14*Math.sin(ang*5.2+i))*(cap?.91:1);
-    return [Math.sin(ang)*rad,y+(j%2?.32:-.12)+.13*Math.sin(ang*4+i)+(cap?.26+.18*Math.sin(ang*3):0),Math.cos(ang)*rad]
-   }
-   for(let j=0;j<seg;j++)pos.push(...tip(j),...tip((j+1)%seg),.065*Math.sin(a),y+h+(cap?.13:0),.07*Math.cos(a));
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();
-   parts.push([g,(x,py,z,ny)=>cap?ny>.31?col:'#a8c1da':ny>.36?'#315846':col])
-  }
- }
- return mergeGeos(parts)
-}
 // Rock surface (desktop): granite drawn per pixel in world space, so every boulder gets grain, darker bands,
 // thin cracks, lichen patches and snow on its upward faces, however large it is.
 function rockMat(){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.93,flatShading:true});
@@ -449,12 +429,9 @@ const featHOld=(x,z)=>{const a=FBIN.get(bkey(Math.floor(x/FBS),Math.floor(z/FBS)
 const densOld=v=>EDGE_OLD[v]===EDGE[v]&&OH()[v]===HG[v]?DENS[v]:EDGE_OLD[v]>4?forestDensity(axis[v%NV],axis[Math.floor(v/NV)],OH()[v]):0;
 // Old placements read the old snow surface (identical wherever the new runs did not reshape it).
 const OH=()=>HGO||HG,OSL=v=>HGO?Math.hypot(TGXO[v],TGZO[v]):Math.hypot(TGX[v],TGZ[v]);
-function farTreeGeo(){const g=new T.ConeGeometry(1.95,7.4,6,2);g.translate(0,4.1,0);const p=g.attributes.position,a=new Float32Array(p.count*3),lo=lin('#173c31'),hi=lin('#9fb6c4');
- for(let i=0;i<p.count;i++){const t=clamp((p.getY(i)-.6)/7.4,0,1),k=t>.55?.55+.45*sstep(.55,1,t):t*.55;a[i*3]=lerp(lo.r,hi.r,k);a[i*3+1]=lerp(lo.g,hi.g,k);a[i*3+2]=lerp(lo.b,hi.b,k)}
- g.setAttribute('color',new T.BufferAttribute(a,3));return g}
 function genTrees(){
- const NT=MOBILE?2400:7000,NTX=MOBILE?2600:9000,TS=500,TL=Math.ceil(2*WORLD/TS),mats=MOBILE?new T.MeshLambertMaterial({vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.85});
- const kinds=[treeGeo(0),treeGeo(1)],farG=farTreeGeo(),L=[[],[]],mtx=new T.Matrix4(),q=new T.Quaternion();
+ const NT=MOBILE?2400:7000,NTX=MOBILE?2600:9000;
+ const L=[[],[]],mtx=new T.Matrix4(),q=new T.Quaternion();
  for(let i=0,made=0;i<NT*16&&made<NT;i++){const x=(rnd()*2-1)*(OW-12),z=(rnd()*2-1)*(OW-12),v=vIdx(x,z),E=EDGE_OLD[v];
   const glade=ZONE[v]===4&&E>-22;let d=densOld(v);if(glade)d=Math.max(d,.35*(1-sstep(330,420,OH()[v])));
   if(E<(glade?-24:4)&&!glade)continue;if(glade&&E<-24)continue;if(rnd()>d*.9)continue;
@@ -468,16 +445,8 @@ function genTrees(){
   const v=vIdx(x,z);if(EDGE[v]<4||rnd()>DENS[v]*.9)continue;const h=HG[v],sl=Math.hypot(TGX[v],TGZ[v]);if(sl>.85||featH(x,z)>.01||nearLift(x,z,9))continue;
   const k=rnd()<.6?0:1,s=.7+rnd()*.95;q.setFromEuler(te.set((rnd()-.5)*.06,rnd()*TAU,(rnd()-.5)*.06));
   L[k].push({x,z,m:new T.Matrix4().compose(new V3(x,h-.15,z),q.clone(),new V3(s,s*(.85+rnd()*.35),s)),c:.86+rnd()*.16});TREES.push(addCol(x,z,.38*s+.15,h+6*s));n++}});
- // Tiles of 500 m: close tiles show the full trees, distant tiles a light cone in the same place.
- kinds.forEach((g,k)=>{for(let tz=0;tz<TL;tz++)for(let tx=0;tx<TL;tx++){const x0=-WORLD+tx*TS,z0=-WORLD+tz*TS,list=L[k].filter(t=>t.x>=x0&&t.x<x0+TS&&t.z>=z0&&t.z<z0+TS);if(!list.length)continue;
-  let lo=1e9,hi=-1e9;list.forEach(t=>{const y=t.m.elements[13];lo=Math.min(lo,y);hi=Math.max(hi,y)});
-  const sphere=new T.Sphere(new V3(x0+TS/2,(lo+hi)/2+6,z0+TS/2),Math.hypot(TS*.71,(hi-lo)/2+12));
-  const mk=(geo,shadow)=>{const tg=new T.BufferGeometry();for(const a in geo.attributes)tg.setAttribute(a,geo.attributes[a]);if(geo.index)tg.setIndex(geo.index);tg.boundingSphere=sphere;
-   const m=new T.InstancedMesh(tg,mats,list.length);m.frustumCulled=true;list.forEach((t,i)=>{m.setMatrixAt(i,t.m);m.setColorAt(i,new T.Color(t.c,t.c,t.c))});m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m};
-  const near=mk(g,!MOBILE),far=mk(farG,false);far.visible=false;if(!treeMeshes[k])treeMeshes[k]=near;
-  TREE_TILES.push({near,far,x0,z0,x1:x0+TS,z1:z0+TS,f:false})}});
  for(const p of [PISTES[6],PISTES[10]]){
-  const trees=p.k===6,geo=trees?kinds[0]:rockGeo(42),list=[];
+  const trees=p.k===6,geo=trees?null:rockGeo(42),list=[];
   for(let s=55,i=0;s<p.L-60;s+=trees?9:34,i++){
    const a=pisteAt(p,s);
    for(const sign of [-1,1]){
@@ -490,9 +459,10 @@ function genTrees(){
    }
   }
   if(!list.length)continue;
-  const m=new T.InstancedMesh(geo,trees||MOBILE?mats:rockMat(),list.length);list.forEach((a,i)=>{m.setMatrixAt(i,a);m.setColorAt(i,new T.Color(1,1,1))});m.frustumCulled=false;m.castShadow=true;scene.add(m)
+  if(trees){for(const m of list)L[0].push({m,c:1});continue}
+  const m=new T.InstancedMesh(geo,MOBILE?new T.MeshLambertMaterial({vertexColors:true}):rockMat(),list.length);list.forEach((a,i)=>{m.setMatrixAt(i,a);m.setColorAt(i,new T.Color(1,1,1))});m.frustumCulled=false;m.castShadow=true;scene.add(m)
  }
- mountainWoods(kinds,mats);
+ mountainWoods(L);Firs.plant(L);
  const rmat=MOBILE?new T.MeshLambertMaterial({vertexColors:true}):rockMat(),RN=MOBILE?320:800,RNX=MOBILE?280:760;
  const rocks=[rockGeo(1),rockGeo(7)].map(g=>{const m=new T.InstancedMesh(g,rmat,RN+RNX);m.castShadow=!MOBILE;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m});
  // rc counts as the old world did (it steers the old random draws); put is where rocks really go.
@@ -554,9 +524,9 @@ function rockLOD(p){
   t.mesh.castShadow=t.mesh.receiveShadow=!far&&!MOBILE
  }
 }
-// Distant tree tiles swap to light cones.
-const TREE_FAR=MOBILE?380:620;
-function treeLOD(p){for(const t of TREE_TILES){const dx=Math.max(t.x0-p.x,0,p.x-t.x1),dz=Math.max(t.z0-p.z,0,p.z-t.z1),f=Math.hypot(dx,dz)>TREE_FAR+(t.f?-40:40);if(f!==t.f){t.f=f;t.near.visible=!f;t.far.visible=f}}
+// Distant tree tiles swap to pictures of the same trees (js/trees.js).
+const TREE_FAR=MOBILE?380:620,TREE_NEAR=MOBILE?170:330;
+function treeLOD(p){for(const t of TREE_TILES){const dx=Math.max(t.x0-p.x,0,p.x-t.x1),dz=Math.max(t.z0-p.z,0,p.z-t.z1),f=Math.hypot(dx,dz)>TREE_NEAR+(t.f?-30:30);if(f!==t.f){t.f=f;t.near.visible=!f;t.far.visible=f}}
  for(const f of EXTF){const v=Math.hypot(f.cx-p.x,f.cz-p.z)<TREE_FAR;if(f.mesh.visible!==v)f.mesh.visible=v}}
 
 // Start and finish gates: where no other run is close, so gates of runs sharing a station do not overlap.

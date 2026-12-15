@@ -212,7 +212,7 @@ const Lodge=(()=>{
   P.run=null;P.lift=null;P.mode='walk';P.yaw=PI;P.sw=false;P.p.set(X,floor,Z+3);P.v.set(0,0,0);
   P.edge=P.tuck=P.brake=P.latA=P.skid=P.steer=P.comboT=P.combo=P.sledThr=0;
   trackReset('me');resetAir();sfx.grind(0);$('timer').style.display='none';
-  document.body.classList.add('atLodge');$('lodge').hidden=false;
+  document.body.classList.add('atLodge');$('lodge').hidden=false;Apres.title();
   snap=true;dancing=false;sip=0;roundT=0;free=null;game=null;lastText='';hud()
  }
  function detach(){
@@ -411,6 +411,7 @@ const Lodge=(()=>{
    add('KeyR','Round for all · 50,000','Lokalrunde · 50.000',no||full||w<MENU.round.price)
   }else if(z==='darts')add('KeyF','Play darts','Darts spielen');
   add('Space',dancing?'Stop dancing':'Dance',dancing?'Pause':'Tanzen');
+  if(z!=='bar'||!touchOn)add('KeyN','Next song','Nächstes Lied');
   return list
  }
  function hud(){
@@ -460,6 +461,7 @@ const Lodge=(()=>{
   if(c==='Space'){if(!busy&&!slide&&sip<=0){dancing=!dancing;hud()}return}
   if(c==='KeyC'){order('cocoa');return}
   if(c==='KeyR'){order('round');return}
+  if(c==='KeyN'){Apres.skip();return}
   if(c==='KeyF'||c==='Enter'){if(zone()==='darts')startDarts();else order()}
  }
  $('lodgeChat').hidden=OFFLINE;

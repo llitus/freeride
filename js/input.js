@@ -3,7 +3,7 @@
 const KEYMAP=[
  ['Riding',[['W','Push · start'],['S','Brake'],['A D','Steer'],['Space','Hold to charge, release to jump'],['X','Back to the run'],['R','Restart'],['P','Pause']]],
  ['In the air',[['A D','Spin'],['W S','Front · back flip'],['Space','Mute grab'],['Q','Tail grab'],['F','Safety grab'],['Shift','Japan grab'],['','Grabs work with every spin and flip. Let go before landing.']]],
- ['Menus',[['M','Map · runs, lifts, maps'],['G','Game mode'],['I','Gear'],['O','Change outfit'],['L','Leaderboards'],['C','Build · 1–5 · Z undo'],['U','Volume'],['0','Après-Ski · Gipfelstube']]],
+ ['Menus',[['M','Map · runs, lifts, maps'],['G','Game mode'],['I','Gear'],['O','Change outfit'],['L','Leaderboards'],['C','Build · 1–5 · Z undo'],['U','Volume'],['0','Après-Ski · Gipfelstube'],['9','Add a password']]],
  ['Live & view',[['T','Chat'],['Z','Riders · 1–9 teleport'],['Y','Spectate · Y next'],['V','Camera'],['K','Time of day'],['N','Snowfall'],['B','Touch controls on/off'],['E','English · Deutsch'],['H','This help']]]
 ];
 const HELPTEXT=[
@@ -32,8 +32,8 @@ function closeHelp(){$('help').classList.remove('on');helpKind=''}
 function openCrew(){releaseAll();closeHelp();picker='crew';crewPage=0;$('picker').hidden=false;roster()}
 function closeBuild(){buildOpen=false;$('bp').classList.remove('on')}
 function raceBack(){
- const r=race,a=pisteAt(r.p,clamp(r.s-8,9,r.p.L-48));race=null;
- teleport(a.x,a.z,Math.atan2(a.dx,a.dz));race=r;r.offLine=false;r.t+=2;r.s=clamp(r.s-8,9,r.p.L-48);
+ const r=race,a=pisteAt(r.p,clamp(r.s-8,startS(r.p),r.p.L-48));race=null;
+ teleport(a.x,a.z,Math.atan2(a.dx,a.dz));race=r;r.offLine=false;r.t+=2;r.s=clamp(r.s-8,startS(r.p),r.p.L-48);
  stand();
  P.combo=P.comboT=P.steer=P.edge=P.skidT=0;$('timer').style.display='block';raceHUD();toast('Back on the run  +2 s')
 }
@@ -117,6 +117,7 @@ function uiKey(c){
  }
  if(c==='Escape'){if(buildOpen)closeBuild();else openMap();return}
  if(paused){resumePlay();if(c==='KeyP')return}
+ else if(c==='Digit9'){acctProtect();return}
  else if(c==='KeyP'){releaseAll();paused=true;$('pause').style.display='flex';return}
  if(c==='KeyX'){returnToSnow();return}
  if(c==='KeyC'){if(race){toast('Building only in free ride');return}buildOpen=!buildOpen;$('bp').classList.toggle('on',buildOpen);return}
@@ -137,10 +138,11 @@ addEventListener('keydown',e=>{
   if(e.isComposing)return;
   if(e.key==='Tab'||document.activeElement===$('switchLanguage')&&['Enter',' '].includes(e.key))return;
   if(e.key==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(!e.repeat&&!$('identity').hidden)submitName();return}
-  if(e.key==='F2'){e.preventDefault();acctLogout();return}
-  if(document.activeElement!==$('riderName')&&document.activeElement!==$('riderPass')&&!$('identity').hidden){
-   const f=$('riderName');f.focus();
-   if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();f.value=(f.value+e.key).slice(0,16)}
+  if(pwMode&&e.key==='Escape'){e.preventDefault();pwClose();return}
+  if(e.key==='F2'){e.preventDefault();if(!pwMode)acctLogout();return}
+  if(!['riderName','riderPass','riderPass2'].includes(document.activeElement?.id)&&!$('identity').hidden){
+   const f=$(pwMode?'riderPass':'riderName');f.focus();
+   if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();f.value=(f.value+e.key).slice(0,pwMode?64:16)}
   }
   return
  }
@@ -212,11 +214,14 @@ function tuiSync(){
  $('nameGo').addEventListener('pointerdown',e=>{e.preventDefault();if(naming&&!$('identity').hidden)submitName()});
  $('acctInfo').addEventListener('click',e=>{if(e.target.id==='acctOut'){e.preventDefault();acctLogout()}});
  function updateLoginLabel(){
+  if(pwMode){$('nameError').textContent='';return}
   acctConfirm='';$('loginLabel').textContent=$('riderPass').value?'Sign in or register':'Hit the slopes';
   acctShow()
  }
  $('riderName').addEventListener('input',updateLoginLabel);
  $('riderPass').addEventListener('input',updateLoginLabel);
+ $('riderPass2').addEventListener('input',updateLoginLabel);
+ $('pwBack').addEventListener('click',e=>{e.preventDefault();pwClose()});
  // The map and the result buttons can simply be tapped.
  const tap=(el,fn)=>el&&el.addEventListener('click',e=>{e.preventDefault();unlock();fn(e)});
  tap($('zoom'),()=>mapKey('KeyZ'));tap($('zin'),()=>zoomMap(1.4));tap($('zout'),()=>zoomMap(1/1.4));tap($('mx'),()=>closeMap());tap($('fly'),()=>mapKey('KeyF'));

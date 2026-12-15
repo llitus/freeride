@@ -58,3 +58,9 @@ body.atLodge #buzz{top:max(16px,env(safe-area-inset-top))}
  body.atLodge #toast{bottom:calc(250px + env(safe-area-inset-bottom,0px))!important}
  body.atLodge #buzz{top:92px}
 }
+/* Add a password (key 9) */
+#identity #riderPass2{display:block;width:100%;min-width:0;outline:none;margin-top:10px;font-size:18px!important}
+#identity #riderPass2[hidden],#identity #pwBack[hidden],#identity #nameInfo[hidden]{display:none}
+#identity #riderName[readonly]{opacity:.7}
+#identity #pwBack{pointer-events:auto!important;cursor:pointer!important;display:block;margin:12px auto 0;padding:8px 14px;border:0;background:none;color:var(--mute);font:600 14px Barlow,sans-serif;text-decoration:underline;text-underline-offset:3px}
+#identity #pwBack:hover,#identity #pwBack:focus-visible{color:var(--snow)}

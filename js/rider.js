@@ -16,17 +16,18 @@ const OUTFITS=[
  ['Expedition','#f26b1d','#2a2f36','#2a2f36','#f4f4f2','#ffd23f',100000,{coat:1,fur:1,bigpack:1}],
  ['Blue Bull Helmet','#1d2a5a','#ffcb3d','#14193a','#0b2884','#ffcb3d',500000,{noPack:1,baggy:1,loose:1}],
  ['JAKO Jacket Neon','#ff3b1f','#111111','#1a1a1a','#111111','#ff7a1a',1000000,{noPack:1}],
- ['Jesper Tjäder','#005293','#fecb00','#f2f2f2','#fecb00','#005293',5000000,{}]
+ ['Jesper Tjäder','#1166dd','#1166dd','#f3f6fa','#18233f','#13233f',5000000,{noPack:1,baggy:1,anorak:1,blueLens:1}]
 ].forEach(([name,jacket,yoke,pants,helmet,acc,need,form])=>OUTFITS.push({...OUTFITS[0],name,jacket,yoke,pants,helmet,acc,pack:yoke,skiAcc:acc,frame:helmet,ski:pants,need,form}));
 OUTFITS.find(o=>o.name==='Park Rat').glove='#2b2f3a';OUTFITS.find(o=>o.name==='Speed Suit').gaiter='#e8112d';
 OUTFITS.find(o=>o.name==='Expedition').pack='#3f4a3a';
+Object.assign(OUTFITS.find(o=>o.name==='Jesper Tjäder'),{glove:'#12161f',gaiter:'#0e1219',frame:'#e9eef5',boot:'#161a21',ski:'#11151d'});
 const kitLocked=o=>!!o&&!!o.need&&steez<o.need,kitNeed=o=>o.name+' · unlocks at '+o.need.toLocaleString(LANG)+' Steez';
 // The saved outfit is kept by name since 1.7.37 (the list changed); older saves are translated from the old order.
 let OUT=(()=>{const old=['Ember','Glacier','Moss','Summit Red','Cobalt','Raspberry','Sunbeam','Retro','Aurora','Blue Bull Helmet','JAKO Jacket Neon','Jesper Tjäder'],
  name=store.get('fs3d_kitname',null)||old[store.get('fs3d_kit',0)]||'Ember';return OUTFITS.find(o=>o.name===(name==="Jesper Tjäden"?"Jesper Tjäder":name))||OUTFITS[0]})();
 // Which outfit parts are worn: 'pack' (small avalanche pack), 'straps' (its shoulder straps, also on the big pack),
 // 'helmet' (shell, vents, ear pads) and the add-ons named in the outfit's form.
-function kitShows(k,kit){const f=kit.form||{};return k==='pack'?!f.noPack&&!f.bigpack:k==='straps'?!f.noPack:k==='helmet'?!f.beanie:!!f[k]}
+function kitShows(k,kit){const f=kit.form||{};return k==='pack'?!f.noPack&&!f.bigpack:k==='straps'?!f.noPack:k==='helmet'?!f.beanie:k==='stdLens'?!f.blueLens:!!f[k]}
 function kitOn(o,kit=OUT){return !o.userData.kp||kitShows(o.userData.kp,kit)}
 const KPARTS=[],SKINX=[];
 function applyKitForm(kit=OUT,map=o=>o){for(const o of KPARTS){const t=map(o);if(t)t.visible=kitShows(o.userData.kp,kit)}}
@@ -45,6 +46,13 @@ LENS.onBeforeCompile=shader=>{
  vec3 mirrorRay=reflect(-normalize(vViewPosition),normal);
  float ridge=.11*sin(mirrorRay.x*11.)+.04*sin(mirrorRay.x*26.);
  totalEmissiveRadiance+=mix(vec3(.12,.025,.014),vec3(.92,.44,.09),smoothstep(ridge-.06,ridge+.08,mirrorRay.y))+.44*vec3(1.,.73,.35)*smoothstep(.93,.99,mirrorRay.y);`)
+};
+const LENSB=LENS.clone();LENSB.color=lin('#1f5fff');LENSB.emissive=lin('#04206a');
+LENSB.onBeforeCompile=shader=>{
+ shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+ vec3 mirrorRay=reflect(-normalize(vViewPosition),normal);
+ float ridge=.11*sin(mirrorRay.x*11.)+.04*sin(mirrorRay.x*26.);
+ totalEmissiveRadiance+=mix(vec3(.01,.03,.16),vec3(.03,.2,.95),smoothstep(ridge-.06,ridge+.08,mirrorRay.y))+.5*vec3(.7,.85,1.)*smoothstep(.93,.99,mirrorRay.y);`)
 };
 const palette=[['Midnight','#102741'],['Glacier','#31e5e2'],['Ember','#ff4735'],['Lemon','#ffda32'],['Violet','#9653fa'],['Snow','#f4f9ff'],['Pink','#ff3986'],['Moss','#5ed38d']];
 palette.push(['Tangerine','#ff8525'],['Lagoon','#018ba0'],['Charcoal','#262634'],['Lilac','#c7adff'],['Lime','#baf529'],['Cherry','#96113c'],['Sand','#f4c996'],['Ice Blue','#86c4ff']);
@@ -149,7 +157,7 @@ function setBone(i,a,b,hint,BONES){frameMat(fm1,a,tv4.subVectors(b,a),hint);cons
  const skirt=new T.CylinderGeometry(.13,.122,.075,20,1,true,.95,TAU-1.9);skirt.scale(1,1,1.13);skirt.translate(0,.087,-.006);hd.add(tagKp(part(skirt,(x,y,z)=>y<.056?'#1a1d22':'helmet',SHELL),'helmet'));
  const brim=new T.CylinderGeometry(.134,.132,.018,18,1,true,-1.05,2.1);brim.scale(1,1,1.13);brim.translate(0,.128,-.004);hd.add(tagKp(part(brim,()=>'helmet',SHELL),'helmet'));
  const fr=new T.CylinderGeometry(.137,.134,.062,22,1,true,-1.2,2.4);fr.scale(1,1,1.13);fr.translate(0,.093,-.004);hd.add(part(fr,()=>'frame',SHELL));
- const ln=new T.CylinderGeometry(.1395,.1365,.046,22,1,true,-1.08,2.16);ln.scale(1,1,1.13);ln.translate(0,.094,-.004);const lens=new T.Mesh(ln,LENS);hd.add(lens);
+ const ln=new T.CylinderGeometry(.1395,.1365,.046,22,1,true,-1.08,2.16);ln.scale(1,1,1.13);ln.translate(0,.094,-.004);const lens=new T.Mesh(ln,LENS);hd.add(tagKp(lens,'stdLens'),tagKp(new T.Mesh(ln,LENSB),'blueLens'));
  const st=new T.CylinderGeometry(.133,.131,.032,20,1,true,1.15,TAU-2.3);st.scale(1,1,1.13);st.translate(0,.094,-.006);hd.add(part(st,(x,y,z)=>Math.abs(y-.094)<.005?'#f4f6f8':'acc'));
  const lamp=new T.SpotLight(0xfff2d8,0,70,.45,.55,1.3);lamp.position.set(0,.22,.14);const lt=new T.Object3D();lt.position.set(0,-.6,8);hd.add(lamp,lt);lamp.target=lt;SK.lamp=lamp;
  SK.hand=[],SK.pole=[],SK.ski=[],SK.cuff=[];
@@ -205,10 +213,10 @@ function setBone(i,a,b,hint,BONES){frameMat(fm1,a,tv4.subVectors(b,a),hint);cons
  }
  // Outfit cuts (since 1.7.37): extra skinned layers and add-on parts that only some outfits wear (see kitShows).
  const CLOTH2=CLOTH.clone();CLOTH2.side=T.DoubleSide;CLOTH2.skinning=true;CLOTH2.onBeforeCompile=CLOTH.onBeforeCompile;
- const layer=(k,build)=>{P3=[];KEY=[];SI=[];SW=[];IDX=[];build();
+ const layer=(k,build,mat=CLOTH2,uv=null)=>{P3=[];KEY=[];SI=[];SW=[];IDX=[];build();
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P3,3));g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(P3.length),3));
   g.setAttribute('skinIndex',new T.Uint16BufferAttribute(SI,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(SW,4));g.setIndex(IDX);g.computeVertexNormals();
-  const m=new T.SkinnedMesh(g,CLOTH2);m.frustumCulled=false;m.castShadow=true;skel.add(m);m.bind(body.skeleton,new T.Matrix4());SKINX.push({geo:g,keys:KEY.slice(),mesh:m});return tagKp(m,k)};
+  if(uv)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));const m=new T.SkinnedMesh(g,mat);m.frustumCulled=false;m.castShadow=true;skel.add(m);m.bind(body.skeleton,new T.Matrix4());SKINX.push({geo:g,keys:KEY.slice(),mesh:m});return tagKp(m,k)};
  // Baggy trousers: wide, straight legs that bunch over the boots.
  layer('baggy',()=>{for(const s of[1,-1]){const a=new V3(s*LEN.hipX,LEN.hipY,0),bm=frameMat(new T.Matrix4(),a,DN,FW),it=BI.th[s>0?0:1],is=BI.sh[s>0?0:1];
   tube([[-.075,.104,.104,-.012,2],[0,.124,.126,-.008,2],[.1,.132,.136,-.002,2],[.25,.128,.132,.004,2],[.37,.12,.126,.01,2],[.45,.118,.124,.012,2],[.55,.122,.126,.008,2],[.6,.127,.131,.006,2],[.645,.124,.128,.004,2],[.67,.106,.11,0,2]],
@@ -220,6 +228,49 @@ function setBone(i,a,b,hint,BONES){frameMat(fm1,a,tv4.subVectors(b,a),hint);cons
  // Long expedition parka: flares over the hips down to mid-thigh, zip and hem in the accent colour.
  layer('coat',()=>tube([[.26,.194,.144,.004,2.5],[.12,.192,.144,.004,2.4],[.02,.199,.152,0,2.3],[-.07,.21,.165,-.004,2.2],[-.16,.226,.182,-.008,2.1],[-.25,.24,.196,-.01,2],[-.275,.238,.194,-.01,2]],
   new T.Matrix4(),seg+4,y=>[BI.pel,BI.che,sstep(.08,.27,y)],(y,x,z,r)=>r>=5?'acc':Math.abs(x)<.016&&z>0?'yoke':'jacket',false,false));
+ // Jesper Tjäder (redone in 1.8.1): a long, roomy blue anorak with a navy chest band, hood, face mask and action camera.
+ const AN0=[[-.235,.212,.19,.03,2.3],[-.22,.234,.212,.032,2.3],[-.18,.238,.214,.03,2.3],[-.08,.231,.196,.016,2.4],[.03,.224,.179,.003,2.45],[.145,.218,.17,0,2.5],[.145,.2185,.1705,0,2.5],[.245,.216,.167,0,2.55],[.245,.2155,.1665,0,2.55],[.36,.215,.16,-.002,2.7],[.45,.212,.146,-.006,2.8],[.5,.196,.13,-.01,2.6],[.535,.146,.112,-.008,2.2],[.555,.104,.1,0,2]];
+ const chestW=y=>[BI.pel,BI.che,sstep(.06,.27,y)];
+ layer('anorak',()=>{
+  tube(AN0,new T.Matrix4(),seg+8,chestW,(y,x,z,r)=>r<1?'#0c47a3':r===6||r===7?'acc':'jacket',false,false);
+  // The hem hangs over the thighs and moves with them, so the trousers never poke through.
+  for(let i=0;i<P3.length/3;i++){const x=P3[i*3],y=P3[i*3+1],z=P3[i*3+2];if(y>-.03)continue;
+   const w=sstep(.03,.2,-y)*lerp(.25,.8,sstep(-.05,.09,z)),q=sstep(-.07,.07,x);SI.splice(i*4,4,BI.pel,BI.th[0],BI.th[1],0);SW.splice(i*4,4,1-w,w*q,w*(1-q),0)}
+  // Wide sleeves that bunch a little above black cuffs.
+  for(const s of[1,-1]){const a=new V3(s*LEN.shX,LEN.lum+LEN.chest+LEN.shY,-.01),bm=frameMat(new T.Matrix4(),a,DN,BK),iu=BI.ua[s>0?0:1],ifa=BI.fa[s>0?0:1];
+   tube([[-.05,.05,.05,0,2],[-.01,.076,.078,0,2],[.07,.081,.082,0,2],[.15,.077,.079,0,2],[.24,.07,.073,0,2],[.29,.075,.075,0,2],[.36,.067,.068,0,2],[.42,.072,.071,0,2],[.47,.068,.067,0,2],[.5,.059,.058,0,2],[.5,.06,.059,0,2],[.53,.058,.057,0,2]],
+    bm,seg,y=>y<.1?[BI.che,iu,sstep(-.035,.09,y)]:[iu,ifa,sstep(.22,.36,y)],(y,x,z,r)=>r>=10?'#12161f':r===5?'#0f5ccb':'jacket',true,false)}
+ });
+ // The print follows the cloth: band lettering and a peak above it, on the chest and on the back.
+ {const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');
+  // Upper half: front, lower half: back. Each shows the jacket from 14 to 36 cm above the hips.
+  const peak=(cx,cy,h)=>{x.beginPath();x.moveTo(cx,cy-h);x.lineTo(cx+h*.62,cy+h*.1);x.lineTo(cx+h*.16,cy-h*.12);x.lineTo(cx-h*.1,cy+h*.28);x.lineTo(cx-h*.05,cy-h*.18);x.lineTo(cx-h*.5,cy+h*.05);x.closePath();x.fill()};
+  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+  const word=(y,size,gap)=>{x.font='700 '+size+'px "Barlow Condensed",Arial';const t='FREERIDE',w=[...t].map(q=>x.measureText(q).width+gap);let at=512-w.reduce((a,b)=>a+b,0)/2;[...t].forEach((q,i)=>{x.fillText(q,at+w[i]/2,y);at+=w[i]})};
+  word(195,88,24);peak(590,104,74);
+  word(451,92,30);peak(512,340,86);
+  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.anisotropy=4;
+  const PR=CLOTH.clone();PR.skinning=true;PR.map=map;PR.transparent=true;PR.depthWrite=false;PR.alphaTest=.08;PR.polygonOffset=true;PR.polygonOffsetFactor=-2;
+  const uv=[],ring=y=>{let i=0;while(i<AN0.length-2&&AN0[i+1][0]<y)i++;const a=AN0[i],b=AN0[i+1],f=clamp((y-a[0])/((b[0]-a[0])||1),0,1);return [1,2,3,4].map(j=>lerp(a[j],b[j],f))};
+  layer('anorak',()=>{for(const back of[0,1]){const base=P3.length/3,NX=18,YS=[.145,.19,.245,.3,.36];
+   for(const y of YS)for(let i=0;i<=NX;i++){const u=i/NX,a=(back?PI:0)+(u-.5)*1.9,[rx,rz,zc,pe]=ring(y),e=2/pe,sa=Math.sin(a),ca=Math.cos(a),[b0,b1,w]=chestW(y);
+    P3.push(Math.sign(sa)*Math.pow(Math.abs(sa),e)*(rx+.005),y,Math.sign(ca)*Math.pow(Math.abs(ca),e)*(rz+.005)+zc);KEY.push('#ffffff');SI.push(b0,b1,0,0);SW.push(1-w,w,0,0);
+    uv.push(u,(back?0:.5)+(y-.145)/.215*.5)}
+   for(let r=0;r<YS.length-1;r++)for(let i=0;i<NX;i++){const a=base+r*(NX+1)+i,b=a+1,q=a+NX+1,d=q+1;IDX.push(a,b,q,b,d,q)}}},PR,uv).castShadow=false}
+ // Big hood resting on the back, black mask up to the goggles, small peak on the thigh.
+ const ah=new T.SphereGeometry(1,20,14);ah.scale(.158,.125,.1);ah.rotateX(.42);ah.translate(0,.29,-.14);che.add(tagKp(part(ah,(x,y,z)=>z>-.1&&y>.36?'#0c47a3':'jacket'),'anorak'));
+ const ac=new T.TorusGeometry(.112,.034,10,28);ac.rotateX(PI/2);ac.scale(1,1,1.02);ac.translate(0,.302,-.016);che.add(tagKp(part(ac,()=>'jacket'),'anorak'));
+ const mk=new T.SphereGeometry(.0905,20,12,0,TAU,PI*.45,PI*.55);mk.scale(.93,1.13,1.06);mk.translate(0,.106,.019);hd.add(tagKp(part(mk,()=>'gaiter'),'anorak'));
+ const th0=new T.CircleGeometry(.024,3,PI/2);th0.rotateZ(PI);th0.translate(.018,.17,.139);BONES[BI.th[0]].add(tagKp(part(th0,()=>'acc'),'anorak'));
+ // Helmet: silver sides, sun and bull lettering on the forehead, camera on top.
+ for(const s of[1,-1]){const sd=new T.SphereGeometry(.1292,12,8,s>0?PI*.72:-PI*.12,PI*.4,PI*.2,PI*.3);sd.scale(1,1,1.13);sd.translate(0,.118,-.006);hd.add(tagKp(part(sd,(x,y)=>y>.188?'#ffc62b':'#b9c4d2',SHELL),'anorak'))}
+ {const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');x.fillStyle='#ffc62b';x.beginPath();x.arc(256,112,82,0,TAU);x.fill();
+  x.textAlign='center';x.textBaseline='middle';x.font='italic 900 104px "Barlow Condensed",Arial';x.lineWidth=16;x.lineJoin='round';x.strokeStyle='#f4f7fb';x.strokeText('BLUE BULL',256,150);x.fillStyle='#1c49b8';x.fillText('BLUE BULL',256,150);
+  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.anisotropy=4;
+  const g=new T.SphereGeometry(.1305,16,8,PI/2-.62,1.24,.62,.62);g.scale(1,1,1.13);g.translate(0,.118,-.006);hd.add(tagKp(new T.Mesh(g,new T.MeshStandardMaterial({map,transparent:true,alphaTest:.1,roughness:.4})),'anorak'))}
+ const cm=new T.BoxGeometry(.052,.038,.032);cm.translate(0,.272,.03);hd.add(tagKp(part(cm,()=>'#14171d',SHELL),'anorak'));
+ const cl=new T.CylinderGeometry(.012,.012,.008,14);cl.rotateX(PI/2);cl.translate(.012,.276,.049);hd.add(tagKp(part(cl,()=>'#5d6b80',SHELL),'anorak'));
+ const cf0=new T.BoxGeometry(.026,.02,.03);cf0.translate(0,.25,.022);hd.add(tagKp(part(cf0,()=>'#22262e'),'anorak'));
  // Knit beanie with a turned-up cuff and a pompom.
  const bn=new T.SphereGeometry(.117,22,12,0,TAU,0,PI*.56);bn.scale(1,1.14,1.1);bn.translate(0,.12,-.012);
  hd.add(tagKp(part(bn,(x,y,z,kit)=>Math.sin(Math.atan2(x,z)*18)>.6?'#'+new T.Color(kit.helmet).multiplyScalar(.8).getHexString():'helmet'),'beanie'));

@@ -115,7 +115,7 @@ const BUILT=[];
 function buildObj(t,x,z,dx,dz,save=true){let o={t,x,z,dx,dz};
  if(t==='k1'||t==='k2'){const p=t==='k1'?[2.4,9.5,9,14,5]:[3.6,13.5,14,20,6];const f=regFeat(mkJump(x,z,dx,dz,...p));buildOverlay(f);o.f=f}
  else if(t==='bx'||t==='rl'){o.r=mkRail(t==='bx'?'box':'rail',x,z,dx,dz,t==='bx'?10:12,t==='bx'?.45:.85)}
- else if(t==='tr'){const g=new T.Mesh(treeMeshes[0].geometry,treeMeshes[0].material);const h=hAt(x,z);g.position.set(x,h-.15,z);g.scale.setScalar(1.1);g.castShadow=true;scene.add(g);o.m=g;o.c=addCol(x,z,.55,h+7)}
+ else if(t==='tr'){const F=Firs.make(),g=new T.Mesh(F.near[0],F.mat);g.customDepthMaterial=F.depth;const h=hAt(x,z);g.position.set(x,h-.15,z);g.scale.setScalar(1.1);g.castShadow=true;scene.add(g);o.m=g;o.c=addCol(x,z,.55,h+7)}
  BUILT.push(o);if(save)store.set('fs3d_build',BUILT.map(b=>[b.t,b.x,b.z,b.dx,b.dz]));return o}
 function build(t){if(t==='z'){const o=BUILT.pop();if(!o)return;if(o.f)unregFeat(o.f);if(o.r)removeRail(o.r);if(o.m){scene.remove(o.m);remCol(o.c)}store.set('fs3d_build',BUILT.map(b=>[b.t,b.x,b.z,b.dx,b.dz]));toast('Removed');return}
  if(P.mode!=='ski'){toast('Stand on the snow to build');return}const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw),d=t[0]==='k'?22:t==='tr'?9:12;buildObj(t,P.p.x+fx*d,P.p.z+fz*d,fx,fz);toast({k1:'Medium kicker',k2:'Big kicker',bx:'Box',rl:'Rail',tr:'Tree'}[t]+' placed')}
@@ -140,18 +140,20 @@ function returnToSnow(){
  let best=Infinity,target;
  for(const p of PISTES)for(let i=0;i<=p.n;i++){
   const d=(P.p.x-p.X[i])**2+(P.p.z-p.Z[i])**2;
-  if(d<best){best=d;target=pisteAt(p,clamp(i*p.ds-5,9,p.L-45))}
+  if(d<best){best=d;target=pisteAt(p,clamp(i*p.ds-5,startS(p),p.L-45))}
  }
  const start=P.start;teleport(target.x,target.z,Math.atan2(target.dx,target.dz));P.start=start;stand(zoneInfo()?.name)
 }
 // A display name is required on each visit. Nothing is transmitted before confirmation.
-let riderName='',naming=true,crewPage=0;
+let riderName='',naming=true,crewPage=0,guestHint=0;
 function askName(){
+ pwClose();
  releaseAll();naming=true;$('identity').hidden=false;
  const field=$('riderName');field.value=riderName||store.get('alpinNick9','');
  $('nameError').textContent='';field.focus?.();field.select?.();$('riderPass').value='';acctConfirm='';$('loginLabel').textContent='Hit the slopes';acctShow()
 }
 function submitName(){
+ if(pwMode){pwSave();return}
  const field=$('riderName'),name=field.value.trim();
  if(!/^[A-Za-z0-9ÄÖÜäöüß_-]{1,16}$/.test(name)){
   $('nameError').textContent='Use 1–16 characters: letters, numbers, _ and -.';return
@@ -173,7 +175,8 @@ function enterAs(name){
   if(OUT!==OUTFITS[Math.max(0,outfit)]||Object.keys(g).some(k=>gear[k]!==g[k]))applyGear({...g,outfit:Math.max(0,outfit)})
  }
  if(kitLocked(OUT))wearKit(0);
- field.blur?.();$('identity').hidden=true;$('riderPass').blur?.();releaseAll();nextSync=0;if(!room)retryAt=0;liveLabel()
+ field.blur?.();$('identity').hidden=true;$('riderPass').blur?.();releaseAll();nextSync=0;if(!room)retryAt=0;liveLabel();
+ clearTimeout(guestHint);if(!OFFLINE)guestHint=setTimeout(()=>{if(!acctOn&&!naming&&!race&&steez>0)toast('Progress only on this device · 9 adds a password')},9000)
 }
 function roster(){
  const sorted=Array.from(peers.values()).sort((a,b)=>a.name.localeCompare(b.name,'de'));
@@ -183,13 +186,14 @@ function roster(){
  const own='<div class="crew me"><b>'+riderName+' · You</b><span>'+wallet().toLocaleString(LANG)+' Steez · '+['Ski','Snowboard','Snowmobile'][gear.board]+'</span></div>';
  const names=rows.map((p,i)=>'<div class="crew" data-n="'+i+'"><b>'+(i<9?'<kbd>'+(i+1)+'</kbd>':'')+p.name+'</b><span>'+p.s[26].toLocaleString('en-US')+' Steez · '+['Ski','Snowboard','Snowmobile'][p.s[10]]+' · '+Math.round(p.pos.distanceTo(P.p))+' m'+(p.ping?' · '+p.ping+' ms':'')+'</span></div>').join('');
  $('pickcard').innerHTML='<small>FREERIDE　/　LIVE</small><h2>On the mountain · '+(sorted.length+1)+'</h2>'+own+names+
- '<p>'+(OFFLINE?'Offline':!netOK?(failures?'No connection · retrying …':'Connecting to the mountain …'):!sorted.length?'You are alone on the mountain right now. Everyone who opens the game lands here automatically.':(pages>1?'W S page · '+(crewPage+1)+' / '+pages+' · ':'')+'1–9 teleport to a rider · Y spectate')+'</p><footer><span>N change name · T chat</span><b>1–9 teleport</b><span>Z back</span></footer>'
+ '<p>'+(OFFLINE?'Offline':!netOK?(failures?'No connection · retrying …':'Connecting to the mountain …'):!sorted.length?'You are alone on the mountain right now. Everyone who opens the game lands here automatically.':(pages>1?'W S page · '+(crewPage+1)+' / '+pages+' · ':'')+'1–9 teleport to a rider · Y spectate')+'</p><footer><span>N change name'+(acctOn||OFFLINE?'':' · P add a password')+' · T chat</span><b>1–9 teleport</b><span>Z back</span></footer>'
 }
 let crewRows=[];
 function crewKey(c){
  if(c==='KeyZ'||c==='Escape'||c==='Enter'){closePicker();return}
  if(c==='KeyM'){closePicker();openMap();return}
  if(c==='KeyN'){closePicker();askName();return}
+ if(c==='KeyP'&&!acctOn&&!OFFLINE){closePicker();acctProtect();return}
  if(c==='KeyT'){closePicker();openChat();return}
  if(c==='KeyY'){closePicker();spectate();return}
  if(/^Digit[1-9]$/.test(c)){beamTo(crewRows[Number(c.slice(-1))-1]);return}

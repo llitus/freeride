@@ -57,9 +57,47 @@ function acctApply(d){
 function acctMsg(t,err){const e=$('nameError');e.textContent=t;e.classList.toggle('ok',!err)}
 function acctShow(){
  if(OFFLINE)return;
+ if(pwMode){$('acctInfo').textContent='Everything stays exactly as it is: Steez, outfits, gear, best times and records. From now on this name only opens with your password, on every device.';return}
  const on=ACCT&&$('riderName').value.trim().toLowerCase()===ACCT.name.toLowerCase();
  $('riderPass').placeholder=on?'Logged in ✓':'Password (optional)';
- $('acctInfo').innerHTML=ACCT?'Account <b>'+escH(ACCT.name)+'</b> on this device · <span id="acctOut">F2 log out</span>':'With a password your Steez, outfits and best times sync to every device. A new name with a password creates an account.'
+ $('acctInfo').innerHTML=ACCT?'Account <b>'+escH(ACCT.name)+'</b> on this device · <span id="acctOut">F2 log out</span>':guestSteez()?'This device has '+guestSteez().toLocaleString(LANG)+' Steez for this name. Enter a password to protect it, nothing gets lost.':'With a password your Steez, outfits and best times sync to every device. A new name with a password creates an account.'
+}
+function guestSteez(){const n=$('riderName').value.trim().toLowerCase();return n?Number(store.get('summitSteez13_'+n,0))||0:0}
+// Key 9 (since 1.8.1): the guest who is riding right now adds a password. The running game is uploaded as it is,
+// nothing is reloaded or reset here, so no progress can get lost even if the server cannot be reached.
+let pwMode=false;
+function acctProtect(){
+ if(OFFLINE){toast('Accounts need a connection');return}
+ if(!started||naming)return;
+ if(acctOn&&ACCT){toast('Your account '+ACCT.name+' already has a password');return}
+ askName();pwMode=true;
+ const f=$('riderName');f.value=riderName;f.readOnly=true;
+ $('idTitle').textContent='Add a password';$('loginLabel').textContent='Save password';
+ $('riderPass').placeholder='New password';$('riderPass2').value='';$('riderPass2').hidden=$('pwBack').hidden=false;$('nameInfo').hidden=true;
+ acctShow();$('riderPass').focus?.()
+}
+function pwClose(){
+ if(!pwMode)return;pwMode=false;
+ $('riderName').readOnly=false;$('idTitle').textContent='Your rider name';$('riderPass').value=$('riderPass2').value='';$('riderPass2').hidden=$('pwBack').hidden=true;$('nameInfo').hidden=false;
+ $('riderPass').blur?.();$('riderPass2').blur?.();$('identity').hidden=true;naming=false;releaseAll()
+}
+async function pwSave(){
+ if(acctBusy)return;
+ const name=riderName,pw=$('riderPass').value;
+ if(pw.length<6){acctMsg('The password needs at least 6 characters.',true);return}
+ if(pw!==$('riderPass2').value){acctMsg('The two passwords are different.',true);return}
+ acctBusy=true;$('identity').classList.add('busy');acctMsg('Saving …');
+ try{
+  const key=await acctKey(name,pw),d=acctCollect();
+  let r=await acctPost('register',{name,key,data:{...d,spent:acctSpent}}),again=false;
+  // Taken can also mean: the first try arrived, only its answer got lost. Then the same password opens it.
+  if(r.err==='taken'){r=await acctPost('login',{name,key});again=r.ok;if(r.err==='wrong')r.err='taken'}
+  if(!r.ok){acctMsg({taken:'This name already belongs to an account with another password.',slow:'Too many tries. Wait a few minutes.',net:'Account server unreachable. Your progress is safe on this device, try again later.'}[r.err]||'Something went wrong. Try again.',true);return}
+  ACCT={name:r.name,token:r.token};store.set('fs3d_acct',ACCT);acctOn=true;if(again)acctApply(r.data);
+  acctPrefs=accountPrefs(acctCollect());acctSent='';acctNext=0;
+  pwClose();toast('Password saved · everything is kept')
+ }catch(e){acctMsg('Something went wrong. Try again.',true)}
+ finally{acctBusy=false;$('identity').classList.remove('busy')}
 }
 async function acctLogout(){
  if(!ACCT||acctBusy)return;const a=ACCT;ACCT=null;acctOn=false;store.set('fs3d_acct',null);acctShow();acctMsg('Logged out on this device.');

@@ -7,7 +7,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 - Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
 - Das Spiel heißt „Freeride“. Alle Texte im Spiel sind Englisch (seit 1.7.29); Orts-, Pisten- und Liftnamen bleiben deutsche Eigennamen.
 - **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
-  in `index.html`, 33-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
+  in `index.html`, 34-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
 - Commit-Nachricht auf Deutsch: `Version X: was neu ist`. Dazu die Co-Authored-By-Zeile.
 - Die alte Karte bleibt. Neue Ideen kommen als kleine Updates dazu.
@@ -16,7 +16,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 
 ## Aufbau
 Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
-core → lang → terrain → render → world → lifts → village → park → effects → rider → physics → animation → atmosphere → sled → ui → net →
+core → lang → terrain → render → trees → world → lifts → village → park → effects → rider → physics → animation → atmosphere → sled → ui → net →
 input → pistemap → maps → wardrobe → race → leaderboards → account → apres → lodge → main (+ `dev.js` nur auf localhost).
 
 **Achtung, Namenskonflikte:** Alle Skripte teilen sich einen globalen Namensraum. Ein doppeltes `const` oder `let`
@@ -27,7 +27,8 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 |---|---|
 | core.js | Helfer (`$`, `clamp`, `lerp`, `V3`, `store.get/set`), Zufall, Rauschen |
 | lang.js | Sprachwechsel (Taste E): `LANG` (en/de), `setLang`, `trS`; Wörterbuch `DE_WORDS` + Muster `DE_RULES`. Übersetzt sichtbaren Text automatisch, neue englische Texte dort eintragen |
-| terrain.js | `WORLD=3000`; `hAt(x,z)=gridH+featH`; `regFeat({fn,bb})`; `PISTES` (neue Pisten **ans Ende** pushen), `RATING[name]`, `DIFF`, `DIFFORDER`; `LIFTS`; `pisteAt(p,s)` gibt `{x,z,dx,dz}` |
+| terrain.js | `WORLD=3000`; `hAt(x,z)=gridH+featH`; `regFeat({fn,bb})`; `PISTES` (neue Pisten **ans Ende** pushen), `RATING[name]`, `DIFF`, `DIFFORDER`; `LIFTS`; `pisteAt(p,s)` gibt `{x,z,dx,dz}`; `startS(p)` ist der Startabstand in Metern (Standard 9, `p.from` für Pisten hinter einer Liftstation) |
+| trees.js | Tannen ab 1.8.1 (`Firs`): gemalte Äste mit Nadeln und Schnee, zwei Baumformen, in der Ferne ein Foto desselben Baums. `Firs.plant(L)` setzt alles aus `genTrees`, `TREE_NEAR` in world.js ist die Umschaltentfernung |
 | world.js | Gelände-Mesh, Pisten-Präparierung, Sprünge, Rails, Felsen, Bäume. Kollision: `addCol(x,z,r,top)` Kreis, `addRect(x,z,hw,hd,yaw,top,rr)` Rechteck (Häuser, Stationen), `rockCol(geo,matrix)` exakter Felsumriss; Abstand immer über `colDist(o,x,z)` |
 | lifts.js | `LIFTDATA`, Talstationen als offene Garage (`garage`, Einstieg nur von vorne in `checkLifts`), Seilräder und Leuchtpfeile (`liftLights`), Sessel, `chalet()` (Haus) |
 | village.js | Dorf ab 1.7.28: Straßen (`vilRoad`), Dorfplatz mit Weihnachtsmarkt (`VIL.sq`), Kirche, Hotel, Skiverleih, neue Häuser; `genVillage()` aus main.js |
@@ -43,8 +44,8 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | race.js | Modi (0 Abfahrt, 1 Slalom, 2 Tricks, 3 Lawine, 4 frei), `sel`, `order`, `current()`, `go()`, `finishRun`, `records` |
 | leaderboards.js | Weltweite Bestenlisten über Nostr, `lbPublish` |
 | lodge.js | Gipfelstube ab 1.8.0 mit separater 3D-Szene. `Lodge` steuert Bewegung zu Fuß, Bestellungen (`MENU`, Preise auch in `ITEMS` im Worker), Tanzen, Darts, Lokalrunde und temporäre Fahreffekte. Online-Zustand 8, dabei steht in `s[20]` die Geste: 1 trinken, 2 tanzen, 3 Lokalrunde |
-| apres.js | Innenleben der Gipfelstube: Musik (eigene Melodie, per WebAudio erzeugt, draußen gedämpft), Wirt, Stammgäste, Kamin, Dartscheibe, Discokugel, Schornsteinrauch. `Apres.beat()` ist der Takt für Tänzer |
-| account.js | Accounts ab 1.7.39: Name + Passwort im Startfenster (`acctSubmit`, `enterAs` in ui.js). Passwort → PBKDF2 im Browser, Server speichert nur Hash. `acctCollect`/`acctApply` (Steez, Ausrüstung, Outfit, Bestzeiten, Rekorde, Schanze, Bestenlisten-Schlüssel, Sprache), Abgleich alle 20 s. Server: Klasse `Accounts` in cloudflare/worker.js, Wege `/acct/check|register|login|load|save|logout` |
+| apres.js | Innenleben der Gipfelstube: Musik (`SONGS`, drei eigene Lieder per WebAudio, N = nächstes Lied, draußen je nach Abstand gedämpft), Wirt, Stammgäste, Kamin, Dartscheibe, Discokugel, Schornsteinrauch. `Apres.beat()` ist der Takt für Tänzer |
+| account.js | Accounts ab 1.7.39: Name + Passwort im Startfenster (`acctSubmit`, `enterAs` in ui.js). Passwort nachträglich mit Taste 9 (`acctProtect`, `pwSave`, `pwMode`), der Spielstand bleibt dabei unberührt. Passwort → PBKDF2 im Browser, Server speichert nur Hash. `acctCollect`/`acctApply` (Steez, Ausrüstung, Outfit, Bestzeiten, Rekorde, Schanze, Bestenlisten-Schlüssel, Sprache), Abgleich alle 20 s. Server: Klasse `Accounts` in cloudflare/worker.js, Wege `/acct/check|register|login|load|save|logout` |
 | main.js | Laden in Schritten (`setLoad`), danach `askName()` und die Bildschleife `frame` |
 
 ## Testen

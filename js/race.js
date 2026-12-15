@@ -31,18 +31,18 @@ function freeBar(){$('racebar').textContent=OFFLINE?STANDBAR:'M map · T chat ·
 function go(){releaseAll();
  clearRace();done=false;paused=false;started=true;document.body.classList.add('playing');
  $('finish').style.display=$('pause').style.display='none';$('help').classList.remove('on');$('bp').classList.remove('on');buildOpen=false;
- const p=current(),a=pisteAt(p,9);teleport(a.x,a.z,Math.atan2(a.dx,a.dz));
+ const p=current(),a=pisteAt(p,startS(p));teleport(a.x,a.z,Math.atan2(a.dx,a.dz));
  Object.assign(P,{combo:0,comboT:0,steer:0,edge:0,skidT:0,brake:0,tuck:0,lastAir:0,pushT:0});
  stand();
  trickT=toastT=0;hudT=0;camShake=0;cs.triOK=false;
  $('racebar').style.display='block';if(mode===4)return;if(isSled()){toast('Races only on ski or snowboard');return}
  const group=new T.Group();scene.add(group);
- race={id:Symbol(),p,group,s:9,t:0,next:0,hit:0,marks:[],base:P.score,idx:3,miss:0,peak:0,lead:64};
+ race={id:Symbol(),p,group,s:startS(p),t:0,next:0,hit:0,marks:[],base:P.score,idx:3,miss:0,peak:0,lead:64};
  const r=race;
  const peg=new T.CylinderGeometry(.105,.14,3.4,7),flag=new T.BoxGeometry(1.25,.85,.09);
  const mats=[0xff344c,0x1589ff,0xffb300].map(color=>new T.MeshBasicMaterial({color,toneMapped:false}));
  const step=mode===1?55:118;
- for(let s=mode===1?59:78,i=0;s<p.L-55;s+=step,i++){
+ for(let s=startS(p)+(mode===1?50:69),i=0;s<p.L-55;s+=step,i++){
   if(p.k===20&&s<390)continue;
   const a=pisteAt(p,s),side=i%2?1:-1,off=mode===1?side*Math.min(6.5,p.w*.41):0,w=mode===1?3.9:5.5;
   const g=new T.Group(),mat=mats[mode===1?i%2:2];

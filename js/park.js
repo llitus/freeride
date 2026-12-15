@@ -1,8 +1,8 @@
 // Freeride · Gates, forests, tunnels with sponsor posters, piste dressing, ski jump and feature placement
 const GATES=[];
-function mountainWoods(kinds,mats){
+function mountainWoods(L){
  for(const p of PISTES.slice(15)){
-  if(p.waldpark){waldWoods(p,kinds,mats);continue}
+  if(p.waldpark){waldWoods(p,L);continue}
   if(p.k===20||p.ext)continue; // Keep the entire ski jump clear; new areas grow their own woods.
   const list=[];
   for(let i=0;i<p.n;i+=MOBILE?7:4){
@@ -15,11 +15,7 @@ function mountainWoods(kinds,mats){
     list.push(M);TREES.push(addCol(x,z,size*.48,y+7*size))
    }
   }
-  // Empty batches have no instanceColor buffer for the shared forest material.
-  if(!list.length)continue;
-  const mesh=new T.InstancedMesh(kinds[1],mats,list.length);
-  list.forEach((m,i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(1,1,1))});
-  mesh.frustumCulled=false;scene.add(mesh)
+  for(const m of list)L[1].push({m,c:1})
  }
 }
 const sponsors=[['z0nexSMP','#112635','#78f8b8','SERVER  /  01'],['BlueBull','#0b2884','#ffcb3d','ALPINE SERIES'],['torion969','#340d4c','#ff76be','FREERIDE CLUB'],
@@ -182,15 +178,15 @@ function genPisteDressing(){
  reflectors.instanceMatrix=im.instanceMatrix;reflectors.frustumCulled=false;scene.add(reflectors);
  PISTES.forEach(p=>{
   if(p.natural){
-   for(const [k,s] of [[0,22],[1,p.L-26]]){const a=pisteAt(p,s);GATES.push({p,k,x:a.x,z:a.z,dx:a.dx,dz:a.dz,w:p.w+2})}
+   for(const [k,s] of [[0,startS(p)+13],[1,p.L-26]]){const a=pisteAt(p,s);GATES.push({p,k,x:a.x,z:a.z,dx:a.dx,dz:a.dz,w:p.w+2})}
    return
   }
-  const s0=14,a=pisteAt(p,s0);
+  const s0=startS(p)+5,a=pisteAt(p,s0);
   const sg=new T.Group(),sx=a.x-a.dz*(p.w+3),sz=a.z+a.dx*(p.w+3),post=new T.Mesh(new T.CylinderGeometry(.06,.06,3.2,6),MAT_STEEL);post.position.y=1.6;sg.add(post);
   const plate=new T.Mesh(new T.PlaneGeometry(2.6,1.3),new T.MeshBasicMaterial({map:textTex([p.name,diffName(p)],p.col,p.diff==='gelb'?'#1a1404':'#fff',520,260),side:T.DoubleSide,toneMapped:false}));plate.position.y=3;sg.add(plate);
   sg.position.set(sx,hAt(sx,sz),sz);sg.rotation.y=Math.atan2(a.dx,a.dz)+PI;scene.add(sg);
   if(!p.timed)return;
-  [gateS(p,22,1),finS(p)].forEach((s,k)=>{const g=pisteAt(p,s),ww=p.key==='powder'?14:p.w+1,hh=hAt(g.x,g.z);
+  [gateS(p,startS(p)+13,1),finS(p)].forEach((s,k)=>{const g=pisteAt(p,s),ww=p.key==='powder'?14:p.w+1,hh=hAt(g.x,g.z);
    // Extend the padded posts to the same height as the actual banner on side slopes.
    const top=hh+5.25;
    for(const sd of[1,-1]){
@@ -464,12 +460,12 @@ function genWaldpark(){
  const sign=new T.Mesh(new T.PlaneGeometry(6,1.9),new T.MeshStandardMaterial({map:textTex(['WALDPARK','Holz · Kicker · Wellen'],'#5c3a22','#f3e2c4'),side:T.DoubleSide,roughness:.8}));sign.position.y=3.95;sign.rotation.y=PI;g.add(sign);
  g.position.set(a.x,y-.3,a.z);g.rotation.y=yaw;scene.add(g)}
 // Waldpark woods: two to three rows of firs hugging both edges, and small islands in the middle that split the park into two lines.
-function waldWoods(p,kinds,mats){
+function waldWoods(p,L){
  const list=[],add=(x,z,size)=>{const y=hAt(x,z);list.push(new T.Matrix4().compose(new V3(x,y-.4,z),new T.Quaternion().setFromAxisAngle(UPV,x*7.1+z),new V3(size,size*(.9+.25*Math.sin(x*3.3)),size)));TREES.push(addCol(x,z,size*.48,y+7*size))};
  for(let s=6;s<p.L-30;s+=3.4)for(const d of [-1,1])for(let r=0;r<3;r++){const j=Math.sin(s*1.71+d*2.3+r*4.1),i=Math.round(s/p.ds),o=d*(p.w+2.2+r*5.5+2*j);
   if(r===2&&Math.sin(s*.37+d)<-.2)continue;const x=p.X[i]-p.DZ[i]*o,z=p.Z[i]+p.DX[i]*o;if(EDGE[vIdx(x,z)]<1.5||nearLift(x,z,9))continue;add(x+j,z-j,1.05+.4*Math.cos(s*.9+r))}
  for(const s0 of [128,172,222,268,365,415,465]){const s=s0*p.L/600,a=pisteAt(p,s);add(a.x,a.z,1.15);const b=pisteAt(p,s+3.5);add(b.x+.6,b.z-.4,.85)}
- const mesh=new T.InstancedMesh(kinds[1],mats,list.length);list.forEach((m,i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(1,1,1))});mesh.frustumCulled=false;scene.add(mesh)}
+ for(const m of list)L[1].push({m,c:1})}
 // Felstunnel: a 70 m rock tunnel on the Kupferkar where the run traverses below a steep flank.
 // The mantle dives into the slope on the mountain side and drops as a cliff on the valley side.
 function felsTunnel(){
