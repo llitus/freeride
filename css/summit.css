@@ -1,0 +1,60 @@
+/* Freeride 1.8.0 */
+#identity section{position:relative;pointer-events:auto!important;touch-action:pan-y;max-height:94dvh;overflow-y:auto;overscroll-behavior:contain}
+#identity #switchLanguage,#identity #nameGo,#identity #acctOut,#lodge button,#identity input,#closet .look{pointer-events:auto!important;cursor:pointer!important}
+#identity input{cursor:text!important}
+#switchLanguage{position:absolute;right:6%;top:clamp(20px,4vh,34px);border:1px solid #fff4;padding:8px 10px;background:#10273d;border-radius:8px;color:#ffe09a;font:700 13px Barlow,sans-serif}
+#identity #switchLanguage:hover,#lodge button:hover{filter:brightness(1.13)}
+#lodge[hidden],#buzz[hidden],#lodge button[hidden]{display:none!important}
+#lodge,#buzz{position:fixed;z-index:16;color:#fff4db;font-family:Barlow,Arial,sans-serif;pointer-events:none}
+#lodge{inset:max(16px,env(safe-area-inset-top)) 3vw max(22px,env(safe-area-inset-bottom))}
+.hutTop{display:flex;justify-content:space-between;align-items:flex-start}
+.hutTop div,.hutAction,#buzz{background:rgba(13,28,30,.94);border:1px solid #ffdc9044;border-radius:15px;box-shadow:0 6px 24px #0e0a0a32;padding:12px 19px}
+.hutTop b,.hutAction strong{display:block;font:800 23px/1.05 'Barlow Condensed',Arial,sans-serif}
+#cash,.hutAction small{display:block;font:600 14px/1.3 Barlow,Arial,sans-serif;color:#ffd082;margin-top:5px}
+.hutAction{position:absolute;bottom:0;left:50%;transform:translateX(-50%);text-align:center;min-width:215px}
+#lodge button{font:700 16px Barlow,Arial,sans-serif;color:#182522;background:#ffcd70;border-radius:9px;padding:12px 18px;border:0;min-height:44px}
+#lodge button:disabled{opacity:.68}
+#lodge #lodgeExit{background:#183334;color:#fff4db;border:1px solid #ffdc9055}
+#lodgeMenu{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:11px}
+#lodgeMenu button{display:inline-flex;align-items:center;gap:9px;white-space:nowrap}
+#lodgeMenu kbd{font:800 12px Barlow,Arial,sans-serif;background:#18252224;border-radius:5px;padding:3px 7px;color:inherit}
+.hutAction{max-width:94vw}
+#buzz{top:14%;left:50%;transform:translateX(-50%);padding:7px 13px;color:#ffd082;font-weight:700;font-size:14px;white-space:nowrap}
+body.atLodge :is(#hud,#vig,#racebar,#feedback,#mm,#tools,#charge,#chl,#timer,#ready,#tJump,#tMenu,#tgrid,#online){display:none!important}
+body.atLodge #toast{z-index:20}
+@media(max-width:550px){
+ #identity #switchLanguage{top:11px;right:12px;padding:6px 8px;font-size:11px}
+ #identity .brand{max-width:72%;font-size:clamp(20px,6vw,29px)!important}
+ #lodge .hutAction{left:auto;right:0;transform:none;min-width:0;width:54vw;padding:10px}
+ .hutAction strong,.hutTop b{font-size:19px}
+ #lodge button{font-size:14px;padding:10px}
+ #buzz{top:16%}
+}
+#identity .brand{padding-right:79px}
+#identity #switchLanguage{top:clamp(20px,4vh,34px);right:clamp(18px,4vh,34px)}
+#identity #riderPass{display:block;width:100%;min-width:0;outline:none}
+#closet #wear,#closet #wearClose,#closet .look{cursor:pointer!important;pointer-events:auto!important}
+.look.inspecting{outline:2px solid #89e8ed;outline-offset:-3px}
+.look.inspecting.worn{outline-color:transparent}
+#closet .caption{font-size:clamp(15px,2.6vh,24px)}
+@media(max-width:440px){
+ #identity .brand{max-width:100%;gap:5px}
+ #identity .brand .logo{width:26px}
+ #identity .brand span:not(.ver){font-size:20px!important}
+ #identity .brand .ver{font-size:10px}
+ #identity #switchLanguage{top:16px;right:13px}
+ #identity section{padding:18px!important}
+ #identity #nameGo{font-size:17px!important}
+ #identity #nameGo kbd{font-size:10px!important}
+}
+
+#tgrid.on{max-height:calc(100dvh - 238px - env(safe-area-inset-top,0px));overflow-y:auto;pointer-events:auto!important;overscroll-behavior:contain}
+@media(max-height:520px){#tgrid.on{max-height:calc(100dvh - 72px - env(safe-area-inset-top,0px))}}
+@media(max-width:440px){#lodge .hutTop div{padding:9px 10px}#lodge .hutTop button{padding:8px}#lodge #cash{font-size:12px}}
+body.atLodge #buzz{top:max(16px,env(safe-area-inset-top))}
+@media(max-width:550px){
+ #lodgeMenu{gap:6px}
+ #lodgeMenu button{width:100%;justify-content:center;min-height:42px;padding:8px}
+ body.atLodge #toast{bottom:calc(250px + env(safe-area-inset-bottom,0px))!important}
+ body.atLodge #buzz{top:92px}
+}

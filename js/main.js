@@ -25,7 +25,7 @@ if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__fs={DBG,perf,P,
 const VERSION=document.querySelector('meta[name="version"]')?.content||'';
 let updSeen='',updBusy=false,updAt=0;
 async function checkUpdate(){
- if(updBusy||!VERSION||!started||document.hidden)return;updBusy=true;updAt=performance.now();
+ if(OFFLINE||updBusy||!VERSION||!started||document.hidden)return;updBusy=true;updAt=performance.now();
  try{
   const r=await fetch('./?update='+Date.now(),{cache:'no-store'});if(!r.ok)return;
   const m=(await r.text()).match(/<meta name="version" content="([^"]+)"|Version (\d+\.\d+\.\d+)/),v=m&&(m[1]||m[2]);
@@ -42,13 +42,18 @@ function frame(now){requestAnimationFrame(frame);if(touchOn)tuiSync();let dt=Mat
  perfTick(now-last,now);last=now;if(started&&!naming)liveFrame(now,dt);if(picker||wardrobe||mapOn()){audioUpdate();return}
  if(naming||paused||helpOn())dt=0;time+=dt;
  if(started&&dt>0&&!spec&&!DBG.freeze&&!adminFrozen)simulate(dt);
- if(dt>0){updateChairs(time);updateParticles(dt);updateSnowfall(dt);trkFrame(dt)}
+ if(Lodge.inside()){
+  Lodge.render(dt);audioUpdate();
+  if((toastT-=dt)<=0)$('toast').style.opacity=0;
+  for(const k in KP)delete KP[k];for(const k in KR)delete KR[k];return
+ }
+ if(dt>0){updateChairs(time);liftLights(time,dt);Apres.smoke();updateParticles(dt);updateSnowfall(dt);trkFrame(dt)}
  placeRig(Math.max(dt,1e-4));poseSkier(Math.max(dt,1e-4));rig.visible=camMode!==3||!!spec;showEquipment();
 {const fp=camMode===3&&started&&!spec;SK.head.children.forEach(c=>{if(c.isMesh)c.visible=!fp&&kitOn(c)})}
- rig.updateMatrixWorld(true);updateCam(Math.max(dt,1e-4));
+ rig.updateMatrixWorld(true);updateCam(Math.max(dt,1e-4));Lodge.sway();
  const fp=spec&&peers.get(spec.id)?peers.get(spec.id).pos:started?P.p:cs.look;sun.position.copy(fp).addScaledVector(sunDir,300);sun.target.position.copy(fp);sky.position.copy(cam.position);stars.position.copy(cam.position);
  if(started){updateHUD(dt);contactShade()}audioUpdate();
- terrainLOD(cam.position);treeLOD(cam.position);renderer.render(scene,cam);renderSkis();for(const k in KP)delete KP[k];for(const k in KR)delete KR[k]}
+ terrainLOD(cam.position);treeLOD(cam.position);rockLOD(cam.position);renderer.render(scene,cam);renderSkis();for(const k in KP)delete KP[k];for(const k in KR)delete KR[k]}
 
 /*TEST*/const tick=()=>new Promise(r=>setTimeout(r,20)),setLoad=(f,m)=>{$('lbar').style.width=f*100+'%';$('lmsg').textContent=m};
 (async()=>{
@@ -58,10 +63,10 @@ function frame(now){requestAnimationFrame(frame);if(touchOn)tuiSync();let dt=Mat
  // Each stage starts from the random state it had in 1.4.2, so a finer grid cannot shift jumps, woods or lifts elsewhere.
  setLoad(.62,'Placing jumps and rails');await tick();RS=2087332476;genFeatures();genExtFeatures();genSideKickers();genSkicross();genAdlerkante();genWaldpark();
  setLoad(.74,'Planting forests');await tick();RS=1562121003;genTrees();
- setLoad(.86,'Building lifts and village');await tick();RS=240103754;genLifts();genPisteDressing();iceGalleries();felsTunnel();haengebruecke();
+ setLoad(.86,'Building lifts and village');await tick();RS=240103754;genLifts();buildArrows();genPisteDressing();iceGalleries();felsTunnel();haengebruecke();
  // The village exactly as in 1.4.2: x, z, width, depth, height, turn, big.
  [[-287.488,915.822,8.606,7.342,5.422,1.626],[382.584,873.405,7.61,7.416,5.645,1.344],[-184.665,929.001,9.447,7.225,4.177,1.398],[-93.986,932.777,7.971,8.765,5.178,1.574],[-206.795,934.695,9.98,7.86,4.055,1.782],[308.089,870.249,7.968,7.863,4.645,0.158],[-325.313,870.421,9.396,7.076,5.946,1.702],[228.195,906.263,7.731,6.395,4.714,1.427],[-362.006,879.221,8.488,7.208,5.075,1.324],[258.152,931.499,8.811,6.872,5.344,1.482],[-309.047,921.674,8.657,6.872,5.796,-.2],[3.788,870.265,7.094,7.252,4.606,.072],[187.419,930.934,9.69,6.07,5.422,1.42],[62.844,918.489,9.951,6.617,4.794,1.801],[-333.619,906.373,9.292,8.216,5.182,1.399],[-340.821,884.931,9.04,6.551,5.753,1.766],[297.429,872.287,9.143,8.944,5.864,-.058],[-239.857,893.588,7.336,7.35,5.551,1.479],[-40.49,924.67,10.164,8.301,5.488,-.085],[158.42,914.725,10.857,8.784,5.867,.011],[29.337,923.47,9.608,6.701,4.274,1.646],[291.221,913.326,7.708,8.704,4.497,.076]].forEach(c=>chalet(...c,false));
- chalet(70,-215,16,11,6,.3,true);chalet(-400,-30,12,9,5,.6,true);genVillage();
+ chalet(70,-215,16,11,6,.3,true);chalet(-400,-30,12,9,5,.6,true);genVillage();Lodge.outside();
  store.get('fs3d_build',[]).forEach(b=>{try{buildObj(b[0],b[1],b[2],b[3],b[4],false)}catch(e){}});
  setLoad(.95,'Drawing the trail map');await tick();RS=977741435;genMap();setKit(OUTFITS.indexOf(OUT));applyTOD();
  sel=Math.floor(Math.random()*PISTES.length);go();captureNeutral();

@@ -21,8 +21,8 @@ function paintRelief(im,W,H,x0,z0,x1,z1){
   const o=(py*W+px)*4;d[o]=lerp(r*c,228,bd);d[o+1]=lerp(g*c,236,bd);d[o+2]=lerp(b*c,246,bd);d[o+3]=255}}
 }
 function paintTrees(cx,x0,z0,x1,z1,W){const k=W/(x1-x0),r=Math.max(.75,1.9*k);
- cx.fillStyle='rgba(28,60,46,.78)';cx.beginPath();for(const t of TREES){if(t.x<x0||t.x>x1||t.z<z0||t.z>z1)continue;const a=(t.x-x0)*k,b=(t.z-z0)*k;cx.moveTo(a+r,b);cx.arc(a,b,r,0,TAU)}cx.fill();
- if(r>1.6){cx.fillStyle='rgba(150,190,160,.45)';cx.beginPath();for(const t of TREES){if(t.x<x0||t.x>x1||t.z<z0||t.z>z1)continue;const a=(t.x-x0)*k-r*.3,b=(t.z-z0)*k-r*.3;cx.moveTo(a+r*.4,b);cx.arc(a,b,r*.4,0,TAU)}cx.fill()}}
+ cx.fillStyle='rgba(28,60,46,.78)';cx.beginPath();let batch=0;for(const t of TREES){if(t.x<x0||t.x>x1||t.z<z0||t.z>z1)continue;const a=(t.x-x0)*k,b=(t.z-z0)*k;cx.moveTo(a+r,b);cx.arc(a,b,r,0,TAU);if(++batch%256===0){cx.fill();cx.beginPath()}}cx.fill();
+ if(r>1.6){cx.fillStyle='rgba(150,190,160,.45)';cx.beginPath();for(const t of TREES){if(t.x<x0||t.x>x1||t.z<z0||t.z>z1)continue;const a=(t.x-x0)*k-r*.3,b=(t.z-z0)*k-r*.3;cx.moveTo(a+r*.4,b);cx.arc(a,b,r*.4,0,TAU);if(++batch%256===0){cx.fill();cx.beginPath()}}cx.fill()}}
 
 function genMap(){
  const bx=mapBase.getContext('2d'),im=bx.createImageData(MR,MR);paintRelief(im,MR,MR,-WORLD,-WORLD,WORLD,WORLD);bx.putImageData(im,0,0);paintTrees(bx,-WORLD,-WORLD,WORLD,WORLD,MR);
@@ -37,7 +37,7 @@ function genMap(){
   X0=Math.min(X0,bb[0]);X1=Math.max(X1,bb[1]);Y0=Math.min(Y0,bb[2]);Y1=Math.max(Y1,bb[3]);return{pts,cum,bb}});
  LIFTDATA.forEach(L=>{for(const [a,b] of [mp(L.ax,L.az),mp(L.bx,L.bz)]){X0=Math.min(X0,a);X1=Math.max(X1,a);Y0=Math.min(Y0,b);Y1=Math.max(Y1,b)}});
  const m=140/MS;MAPX.bb=[Math.max(0,X0-m),Math.min(MW,X1+m),Math.max(0,Y0-m),Math.min(MW,Y1+m)];
- PINS=[...PISTES.map(p=>{const a=pisteAt(p,10);return{n:p.name,col:diffCol(p),x:a.x,z:a.z,yaw:Math.atan2(a.dx,a.dz)}}),...LIFTDATA.map(L=>({n:L.name+' · '+liftType(L),col:L.kind==='tow'?'#207878':L.kind==='cabin'?'#bc3f14':'#c4142a',x:L.ax+L.dx*4-L.px*12,z:L.az+L.dz*4-L.pz*12,lift:1})),{n:'Dorf',col:'#7a4e2d',x:0,z:880}];
+ PINS=[...PISTES.map(p=>{const a=pisteAt(p,10);return{n:p.name,col:diffCol(p),x:a.x,z:a.z,yaw:Math.atan2(a.dx,a.dz)}}),...LIFTDATA.map(L=>({n:L.name+' · '+liftType(L),col:L.kind==='tow'?'#207878':L.kind==='cabin'?'#bc3f14':'#c4142a',x:L.ax+L.dx*4-L.px*12,z:L.az+L.dz*4-L.pz*12,lift:1})),{n:'Dorf',col:'#7a4e2d',x:0,z:880},{n:'Après-Ski · Gipfelstube',col:'#be712d',x:16,z:974,yaw:0,lodge:true}];
  // List order: green → blue → red → purple → black, then ungroomed and parks, then lifts.
  PIN_ORDER=[...PISTES.map((p,i)=>i).sort((a,b)=>DIFFORDER.indexOf(PISTES[a].diff)-DIFFORDER.indexOf(PISTES[b].diff)||a-b),...PINS.map((p,i)=>i).slice(PISTES.length)];
  PIN_ORDER.forEach((i,n)=>PINS[i].number=n+1);
@@ -141,7 +141,7 @@ function renderMap(){
    const nr=[mx-hb,my-vb,mx+hb,my+vb];if(free(nr)){placed.push(nr);draw.push({t:'ln',x:mx,y:my,a,txt:L.name})}}}});
  // Places.
  const poi=(wx,wz,txt,kind,min)=>{if(pxm<min)return;const[a,b]=mp(wx,wz),x=X(a),y=Y(b);c.font='bold 12px Arial';const tw=c.measureText(txt).width,r=[x-9,y-9,x+14+tw,y+9];if(!free(r))return;placed.push(r);draw.push({t:'poi',x,y,txt,kind})};
- poi(0,880,'Village','house',0);for(const B of BRIDGES)poi(B.P0[0]+B.ux*B.L/2-B.px*14,B.P0[1]+B.uz*B.L/2-B.pz*14,'Suspension bridge','bridge',.12);
+ poi(16,988,'Gipfelstube','house',.04);poi(0,880,'Village','house',0);for(const B of BRIDGES)poi(B.P0[0]+B.ux*B.L/2-B.px*14,B.P0[1]+B.uz*B.L/2-B.pz*14,'Suspension bridge','bridge',.12);
  for(const T0 of TUNNELS){const n=T0.s0+Math.round(T0.count/2);poi(T0.p.X[n],T0.p.Z[n],T0.A?'Rock tunnel':'Ice tunnel','tunnel',.22)}
  for(const it of draw){
   if(it.t==='b'){const [x0,y0,x1,y1]=it.r;rrect(c,x0,y0,x1-x0,y1-y0,4);c.fillStyle=diffCol(it.p);c.fill();c.lineWidth=it.act?3:1.6;c.strokeStyle=it.act?'#ffce21':'#fff';c.stroke();
@@ -172,7 +172,9 @@ function mapPick(x,y){for(const b of MV.badges){const r=b.r;if(x>=r[0]-2&&x<=r[2
  let best=-1,bd=99;const pxm=fitS()*MV.z/MS;
  MV.scr.forEach((q,i)=>{if(!q)return;const w=clamp(2*PISTES[i].w*pxm*.5,2.3,14)/2+7;for(let k=1;k<q.length;k++){const d=segD(x,y,q[k-1][0],q[k-1][1],q[k][0],q[k][1]);if(d<w&&(best<0||d<bd)){bd=d;best=i}}});
  MV.lscr.forEach((q,li)=>{if(!q)return;const d=segD(x,y,q[0],q[1],q[2],q[3]);if(d<8&&(best<0||d<bd)){bd=d;best=PISTES.length+li}});
- const [a,b]=mp(0,880),s=fitS()*MV.z;if(Math.hypot((a-MV.cx)*s+MV.cw/2-x,(b-MV.cy)*s+MV.ch/2-y)<12)best=PINS.length-1;return best}
+ // Village and Gipfelstube lie close together: the nearer symbol wins.
+ const s=fitS()*MV.z,away=(wx,wz)=>{const [a,b]=mp(wx,wz);return Math.hypot((a-MV.cx)*s+MV.cw/2-x,(b-MV.cy)*s+MV.ch/2-y)};
+ const dv=away(0,880),dh=away(16,988);if(Math.min(dv,dh)<12)best=PINS.findIndex(p=>dh<dv?p.lodge:p.n==='Dorf');return best}
 function mapTip(i,x,y){const t=$('mtip');if(i<0){t.style.display='none';return}const p=PISTES[i],L=LIFTDATA[i-PISTES.length];
  t.innerHTML='<b style="background:'+PINS[i].col+'">'+PINS[i].number+'</b>'+(p?p.name+' · '+diffName(p)+' · '+(p.L/1000).toFixed(2)+' km · ↓ '+Math.round(p.G[0]-p.G[p.n])+' m':L?L.name+' · '+liftType(L):PINS[i].n);
  t.style.display='block';const w=t.offsetWidth;t.style.left=Math.min(x,MV.cw-w-24)+'px';t.style.top=(y>MV.ch-60?y-48:y)+'px'}

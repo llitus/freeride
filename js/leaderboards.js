@@ -8,6 +8,7 @@ const escH=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const hexOf=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join(''),bytesOf=s=>Uint8Array.from(s.match(/../g),h=>parseInt(h,16));
 let NT=null,lbMe=null,lbSteezSent=0;const lbCache={};
 async function lbLib(){
+ if(OFFLINE)throw Error("offline");
  if(NT)return NT;
  for(const u of LB_LIBS){try{const m=await import(u);if(m.finalizeEvent&&m.verifyEvent){NT=m;return m}}catch{}}
  throw new Error('offline')
@@ -38,7 +39,7 @@ function lbFormat(b,v){
  return /_2$/.test(b)?Math.round(v).toLocaleString('en-US')+' pts':fmtT(v)
 }
 async function lbPublish(b,v){
- if(!riderName||isSled()||!lbValid(b,v))return false;
+ if(OFFLINE||!riderName||isSled()||!lbValid(b,v))return false;
  try{
   const m=await lbLib(),k=await lbSigner();
   const ev=m.finalizeEvent({kind:30078,created_at:Math.floor(Date.now()/1000),tags:[['d',LB_APP+':'+b],['t',LB_APP+'-'+b]],content:JSON.stringify({n:riderName,v,g:gear.board?1:0})},k.sk);
@@ -71,11 +72,12 @@ function lbList(b,rows,limit){
 }
 // Load the board, add the rider's own result if it beats their entry, then show it in box.
 async function lbShow(box,b,title,score){
+ if(OFFLINE){box.innerHTML='<div class="lbh">'+escH(title)+'</div><div class="lbnone">Offline</div>';return}
  const token={};box.lbToken=token;
  box.innerHTML='<div class="lbh">'+escH(title)+'</div><div class="lbnone">Loading world leaderboard …</div>';
  let rows=null;try{rows=await lbFetch(b)}catch{}
  if(box.lbToken!==token)return;
- if(rows&&score!=null&&riderName&&lbValid(b,score)){
+ if(rows&&lbMe&&score!=null&&riderName&&lbValid(b,score)){
   const mine=rows.find(r=>r.pk===lbMe.pk);
   if(!mine||(lbHigher(b)?score>mine.v:score<mine.v)){
    if(mine){mine.v=score;mine.name=riderName}else rows.push({pk:lbMe.pk,name:riderName,v:score,g:gear.board?1:0});

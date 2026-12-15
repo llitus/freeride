@@ -94,7 +94,8 @@ function travel(a,i){
  if(PISTES[i])store.set('preferredMode',draft);mode=PISTES[i]?draft:4;if(PISTES[i])sel=i;
  go();
  if(i<0||i>=PISTES.length){
-  if(a.lift){const l=LIFTDATA[i-PISTES.length];teleport(l.load.x,l.load.z,Math.atan2(l.dx,l.dz));checkLifts();waiting=false;$('ready').style.display='none'}
+  if(a.lodge){teleport(a.x,a.z,0);stand(a.n);return}
+  if(a.lift){const l=LIFTDATA[i-PISTES.length];teleport(l.load.x,l.load.z,Math.atan2(l.dx,l.dz));boardLift(l);waiting=false;$('ready').style.display='none'}
   else{const q=freeSpot(a.x,a.z,a.yaw,1);teleport(q.x,q.z,a.yaw);stand(a.n||'Open terrain')}
  }
 }
@@ -148,7 +149,7 @@ let riderName='',naming=true,crewPage=0;
 function askName(){
  releaseAll();naming=true;$('identity').hidden=false;
  const field=$('riderName');field.value=riderName||store.get('alpinNick9','');
- $('nameError').textContent='';field.focus?.();field.select?.();$('riderPass').value='';acctShow()
+ $('nameError').textContent='';field.focus?.();field.select?.();$('riderPass').value='';acctConfirm='';$('loginLabel').textContent='Hit the slopes';acctShow()
 }
 function submitName(){
  const field=$('riderName'),name=field.value.trim();
@@ -159,7 +160,18 @@ function submitName(){
 }
 function enterAs(name){
  const field=$('riderName');acctOn=false;
- riderName=name;steez=clamp(Math.round(Number(store.get(steezKey(),0))||0),0,2147483647);store.set('alpinNick9',name);naming=false;
+ if(riderName.toLowerCase()!==name.toLowerCase())Lodge.reset();
+ const switched=selectProfile(name);
+ riderName=name;steez=clamp(Math.round(Number(store.get(steezKey(),OFFLINE?100000:0))||0),0,2147483647);store.set('alpinNick9',name);naming=false;
+ setSpent(store.get(spentKey(),0));
+ if(switched){
+  const restore=(obj,key)=>{for(const k of Object.keys(obj))delete obj[k];Object.assign(obj,store.get(key,{}))};
+  restore(BEST,'fs3d_best');restore(records,'alpine_records');hill.best=store.get('adlerPB',0);
+  lbMe=null;lbSteezSent=0;
+  const kit=store.get('fs3d_kitname','Ember'),outfit=OUTFITS.findIndex(o=>o.name===(kit==='Jesper Tjäden'?'Jesper Tjäder':kit)&&!kitLocked(o));
+  const g={symbol:0,board:0,base:0,trim:3,style:0,...store.get('alpinGear7',{})};
+  if(OUT!==OUTFITS[Math.max(0,outfit)]||Object.keys(g).some(k=>gear[k]!==g[k]))applyGear({...g,outfit:Math.max(0,outfit)})
+ }
  if(kitLocked(OUT))wearKit(0);
  field.blur?.();$('identity').hidden=true;$('riderPass').blur?.();releaseAll();nextSync=0;if(!room)retryAt=0;liveLabel()
 }
@@ -168,10 +180,10 @@ function roster(){
  const size=innerHeight<560?3:innerHeight<740?6:9,pages=Math.max(1,Math.ceil(sorted.length/size));
  crewPage=clamp(crewPage,0,pages-1);
  const rows=sorted.slice(crewPage*size,crewPage*size+size);crewRows=rows;
- const own='<div class="crew me"><b>'+riderName+' · You</b><span>'+steez.toLocaleString('en-US')+' Steez · '+['Ski','Snowboard','Snowmobile'][gear.board]+'</span></div>';
- const names=rows.map((p,i)=>'<div class="crew" data-n="'+i+'"><b>'+(i<9?'<kbd>'+(i+1)+'</kbd>':'')+p.name+'</b><span>'+p.s[26].toLocaleString('en-US')+' Steez · '+(p.s[10]?'Snowboard':'Ski')+' · '+Math.round(p.pos.distanceTo(P.p))+' m'+(p.ping?' · '+p.ping+' ms':'')+'</span></div>').join('');
+ const own='<div class="crew me"><b>'+riderName+' · You</b><span>'+wallet().toLocaleString(LANG)+' Steez · '+['Ski','Snowboard','Snowmobile'][gear.board]+'</span></div>';
+ const names=rows.map((p,i)=>'<div class="crew" data-n="'+i+'"><b>'+(i<9?'<kbd>'+(i+1)+'</kbd>':'')+p.name+'</b><span>'+p.s[26].toLocaleString('en-US')+' Steez · '+['Ski','Snowboard','Snowmobile'][p.s[10]]+' · '+Math.round(p.pos.distanceTo(P.p))+' m'+(p.ping?' · '+p.ping+' ms':'')+'</span></div>').join('');
  $('pickcard').innerHTML='<small>FREERIDE　/　LIVE</small><h2>On the mountain · '+(sorted.length+1)+'</h2>'+own+names+
- '<p>'+(!netOK?(failures?'No connection · retrying …':'Connecting to the mountain …'):!sorted.length?'You are alone on the mountain right now. Everyone who opens the game lands here automatically.':(pages>1?'W S page · '+(crewPage+1)+' / '+pages+' · ':'')+'1–9 teleport to a rider · Y spectate')+'</p><footer><span>N change name · T chat</span><b>1–9 teleport</b><span>Z back</span></footer>'
+ '<p>'+(OFFLINE?'Offline':!netOK?(failures?'No connection · retrying …':'Connecting to the mountain …'):!sorted.length?'You are alone on the mountain right now. Everyone who opens the game lands here automatically.':(pages>1?'W S page · '+(crewPage+1)+' / '+pages+' · ':'')+'1–9 teleport to a rider · Y spectate')+'</p><footer><span>N change name · T chat</span><b>1–9 teleport</b><span>Z back</span></footer>'
 }
 let crewRows=[];
 function crewKey(c){

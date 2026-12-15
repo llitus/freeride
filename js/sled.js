@@ -52,7 +52,7 @@ const sledModel=(()=>{
  add(new T.PlaneGeometry(1.5,3.8),glowMat,0,.03,0,-PI/2,0,0,false);
  g.visible=false;spinner.add(g);return {g,body,trim,glowMat}
 })();
-function showSled(){const on=isSled();sledModel.g.visible=on;
+function showSled(){const on=isSled();sledModel.g.visible=on&&!onFootInLift;
  // Races and timed runs are for ski and snowboard only: getting on the sled ends them without a time.
  if(on&&(race||P.run)){const was=!!race;P.run=null;if(race)clearRace();$("timer").style.display="none";if(typeof started!=="undefined"&&started)toast(was?"Race cancelled · no times on the snowmobile":"Timing cancelled · no times on the snowmobile")}
  if(palette[gear.base])sledModel.body.color.set(lin(palette[gear.base][1]));if(palette[gear.trim]){const c=lin(palette[gear.trim][1]);sledModel.trim.color.set(c);sledModel.glowMat.color.set(c)}}
@@ -70,7 +70,7 @@ const _audioBase=audioUpdate;
 audioUpdate=function(){_audioBase();sledEffects();const c=AC.ctx;if(!c)return;
  if(!AC.eng&&isSled()){const o=c.createOscillator(),o2=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=900;g.gain.value=0;
   o.connect(f);o2.connect(f);f.connect(g);g.connect(AC.master);o.start();o2.start();AC.eng={o,o2,f,g}}
- if(!AC.eng)return;const e=AC.eng,t=c.currentTime,sp=P.v.length(),on=isSled()&&started&&!picker&&!paused&&P.mode!=='lift',thr=P.sledThr||0;
+ if(!AC.eng)return;const e=AC.eng,t=c.currentTime,sp=P.v.length(),on=isSled()&&!Lodge.inside()&&started&&!picker&&!paused&&P.mode!=='lift',thr=P.sledThr||0;
  const rpm=48+sp*3.1+thr*22+(P.mode==='air'?thr*40:0);
  e.o.frequency.setTargetAtTime(rpm,t,.08);e.o2.frequency.setTargetAtTime(rpm*.5,t,.08);e.f.frequency.setTargetAtTime(500+thr*900+sp*12,t,.1);
  e.g.gain.setTargetAtTime(on?.05+thr*.06:0,t,.12)};
@@ -100,5 +100,5 @@ function sledShot(base,trim){
  }catch(e){console.warn('sledShot',e)}
  finally{renderer.setRenderTarget(old);renderer.setClearColor(bg,al);rt.dispose();
   parent.add(g);g.visible=vis;g.position.copy(pos);g.rotation.copy(rot);sledModel.body.color.copy(b0);sledModel.trim.color.copy(t0);sledModel.glowMat.color.copy(gl0)}
- if(url)sledShots.set(key,url);return url
+ if(url){if(sledShots.size>=8)sledShots.delete(sledShots.keys().next().value);sledShots.set(key,url)}return url
 }

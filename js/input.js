@@ -3,11 +3,11 @@
 const KEYMAP=[
  ['Riding',[['W','Push · start'],['S','Brake'],['A D','Steer'],['Space','Hold to charge, release to jump'],['X','Back to the run'],['R','Restart'],['P','Pause']]],
  ['In the air',[['A D','Spin'],['W S','Front · back flip'],['Space','Mute grab'],['Q','Tail grab'],['F','Safety grab'],['Shift','Japan grab'],['','Grabs work with every spin and flip. Let go before landing.']]],
- ['Menus',[['M','Map · runs, lifts, maps'],['G','Game mode'],['I','Gear'],['O','Change outfit'],['L','Leaderboards'],['C','Build · 1–5 · Z undo'],['U','Volume']]],
+ ['Menus',[['M','Map · runs, lifts, maps'],['G','Game mode'],['I','Gear'],['O','Change outfit'],['L','Leaderboards'],['C','Build · 1–5 · Z undo'],['U','Volume'],['0','Après-Ski · Gipfelstube']]],
  ['Live & view',[['T','Chat'],['Z','Riders · 1–9 teleport'],['Y','Spectate · Y next'],['V','Camera'],['K','Time of day'],['N','Snowfall'],['B','Touch controls on/off'],['E','English · Deutsch'],['H','This help']]]
 ];
 const HELPTEXT=[
- ['Lifts','Ride into the bottom station. Space fast-forwards the ride.'],
+ ['Lifts','Enter the open garage from the front. Hold Space to go faster.'],
  ['Races','Ride through a start gate, or pick a run with M and a mode with G. The finish shows the world leaderboard.'],
  ['Rails','A D for boardslides, Space to pop off.'],
  ['Steez','Every trick earns Steez, double under a lift. Steez and records are saved.']
@@ -61,7 +61,7 @@ function soundKey(c){
 }
 // Spectator: follow other riders. Your own rider waits where it is.
 let spec=null;
-function specList(){return Array.from(peers.entries()).filter(([,p])=>p.s).sort((a,b)=>a[1].name.localeCompare(b[1].name,'de')).map(([id])=>id)}
+function specList(){return Array.from(peers.entries()).filter(([,p])=>p.s&&p.s[11]!==8).sort((a,b)=>a[1].name.localeCompare(b[1].name,'de')).map(([id])=>id)}
 function specBar(){const p=spec&&peers.get(spec.id);if(p)$('racebar').textContent='Spectating · '+p.name+' · Y next · X back to you'}
 function spectate(){
  const list=specList();
@@ -85,6 +85,7 @@ function specKey(c){
 }
 function uiKey(c){
  if(naming)return;
+ if(Lodge.inside()&&!picker){Lodge.key(c);return}
  if(picker){pickKey(c);return}
  if(wardrobe){clothesKey(c);return}
  if(mapOn()){mapKey(c);return}
@@ -108,6 +109,7 @@ function uiKey(c){
  if(c==='KeyT'&&!done){openChat();return}
  if(c==='KeyL'){openBoards();return}
  if(done){if(['KeyR','Enter','KeyJ'].includes(c))go();else if(['KeyW','Space','ArrowUp'].includes(c))leaveFinish();else if(c==='Escape'){leaveFinish();openMap()}return}
+ if(c==='Digit0'&&!race&&!adminFrozen){travel(PINS.at(-1),PINS.length-1);return}
  if(c==='KeyY'){spectate();return}
  if(c==='KeyR'){
   if(race)go();else{resumePlay();releaseAll();closeHelp();closeBuild();const a=P.start;teleport(a.x,a.z,a.yaw);stand(zoneInfo()?.name||'Open terrain')}
@@ -127,14 +129,14 @@ else if(c==='KeyE')setLang(LANG==='de'?'en':'de');
 }
 function keyCode(e){
  if(/^[yz]$/i.test(e.key))return 'Key'+e.key.toUpperCase();
- if(/^([1-9])$/.test(e.key))return 'Digit'+e.key;if(e.code&&e.code!=='Unidentified')return e.code;
+ if(/^([0-9])$/.test(e.key))return 'Digit'+e.key;if(e.code&&e.code!=='Unidentified')return e.code;
  return /^[a-z]$/i.test(e.key)?'Key'+e.key.toUpperCase():e.key===' '?'Space':e.key
 }
 addEventListener('keydown',e=>{
  if(naming){
   if(e.isComposing)return;
+  if(e.key==='Tab'||document.activeElement===$('switchLanguage')&&['Enter',' '].includes(e.key))return;
   if(e.key==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(!e.repeat&&!$('identity').hidden)submitName();return}
-  if(e.key==='Tab'){e.preventDefault();(document.activeElement===$('riderName')?$('riderPass'):$('riderName')).focus();return}
   if(e.key==='F2'){e.preventDefault();acctLogout();return}
   if(document.activeElement!==$('riderName')&&document.activeElement!==$('riderPass')&&!$('identity').hidden){
    const f=$('riderName');f.focus();
@@ -206,9 +208,15 @@ function tuiSync(){
   const up=()=>{if(!down)return;vkey(down,false);down=null;b.classList.remove('on')};
   b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up)
  });
+ $('switchLanguage').addEventListener('click',()=>{setLang(LANG==='de'?'en':'de',true);$('riderName').focus()});
  $('nameGo').addEventListener('pointerdown',e=>{e.preventDefault();if(naming&&!$('identity').hidden)submitName()});
  $('acctInfo').addEventListener('click',e=>{if(e.target.id==='acctOut'){e.preventDefault();acctLogout()}});
- $('riderName').addEventListener('input',()=>{acctConfirm='';acctShow()});
+ function updateLoginLabel(){
+  acctConfirm='';$('loginLabel').textContent=$('riderPass').value?'Sign in or register':'Hit the slopes';
+  acctShow()
+ }
+ $('riderName').addEventListener('input',updateLoginLabel);
+ $('riderPass').addEventListener('input',updateLoginLabel);
  // The map and the result buttons can simply be tapped.
  const tap=(el,fn)=>el&&el.addEventListener('click',e=>{e.preventDefault();unlock();fn(e)});
  tap($('zoom'),()=>mapKey('KeyZ'));tap($('zin'),()=>zoomMap(1.4));tap($('zout'),()=>zoomMap(1/1.4));tap($('mx'),()=>closeMap());tap($('fly'),()=>mapKey('KeyF'));
@@ -227,7 +235,7 @@ addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspe
  const pad=$('joy'),skip='button,a,input,textarea,select,label,.tb,#tools,#mm,#map,#chat,#bp,.panel,[data-action],#joy';
  const home=()=>{pad.classList.remove('dyn');pad.style.left=pad.style.top=pad.style.bottom='';pad.firstChild.style.transform=''};
  addEventListener('pointerdown',e=>{
-  if(!touchOn||joy.id!==null||e.clientX>innerWidth/2||document.body.classList.contains('tmap'))return;
+  if(!touchOn||naming||joy.id!==null||e.clientX>innerWidth/2||document.body.classList.contains('tmap'))return;
   if(e.target.closest&&e.target.closest(skip))return;
   e.preventDefault();unlock();joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;
   const h=pad.offsetWidth/2;pad.classList.add('dyn');pad.style.left=(e.clientX-h)+'px';pad.style.top=(e.clientY-h)+'px';pad.style.bottom='auto';joyMove(0,0)

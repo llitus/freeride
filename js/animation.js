@@ -10,6 +10,8 @@ function poseSkier(dt,actor){
  poseRider(dt,actor||{P,AN,SK,BONES,gear,deck,bootGaiters})
 }
 function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
+ const walking=P.mode==='walk';
+ if(P.mode==='lift'&&P.lift&&P.lift.kind!=='tow'&&gear.board===2)gear={...gear,board:0};
  const m=P.mode==='lift'&&P.lift&&P.lift.kind!=='chair'?'ski':P.mode,sp=P.v.length(),air=m==='air',lift=m==='lift'||gear.board===2&&m!=='crash',crashM=m==='crash',grind=m==='grind',idle=m==='ski'&&sp<.3&&P.idleT>.6,ch=m==='ski'?P.charge:0,realAir=air&&(P.airT>.22||!P.ollie&&P.maxAlt>.5||P.ollie);
  let crT=.2,phiT=0,ctrT=0,tuckT=0,spread=0,leanT=0,windT=0;
  if(m==='ski'){crT=idle?.04:.22+Math.min(.12,sp*.005)+Math.abs(AN.phi)*.28+ch*.62+P.tuck*.58+P.brake*.2;phiT=clamp(Math.atan2(P.latA,G),-1.05,1.05);ctrT=-P.edge*.16-AN.brakeYaw*.8;
@@ -19,7 +21,22 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
  else if(grind){crT=.36;ctrT=-AN.slide*.95}
  else if(crashM){crT=.5;spread=.24}
  else if(lift){crT=0}
- AN.crV+=((crT-AN.cr)*110-AN.crV*15)*dt;AN.cr=clamp(AN.cr+AN.crV*dt,-.08,1);
+ // Semi-implicit spring in short steps keeps knee compression stable on slower frames.
+ if(walking)crT=.055;
+ const steps=Math.max(1,Math.ceil(dt*90)),h=dt/steps;
+ for(let i=0;i<steps;i++){AN.crV+=((crT-AN.cr)*110-AN.crV*15)*h;AN.cr=clamp(AN.cr+AN.crV*h,-.08,1)}
+ if(walking){
+  AN.stride=damp(AN.stride||0,Math.min(1,sp/2.5),15,dt);
+  AN.gait=((AN.gait||0)+Math.min(sp,3)*dt*4.48)%TAU
+ }
+ // Gipfelstube: 1 drinking, 2 dancing, 3 cheering with a raised mug (see js/lodge.js).
+ const em=walking?P.emote|0:0;
+ if(walking){
+  if(em&&(em!==AN.emK||(AN.emW||0)<.05)){AN.emK=em;AN.emT=0}
+  AN.emT=(AN.emT||0)+dt;AN.emW=damp(AN.emW||0,em?1:0,9,dt);
+  const u=AN.emT%3.3;AN.sipW=em===1?sstep(.25,.8,u)*(1-sstep(2.3,2.9,u)):0
+ }
+ const eb=walking&&AN.emK===2?Apres.beat()*PI:0,ew=walking?AN.emW||0:0,dw=AN.emK===2?ew:0;
  AN.phi=damp(AN.phi,phiT,7,dt);AN.ctr=damp(AN.ctr,ctrT,air?9:6,dt);AN.tuck=damp(AN.tuck,tuckT,air?10:14,dt);AN.wob*=Math.exp(-2.8*dt);AN.land*=Math.exp(-3*dt);
  AN.wind=damp(AN.wind,windT,ch>.02?6:12,dt);AN.lean=damp(AN.lean,leanT,8,dt);AN.pop*=Math.exp(-4*dt);
  AN.brakeYaw=damp(AN.brakeYaw,m==='ski'&&gear.board!==2?P.brake*(gear.board?1.54:sstep(1.5,6,sp)*1.25)*P.brakeSide:0,8,dt);AN.slide=damp(AN.slide,grind?P.gSlide*PI/2:0,14,dt);
@@ -28,6 +45,11 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
  if(lift){pelv.set(0,.1,.06);pelQ.setFromEuler(te.set(-.05,0,0,'ZYX'))}
  if(lift&&gear.board===2&&m!=='lift'){pelv.set(0,.93,-.32);pelQ.setFromEuler(te.set(-.12+.1*AN.tuck,0,-phi*.15,'ZYX'))}
  else if(!lift){const hipY=.13+.86*(1-.5*cr);pelv.set(Math.sin(phi)*hipY*.9+wb*.04,Math.cos(phi)*hipY+tk*.05,-.03-.16*cr+tk*.06-ln*.05);pelQ.setFromEuler(te.set(.12+cr*.34+gw*.2+ln*.25,AN.ctr*.3+wd*.18,-phi*.55+wb*.15,'ZYX'))}
+ if(walking){
+  pelv.set(.033*Math.sin(AN.gait)*AN.stride,.934+.023*Math.cos(2*AN.gait)*AN.stride,0);
+  pelQ.setFromEuler(te.set(.04,.12*Math.sin(AN.gait)*AN.stride,0));
+  if(dw>.01){pelv.x+=dw*.085*Math.sin(eb);pelv.y-=dw*(.03+.05*Math.abs(Math.cos(eb)));pelQ.setFromEuler(te.set(.04,dw*.3*Math.sin(eb),dw*.1*Math.sin(eb)))}
+ }
  const boarding=gear.board===1,lead=P.sw?-1:1;
  if(boarding){
   if(!lift){
@@ -44,6 +66,12 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
   if(lift){skP[k].set(s*.13,-.5,.48);skQ[k].setFromEuler(te.set(.22,0,0,'YXZ'))}
   if(lift&&gear.board===2&&m!=='lift'){skP[k].set(s*.38,.5,.02);skQ[k].setFromEuler(te.set(0,0,0,'YXZ'))}
   else if(!lift){const inside=Math.sign(phi)===s?1:0;skP[k].set(s*(.11+spread)+Math.sin(phi)*.1,tk*.52+gw*.06+(air||crashM?0:Math.abs(Math.sin(phi))*.05+inside*Math.abs(phi)*.09),inside*Math.abs(phi)*.12+tk*.1);skQ[k].setFromEuler(te.set(-tk*.12+grabPitch+ln*.15*tk,s*spread*.8,air||crashM?0:-phi*1.12,'YXZ'))}
+  if(walking){
+   const stride=s*AN.stride*Math.sin(AN.gait),up=Math.max(0,s*Math.cos(AN.gait))*AN.stride;
+   skP[k].set(s*.114,.098*up,.285*stride);
+   skQ[k].setFromEuler(te.set(-.16*stride,s*.055,0));
+   if(dw>.01){const lift2=Math.max(0,-s*Math.sin(eb));skP[k].y+=dw*.11*lift2;skP[k].x+=s*dw*.05;skP[k].z+=dw*.07*lift2}
+  }
   if(boarding){
    const b=bindings[k];
    skP[k].copy(b.position).applyQuaternion(deck.quaternion).add(deck.position);
@@ -76,19 +104,26 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
   }
   tv4.subVectors(endP,ank[k]);SK.ski[k].position.copy(skP[k]).add(tv4);SK.ski[k].quaternion.copy(skQ[k])}
  const breath=idle?Math.sin(time*1.7)*.025:0,push=P.pushPh<1?Math.sin(P.pushPh*PI):0;
- const tPitch0=lift?(gear.board===2&&m!=='lift'?.38:-.08):.18+cr*.7+P.tuck*.28+tk*.38+gw*.3+push*.35+breath+ln*.4+(crashM?Math.sin(time*7)*.3:0),tPitch=air?Math.min(tPitch0,.95):tPitch0;
- torQ.setFromEuler(te.set(tPitch,AN.ctr+wd*.55,-phi*.38+wb*.25,'ZYX'));
+ const tPitch0=lift?(gear.board===2&&m!=='lift'?.38:-.08):.18+cr*.7+P.tuck*.28+tk*.38+gw*.3+push*.35+breath+ln*.4+(crashM?Math.sin(time*7)*.3:0),tPitch=walking?.036+.05*AN.stride:air?Math.min(tPitch0,.95):tPitch0;
+ torQ.setFromEuler(te.set(tPitch,walking?-.12*Math.sin(AN.gait)*AN.stride:AN.ctr+wd*.55,-phi*.38+wb*.25,'ZYX'));
  if(boarding)torQ.multiply(tq1.setFromAxisAngle(UPV,.8*lead));
+ if(dw>.01)torQ.multiply(tq1.setFromEuler(te.set(.06*dw*Math.cos(eb*2),-.34*dw*Math.sin(eb),-.12*dw*Math.sin(eb))));
  lumP.set(0,LEN.lum,0).applyQuaternion(pelQ).add(pelv);cheP.set(0,LEN.chest,0).applyQuaternion(torQ).add(lumP);
  BONES[BI.che].position.copy(cheP);BONES[BI.che].quaternion.copy(torQ);chM.compose(cheP,torQ,one);
  AN.look=damp(AN.look,idle?Math.sin(time*.45)*.7:air?-AN.ctr*.6:-P.steer*.28-wd*.4,3,dt);
  SK.head.rotation.set(-tPitch*.75+(air?.2:0)+(lift?.1:0)+AN.land*.15,-AN.ctr*.7-wd*.5+AN.look,phi*.22,'YXZ');
+
+ if(ew>.01&&AN.emK===1)SK.head.rotation.x-=.3*AN.sipW*ew;if(dw>.01)SK.head.rotation.z+=.1*dw*Math.sin(eb);
  if(boarding)SK.head.rotation.y=-.8*lead-AN.ctr-wd*.55-P.steer*.08-AN.brakeYaw*.8;
  const ain=Math.abs(phi);
  for(let k=0;k<2;k++){const s=k?-1:1,inside=Math.sign(phi)===s&&ain>.08?1:0;
   shw.set(s*LEN.shX,LEN.shY,-.01).applyMatrix4(chM);
   let hx=s*.26,hy=-.03-cr*.04,hz=.37;
   if(idle){hx=s*.3;hy=-.15;hz=.2}
+  if(m==='ski'&&!idle){
+   const carve=clamp(phi,-.82,.82);hx+=.043*carve;hz+=s*.114*carve;
+   hy+=Math.sin(time*2.7+k*PI)*.012*(1-P.tuck)
+  }
   if(m==='ski'){hz+=P.tuck*.06;hy+=P.tuck*.1;hx-=s*P.tuck*.13;hx+=s*Math.sin(time*6.5+k*PI)*.012*Math.min(1,sp/12);
    hy+=inside?-ain*.1:ain*.06;hz+=inside?ain*.06:-ain*.05;hx+=s*ain*.05;
    hz+=-s*wd*.22;hx+=s*Math.abs(wd)*.05;hy+=ln*.08;hy-=ch*.05;hz+=ch*.05}
@@ -99,6 +134,9 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
   if(lift){hx=s*.2;hy=-.23;hz=.32}if(gear.board===2&&m!=='lift'){hx=s*.36;hy=.1;hz=.5}
   hx+=s*AN.wob*.22*Math.abs(Math.sin(time*10+k));hy+=AN.wob*.16*Math.sin(time*8+k);
   if(boarding&&!lift){hx=s*.63;hy=.02-cr*.2;hz=.15+phi*s*.14}
+  if(walking){hx=s*.26;hy=-.28;hz=.046-s*.25*Math.sin(AN.gait)*AN.stride}
+  if(dw>.01){const up=.5+.5*s*Math.sin(eb);hx=lerp(hx,s*(.3+.1*up),dw);hy=lerp(hy,.12+.5*up,dw);hz=lerp(hz,.24,dw)}
+  if(ew>.01&&s<0&&AN.emK!==2){const q=AN.emK===1?AN.sipW:0,cheer=AN.emK===3?1:0;hx=lerp(hx,lerp(-.17,-.07,q),ew);hy=lerp(hy,cheer?.5+.05*Math.sin(AN.emT*9):lerp(.08,.36,q),ew);hz=lerp(hz,cheer?.3:lerp(.36,.25,q),ew)}
   hand.set(hx,hy,hz).applyMatrix4(chM);
   const pk=m==='ski'&&P.poleT<.45&&P.poleSide===s?Math.sin(P.poleT/.45*PI):0;AN.pole[k]=pk;if(pk)hand.addScaledVector(tv4.set(0,-.05,.13).applyQuaternion(torQ),pk);
   if(gw>.01&&AN.grabK===3&&gp[0]!==s)hand.lerp(tv4.set(s*.55,.5,-.08).applyMatrix4(chM),gw);
@@ -174,7 +212,7 @@ fpSnap=true;let ty=hs>1.5?Math.atan2(v.x,v.z):P.yaw+(P.mode==='ski'&&P.sw&&hs<1.
  if(camSnap)cs.yaw=ty;cs.yaw+=wrapA(ty-cs.yaw)*(1-Math.exp(-(air?1.4:P.mode==='crash'?.8:3)*dt));
  const fx=Math.sin(cs.yaw),fz=Math.cos(cs.yaw);let fov=60;const tp=tv1,la=tv2;let k=7;
  {const sb=P.mode==='air'?0:Math.max(0,(hAt(p.x-fx*6,p.z-fz*6)-hAt(p.x,p.z))/6);cs.sl=camSnap?sb:damp(cs.sl,Math.min(1.2,sb),2.5,dt)}
- if(camMode===0){const s=cs.sl,d=(5.3+hs*.06+(air?1.2:0))/(1+s*1.1),hh=1.9+hs*.02+(air?.9:0)+s*d*.8;tp.set(p.x-fx*d,p.y+hh,p.z-fz*d);la.set(p.x+fx*3.5,p.y+.95-s*1.4,p.z+fz*3.5);fov=60+clamp(hs*.42,0,22)-s*8}
+ if(camMode===0){const s=cs.sl,d=(5.3+hs*.06+(air?1.2:0))/(1+s*1.1),hh=1.9+hs*.02+(air?.9:0)+s*d*.8+.78*(1-sstep(1,11,hs));tp.set(p.x-fx*d,p.y+hh,p.z-fz*d);la.set(p.x+fx*3.5,p.y+.95-s*1.4,p.z+fz*3.5);fov=60+clamp(hs*.42,0,22)-s*8}
  else if(camMode===1){const s=cs.sl,d=(3.1+hs*.03)/(1+s*1.1);tp.set(p.x-fx*d+fz*.7,p.y+.95+s*d*.85,p.z-fz*d-fx*.7);la.set(p.x+fx*2,p.y+.85-s*.9,p.z+fz*2);fov=66+clamp(hs*.4,0,22)-s*8;k=10}
  else if(camMode===2){const d=cs.tri.distanceTo(p),beh=(p.x-cs.tri.x)*fx+(p.z-cs.tri.z)*fz;if(!cs.triOK||d>70||beh>26){const sd=rnd()<.5?1:-1,ah=30+hs*1.1;let x=p.x+fx*ah+fz*sd*(8+rnd()*6),z=p.z+fz*ah-fx*sd*(8+rnd()*6);cs.tri.set(x,hAt(x,z)+1.4+rnd()*3,z);cs.triOK=true}
   tp.copy(cs.tri);la.set(p.x,p.y+.9,p.z);fov=clamp(2*Math.atan(3.6/Math.max(1,d))*180/PI,12,55);k=1e3}

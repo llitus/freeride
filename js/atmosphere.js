@@ -20,7 +20,7 @@ function audioInit(){if(AC.ctx)return;try{const C=window.AudioContext||window.we
  sfx.pop=()=>{const t=ctx.currentTime,s=ctx.createBufferSource();s.buffer=buf;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;const g=ctx.createGain();g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);s.connect(f);f.connect(g);g.connect(master);s.start(t,Math.random());s.stop(t+.2)};
  sfx.chime=c=>{const t=ctx.currentTime;[0,4,7].forEach((st,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=523*Math.pow(2,(st+Math.min(c,8))/12);g.gain.setValueAtTime(0,t+i*.06);g.gain.linearRampToValueAtTime(.12,t+i*.06+.01);g.gain.exponentialRampToValueAtTime(.001,t+i*.06+.35);o.connect(g);g.connect(master);o.start(t+i*.06);o.stop(t+i*.06+.4)})};
  sfx.grind=on=>{AC.grindOn=on}}catch(e){AC.ctx=null}}
-function audioUpdate(){const c=AC.ctx;if(!c)return;const t=c.currentTime,sp=P.v.length(),gnd=P.mode==='ski',pw=1-P.snowG,on=started&&!picker&&!paused&&!wardrobe&&!mapOn()&&P.mode!=='lift';
+function audioUpdate(){const c=AC.ctx;if(!c)return;Apres.audio();const t=c.currentTime,sp=P.v.length(),gnd=P.mode==='ski',pw=1-P.snowG,on=started&&!Lodge.inside()&&!picker&&!paused&&!wardrobe&&!mapOn()&&P.mode!=='lift';
  AC.wind.g.gain.setTargetAtTime(on?Math.min(.5,sp*sp*.0007+(P.mode==='air'?.05:0)):(P.mode==='lift'?.05:0),t,.15);AC.wind.f.frequency.setTargetAtTime(300+sp*30,t,.2);
  AC.carve.g.gain.setTargetAtTime(on&&gnd?Math.min(.45,sp*.012*(.4+Math.abs(AN.phi)+P.skid*1.6+P.brake))*(1-pw*.7):0,t,.06);AC.carve.f.frequency.setTargetAtTime(1600+sp*45+P.skid*900,t,.1);
  AC.pow.g.gain.setTargetAtTime(on&&gnd?Math.min(.5,sp*.03*pw):0,t,.1);AC.grind.g.gain.setTargetAtTime(on&&P.mode==='grind'?.18:0,t,.04)}

@@ -13,7 +13,7 @@ const DEV={
  // Load, set a name, start riding. online:false keeps tests off the network.
  async start({name='Tester',online=false}={}){
   await DEV.ready();
-  if(naming){$('identity').querySelector('input').value=name;submitName()}
+  if(naming){if(!online)enterAs(name);else{$('riderName').value=name;submitName();while(acctBusy)await DEV.sleep(25)}}
   if(!online){leaveMountain();retryAt=Infinity}
   else if(!room&&!connecting)connect();
   // A hidden tab has no frame loop: keep the network ticking anyway.

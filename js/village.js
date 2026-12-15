@@ -52,7 +52,7 @@ function vilSign(text,w,h,bg,fg){
  x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.strokeStyle=fg;x.lineWidth=10;x.strokeRect(10,10,c.width-20,c.height-20);
  x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';let fs=c.height*.62;x.font='800 '+fs+'px Barlow Condensed, Arial Narrow, sans-serif';
  while(x.measureText(text).width>c.width*.86&&fs>8){fs-=2;x.font='800 '+fs+'px Barlow Condensed, Arial Narrow, sans-serif'}x.fillText(text,c.width/2,c.height/2+fs*.04);
- const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
+ const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;t.generateMipmaps=false;t.minFilter=T.LinearFilter;
  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.15,roughness:.6}));VIL.signs.push(m.material);return m}
 
 // ── Buildings ────────────────────────────────────────────────────────────────

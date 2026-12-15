@@ -213,7 +213,9 @@ function safeEqual(a,b){
 // token (up to 8 devices); load, save and logout use it. All accounts live in one Durable Object.
 // Synced data: steez, gear, outfit, best times, race records, ski jump best, leaderboard key, language.
 // ---------------------------------------------------------------------------------------------
-const HEX64=/^[0-9a-f]{64}$/,HEXTOK=/^[0-9a-f]{48}$/,ACCT_OPS=new Set(['check','register','login','load','save','logout']);
+// Menu of the Gipfelstube (same prices as MENU in js/lodge.js).
+const ITEMS={beer:10000,cocoa:5000,round:50000};
+const HEX64=/^[0-9a-f]{64}$/,HEXTOK=/^[0-9a-f]{48}$/,ACCT_OPS=new Set(['check','register','login','load','save','logout','order']);
 async function acctRoute(req,env,op){
  const origin=req.headers.get('Origin')||'',okOrigin=ORIGINS.some(r=>r.test(origin));
  const cors={'Access-Control-Allow-Origin':okOrigin?origin:'null','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'86400','Vary':'Origin'};
@@ -233,7 +235,7 @@ function numMap(o,max){const out={};if(o&&typeof o==='object')for(const [k,v] of
 function cleanData(d){
  d=d&&typeof d==='object'?d:{};const out={};
  const s=num(d.steez,0,2147483647);if(s!==null)out.steez=Math.round(s);
- if(d.gear&&typeof d.gear==='object'){out.gear={};for(const k of ['symbol','board','base','trim','style']){const v=num(d.gear[k],0,99);if(v!==null)out.gear[k]=Math.round(v)}}
+ if(d.gear&&typeof d.gear==='object'){out.gear={};for(const [k,max] of Object.entries({symbol:6,board:2,base:15,trim:15,style:7})){const v=num(d.gear[k],0,max);if(v!==null)out.gear[k]=Math.round(v)}}
  if(typeof d.kit==='string')out.kit=d.kit.slice(0,40);
  out.best=numMap(d.best,400);out.records=numMap(d.records,800);
  const a=num(d.adler,0,1000);if(a!==null)out.adler=a;
@@ -244,6 +246,7 @@ function cleanData(d){
 // Two devices can play at the same time: keep the higher Steez and the better times instead of overwriting.
 function mergeData(old,neu){
  old=old||{};const m={...old,...neu};
+ if(neu.gear)m.gear={...old.gear,...neu.gear};
  m.steez=Math.max(old.steez||0,neu.steez||0);m.adler=Math.max(old.adler||0,neu.adler||0);
  m.best={...(old.best||{})};for(const [k,v] of Object.entries(neu.best||{}))if(!(k in m.best)||v<m.best[k])m.best[k]=v;
  m.records={...(old.records||{})};for(const [k,v] of Object.entries(neu.records||{})){const hi=/_2$/.test(k);if(!(k in m.records)||(hi?v>m.records[k]:v<m.records[k]))m.records[k]=v}
@@ -261,6 +264,10 @@ export class Accounts extends DurableObject{
   const op=new URL(req.url).pathname.slice(1),ip=req.headers.get('X-IP')||'?',J=(o)=>new Response(JSON.stringify(o));
   let b;try{b=JSON.parse(await req.text())}catch{return J({ok:false,err:'bad'})}
   const name=String(b&&b.name||'');if(!NAME_RE.test(name))return J({ok:false,err:'name'});
+  // Serialize the read/check/write sequence, including the asynchronous token digest.
+  return this.ctx.blockConcurrencyWhile(()=>this.accountOp(op,ip,b,name,J))
+ }
+ async accountOp(op,ip,b,name,J){
   const low=lower(name),key='u:'+low,st=this.ctx.storage;
   if(op==='check'){if(!this.limit('c'+ip,120,60e3))return J({ok:false,err:'slow'});return J({ok:true,taken:!!(await st.get(key))})}
   if(op==='register'){
@@ -269,6 +276,7 @@ export class Accounts extends DurableObject{
    if(await st.get(key))return J({ok:false,err:'taken'});
    const salt=rndHex(16),tok=rndHex(24),now=Date.now();
    const acc={name,salt,h:await sha(salt+b.key),toks:[await sha(tok)],data:cleanData(b.data),made:now,seen:now};
+   acc.data.spent=Math.min(acc.data.steez||0,Math.floor(num(b.data?.spent,0,2147483647)||0));
    await st.put(key,acc);await st.put('count',((await st.get('count'))||0)+1);
    return J({ok:true,token:tok,name,data:acc.data})
   }
@@ -283,11 +291,24 @@ export class Accounts extends DurableObject{
   if(!acc||!HEXTOK.test(String(b.token)))return J({ok:false,err:'token'});
   const th=await sha(b.token);if(!acc.toks.includes(th))return J({ok:false,err:'token'});
   if(op==='logout'){acc.toks=acc.toks.filter(t=>t!==th);await st.put(key,acc);return J({ok:true})}
+  // 'steez' is lifetime earnings. Only this operation can increase spending after registration.
+  if(op==='order'){
+   const price=Object.hasOwn(ITEMS,b.item||'beer')?ITEMS[b.item||'beer']:0;if(!price)return J({ok:false,err:'bad'});
+   if(!this.limit('o'+low,24,60000))return J({ok:false,err:'slow'});
+   if(!/^[a-f0-9]{32}$/.test(b.id))return J({ok:false,err:'bad'});
+   const spent=acc.data.spent||0;
+   if(acc.orders?.includes(b.id))return J({ok:true,data:acc.data});
+   if(spent!==b.spent)return J({ok:false,err:'changed',data:acc.data});
+   if((acc.data.steez||0)-spent<price)return J({ok:false,err:'funds',data:acc.data});
+   acc.data.spent=spent+price;
+   acc.orders=[b.id,...(acc.orders||[])].slice(0,20);
+  }
   if(op==='save'){
    if(!this.limit('s'+low,30,60e3))return J({ok:false,err:'slow'});
    acc.data=mergeData(acc.data,cleanData(b.data))
   }
-  acc.seen=Date.now();await st.put(key,acc);
+  // Idle devices poll often: a plain load only writes every ten minutes.
+  if(op!=='load'||Date.now()-(acc.seen||0)>6e5){acc.seen=Date.now();await st.put(key,acc)}
   return J({ok:true,name:acc.name,data:acc.data})
  }
 }

@@ -14,16 +14,16 @@ const OUTFITS=[
  ['Park Rat','#e2a72e','#2b2f3a','#5d6b3a','#1f2430','#ff5a36',10000,{noPack:1,beanie:1,hood:1,baggy:1}],
  ['Speed Suit','#e8112d','#ffffff','#e8112d','#ffffff','#111827',50000,{noPack:1,chin:1,bib:1}],
  ['Expedition','#f26b1d','#2a2f36','#2a2f36','#f4f4f2','#ffd23f',100000,{coat:1,fur:1,bigpack:1}],
- ['Blue Bull Helmet','#1d2a5a','#ffcb3d','#14193a','#0b2884','#ffcb3d',500000,{noPack:1,baggy:1}],
+ ['Blue Bull Helmet','#1d2a5a','#ffcb3d','#14193a','#0b2884','#ffcb3d',500000,{noPack:1,baggy:1,loose:1}],
  ['JAKO Jacket Neon','#ff3b1f','#111111','#1a1a1a','#111111','#ff7a1a',1000000,{noPack:1}],
  ['Jesper Tjäder','#005293','#fecb00','#f2f2f2','#fecb00','#005293',5000000,{}]
 ].forEach(([name,jacket,yoke,pants,helmet,acc,need,form])=>OUTFITS.push({...OUTFITS[0],name,jacket,yoke,pants,helmet,acc,pack:yoke,skiAcc:acc,frame:helmet,ski:pants,need,form}));
 OUTFITS.find(o=>o.name==='Park Rat').glove='#2b2f3a';OUTFITS.find(o=>o.name==='Speed Suit').gaiter='#e8112d';
 OUTFITS.find(o=>o.name==='Expedition').pack='#3f4a3a';
-const kitLocked=o=>!!o&&!!o.need&&steez<o.need,kitNeed=o=>o.name+' · unlocks at '+o.need.toLocaleString('en-US')+' Steez';
+const kitLocked=o=>!!o&&!!o.need&&steez<o.need,kitNeed=o=>o.name+' · unlocks at '+o.need.toLocaleString(LANG)+' Steez';
 // The saved outfit is kept by name since 1.7.37 (the list changed); older saves are translated from the old order.
 let OUT=(()=>{const old=['Ember','Glacier','Moss','Summit Red','Cobalt','Raspberry','Sunbeam','Retro','Aurora','Blue Bull Helmet','JAKO Jacket Neon','Jesper Tjäder'],
- name=store.get('fs3d_kitname',null)||old[store.get('fs3d_kit',0)]||'Ember';return OUTFITS.find(o=>o.name===name)||OUTFITS[0]})();
+ name=store.get('fs3d_kitname',null)||old[store.get('fs3d_kit',0)]||'Ember';return OUTFITS.find(o=>o.name===(name==="Jesper Tjäden"?"Jesper Tjäder":name))||OUTFITS[0]})();
 // Which outfit parts are worn: 'pack' (small avalanche pack), 'straps' (its shoulder straps, also on the big pack),
 // 'helmet' (shell, vents, ear pads) and the add-ons named in the outfit's form.
 function kitShows(k,kit){const f=kit.form||{};return k==='pack'?!f.noPack&&!f.bigpack:k==='straps'?!f.noPack:k==='helmet'?!f.beanie:!!f[k]}
@@ -74,7 +74,7 @@ function design(u,t,k){
  }
 }
 function gearPreview(){
- const k=kitDraft,a=palette[k.base],b=palette[k.trim],o=OUTFITS[k.outfit]||OUT,names=[['Ski','Snowboard','Snowmobile'][k.board],a[0],b[0],patterns[k.style],symbols[k.symbol],(k.outfit+1)+' · '+o.name+(kitLocked(o)?' · ab '+o.need.toLocaleString('en-US')+' Steez':'')];
+ const k=kitDraft,a=palette[k.base],b=palette[k.trim],o=OUTFITS[k.outfit]||OUT,names=[['Ski','Snowboard','Snowmobile'][k.board],a[0],b[0],patterns[k.style],symbols[k.symbol],(k.outfit+1)+' · '+o.name+(kitLocked(o)?(LANG==='de'?' · ab ':' · from ')+o.need.toLocaleString(LANG)+' Steez':'')];
  const slab=(y,h,i)=>{
   let ink='';
   for(let j=0;j<20;j++){
@@ -213,6 +213,10 @@ function setBone(i,a,b,hint,BONES){frameMat(fm1,a,tv4.subVectors(b,a),hint);cons
  layer('baggy',()=>{for(const s of[1,-1]){const a=new V3(s*LEN.hipX,LEN.hipY,0),bm=frameMat(new T.Matrix4(),a,DN,FW),it=BI.th[s>0?0:1],is=BI.sh[s>0?0:1];
   tube([[-.075,.104,.104,-.012,2],[0,.124,.126,-.008,2],[.1,.132,.136,-.002,2],[.25,.128,.132,.004,2],[.37,.12,.126,.01,2],[.45,.118,.124,.012,2],[.55,.122,.126,.008,2],[.6,.127,.131,.006,2],[.645,.124,.128,.004,2],[.67,.106,.11,0,2]],
    bm,seg,y=>y<.14?[BI.pel,it,sstep(-.05,.14,y)]:[it,is,sstep(.33,.52,y)],(y,x,z,r)=>r>=9?'acc':'pants',false,false)}});
+ // Blue Bull: a roomy, dropped shell with a ribbed hem over the wide trouser legs.
+ layer('loose',()=>tube([[-.17,.202,.16,0,2.4],[-.145,.223,.171,0,2.4],[-.11,.228,.18,0,2.4],
+  [-.06,.212,.167,0,2.4],[.012,.224,.17,0,2.4],[.12,.213,.16,0,2.5],[.23,.209,.154,0,2.4],[.285,.179,.137,0,2.2]],
+  new T.Matrix4(),seg+4,y=>[BI.pel,BI.che,sstep(.045,.28,y)],(y,x,z,r)=>r===0||Math.abs(x)<.012&&z>0?'acc':r===1?'pants':r>5?'yoke':'jacket',false,false));
  // Long expedition parka: flares over the hips down to mid-thigh, zip and hem in the accent colour.
  layer('coat',()=>tube([[.26,.194,.144,.004,2.5],[.12,.192,.144,.004,2.4],[.02,.199,.152,0,2.3],[-.07,.21,.165,-.004,2.2],[-.16,.226,.182,-.008,2.1],[-.25,.24,.196,-.01,2],[-.275,.238,.194,-.01,2]],
   new T.Matrix4(),seg+4,y=>[BI.pel,BI.che,sstep(.08,.27,y)],(y,x,z,r)=>r>=5?'acc':Math.abs(x)<.016&&z>0?'yoke':'jacket',false,false));
@@ -287,9 +291,16 @@ for(let k=0;k<2;k++){
  skel.add(gaiter);bootGaiters.push(gaiter)
 }
 const nearBoard=new T.Group();nearBoard.add(basePlate.clone(),topPlate.clone());nearScene.add(nearBoard);
+// The sled stays at the station during a chairlift or gondola ride.
+function bootsOnly(sk,on){
+ for(const group of sk.ski)for(const m of group.children)if(!m.userData.boot)m.visible=!on
+}
+let onFootInLift=false;
 function showEquipment(){
+ const standing=gear.board===2&&P.mode==='lift'&&P.lift.kind!=='tow';
+ if(onFootInLift!==standing){bootsOnly(SK,standing);onFootInLift=standing}
  deck.visible=nearBoard.visible=gear.board===1;bootGaiters.forEach(m=>m.visible=gear.board===1);if(typeof showSled==="function")showSled();
- for(let i=0;i<2;i++)SK.ski[i].visible=blades[i].visible=SK.cuff[i].visible=!gear.board;
+ for(let i=0;i<2;i++){SK.ski[i].visible=SK.cuff[i].visible=!gear.board||standing;blades[i].visible=!gear.board}
  for(const m of SK.pole)m.visible=!gear.board
 }
 function applyGear(k){

@@ -2,6 +2,13 @@
 // placeholder and title is translated on the fly. Key E toggles, the choice is stored, the first visit
 // follows the browser language. Place, run and lift names stay as they are.
 const DE_WORDS={
+ 'M map · G mode · I gear · 0 Après-Ski · H help':'M Karte · G Modus · I Ausrüstung · 0 Après-Ski · H Hilfe',
+ 'Offline demo · 100,000 Steez per new name':'Offline-Demo · 100.000 Steez pro neuem Namen',
+ '0 takes you to the lodge. Ride through the door with W, then walk to the bar with W. Order with F and leave with X.':'Mit 0 kommst du zur Hütte. Fahr mit W durch die Tür und geh drinnen mit W zur Theke. Mit F bestellst du, mit X gehst du raus.',
+ 'Lift entrance is at the front · follow the arrows':'Der Lift-Eingang ist vorne · folge den Pfeilen',
+ 'Sign in or register':'Anmelden oder registrieren','Create account':'Konto erstellen',
+ 'Order not confirmed. Check your balance.':'Bestellung nicht bestätigt. Prüfe deinen Kontostand.',
+ 'Enter the open garage from the front. Hold Space to go faster.':'Fahr von vorne in die offene Garage. Halte die Leertaste für eine schnellere Fahrt.',
  'Map':'Karte','Your rider name':'Dein Fahrername','Nickname':'Spitzname','Rider name':'Fahrername',
  'Pick a nickname. You always ride live with everyone else on the same mountain. They see your name, your position, your best times and your chat messages.':'Wähl einen Spitznamen. Du fährst immer live mit allen anderen auf demselben Berg. Sie sehen deinen Namen, deine Position, deine Bestzeiten und deine Chatnachrichten.',
  'Hit the slopes':'Ab auf die Piste','JUMP':'SPRUNG','BACK':'ZURÜCK','Mode':'Modus','Gear':'Ausrüstung','Boards':'Listen','Riders':'Fahrer',

@@ -7,7 +7,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 - Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
 - Das Spiel heißt „Freeride“. Alle Texte im Spiel sind Englisch (seit 1.7.29); Orts-, Pisten- und Liftnamen bleiben deutsche Eigennamen.
 - **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
-  in `index.html`, 30-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
+  in `index.html`, 33-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
 - Commit-Nachricht auf Deutsch: `Version X: was neu ist`. Dazu die Co-Authored-By-Zeile.
 - Die alte Karte bleibt. Neue Ideen kommen als kleine Updates dazu.
@@ -17,7 +17,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 ## Aufbau
 Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
 core → lang → terrain → render → world → lifts → village → park → effects → rider → physics → animation → atmosphere → sled → ui → net →
-input → pistemap → maps → wardrobe → race → leaderboards → account → main (+ `dev.js` nur auf localhost).
+input → pistemap → maps → wardrobe → race → leaderboards → account → apres → lodge → main (+ `dev.js` nur auf localhost).
 
 **Achtung, Namenskonflikte:** Alle Skripte teilen sich einen globalen Namensraum. Ein doppeltes `const` oder `let`
 bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest. Vor neuen globalen Namen deshalb
@@ -29,11 +29,11 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | lang.js | Sprachwechsel (Taste E): `LANG` (en/de), `setLang`, `trS`; Wörterbuch `DE_WORDS` + Muster `DE_RULES`. Übersetzt sichtbaren Text automatisch, neue englische Texte dort eintragen |
 | terrain.js | `WORLD=3000`; `hAt(x,z)=gridH+featH`; `regFeat({fn,bb})`; `PISTES` (neue Pisten **ans Ende** pushen), `RATING[name]`, `DIFF`, `DIFFORDER`; `LIFTS`; `pisteAt(p,s)` gibt `{x,z,dx,dz}` |
 | world.js | Gelände-Mesh, Pisten-Präparierung, Sprünge, Rails, Felsen, Bäume. Kollision: `addCol(x,z,r,top)` Kreis, `addRect(x,z,hw,hd,yaw,top,rr)` Rechteck (Häuser, Stationen), `rockCol(geo,matrix)` exakter Felsumriss; Abstand immer über `colDist(o,x,z)` |
-| lifts.js | `LIFTDATA`, Stationen, Sessel, `chalet()` (Haus) |
+| lifts.js | `LIFTDATA`, Talstationen als offene Garage (`garage`, Einstieg nur von vorne in `checkLifts`), Seilräder und Leuchtpfeile (`liftLights`), Sessel, `chalet()` (Haus) |
 | village.js | Dorf ab 1.7.28: Straßen (`vilRoad`), Dorfplatz mit Weihnachtsmarkt (`VIL.sq`), Kirche, Hotel, Skiverleih, neue Häuser; `genVillage()` aus main.js |
 | park.js | `GATES` (Start-/Zieltore der Zeitmessung), Wälder, `TUNNELS` (Bogen `A:{R,H,Y0}`), `felsTunnel`, `BRIDGES`/`haengebruecke`, `genWaldpark`, `genAdlerkante`, `genFeatures` |
 | rider.js | `gear` (board: 0 Ski, 1 Snowboard, 2 Schneemobil), Outfits, Skelett, `applyGear` |
-| physics.js | `P` (Spielerzustand, `P.mode`: ski/air/grind/lift/crash), `K` (gedrückte Tasten, z. B. `K.KeyW`), `teleport`, `crash(reason)`, `simulate(dt)`, `checkGates`, `BEST`, `tunnelWalls`, `bridgeRails` |
+| physics.js | `P` (Spielerzustand, `P.mode`: ski/air/grind/lift/crash/walk), `K` (gedrückte Tasten, z. B. `K.KeyW`), `teleport`, `crash(reason)`, `simulate(dt)`, `checkGates`, `BEST`, `tunnelWalls`, `bridgeRails` |
 | sled.js | Schneemobil, `isSled()`, `showSled()`: Wechsel aufs Mobil bricht Rennen und Zeitmessung ab |
 | ui.js | HUD, `toast`, `say`, Minimap, `openMap`, `askName`/`submitName`, `launch`, `resumePlay` |
 | net.js | Multiplayer: zuerst eigener Server (`NET_SERVER`, `wsRoom`), dazu Trystero 0.27 mit Nostr und MQTT als Ausweichwege (`NET_WAYS`), Peers nach Sitzungs-ID `u` zusammengeführt, Zeitstempel-Puffer für flüssige Wiedergabe. Ohne TURN-Server |
@@ -42,6 +42,8 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | css/theme.css | Design seit 1.7.30, lädt nach style.css und überschreibt nur Optik. Hinweis: style.css sperrt mit `*{pointer-events:none}` alle Mausklicks am Desktop, bedient wird per Tastatur; auf Touch sind Pistenplan und Menüs antippbar |
 | race.js | Modi (0 Abfahrt, 1 Slalom, 2 Tricks, 3 Lawine, 4 frei), `sel`, `order`, `current()`, `go()`, `finishRun`, `records` |
 | leaderboards.js | Weltweite Bestenlisten über Nostr, `lbPublish` |
+| lodge.js | Gipfelstube ab 1.8.0 mit separater 3D-Szene. `Lodge` steuert Bewegung zu Fuß, Bestellungen (`MENU`, Preise auch in `ITEMS` im Worker), Tanzen, Darts, Lokalrunde und temporäre Fahreffekte. Online-Zustand 8, dabei steht in `s[20]` die Geste: 1 trinken, 2 tanzen, 3 Lokalrunde |
+| apres.js | Innenleben der Gipfelstube: Musik (eigene Melodie, per WebAudio erzeugt, draußen gedämpft), Wirt, Stammgäste, Kamin, Dartscheibe, Discokugel, Schornsteinrauch. `Apres.beat()` ist der Takt für Tänzer |
 | account.js | Accounts ab 1.7.39: Name + Passwort im Startfenster (`acctSubmit`, `enterAs` in ui.js). Passwort → PBKDF2 im Browser, Server speichert nur Hash. `acctCollect`/`acctApply` (Steez, Ausrüstung, Outfit, Bestzeiten, Rekorde, Schanze, Bestenlisten-Schlüssel, Sprache), Abgleich alle 20 s. Server: Klasse `Accounts` in cloudflare/worker.js, Wege `/acct/check|register|login|load|save|logout` |
 | main.js | Laden in Schritten (`setLoad`), danach `askName()` und die Bildschleife `frame` |
 
@@ -58,6 +60,8 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 - Zwei Spieler: zweiten Tab öffnen, in beiden `await DEV.start({online:true})`. Oder ohne zweiten Tab
   `DEV.fakePeer('Bot',x,z)`.
 - `DEV.errors` sammelt JS-Fehler seit dem Laden.
+- Automatische Tests mit Node (`C:\Program Files\nodejs`): `node tools/account-test.mjs` prüft Server und Konten ohne echten Server.
+  `tools/game-test.cjs` prüft die Spiellogik (braucht `@napi-rs/canvas`, am besten in einer Kopie außerhalb des Projekts installieren).
 - Bei kleinen Änderungen reicht ein kurzer Test. Gründlich testen bei Physik, Multiplayer und Rennen.
 
 ## Multiplayer-Server (Cloudflare)

@@ -4,7 +4,29 @@
 let ACCT_URL=(typeof NET_SERVER==='string'&&NET_SERVER?NET_SERVER:'wss://freeride-mp.freeride-sumit.workers.dev').replace(/^ws/,'http')+'/acct/';
 let ACCT=store.get('fs3d_acct',null),acctOn=false,acctBusy=false,acctConfirm='',acctSent='',acctNext=0;
 if(!ACCT||typeof ACCT.name!=='string'||!/^[0-9a-f]{48}$/.test(ACCT.token||''))ACCT=null;
+// Spending and unlock milestones are distinct. Legacy high scores remain valid.
+let acctSpent=0,acctSyncing=null,acctPrefs={};
+const spentKey=()=>'spent:'+steezKey();
+const wallet=()=>Math.max(0,steez-acctSpent);
+function setSpent(v){
+ acctSpent=clamp(Math.floor(Number(v)||0),0,steez);
+ store.set(spentKey(),acctSpent)
+}
+function accountPrefs(d){return {gear:d.gear,lang:d.lang,kit:d.kit}}
+async function acctOrder(item='beer'){
+ if(!acctOn)return false;
+ const a=ACCT;
+ if(acctSyncing)await acctSyncing;
+ if(!await acctSync()||ACCT!==a||!acctOn)return false;
+ const body={name:a.name,token:a.token,id:hexOf(crypto.getRandomValues(new Uint8Array(16))),spent:acctSpent,item};
+ let r=await acctPost('order',body);
+ if(r.err==='net')r=await acctPost('order',body);
+ if(ACCT!==a||!acctOn)return false;
+ if(r.data)setSpent(Math.max(acctSpent,r.data.spent||0));
+ return !!r.ok
+}
 async function acctPost(op,body){
+ if(OFFLINE)return {ok:false,err:'net'};
  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),op==='check'?2500:8000);
  try{const r=await fetch(ACCT_URL+op,{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'text/plain'},signal:ctl.signal,keepalive:op==='save'});return await r.json()}
  catch(e){return {ok:false,err:'net'}}finally{clearTimeout(tm)}
@@ -23,26 +45,29 @@ function acctCollect(){
 function acctApply(d){
  if(!d)return;
  if(d.steez>steez){steez=d.steez;store.set(steezKey(),steez)}
+ setSpent(Math.max(acctSpent,d.spent||0));
  for(const [k,v] of Object.entries(d.best||{}))if(!(k in BEST)||v<BEST[k])BEST[k]=v;store.set('fs3d_best',BEST);
  for(const [k,v] of Object.entries(d.records||{})){const hi=/_2$/.test(k);if(!(k in records)||(hi?v>records[k]:v<records[k]))records[k]=v}store.set('alpine_records',records);
  if(d.adler>(hill.best||0)){hill.best=d.adler;store.set('adlerPB',d.adler)}
  if(d.lbkey&&d.lbkey!==store.get('fs3d_lbkey','')){store.set('fs3d_lbkey',d.lbkey);lbMe=null}
  if(d.lang&&d.lang!==LANG)setLang(d.lang,true);
- const kit=OUTFITS.find(o=>o.name===d.kit&&!kitLocked(o));
- if(d.gear||kit){const g={...gear,...(d.gear||{})};g.board=clamp(g.board|0,0,2);applyGear({...g,outfit:OUTFITS.indexOf(kit||OUT)});if(typeof showSled==='function')showSled()}
+ const kit=OUTFITS.find(o=>o.name===(d.kit==='Jesper Tjäden'?'Jesper Tjäder':d.kit)&&!kitLocked(o));
+ if(d.gear||kit){const g={...gear,...(d.gear||{})};g.board=clamp(g.board|0,0,2);if((kit&&kit!==OUT)||Object.keys(g).some(k=>g[k]!==gear[k]))applyGear({...g,outfit:OUTFITS.indexOf(kit||OUT)})}
 }
 function acctMsg(t,err){const e=$('nameError');e.textContent=t;e.classList.toggle('ok',!err)}
 function acctShow(){
+ if(OFFLINE)return;
  const on=ACCT&&$('riderName').value.trim().toLowerCase()===ACCT.name.toLowerCase();
  $('riderPass').placeholder=on?'Logged in ✓':'Password (optional)';
  $('acctInfo').innerHTML=ACCT?'Account <b>'+escH(ACCT.name)+'</b> on this device · <span id="acctOut">F2 log out</span>':'With a password your Steez, outfits and best times sync to every device. A new name with a password creates an account.'
 }
 async function acctLogout(){
- if(!ACCT)return;const a=ACCT;ACCT=null;acctOn=false;store.set('fs3d_acct',null);acctShow();acctMsg('Logged out on this device.');
+ if(!ACCT||acctBusy)return;const a=ACCT;ACCT=null;acctOn=false;store.set('fs3d_acct',null);acctShow();acctMsg('Logged out on this device.');
  acctPost('logout',{name:a.name,token:a.token})
 }
 // Called by submitName. Returns true when it took over (login, account or name check running).
 function acctSubmit(name,pw){
+ if(OFFLINE){enterAs(name);return true}
  if(acctBusy)return true;
  const mine=ACCT&&ACCT.name.toLowerCase()===name.toLowerCase();
  acctBusy=true;$('identity').classList.add('busy');
@@ -53,7 +78,7 @@ function acctSubmit(name,pw){
    acctMsg('Checking …');
    const key=await acctKey(name,pw);r=await acctPost('login',{name,key});
    if(r.err==='none'){
-    if(acctConfirm!==name.toLowerCase()){acctConfirm=name.toLowerCase();acctMsg('No account “'+name+'” yet. Press Enter again to create it.');return}
+    if(acctConfirm!==name.toLowerCase()){acctConfirm=name.toLowerCase();$('loginLabel').textContent='Create account';acctMsg('No account “'+name+'” yet. Press Enter again to create it.');return}
     r=await acctPost('register',{name,key,data:{...acctCollectFor(name)}});made=r.ok
    }
   }else if(mine){acctMsg('Loading your account …');r=await acctPost('load',{name,token:ACCT.token});if(r.err==='token'){ACCT=null;store.set('fs3d_acct',null);acctShow();acctMsg('Session expired. Enter your password.',true);return}}
@@ -64,20 +89,60 @@ function acctSubmit(name,pw){
   }
   if(!r.ok){acctMsg({wrong:'Wrong password.',slow:'Too many tries. Wait a few minutes.',taken:'This name was just taken.',net:'Account server unreachable. Clear the password to ride as a guest.'}[r.err]||'Something went wrong. Try again.',true);return}
   ACCT={name:r.name,token:r.token||ACCT.token};store.set('fs3d_acct',ACCT);acctConfirm='';$('riderPass').value='';
-  enterAs(r.name);acctOn=true;acctApply(r.data);acctSent='';acctNext=0;acctSync();
+  enterAs(r.name);acctOn=true;acctApply(r.data);acctPrefs=accountPrefs(acctCollect());acctSent='';acctNext=0;
   toast(made?'Account created · progress syncs to every device':'Logged in as '+r.name+' · synced')
- })().finally(()=>{acctBusy=false;$('identity').classList.remove('busy')});
+ })().catch(()=>acctMsg('Something went wrong. Try again.',true)).finally(()=>{acctBusy=false;$('identity').classList.remove('busy')});
  return true
 }
 // A new account starts with this device's progress for that name.
-function acctCollectFor(name){const was=riderName;riderName=name;const s=Number(store.get(steezKey(),0))||0;riderName=was;return {...acctCollect(),steez:s}}
-// Upload when something changed: every 20 s while riding and when the page goes away.
-async function acctSync(now){
- if(!acctOn||!ACCT||acctBusy)return;
- const d=acctCollect(),s=JSON.stringify(d);if(s===acctSent)return;acctSent=s;
- const r=await acctPost('save',{name:ACCT.name,token:ACCT.token,data:d});
- if(r.ok)acctApply(r.data);else if(r.err==='token'){acctOn=false;ACCT=null;store.set('fs3d_acct',null);toast('Account session expired · log in again')}else acctSent=''
+function acctCollectFor(name){
+ const was=riderName,previous=profileId;
+ try{
+  selectProfile(name);riderName=name;
+  return {steez:Number(store.get(steezKey(),0))||0,spent:Number(store.get(spentKey(),0))||0,
+   kit:store.get('fs3d_kitname','Ember'),gear:store.get('alpinGear7',{}),lang:LANG,
+   best:store.get('fs3d_best',{}),records:store.get('alpine_records',{}),adler:store.get('adlerPB',0),lbkey:store.get('fs3d_lbkey','')}
+ }finally{riderName=was;profileId=previous}
 }
-setInterval(()=>{if(acctOn&&performance.now()>acctNext){acctNext=performance.now()+20000;acctSync()}},5000);
-addEventListener('visibilitychange',()=>{if(document.hidden)acctSync()});
-addEventListener('pagehide',()=>acctSync());
+// Poll idle devices too. Send only settings that were edited on this device.
+async function acctSync(){
+ if(!acctOn||!ACCT||acctBusy)return false;
+ if(acctSyncing)return acctSyncing;
+ const a=ACCT,d=acctCollect(),snapshot=JSON.stringify(d),saving=snapshot!==acctSent;
+ const data={...d},prefs=accountPrefs(d);
+ for(const key of Object.keys(prefs))if(JSON.stringify(prefs[key])===JSON.stringify(acctPrefs[key]))delete data[key];
+ acctSyncing=(async()=>{
+  const r=await acctPost(saving?'save':'load',{name:a.name,token:a.token,...(saving?{data}:{})});
+  if(ACCT!==a||!acctOn)return false;
+  if(!r.ok){
+   if(r.err==='token'){acctOn=false;ACCT=null;store.set('fs3d_acct',null);toast('Account session expired · log in again')}
+   return false
+  }
+  const remote={...r.data},current=acctCollect();
+  let changed=false;
+  for(const key of Object.keys(prefs)){
+   if(JSON.stringify(current[key])!==JSON.stringify(prefs[key])){delete remote[key];changed=true}
+   else acctPrefs[key]=remote[key]??prefs[key]
+  }
+  acctApply(remote);
+  acctSent=changed||current.steez!==d.steez||JSON.stringify(current)!==snapshot?'':JSON.stringify(acctCollect());
+  return true
+ })().finally(()=>{acctSyncing=null});
+ return acctSyncing
+}
+// Changes go out every 20 s. Without any, look for news from other devices once a minute.
+let acctIdle=0;
+setInterval(()=>{
+ if(!acctOn||document.hidden||performance.now()<acctNext)return;acctNext=performance.now()+20000;
+ if(JSON.stringify(acctCollect())===acctSent&&++acctIdle%3)return;acctIdle=0;acctSync()
+},5000);
+// Leaving the page: do not wait for a running poll, send the latest state right away.
+function acctFlush(){
+ if(!acctOn||!ACCT||acctBusy)return;
+ if(!acctSyncing){acctSync();return}
+ const data=acctCollect(),prefs=accountPrefs(data);if(JSON.stringify(data)===acctSent)return;
+ for(const key of Object.keys(prefs))if(JSON.stringify(prefs[key])===JSON.stringify(acctPrefs[key]))delete data[key];
+ acctSent='';acctPost('save',{name:ACCT.name,token:ACCT.token,data})
+}
+addEventListener('visibilitychange',()=>{if(document.hidden)acctFlush();else acctNext=0});
+addEventListener('pagehide',()=>acctFlush());

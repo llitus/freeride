@@ -1,18 +1,34 @@
-# Freeride Summit
+# Freeride Summit 1.8.0
 
-3D-Ski- und Snowboardspiel im Browser. Alle fahren immer live auf demselben Berg.
+Ski, Snowboard und Schneemobil im Rißer-Tal. Dieses Paket enthält die vollständige Webversion und den Cloudflare-Server. Ausgangspunkt war der Stand 1.7.39 von `llitus/freeride` (Commit `981ea432350e7c58fb5eb4f5d5d692dd0f3661b9`).
+
+## Direkt zur Gipfelstube
+
+1. Starte im freien Fahren. Wenn gerade ein Rennen läuft, wähle mit **G** den Modus **Freies Fahren**.
+2. Drücke die Ziffer **0** oder wähle **Après-Ski · Gipfelstube** auf der Karte **M**. Auf dem Handy findest du den Eintrag im Menü **☰**.
+3. Fahr mit **W** auf die Tür zu. Auch der Skiabsteller links neben dem Eingang bringt dich hinein. Drinnen legst du die Ausrüstung automatisch ab.
+4. Drücke erneut **W** und geh zur Theke. Mit **WASD** oder dem Joystick bewegst du dich im Raum. Andere Gäste im selben Online-Raum tragen ihren Spielernamen. **T** öffnet den Chat.
+5. An der Theke gibt es Bier (**F**, 10.000 Steez), heiße Schokolade (**C**, 5.000 Steez, macht drei Stufen nüchterner) und die Lokalrunde (**R**, 50.000 Steez, jeder Gast bekommt ein Freibier angeboten).
+6. Mit der **Leertaste** tanzt du zur Musik. Rechts hängt die Dartscheibe: mit **WASD** zielen, mit **F** werfen. Ein neuer eigener Rekord bringt Steez. Links am Kamin wirst du dreimal so schnell nüchtern.
+7. Mit **X**, **Esc** oder auf dem Teppich zurück durch den Eingang geht es ins Freie.
+
+Jedes Bier erhöht den Effekt um eine Stufe bis maximal **10**. Die Lenkung reagiert langsamer, der Kantengriff nimmt ab und du musst beim Fahren gegensteuern. Die Kamera schwankt leicht. In der Egoansicht und bei aktivierter Betriebssystemoption für reduzierte Bewegung bleibt der Horizont ruhig. Alle **75 Sekunden aktiver Spielzeit** sinkt der Effekt um eine Stufe. Die nächste Bestellung setzt den Timer zurück. Der Effekt gilt für die aktuelle Spielsitzung. Es gibt keinen Punktebonus.
+
+![Gipfelstube mit einem simulierten Mitspieler](docs/Gipfelstube.png)
+
+Die Bilder in dieser Anleitung stammen aus dem 3D-Renderer des Spiels ohne die darüberliegenden HTML-Bedienelemente.
 
 ## Spielen
 
-Öffne die GitHub-Pages-Seite dieses Repos, gib einen Spitznamen ein und fahr los.
-Es gibt keine Räume: Wer das Spiel öffnet, landet automatisch bei allen anderen.
+Die separate Datei `Freeride-1.8.0-Offline.html` lässt sich nach dem Herunterladen direkt im Browser öffnen. Jeder neue Name beginnt dort mit **100.000 Steez Testguthaben**. Die Demo speichert getrennt im Browser, wenn dieser lokale Speicherung für Dateien erlaubt. Online-Funktionen und externe Verbindungen sind deaktiviert. Zum erneuten Ausprobieren mit vollem Guthaben reicht ein anderer Name.
 
-Auf Handys und Tablets ohne Maus ist die Touch-Steuerung von selbst an, sonst schaltet **B** sie ein und aus: links ein Joystick, rechts Sprung und Grabs,
-oben rechts (☰) ein Menü mit allen anderen Funktionen. Karte, Spielerliste und Ergebnisse lassen sich antippen.
+Für die Webversion gibt es unten eine Anleitung zum lokalen Start und zur Veröffentlichung. Im regulären Spiel gibt es kein Testguthaben. Tricks verdienen Steez, unter einem Lift doppelt.
+
+Auf Handys und Tablets ohne Maus ist die Touch-Steuerung standardmäßig aktiv. Mit **B** schaltest du sie um. Links lenkst du mit dem Joystick, rechts springst du. Das Menü **☰** enthält die weiteren Funktionen.
 
 ## Tasten
 
-Nur Buchstaben, Ziffern und Shift. **H** zeigt im Spiel die Hilfe mit allen Tasten. E ist absichtlich frei.
+Mit **H** öffnest du die Tastenübersicht im Spiel.
 
 | Taste | Funktion |
 |---|---|
@@ -23,7 +39,11 @@ Nur Buchstaben, Ziffern und Shift. **H** zeigt im Spiel die Hilfe mit allen Tast
 | W / S in der Luft | Flip vor / zurück |
 | M | Karte mit Pisten und Liften |
 | G | Spielmodus (Abfahrt, Slalom, Trick-Session, Lawinenflucht, Freies Fahren) |
-| I | Ausrüstung |
+| I | Ausrüstung mit Vorschau für alle drei Sportarten |
+| E | Deutsch oder Englisch, auch im Startfenster über DE / EN |
+| 0 | Vor der Gipfelstube starten |
+| WASD / F / C / R / Leertaste / X | In der Hütte laufen, bestellen, Lokalrunde, tanzen, hinausgehen |
+| Z, dann N | Namen wechseln oder Konto öffnen, dort mit F2 abmelden |
 | O | Outfit wechseln |
 | L | Weltweite Bestenlisten |
 | T | Chat |
@@ -39,7 +59,25 @@ Nur Buchstaben, Ziffern und Shift. **H** zeigt im Spiel die Hilfe mit allen Tast
 | R / P | Neustart / Pause |
 | H | Hilfe mit allen Tasten |
 
-Lifte nimmt man, indem man in das Haus der Talstation fährt.
+## Lifte
+
+Fahr im freien Modus **von vorne durch die offene Garage**. Die Markierungen und die Pfeile zeigen die Einfahrt. Seitenwände und Rückseite begrenzen die Garage. Mit der Leertaste beschleunigst du die Fahrt, **X** bringt dich zur Bergstation. Der Schnellzugriff über die Karte setzt dich direkt auf den Lift.
+
+![Talstation des Summit Express](docs/Talstation.png)
+
+## Kleidung
+
+**O** öffnet alle zwölf Outfits. Mit den Pfeiltasten oder per Antippen kannst du dir auch gesperrte Modelle ansehen. Die Freischaltung richtet sich nach den insgesamt verdienten Steez. Einkäufe reduzieren nur das verfügbare Guthaben, sichtbar unter **Z** und in der Hütte.
+
+| Verdiente Steez | Outfit | Schnitt und Ausstattung |
+|---|---|---|
+| 0 | Ember, Glacier, Moss, Summit Red, Cobalt, Aurora | Sechs Standardmodelle |
+| 10.000 | Park Rat | Mütze, Kapuze und weite Hose |
+| 50.000 | Speed Suit | Rennanzug mit Startnummer und Kinnschutz |
+| 100.000 | Expedition | Langer Parka mit Kragen und Tourenrucksack |
+| 500.000 | Blue Bull Helmet | Lockerer Jackenschnitt, weite Hose, kein Rucksack |
+| 1.000.000 | JAKO Jacket Neon | Ohne Rucksack |
+| 5.000.000 | Jesper Tjäder | Bisheriger Schnitt. Ältere Spielstände mit der früheren Schreibweise bleiben lesbar. |
 
 ## Pisten
 
@@ -63,20 +101,13 @@ Die Berge des Außenbereichs entstehen aus Kammlinien in `js/terrain.js` (`XR`),
 stehen dort als vorgeplante Linien mit `ext:true`. Neue Pisten formen das Gelände nur außerhalb des alten Kerns
 und weit weg von alten Pisten, darum bleiben alle alten Pisten, Kicker und Bäume an ihrem Platz.
 
-## Gespeichert
+## Konto und Spielstände
 
-Steez, persönliche Rekorde, Name, Ausrüstung, Outfit, Gebautes, Kamera und Lautstärke bleiben im Browser gespeichert.
+Wähle im Startfenster der Webversion einen Spielernamen mit 1 bis 16 Zeichen und ein Passwort mit mindestens 6 Zeichen. Bei einem neuen Namen bestätigst du das Erstellen des Kontos ein zweites Mal. Auf dem zweiten Gerät meldest du dich mit denselben Daten an. Ohne Passwort ist ein freier Name als Gast nutzbar. Eine gespeicherte Anmeldung kannst du im Namensfenster mit **F2** abmelden.
 
-## Wie der Mehrspielermodus funktioniert
+Der Server gleicht verdiente Steez, Ausgaben, Outfit, Ausrüstung, Sprache, persönliche Rekorde sowie den Schlüssel für die Bestenlisten ab. Im Spiel geschieht das ungefähr alle 20 Sekunden und beim Verlassen der Seite. Bestellungen werden bei angemeldeten Spielern direkt vom Server bestätigt. Bei gleichzeitigem Spielen gilt der höhere Verdienststand. Zwei parallel erspielte Steez-Zuwächse werden nicht addiert. Schnellere Zeiten und höhere Trick- oder Sprungwerte gewinnen. Der Server prüft den Stand der bisherigen Ausgaben und die Bestellnummer gegen doppelte Abbuchungen.
 
-GitHub Pages kann nur Dateien ausliefern und hat keinen eigenen Server. Darum verbinden sich die Browser
-direkt miteinander (WebRTC). Zum gegenseitigen Finden nutzt das Spiel öffentliche Nostr-Relays
-über die Bibliothek [Trystero](https://github.com/dmotz/trystero). Es braucht keinen Account und keinen eigenen Server.
-
-- Jeder Spieler schickt seine Position, Pose und sein Outfit direkt an alle anderen.
-- Alle empfangenen Daten werden geprüft. Andere Spieler können keinen Code einschleusen.
-- Grenzen: Jeder ist mit jedem direkt verbunden. Bis etwa 20–30 Spieler gleichzeitig läuft das gut.
-  In seltenen Fällen (manche Firmen- oder Mobilfunknetze) klappt die direkte Verbindung nicht.
+Gastdaten bleiben im jeweiligen Browser. Beim ersten Start von 1.8.0 übernimmt der zuletzt verwendete Name die bisher gemeinsam gespeicherten lokalen Bestzeiten und die Ausrüstung. Kamera, Lautstärke und eigene Bauten bleiben gerätebezogen. Beim Spielen sind Name, Bewegungen und Chat für Mitspieler sichtbar. Der Mehrspielermodus nutzt den Cloudflare-Worker sowie direkte WebRTC-Verbindungen über Trystero. Konten brauchen den Worker.
 
 ## Bestenlisten
 
@@ -85,6 +116,11 @@ Jeder Browser bekommt beim ersten Eintrag einen eigenen Schlüssel, mit dem er s
 Unplausible Werte (z. B. unmöglich schnelle Zeiten) werden beim Anzeigen aussortiert.
 
 ## Grafik
+
+![Doppelspur beim Skifahren auf der Piste](docs/Abfahrt.png)
+
+Die Spurform folgt der Ausrüstung. Ski ziehen zwei Rillen, das Board schneidet eine breitere Kante und das Schneemobil hinterlässt ein Kettenprofil. Im Tiefschnee werden die Spuren breiter. Felsschichten, Wolken, Schnee, Holz und Brillenreflexe werden im Spiel berechnet. Das Gelände und die grundlegende Fahrphysik bleiben erhalten. Die Kollisionsbreite ist an das Sportgerät angepasst. Die Kniebewegung wird auch bei längeren Einzelbildern in kleinen Schritten berechnet.
+
 
 Die Bildschärfe passt sich automatisch an: Solange das Gerät flüssig läuft, wird schärfer gerendert,
 bei Ruckeln wird die Auflösung gesenkt. Auf Handys sind Bäume, Felsen und Schatten sparsamer.
@@ -111,12 +147,12 @@ Seit 1.5.0:
 
 ## Aufbau
 
-Kein Build-Schritt: GitHub Pages liefert die Dateien so aus, wie sie im Repo liegen.
+GitHub Pages liefert die Projektdateien direkt aus dem Repository aus.
 
 | Datei | Inhalt |
 |---|---|
 | `index.html` | Seitenaufbau (Menüs, HUD, Overlays) und die Liste der Skripte |
-| `css/style.css` | Alle Styles |
+| `css/style.css`, `css/theme.css`, `css/summit.css` | Oberfläche, Menüs und Hütte |
 | `js/vendor/three.min.js` | three.js (unverändert) |
 | `js/core.js` | Hilfsfunktionen, Zufall, Noise |
 | `js/terrain.js` | Bergform, Höhenraster, Pisten- und Liftdefinitionen |
@@ -135,23 +171,47 @@ Kein Build-Schritt: GitHub Pages liefert die Dateien so aus, wie sie im Repo lie
 | `js/wardrobe.js` | Kleiderschrank |
 | `js/race.js` | Spielablauf: Modi, Start, Rennen, Ziel |
 | `js/leaderboards.js` | Weltweite Bestenlisten |
+| `js/account.js` und `cloudflare/worker.js` | Anmeldung, Synchronisierung und Einkäufe |
+| `js/lang.js` | Deutsch und Englisch |
+| `js/village.js`, `js/lodge.js`, `js/apres.js` | Dorf, Hütte mit Wirt, Musik und Darts, Bewegung zu Fuß und Fahreffekte |
+| `js/sled.js` | Schneemobil und Vorschau |
 | `js/main.js` | Adaptive Auflösung, Bildschleife, Laden |
 
 Die Skripte sind normale (keine Modul-)Skripte und teilen sich einen globalen Namensraum.
 Sie laufen in der Reihenfolge aus `index.html`; Code, der beim Laden sofort läuft, darf nur auf
 Dinge aus früheren Dateien zugreifen. Alles in Funktionen kann jede Datei nutzen.
 
-## Version
+## Lokal starten und testen
 
-Die aktuelle Version steht auf dem Ladebildschirm und im Namensfenster (z. B. `1.7.9`).
-Jedes Update bekommt eine neue Nummer: kleine Updates +0.0.1, größere +0.1.0.
-Die Nummer steht nur in `index.html` (`<meta name="version">`, Anzeige und `?v=…` an allen Dateien, damit Browser
-nicht alte und neue Dateien mischen). Hochzählen geht mit einem einzigen Ersetzen in dieser Datei.
+Öffne im entpackten Projektordner ein Terminal und starte den Webserver mit Python 3.
 
-## Lokal testen
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1
+```
 
-Die Datei `index.html` über einen lokalen Webserver öffnen, nicht per Doppelklick, z. B. mit `npx serve`.
-Lokal nutzt das Spiel einen eigenen Testraum und eigene Test-Bestenlisten, damit Tests nicht auf der echten Seite landen.
+Öffne danach [das lokale Spiel](http://127.0.0.1:8765/). Die Webversion nutzt lokal einen getrennten Mehrspielerraum. Die Kontoanfragen gehen an den konfigurierten Server. Verwende für Tests ohne Server die Offline-Datei. Der folgende Befehl erzeugt sie eine Ebene über dem Projektordner.
+
+```sh
+python3 tools/offline.py
+```
+
+### Automatisierte Tests
+
+Der Kontotest benötigt Node.js 22 oder neuer. Er prüft die Worker-Routen mit einer temporären Datenbank sowie zwei getrennte Clients. Die Spieltests verwenden Three.js und Canvas mit nachgebildeten Browserfunktionen. Sie testen die Logik ohne GPU, echte Browser oder Netzwerk. Erzeuge für den letzten Aufruf zuerst die Offline-Datei.
+
+```sh
+node tools/account-test.mjs
+npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100
+node tools/game-test.cjs
+node tools/game-test.cjs --offline --mobile
+```
+
+## Webversion veröffentlichen
+
+1. Prüfe `NET_SERVER` in `js/net.js` und `ORIGINS` in `cloudflare/worker.js`. Voreingestellt sind der bestehende Freeride-Server, die Website unter `llitus.github.io` sowie localhost und 127.0.0.1. Für ein eigenes Hosting müssen Serveradresse und erlaubte Webadresse zusammenpassen.
+2. Veröffentliche zuerst den Worker im zugehörigen Cloudflare-Konto. Wechsle in den Ordner `cloudflare` und führe dort mit angemeldeter Wrangler-CLI `npx wrangler deploy` aus. Die vorhandenen Durable-Object-Bindings für `MOUNTAIN` und `ACCOUNTS` bleiben bestehen. Der neue Endpunkt `/acct/order` ist für Käufe mit Konto erforderlich.
+3. Veröffentliche anschließend die Projektdateien mit `index.html` im bisherigen Stammverzeichnis von GitHub Pages. Die Offline-Demo gehört außerhalb des veröffentlichten Projekts. Das Spiel benötigt keinen Build-Schritt.
+4. Prüfe mit zwei verschiedenen Browsern die Anmeldung auf beiden Geräten, einen Outfitwechsel und die Guthabenanzeige nach einem Kauf. Verwende zwei unterschiedliche Spielernamen, wenn du die Sichtbarkeit im Innenraum prüfen möchtest.
 
 ## Update-Hinweis
 
@@ -161,7 +221,6 @@ die aktuelle Seite ab. Ist dort eine neuere Version, erscheint im Chat ein Hinwe
 ## Schneemobil
 
 In der Ausrüstung (I) gibt es neben Ski und Snowboard das Schneemobil (`gear.board===2`, Code in `js/sled.js`).
-W gibt Gas bis 100 km/h, bergauf sinkt die erreichbare Geschwindigkeit mit der Steigung (etwa 70 km/h bei 20 %,
-60 km/h bei 45 %, gut 40 km/h im Steilhang); ohne Gas bremst der Motor sanft. Das Modell hängt am Fahrer und
+W gibt Gas bis 100 km/h. Bergauf sinkt die erreichbare Geschwindigkeit mit der Steigung. Ohne Gas bremst der Motor sanft. Das Modell hängt am Fahrer und
 übernimmt Grund- und Kontrastfarbe, der Fahrer sitzt mit den Händen am Lenker. Zeitmessung und Rennen gelten nur für Ski
 und Snowboard.
