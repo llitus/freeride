@@ -79,24 +79,86 @@ function chalet(x,z,w,d,hh,rot,big){const g=new T.Group(),gh=Math.min(hAt(x-w/2,
 
 const fleet={};
 const liftType=L=>L.kind==='tow'?'T-bar':L.kind==='cabin'?'Gondola':'Chairlift';
-function makeFleet(chairG){
- const box=new T.BoxGeometry(),cyl=new T.CylinderGeometry(1,1,1,12),dark='#1a2b3c',red='#c42932',ice='#f5ecd7';
- const cabin=[[box,dark,M4(0,-.1,0,2.64,.18,2.4)],[box,red,M4(0,2.22,0,2.72,.21,2.5)],
- [box,ice,M4(0,2.35,0,2.65,.065,2.44)],[cyl,dark,M4(0,2.83,0,.074,1,.074)],
- [box,dark,M4(0,3.32,0,.28,.16,.68)]],windows=[];
- for(let i=0;i<4;i++){
-  const angle=i*PI/2,sx=Math.sin(angle),sz=Math.cos(angle),radius=i%2?1.26:1.13,width=i%2?2.36:2.62;
-  for(const [y,h,color,d] of [[.33,.68,red,.09],[.67,.08,ice,.11],[.76,.11,dark,.11],[2.075,.11,dark,.11]]){
-   cabin.push([box,color,M4(radius*sx,y,radius*sz,width,h,d,angle)])
-  }
-  cabin.push([box,dark,M4(1.25*(i<2?1:-1),1.42,1.12*(i===0||i===3?1:-1),.115,1.44,.115)]);
-  windows.push([new T.PlaneGeometry(width,1.32),'#8ddaf9',M4(radius*sx,1.43,radius*sz,1,1,1,angle)])
+// Vehicles since 1.8.3. Everything hangs from the cable: the origin is where the rider sits (chair, cabin) or stands (T-bar).
+// rings: [height, half width, half depth, roundness] from bottom to top; a closed shell with softly rounded corners.
+function shellGeo(rings,seg=28,caps=true){
+ const P=[],at=([y,a,b,e],i)=>{const t=i/seg*TAU,c=Math.cos(t),s=Math.sin(t),k=2/e;return [Math.sign(c)*Math.abs(c)**k*a,y,Math.sign(s)*Math.abs(s)**k*b]};
+ for(let r=0;r<rings.length-1;r++)for(let i=0;i<seg;i++){const p=at(rings[r],i),q=at(rings[r],i+1),u=at(rings[r+1],i),v=at(rings[r+1],i+1);P.push(...p,...u,...q,...q,...u,...v)}
+ if(caps)for(const [r,up] of [[rings[0],0],[rings.at(-1),1]])for(let i=0;i<seg;i++){const p=at(r,i),q=at(r,i+1),m=[0,r[0],0];P.push(...(up?[...p,...m,...q]:[...p,...q,...m]))}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3));g.computeVertexNormals();return g
+}
+// A round bar from a to b.
+function rod(a,b,r,color,sides=8){
+ const u=new V3(...a),v=new V3(...b),d=v.clone().sub(u),l=d.length();
+ return [new T.CylinderGeometry(r,r,l,sides),color,new T.Matrix4().compose(u.add(v).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(UPV,d.normalize()),new V3(1,1,1))]
+}
+const rods=(pts,r,color,sides)=>pts.slice(1).map((p,i)=>rod(pts[i],p,r,color,sides));
+// Detachable grip on the cable: two jaws, spring housing and guide wheel.
+const gripParts=(y,c='#8b959d')=>[[new T.BoxGeometry(.2,.17,.52),'#2c343b',M4(0,y+.02,0)],[new T.BoxGeometry(.13,.2,.2),c,M4(0,y-.13,0)],[new T.CylinderGeometry(.085,.085,.06,12),'#d8dde1',M4(.14,y+.05,.17,1,1,1,0,0,PI/2)],[new T.CylinderGeometry(.06,.06,.34,10),'#c9a227',M4(0,y+.02,-.08,1,1,1,0,PI/2)]];
+function chairParts(){
+ const B=new T.BoxGeometry(),frame='#39434b',metal='#9aa4ab',pad='#b3202c',dark='#7d141e',o=gripParts(2.5);
+ // Bent hanger: from the grip behind the riders' backs down to the bail above the seat.
+ o.push(...rods([[0,2.42,0],[0,2.2,-.05],[0,1.82,-.3],[0,1.36,-.42],[0,1.2,-.42]],.045,frame,10));
+ o.push(...rods([[-1.02,-.05,-.26],[-1.04,.75,-.36],[-.92,1.12,-.42],[.92,1.12,-.42],[1.04,.75,-.36],[1.02,-.05,-.26]],.036,frame,8));
+ o.push(rod([-1.02,-.06,-.26],[1.02,-.06,-.26],.035,frame),rod([-1.02,-.06,.38],[1.02,-.06,.38],.03,frame));
+ for(const s of [-1,1])o.push(rod([s*1.02,-.06,-.26],[s*1.02,-.06,.38],.032,frame),...rods([[s*1.03,.42,-.31],[s*1.03,.4,.12],[s*1.02,.2,.24]],.026,frame,6),[B,'#20262b',M4(s*1.03,.425,-.08,.07,.045,.36)]);
+ for(let i=-1;i<2;i++){
+  const x=i*.645;
+  o.push([shellGeo([[-.035,.27,.26,5],[.015,.3,.29,5],[.06,.295,.285,5],[.078,.25,.24,4]],16),pad,M4(x,0,.08)]);
+  o.push([shellGeo([[-.03,.27,.3,5],[.02,.3,.335,5],[.06,.29,.325,5],[.075,.24,.28,4]],16),pad,M4(x,.42,-.24,1,1,1,0,PI/2-.14)]);
+  o.push([B,dark,M4(x,.42,-.162,.36,.018,.008,0,-.14)],[B,'#2a3238',M4(x,-.05,.08,.5,.03,.5)])
  }
- for(const sign of [-1,1])cabin.push([box,dark,M4(sign*1.04,.43,0,.4,.16,2.09)]);
- const tow=mergeGeos([[cyl,red,M4(0,.82,-.24,.052,1.05,.052,0,0,PI/2)],[cyl,dark,M4(0,1.12,.08,.033,.88,.033,0,.81)],[box,'#fed347',M4(0,1.42,.4,.115,.16,.115)]]);
- const glass=new T.MeshStandardMaterial({color:0x79c4e3,roughness:.2,metalness:.24,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide});
- const enamel=new T.MeshStandardMaterial({vertexColors:true,roughness:.49,metalness:.14});
- const parts={chair:[[chairG,enamel]],cabin:[[mergeGeos(cabin),enamel],[mergeGeos(windows),glass]],tow:[[tow,enamel],[new T.CylinderGeometry(.021,.017,1,6).translate(0,.5,0),MAT_STEEL]]};
+ // Safety bar with footrests, closed in front of the riders.
+ o.push(...rods([[-.98,.92,-.34],[-.98,.62,.34],[-.9,.5,.5],[.9,.5,.5],[.98,.62,.34],[.98,.92,-.34]],.024,metal,8));
+ for(const x of [-.645,0,.645])o.push(rod([x,.5,.5],[x,-.42,.5],.02,metal,6),rod([x-.24,-.45,.53],[x+.24,-.45,.53],.026,'#252b30',6));
+ o.push([B,'#f4d13d',M4(0,.5,.5,.22,.07,.07)]);
+ return o
+}
+const chairFar=()=>{const B=new T.BoxGeometry();return [[B,'#39434b',M4(0,1.85,-.2,.09,1.4,.09,0,.2)],[B,'#2c343b',M4(0,2.5,0,.2,.2,.5)],[B,'#b3202c',M4(0,.02,.08,1.95,.12,.6)],[B,'#b3202c',M4(0,.42,-.24,1.95,.62,.1,0,-.14)],[B,'#39434b',M4(0,1.12,-.42,1.95,.08,.08)],[B,'#39434b',M4(-1.02,.55,-.34,.07,1.15,.07)],[B,'#39434b',M4(1.02,.55,-.34,.07,1.15,.07)],[B,'#9aa4ab',M4(0,.5,.5,1.9,.05,.05)]]};
+function cabinParts(){
+ const B=new T.BoxGeometry(),dark='#1d2830',red='#c0262f',cream='#f2ead8',steel='#8d979e',o=gripParts(3.32);
+ // Body: floor pan, bulging red lower shell with a cream stripe, dark window frames and a rounded roof.
+ o.push([shellGeo([[-.2,.8,.72,4],[-.1,1.1,1.02,5],[0,1.18,1.1,5]]),dark]);
+ o.push([shellGeo([[0,1.18,1.1,5],[.28,1.27,1.19,5],[.56,1.3,1.22,5]],28,false),red],[shellGeo([[.56,1.3,1.22,5],[.66,1.3,1.22,5]],28,false),cream],[shellGeo([[.66,1.3,1.22,5],[.8,1.285,1.205,5]],28,false),red]);
+ o.push([shellGeo([[.8,1.3,1.22,5],[.86,1.3,1.22,5]]),dark],[shellGeo([[1.98,1.2,1.12,5],[2.06,1.2,1.12,5]]),dark]);
+ o.push([shellGeo([[2.06,1.21,1.13,5],[2.16,1.23,1.15,5],[2.27,1.15,1.07,4.5],[2.36,.9,.84,4],[2.4,.5,.46,3]]),red],[shellGeo([[2.37,.93,.87,4],[2.44,.86,.8,4],[2.47,.5,.46,3]]),'#f5f9fc']);
+ for(const [x,z] of [[1,1],[1,-1],[-1,1],[-1,-1]])o.push(rod([x*1.16,.8,z*1.08],[x*1.07,2.02,z*1],.055,dark,8));
+ for(const s of [-1,1]){
+  // Double doors on both sides: seams, handles, rubber lips.
+  o.push(rod([s*1.315,.05,0],[s*1.31,.8,0],.018,dark,6),rod([s*1.3,.8,0],[s*1.2,2,0],.03,dark,6));
+  for(const z of [-.62,.62])o.push(rod([s*1.29,.08,z],[s*1.3,.8,z],.014,dark,6),rod([s*1.295,.8,z],[s*1.195,2,z],.024,dark,6));
+  o.push([B,steel,M4(s*1.325,.98,.1,.03,.22,.05)],[B,steel,M4(s*1.325,.98,-.1,.03,.22,.05)]);
+  // Ski racks outside with a few skis.
+  o.push([B,steel,M4(s*1.4,.34,-.86,.16,.06,.34)],[B,steel,M4(s*1.36,1.12,-.86,.12,.05,.34)]);
+  [['#f4d13d',-.97],['#2f7fd0',-.89],['#f3f6f8',-.81],['#31b27a',-.74]].forEach(([c,z],i)=>{if((i+(s>0))%2)o.push([B,c,M4(s*1.41,1.16,z,.025,1.72,.05,0,0,s*.05)])});
+  o.push([B,dark,M4(s*.98,.42,0,.4,.1,1.8)],[B,'#3a4650',M4(s*1.14,.72,0,.07,.5,1.8)])
+ }
+ // Bright ceiling with a light strip, seen from inside
+ o.push([B,'#e6e2d8',M4(0,1.972,0,2.02,.014,1.86)],[B,'#fffaf0',M4(0,1.958,0,1.3,.016,.12)]);
+ for(const s of [-1,1])o.push([new T.SphereGeometry(.055,8,6),s>0?'#fff3c9':'#e2372f',M4(0,2.2,s*1.16)]);
+ // Suspension: frame on the roof, damper and the bent arm up to the grip.
+ o.push([B,dark,M4(0,2.46,0,.5,.1,.9)],...rods([[-.2,2.48,.36],[-.12,2.78,.1],[.12,2.78,.1],[.2,2.48,.36]],.03,steel,6),...rods([[-.2,2.48,-.36],[-.12,2.78,-.1],[.12,2.78,-.1],[.2,2.48,-.36]],.03,steel,6),[B,dark,M4(0,2.79,0,.34,.1,.34)],...rods([[0,2.8,0],[.0,3.02,0],[0,3.22,0]],.06,steel,10));
+ return o
+}
+const cabinFar=()=>{const B=new T.BoxGeometry();return [[shellGeo([[-.15,.95,.9,4],[0,1.2,1.12,5],[.8,1.3,1.22,5]],12),'#c0262f'],[shellGeo([[.8,1.27,1.19,5],[2,1.17,1.09,5]],12,false),'#2f4450'],[shellGeo([[2,1.22,1.14,5],[2.2,1.2,1.12,5],[2.42,.8,.75,4]],12),'#d9dfe3'],[B,'#8d979e',M4(0,2.85,0,.12,.9,.12)],[B,'#2c343b',M4(0,3.32,0,.2,.2,.5)]]};
+function towParts(){
+ const o=[],wood='#b9793d',steel='#7d878e';
+ // Wooden T with rounded, worn ends, steel collar, yellow stop and a handle.
+ o.push([new T.CylinderGeometry(.04,.052,.36,10),wood,M4(.3,.8,-.24,1,1,1,0,0,PI/2)],[new T.CylinderGeometry(.052,.04,.36,10),wood,M4(-.3,.8,-.24,1,1,1,0,0,PI/2)],[new T.CylinderGeometry(.052,.052,.3,10),wood,M4(0,.8,-.24,1,1,1,0,0,PI/2)]);
+ for(const s of [-1,1])o.push([new T.SphereGeometry(.043,8,6),'#8a5526',M4(s*.48,.8,-.24)]);
+ o.push([new T.CylinderGeometry(.06,.06,.11,10),steel,M4(0,.8,-.24,1,1,1,0,0,PI/2)]);
+ o.push(...rods([[0,.82,-.2],[0,1,-.05],[0,1.38,.36]],.026,steel,8),[new T.CylinderGeometry(.055,.055,.13,10),'#fed347',M4(0,1.36,.34,1,1,1,0,.82)],[new T.TorusGeometry(.07,.017,6,12),'#c42932',M4(0,1.47,.41,1,1,1,PI/2)]);
+ return o
+}
+// Spring drum that rolls the T-bar's rope in, hanging right below the cable.
+const reelParts=()=>[...gripParts(0),[new T.CylinderGeometry(.27,.27,.2,18),'#14635d',M4(0,-.42,0,1,1,1,0,0,PI/2)],[new T.CylinderGeometry(.3,.3,.035,18),'#0f4a46',M4(.11,-.42,0,1,1,1,0,0,PI/2)],[new T.CylinderGeometry(.3,.3,.035,18),'#0f4a46',M4(-.11,-.42,0,1,1,1,0,0,PI/2)],[new T.CylinderGeometry(.07,.07,.28,10),'#c9d0d5',M4(0,-.42,0,1,1,1,0,0,PI/2)],[new T.BoxGeometry(.1,.34,.1),'#59646c',M4(0,-.17,0)]];
+function makeFleet(){
+ const glass=new T.MeshStandardMaterial({color:0x8fb6c6,roughness:.12,metalness:.55,transparent:true,opacity:.3,depthWrite:false,side:T.DoubleSide});
+ const enamel=new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.2});
+ const rope=new T.CylinderGeometry(.021,.017,1,6).translate(0,.5,0);
+ // far: cheaper shapes beyond FLEET_NEAR.
+ const parts={chair:[[mergeGeos(chairParts()),enamel]],cabin:[[mergeGeos(cabinParts()),enamel],[shellGeo([[.84,1.285,1.205,5],[1.5,1.25,1.17,5],[2,1.19,1.11,5]],28,false),glass]],tow:[[mergeGeos(towParts()),enamel],[rope,MAT_STEEL],[mergeGeos(reelParts()),enamel]]},
+  distant={chair:mergeGeos(chairFar()),cabin:mergeGeos(cabinFar()),tow:null};
  for(const [kind,pieces] of Object.entries(parts)){
   let total=0;
   for(const L of LIFTDATA)if(L.kind===kind){
@@ -104,19 +166,22 @@ function makeFleet(chairG){
    L.nch=Math.floor(2*L.len/(kind==='cabin'?82:kind==='tow'?31:36));total+=L.nch
   }
   const player=new T.Group();scene.add(player);player.visible=false;
-  const batches=pieces.map(([geo,mat])=>{
-   const local=new T.Mesh(geo,mat),im=new T.InstancedMesh(geo,mat,total);
-   local.castShadow=im.castShadow=mat===enamel;player.add(local);im.frustumCulled=false;scene.add(im);return im
-  });
-  fleet[kind]={player,batches,count:0}
+  const mk=(geo,mat)=>{const im=new T.InstancedMesh(geo,mat,total);im.castShadow=mat===enamel;im.frustumCulled=false;scene.add(im);return im};
+  const batches=pieces.map(([geo,mat])=>{const local=new T.Mesh(geo,mat);local.castShadow=mat===enamel;player.add(local);return mk(geo,mat)});
+  const far=distant[kind]?mk(distant[kind],enamel):null;if(far)far.castShadow=false;
+  fleet[kind]={player,batches,far,count:0,farCount:0}
  }
 }
+const FLEET_NEAR=MOBILE?90:190;
 function towStem(model,height){
- const line=model.children[1];line.position.set(0,1.42,.4);line.scale.y=Math.max(.15,height-1.42)
+ const line=model.children[1];line.position.set(0,1.42,.4);line.scale.y=Math.max(.15,height-.69-1.42);
+ const reel=model.children[2];reel.position.set(0,height,.4)
 }
 function rideHeight(L,s,x,z){return L.kind==='tow'?hAt(x,z):cableY(L,s)-(L.kind==='cabin'?3.32:2.5)}
 
-function cableY(L,s){const t=L.towers;let i=0;while(i<t.length-2&&t[i+1].s<s)i++;const a=t[i],b=t[i+1],f=clamp((s-a.s)/(b.s-a.s),0,1);return lerp(a.y,b.y,f)}
+function cableY(L,s){const t=L.towers;let i=0;while(i<t.length-2&&t[i+1].s<s)i++;const a=t[i],b=t[i+1],f=clamp((s-a.s)/(b.s-a.s),0,1);
+ // The cable sags between the pylons, hardly at all next to a station.
+ return lerp(a.y,b.y,f)-(b.s-a.s)*(a.st||b.st?.002:.0115)*4*f*(1-f)}
 // Turning wheels and running arrows on the snow that lead into every valley station.
 const LIFT_WHEEL=mergeGeos([[new T.TorusGeometry(2.5,.13,8,36),'#59646c',M4(0,0,0,1,1,1,0,PI/2)],[new T.TorusGeometry(.42,.12,8,18),'#59646c',M4(0,0,0,1,1,1,0,PI/2)],...[0,1,2,3].map(i=>[new T.BoxGeometry(4.9,.1,.16),'#59646c',M4(0,0,0,1,1,1,i*PI/4)])]);
 const liftWheels=[],liftArrows=[];let arrowMesh=null;
@@ -136,36 +201,50 @@ function liftLights(t,dt){
 }
 // Local +Z points uphill, toward incoming riders. Leave a 6.4 m opening between
 // the two pillars. The walls and colliders share dimensions, even on steep slopes.
+// Since 1.8.3 the bay is 10 m wide and 9 m deep (it was 6.4 x 6.3), with a floor that is level from side to side.
+const BAY={half:5,out:6.2,back:-2.4,front:6.5};
+// Level floor: the low side of the slope is filled with snow, inside the bay and fading out in front of it.
+function bayPad(L){
+ const {ax,az,dx,dz,px,pz}=L,T=[],at=(u,v)=>gridH(ax+dx*u+px*v,az+dz*u+pz*v);
+ for(let i=0;i<=48;i++){const u=-6+i*.5;T.push(Math.max(...[-5,-2.5,0,2.5,5].map(v=>at(u,v))))}
+ const f=orientFeat('pad',ax,az,dx,dz,-5,17.5,13.5,(x,z)=>{
+  const u=(x-ax)*dx+(z-az)*dz,v=Math.abs((x-ax)*px+(z-az)*pz);if(u<-5||u>17.5||v>13.5)return 0;
+  const w=(1-sstep(5.2,7.2+Math.max(0,u-7)*.6,v))*(1-sstep(8,17.5,u))*sstep(-5,-3.6,u);if(w<=0)return 0;
+  const i=(u+6)*2,k=Math.floor(i);return Math.max(0,lerp(T[k],T[Math.min(48,k+1)],i-k)-gridH(x,z))*w
+ },.6);
+ regFeat(f);buildOverlay(f)
+}
 function garage(L,g){
  const {ax:x,az:z,dx,dz,px,pz}=L,yaw=Math.atan2(dx,dz);
  const ground=(u,v)=>hAt(x+dx*u+px*v,z+dz*u+pz*v);
  const heights=[],entry=[];
- for(const u of [-6.5,0,3.8,5.4,6.5])for(const v of [-4,0,4]){
-  const y=ground(u,v);heights.push(y);if(u>0)entry.push(y)
+ const {half,out,back,front}=BAY,wide=out*2,mid=(half+out)/2,thick=out-half;
+ for(const u of [-6.5,-2.4,0,3.8,5.4,6.5])for(const v of [-out-.3,-half+.3,0,half-.3,out+.3]){
+  const y=ground(u,v);heights.push(y);if(u>=back&&Math.abs(v)<half)entry.push(y)
  }
- const low=Math.min(...heights)-.9,top=Math.max(Math.max(...entry)+4.96,Math.max(...heights)+1.4),h=top-low;
+ const low=Math.min(...heights)-.9,top=Math.max(Math.max(...entry)+4.6,Math.max(...heights)+1.4),h=top-low;
  const parts=[],lights=[],B=new T.BoxGeometry();
  const box=(x,y,z,w,h,d,c)=>parts.push([B,c,M4(x,y,z,w,h,d)]);
  const panel='#283844',steel='#3e4c54',timber='#965332',amber='#ffb535';
  const rect=(v,u,w,d)=>addRect(x+dx*u+px*v,z+dz*u+pz*v,w/2,d/2,yaw,top+2.7,.1);
- box(0,h/2,-3.15,9,h,6.7,panel);rect(0,-3.15,9,6.7);
+ box(0,h/2,(back-6.5)/2,wide,h,6.5+back,panel);rect(0,(back-6.5)/2,wide,6.5+back);
  for(const side of [-1,1]){
-  const v=side*3.85;
-  box(v,h/2,3.35,1.3,h,6.3,steel);rect(v,3.35,1.3,6.3);
-  for(let j=0;j<12;j++)box(side*4.52,h/2,-6+j*1.08,.08,h,1,timber);
+  const v=side*mid;
+  box(v,h/2,(back+front)/2,thick,h,front-back,steel);rect(v,(back+front)/2,thick,front-back);
+  for(let j=0;j<12;j++)box(side*(out+.02),h/2,-6+j*1.08,.08,h,1,timber);
   for(let j=0;j<6;j++)box(v,h-1.6-j*.72,6.52,1.22,.7,.08,j%2?panel:amber);
-  lights.push([B,'#68ffbc',M4(side*3.15,h-2.85,6.41,.09,2.95,.11)]);
-  for(const u of [1.5,3.5,5.5])lights.push([B,'#fff2bf',M4(side*2,h-.42,u,.21,.08,1.5)])
+  lights.push([B,'#68ffbc',M4(side*(half-.05),h-2.85,6.41,.09,2.95,.11)]);
+  for(const u of [-1.2,1.1,3.4,5.6])for(const w of [1.4,3.7])lights.push([B,'#fff2bf',M4(side*w,h-.42,u,.21,.08,1.5)])
  }
- box(0,h-.19,0,10,.38,14,steel);box(0,h-.75,6.32,9,1.5,.4,panel);
- box(0,h-1.51,6.55,9,.085,.12,amber);
- for(let i=0;i<20;i++)box(i*.31-2.95,h-2.8,.24,.25,5.4,.15,'#142633');
- parts.push([roofGeo(10.3,14.4,2.55),'#563624',M4(0,h,0)]);
+ box(0,h-.19,0,wide+1,.38,14,steel);box(0,h-.75,6.32,wide,1.5,.4,panel);
+ box(0,h-1.51,6.55,wide,.085,.12,amber);
+ for(let i=0;i<32;i++)box((i-15.5)*.31,h-2.8,back+.04,.25,5.4,.15,'#142633');
+ parts.push([roofGeo(wide+1.3,14.4,3.2),'#563624',M4(0,h,0)]);
  for(const s of [-1,1]){
-  const tilt=-s*.46;
-  parts.push([B,'#f4f9ff',M4(s*2.6,h+1.35,0,6.03,.22,14.98,0,0,tilt)]);
-  parts.push([B,panel,M4(s*2.58,h+1.16,7.23,5.9,.18,.18,0,0,tilt)]);
-  for(let j=0;j<5;j++)box(s*(.38+j*.66),h+.66,7.25,.57,1.16-j*.17,.08,panel);
+  const tilt=-s*.437;
+  parts.push([B,'#f4f9ff',M4(s*3.44,h+1.69,0,7.75,.22,14.98,0,0,tilt)]);
+  parts.push([B,panel,M4(s*3.42,h+1.5,7.23,7.6,.18,.18,0,0,tilt)]);
+  for(let j=0;j<7;j++)box(s*(.38+j*.66),h+.76,7.25,.57,1.36-j*.17,.08,panel);
   for(let j=0;j<2;j++)lights.push([B,'#75ffc0',M4(s*.28,h+.48+j*.46,7.32,.74,.12,.08,0,0,-s*.55)]);
  }
  const shell=new T.Mesh(mergeGeos(parts),timberMat),lighting=new T.Mesh(mergeGeos(lights),VIL.glow);
@@ -179,10 +258,53 @@ function garage(L,g){
  for(let i=0;i<6;i++)liftArrows.push([x+dx*(8.6+i*2.9),z+dz*(8.6+i*2.9),yaw+PI,i]);
  g.position.set(x,low,z);g.rotation.y=yaw;scene.add(g)
 }
+// One pylon, added to the list of parts of its lift: concrete foot with a bright crash pad, tapered tube with flanges,
+// crossbeam with sheave trains that follow the cable's slope, ladder, railed platform, number plate and snow on top.
+function pylon(list,place,H,slope,kind,no){
+ const tube='#8f9aa1',dark='#434e56',o=[],B=new T.BoxGeometry(),r0=.3+H*.009,r1=.23,pad=['#e23b3f','#2a6fd0','#f2b632'][no%3];
+ o.push([new T.CylinderGeometry(.85,1,.9,MOBILE?8:14),'#a4a6a4',M4(0,-.1,0)],[new T.CylinderGeometry(r1,r0,H+.1,MOBILE?8:14),tube,M4(0,H/2,0)]);
+ for(const f of H>16?[.34,.67]:[.5])o.push([new T.CylinderGeometry(lerp(r0,r1,f)+.1,lerp(r0,r1,f)+.1,.09,12),dark,M4(0,H*f,0)]);
+ o.push([new T.CylinderGeometry(r0+.2,r0+.22,1.75,12),pad,M4(0,1.2,0)],[new T.CylinderGeometry(r0+.225,r0+.225,.2,12),'#f7f4ea',M4(0,1.45,0)]);
+ // Crossbeam above the cable, boxed and tapered toward the ends
+ const ay=H+.62;
+ o.push([B,dark,M4(0,ay,0,2.6,.42,.4)],[B,dark,M4(1.95,ay+.04,0,1.7,.3,.32)],[B,dark,M4(-1.95,ay+.04,0,1.7,.3,.32)],[B,tube,M4(0,H+.2,0,.62,.7,.62)]);
+ o.push([B,'#f3f8fc',M4(0,ay+.27,0,2.5,.13,.36)]);
+ const n=MOBILE?2:4,pitch=.62;
+ for(const s of [-1,1]){
+  const c=Math.cos(slope),q=Math.sin(slope),put=(u,v)=>[s*2.5,H+u*q+v*c,u*c-v*q];
+  // Hanger plate and rocker beam, wheels below the cable carry it. Pressed-down look is kept simple: one row of wheels.
+  const [hx,hy,hz]=put(0,.34);o.push([B,tube,M4(hx-s*.17,hy,hz,.07,.6,.34)]);
+  const [bx,by,bz]=put(0,-.2);o.push([B,dark,M4(bx-s*.12,by,bz,.07,.16,pitch*n-.1,0,-slope)]);
+  for(let i=0;i<n;i++){const [x,y,z]=put((i-(n-1)/2)*pitch,-.2);o.push([new T.CylinderGeometry(.19,.19,.1,MOBILE?8:14),'#20262b',M4(x,y,z,1,1,1,0,0,PI/2)],[new T.CylinderGeometry(.1,.1,.115,8),'#c5ccd1',M4(x,y,z,1,1,1,0,0,PI/2)])}
+  if(!MOBILE){
+   // Maintenance walkway beside the wheels
+   const [wx,wy,wz]=put(0,-.62),L2=pitch*n+.5;o.push([B,'#6c7880',M4(wx+s*.48,wy,wz,.5,.05,L2,0,-slope)]);
+   for(const e of [-1,1]){const [px,py,pz]=put(e*L2/2,-.62);o.push(rod([px+s*.72,py,pz],[px+s*.72,py+.95,pz],.02,'#d9a928',5))}
+   for(const h of [.5,.95]){const a=put(-L2/2,-.62),b=put(L2/2,-.62);o.push(rod([a[0]+s*.72,a[1]+h,a[2]],[b[0]+s*.72,b[1]+h,b[2]],.017,'#d9a928',5))}
+   o.push(rod([s*2.9,H-.4,0],[s*2.35,ay-.1,0],.035,dark,6))
+  }
+ }
+ if(!MOBILE){
+  const at=y=>lerp(r0,r1,y/H)+.17;
+  for(const s of [-.17,.17])o.push(rod([s,2.3,-at(2.3)],[s,H+.3,-at(H)],.018,'#c9d0d4',5));
+  for(let y=2.5;y<H+.2;y+=.6)o.push([B,'#c9d0d4',M4(0,y,-at(y),.34,.03,.03)]);
+  o.push([B,'#f7f4ea',M4(0,3.3,at(3.3)-.06,.62,.46,.04)],[B,kind==='cabin'?'#a53417':kind==='tow'?'#14635d':'#c4142a',M4(0,3.3,at(3.3)-.035,.52,.36,.02)]);
+  // Number as bars: simple tally marks read from a passing chair
+  for(let i=0;i<Math.min(5,(no-1)%5+1);i++)o.push([B,'#ffffff',M4(-.18+i*.09,3.3,at(3.3)-.02,.035,.22,.012)])
+ }
+ for(const p of o)list.push([p[0],p[1],p[2]?place.clone().multiply(p[2]):place])
+}
+// Three-sided rope along points: enough to look round at this thickness.
+function ropeGeo(P3,r){
+ const S=5,V=[],N=[],ix=[],t=new V3(),a=new V3(),b=new V3();
+ P3.forEach((p,i)=>{t.subVectors(P3[Math.min(P3.length-1,i+1)],P3[Math.max(0,i-1)]).normalize();a.crossVectors(t,UPV).normalize();b.crossVectors(a,t);
+  for(let k=0;k<S;k++){const c=Math.cos(k/S*TAU),s=Math.sin(k/S*TAU),x=a.x*c+b.x*s,y=a.y*c+b.y*s,z=a.z*c+b.z*s;N.push(x,y,z);V.push(p.x+x*r,p.y+y*r,p.z+z*r);
+   if(i){const q=(i-1)*S+k,w=(i-1)*S+(k+1)%S;ix.push(q,w,q+S,w,w+S,q+S)}}});
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(V,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setIndex(ix);return g
+}
 function genLifts(){
- const chairG=mergeGeos([[new T.CylinderGeometry(.035,.035,2.4,6),'#2b2f36',M4(0,1.25,0)],[new T.BoxGeometry(1.9,.1,.6),'#c4142a',M4(0,0,.12)],[new T.BoxGeometry(1.9,.62,.08),'#c4142a',M4(0,.33,-.16,1,1,1,0,-.12)],[new T.BoxGeometry(1.9,.05,.05),'#2b2f36',M4(0,.55,.6)],[new T.BoxGeometry(.05,.62,.05),'#2b2f36',M4(.95,.25,.32,1,1,1,0,.5)],[new T.BoxGeometry(.05,.62,.05),'#2b2f36',M4(-.95,.25,.32,1,1,1,0,.5)],[new T.BoxGeometry(1.4,.05,.3),'#2b2f36',M4(0,-.5,.55)]]);
- makeFleet(chairG);
- const lineMat=new T.LineBasicMaterial({color:0x22262c});
+ makeFleet();LIFTDATA.forEach(bayPad);
+ const lineMat=new T.LineBasicMaterial({color:0x22262c}),pylonMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.35}),cableMat=new T.MeshStandardMaterial({color:lin('#2b3036'),roughness:.45,metalness:.5});
  LIFTDATA.forEach(L=>{
   const towers=[{s:0,y:hAt(L.ax,L.az)+6.5,st:1}];for(let s=55;s<L.len-40;s+=62){let ok=s;for(const o of[0,8,-8,16,-16,24]){const x=L.ax+L.dx*(s+o),z=L.az+L.dz*(s+o);if(EDGE[vIdx(x,z)]>3){ok=s+o;break}ok=null}if(ok!=null){const x=L.ax+L.dx*ok,z=L.az+L.dz*ok;towers.push({s:ok,y:hAt(x,z)+12})}}
   towers.push({s:L.len,y:hAt(L.bx,L.bz)+6.5,st:1});L.towers=towers;
@@ -200,9 +322,15 @@ function genLifts(){
     a.y+=extra;b.y+=extra
    }
   }
-  towers.forEach(t=>{const x=L.ax+L.dx*t.s,z=L.az+L.dz*t.s,gh=hAt(x,z);if(t.st)return;const hh=t.y-gh+.4,c=new T.Mesh(new T.CylinderGeometry(.32,.48,hh,10),MAT_STEEL);c.position.set(x,gh+hh/2-.4,z);c.castShadow=true;scene.add(c);
-   const arm=new T.Mesh(new T.BoxGeometry(6.2,.35,.35),MAT_STEEL);arm.position.set(x,t.y+.2,z);arm.rotation.y=Math.atan2(L.dx,L.dz);arm.castShadow=true;scene.add(arm);addCol(x,z,.5,t.y)});
-  for(const sd of[-1,1]){const pts=towers.map(t=>new V3(L.ax+L.dx*t.s+L.px*sd*2.5,t.y,L.az+L.dz*t.s+L.pz*sd*2.5));scene.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),lineMat))}
+  const steel=[],yaw=Math.atan2(L.dx,L.dz);let no=0;
+  towers.forEach((t,ti)=>{if(t.st)return;const x=L.ax+L.dx*t.s,z=L.az+L.dz*t.s,gh=hAt(x,z);
+   const slope=ti&&ti<towers.length-1?Math.atan2(towers[ti+1].y-towers[ti-1].y,towers[ti+1].s-towers[ti-1].s):0;
+   pylon(steel,new T.Matrix4().compose(new V3(x,gh,z),new T.Quaternion().setFromAxisAngle(UPV,yaw),new V3(1,1,1)),t.y-gh,slope,L.kind,++no);addCol(x,z,.5,t.y)});
+  if(steel.length){const m=new T.Mesh(mergeGeos(steel),pylonMat);m.castShadow=!MOBILE;m.receiveShadow=true;scene.add(m)}
+  // Cables: a real rope up close, plus a hairline that keeps it visible from far away.
+  for(const sd of[-1,1]){const pts=[];for(const t of towers){if(pts.length){const a=towers[towers.indexOf(t)-1],n=Math.max(2,Math.round((t.s-a.s)/9));for(let i=1;i<n;i++)pts.push(lerp(a.s,t.s,i/n))}pts.push(t.s)}
+   const P3=pts.map(s=>new V3(L.ax+L.dx*s+L.px*sd*2.5,cableY(L,s),L.az+L.dz*s+L.pz*sd*2.5));
+   scene.add(new T.Line(new T.BufferGeometry().setFromPoints(P3),lineMat),new T.Mesh(ropeGeo(P3,.032),cableMat))}
   [[L.ax,L.az,1],[L.bx,L.bz,-1]].forEach(([x,z,dirS],k)=>{const g=new T.Group(),gh=Math.min(hAt(x,z),hAt(x+L.dx*6,z+L.dz*6),hAt(x-L.dx*6,z-L.dz*6));
    if(!k){garage(L,g);return}
    const hall=new T.Mesh(new T.BoxGeometry(9,5.5,13),MAT_WOOD);hall.position.y=2.2;g.add(hall);const rf=new T.Mesh(roofGeo(10.5,14.5,3),MAT_ROOF);rf.position.y=4.95;g.add(rf);
@@ -212,7 +340,7 @@ function genLifts(){
   L.load={x:L.ax+L.dx*12,z:L.az+L.dz*12}})}
 function updateChairs(t){
  const m=new T.Matrix4(),q=new T.Quaternion();
- for(const f of Object.values(fleet))f.count=0;
+ for(const f of Object.values(fleet))f.count=f.farCount=0;
  for(const L of LIFTDATA){
   const f=fleet[L.kind],yaw=Math.atan2(L.dx,L.dz);
   for(let c=0;c<L.nch;c++){
@@ -220,12 +348,14 @@ function updateChairs(t){
    if(u>L.len){u=2*L.len-u;sd=1;yw+=PI}
    if(u<8||u>L.len-8||P.mode==='lift'&&P.lift===L&&sd===-1&&Math.abs(u-P.liftS)<9)continue;
    const x=L.ax+L.dx*u+L.px*sd*2.5,z=L.az+L.dz*u+L.pz*sd*2.5,top=cableY(L,u);
-   if((x-cam.position.x)**2+(z-cam.position.z)**2>(MOBILE?850:1550)**2)continue;
+   const far=(x-cam.position.x)**2+(z-cam.position.z)**2;if(far>(MOBILE?850:1550)**2)continue;
    const y=L.kind==='tow'?Math.max(hAt(x,z)+1.2,top-4.1):rideHeight(L,u,x,z);
-   q.setFromAxisAngle(UPV,yw);m.compose(tv1.set(x,y,z),q,tv2.set(1,1,1));f.batches[0].setMatrixAt(f.count,m);
-   if(L.kind==='tow')m.compose(tv1.set(x+.4*Math.sin(yw),y+1.42,z+.4*Math.cos(yw)),q,tv2.set(1,Math.max(.15,top-y-1.42),1));
+   q.setFromAxisAngle(UPV,yw);m.compose(tv1.set(x,y,z),q,tv2.set(1,1,1));
+   if(f.far&&far>FLEET_NEAR**2){f.far.setMatrixAt(f.farCount++,m);continue}
+   f.batches[0].setMatrixAt(f.count,m);
+   if(L.kind==='tow'){const X=x+.4*Math.sin(yw),Z=z+.4*Math.cos(yw);m.compose(tv1.set(X,top,Z),q,tv2.set(1,1,1));f.batches[2].setMatrixAt(f.count,m);m.compose(tv1.set(X,y+1.42,Z),q,tv2.set(1,Math.max(.15,top-.69-y-1.42),1))}
    if(f.batches[1])f.batches[1].setMatrixAt(f.count,m);f.count++
   }
  }
- for(const f of Object.values(fleet))for(const im of f.batches){im.count=f.count;im.instanceMatrix.needsUpdate=true}
+ for(const f of Object.values(fleet)){for(const im of f.batches){im.count=f.count;im.instanceMatrix.needsUpdate=true}if(f.far){f.far.count=f.farCount;f.far.instanceMatrix.needsUpdate=true}}
 }

@@ -7,7 +7,7 @@ const KEYMAP=[
  ['Live & view',[['T','Chat'],['Z','Riders · 1–9 teleport'],['Y','Spectate · Y next'],['V','Camera'],['K','Time of day'],['N','Snowfall'],['B','Touch controls on/off'],['E','English · Deutsch'],['H','This help']]]
 ];
 const HELPTEXT=[
- ['Lifts','Enter the open garage from the front. Hold Space to go faster.'],
+ ['Lifts','Enter the open garage from the front. Look around with the mouse. Hold Space to go faster.'],
  ['Races','Ride through a start gate, or pick a run with M and a mode with G. The finish shows the world leaderboard.'],
  ['Rails','A D for boardslides, Space to pop off.'],
  ['Steez','Every trick earns Steez, double under a lift. Steez and records are saved.']
@@ -235,6 +235,15 @@ addEventListener('blur',()=>{releaseAll();if(started&&!naming&&!picker&&!waiting
 const wake=()=>{if(autoPause&&!document.hidden){autoPause=false;if(paused&&!done)resumePlay()}};addEventListener('focus',wake);document.addEventListener('visibilitychange',wake);
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 
+// Free look on the lift: moving the mouse is enough (the pointer is hidden while riding); on a phone swipe the right half.
+{
+ let id=null,lx=0,ly=0;const free=()=>P.mode==='lift'&&!paused&&!uiOpen()&&!chatOpen;
+ addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||!free()||e.clientX<=innerWidth/2||e.target.closest?.('button,a,input,.tb,#tools,#tgrid,#mm,#chat,[data-action]'))return;id=e.pointerId;lx=e.clientX;ly=e.clientY});
+ addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'){if(free())LiftLook.turn(clamp(e.movementX,-120,120)*.0042,clamp(e.movementY,-120,120)*.0034);return}
+  if(e.pointerId!==id)return;if(free())LiftLook.turn((e.clientX-lx)*.008,(e.clientY-ly)*.006);lx=e.clientX;ly=e.clientY});
+ const end=e=>{if(e.pointerId===id)id=null};addEventListener('pointerup',end);addEventListener('pointercancel',end)
+}
 // Dynamic stick: a touch anywhere on the free left half of the screen puts the joystick under the finger.
 {
  const pad=$('joy'),skip='button,a,input,textarea,select,label,.tb,#tools,#mm,#map,#chat,#bp,.panel,[data-action],#joy';

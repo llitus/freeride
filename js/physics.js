@@ -198,8 +198,15 @@ function stepLift(dt){
  if(s>=L.len-11){const x=L.bx-L.px*11+L.dx*2,z=L.bz-L.pz*11+L.dz*2;teleport(x,z);stand(L.name);return}
  const x=L.ax+L.dx*s-L.px*2.5,z=L.az+L.dz*s-L.pz*2.5,y=rideHeight(L,s,x,z);
  const vy=dt?(y-P.p.y)/dt:0;P.p.set(x,y,z);P.v.set(L.dx*speed,clamp(vy,-90,90),L.dz*speed);
- $('racebar').textContent=L.name+' · '+Math.ceil(L.len-11-s)+' m · V camera · Space fast-forward · X top station'
+ $('racebar').textContent=L.name+' · '+Math.ceil(L.len-11-s)+' m · '+(touchOn?'Swipe to look':'Mouse or WASD to look')+' · V camera · Space fast-forward · X top station'
 }
+// Free look on the lift (since 1.8.3): the mouse, WASD or the arrows turn the view, on a phone a swipe or the stick does.
+// In third person the camera circles the rider, in first person the head turns. V and every new ride start straight again.
+const LiftLook={yaw:0,pitch:0,y:0,p:0,
+ reset(){this.yaw=this.pitch=this.y=this.p=0},
+ turn(dx,dy){this.yaw-=dx;this.pitch=clamp(this.pitch+dy,-1.35,1.35)},
+ step(dt){const a=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),b=(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);
+  if(a||b)this.turn(a*1.7*dt,b*1.1*dt);const k=1-Math.exp(-16*dt);this.y+=(this.yaw-this.y)*k;this.p+=(this.pitch-this.p)*k}};
 function liftCamera(dt){
  const L=P.lift,p=P.p,tow=L.kind==='tow',cabin=L.kind==='cabin';
  const seat=tow?1.46:cabin?1.55:.77,step=camMode===3?12:19;
@@ -210,6 +217,18 @@ function liftCamera(dt){
  else if(camMode===2){point(tp,cabin?9:6,3.3,3.4);point(la,-3,0,.6)}
  else if(camMode===1){point(tp,1.7,tow?-5:-7,2.35);point(la,0,0,seat*.61)}
  else{point(tp,cabin?-9:-6,-1.7,cabin?3.8:2.8);point(la,2,0,seat*.8+liftSlope*.12)}
+ if(camSnap)LiftLook.reset();LiftLook.step(dt);
+ const {y:ly,p:lp}=LiftLook;
+ if(ly||lp){
+  if(camMode===3){
+   tv3.subVectors(la,tp);const r=Math.hypot(tv3.x,tv3.z),a=Math.atan2(tv3.x,tv3.z)+ly,e=clamp(Math.atan2(tv3.y,r)-lp,-1.4,1.4);
+   la.set(tp.x+Math.sin(a)*Math.cos(e)*9,tp.y+Math.sin(e)*9,tp.z+Math.cos(a)*Math.cos(e)*9)
+  }else{
+   // Circle around the rider; looking away from the start view also centres the rider.
+   const c=tv3.set(p.x,p.y+seat*.8,p.z),ox=tp.x-c.x,oy=tp.y-c.y,oz=tp.z-c.z,R=Math.hypot(ox,oy,oz),a=Math.atan2(ox,oz)+ly,e=clamp(Math.asin(oy/R)+lp,-.75,1.45),f=Math.min(1,(Math.abs(ly)+Math.abs(lp))*1.5);
+   tp.set(c.x+Math.sin(a)*Math.cos(e)*R,c.y+Math.sin(e)*R,c.z+Math.cos(a)*Math.cos(e)*R);la.lerp(c,f)
+  }
+ }
  if(camMode!==3)tp.y=Math.max(tp.y,hAt(tp.x,tp.z)+1.3);
  if(camSnap||camMode===3){cam.position.copy(tp);cs.look.copy(la)}
  else{const a=1-Math.exp(-dt*13);cam.position.lerp(tp,a);cs.look.lerp(la,a)}
@@ -224,11 +243,13 @@ function checkLifts(){
  if(race||P.mode!=='ski')return false;
  for(const L of LIFTDATA){
   const x=P.p.x-L.ax,z=P.p.z-L.az;
-  if(Math.abs(x)>9||Math.abs(z)>9)continue;
+  if(Math.abs(x)>13||Math.abs(z)>13)continue;
   const depth=x*L.dx+z*L.dz,side=x*L.px+z*L.pz;
   // Bumping along the walls or the back: say where the entrance is.
-  if((depth<-5.5||Math.abs(side)>4.2)&&P.v.length()<6&&time-liftHintAt>15&&!waiting){liftHintAt=time;toast('Lift entrance is at the front · follow the arrows')}
-  if(depth>.35&&depth<=5.4&&Math.abs(side)<3.15&&P.v.x*L.dx+P.v.z*L.dz<-.02){
+  if(depth<6&&(depth<-5.5||Math.abs(side)>BAY.half)&&Math.abs(side)<9&&P.v.length()<6&&time-liftHintAt>15&&!waiting){liftHintAt=time;toast('Lift entrance is at the front · follow the arrows')}
+  // Inside the bay every bit of movement counts; up to 3 m in front of it you have to be heading in.
+  const into=-(P.v.x*L.dx+P.v.z*L.dz);
+  if(Math.abs(side)<BAY.half-.1&&(depth>BAY.back&&depth<=BAY.front&&into>-.3||depth>BAY.front&&depth<BAY.front+3&&into>Math.max(.15,.6*P.v.length()))){
    boardLift(L);return true
   }
  }

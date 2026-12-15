@@ -333,7 +333,7 @@ function polyDist(P,px,pz){let inside=true,best=1e9,cx=0,cz=0,ox=0,oz=0;
  if(inside)return [-best,ox,oz];return [best,(px-cx)/(best||1),(pz-cz)/(best||1)]}
 // Collider that follows a rock's real shape: its exact outline between the snow and 1.8 m above it (the height of a
 // rider), as a convex polygon. Returns null if nothing sticks out of the snow.
-function rockCol(geo,m){const p=geo.attributes.position,ix=geo.index,n=ix?ix.count:p.count,V=[],e=m.elements,g=hAt(e[12],e[14]),y0=g+.05,y1=g+1.8,pts=[];let top=-1e9;
+function rockCol(geo,m){const shell=geo.userData.col,p=shell?new T.BufferAttribute(shell.p,3):geo.attributes.position,ix=shell?new T.BufferAttribute(shell.ix,1):geo.index,n=ix?ix.count:p.count,V=[],e=m.elements,g=hAt(e[12],e[14]),y0=g+.05,y1=g+1.8,pts=[];let top=-1e9;
  for(let i=0;i<p.count;i++){const v=new V3().fromBufferAttribute(p,i).applyMatrix4(m);V.push(v);top=Math.max(top,v.y);if(v.y>=y0&&v.y<=y1)pts.push([v.x,v.z])}
  if(top<g+.25)return null;
  for(let f=0;f<n;f+=3)for(let k=0;k<3;k++){const a=V[ix?ix.getX(f+k):f+k],b=V[ix?ix.getX(f+(k+1)%3):f+(k+1)%3];
@@ -349,16 +349,16 @@ function rockCol(geo,m){const p=geo.attributes.position,ix=geo.index,n=ix?ix.cou
 
 // Rock surface (desktop): granite drawn per pixel in world space, so every boulder gets grain, darker bands,
 // thin cracks, lichen patches and snow on its upward faces, however large it is.
-function rockMat(){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.93,flatShading:true});
+function rockMat(){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.93});
  m.onBeforeCompile=s=>{
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRockW;').replace('#include <begin_vertex>',`#include <begin_vertex>
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRockW;varying vec3 vRockN;').replace('#include <begin_vertex>',`#include <begin_vertex>
   #ifdef USE_INSTANCING
-  vRockW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+  vRockW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vRockN=mat3(modelMatrix)*mat3(instanceMatrix)*normal;
   #else
-  vRockW=(modelMatrix*vec4(transformed,1.)).xyz;
+  vRockW=(modelMatrix*vec4(transformed,1.)).xyz;vRockN=mat3(modelMatrix)*normal;
   #endif`);
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-  varying vec3 vRockW;
+  varying vec3 vRockW;varying vec3 vRockN;
   float rockH(vec3 p){
    p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);
    return fract((p.x+p.y)*p.z);
@@ -367,21 +367,20 @@ function rockMat(){const m=new T.MeshStandardMaterial({vertexColors:true,roughne
    return mix(mix(mix(rockH(i),rockH(i+vec3(1,0,0)),f.x),mix(rockH(i+vec3(0,1,0)),rockH(i+vec3(1,1,0)),f.x),f.y),
               mix(mix(rockH(i+vec3(0,0,1)),rockH(i+vec3(1,0,1)),f.x),mix(rockH(i+vec3(0,1,1)),rockH(i+vec3(1,1,1)),f.x),f.y),f.z);}`).replace('#include <color_fragment>',`#include <color_fragment>
   {
-   vec3 fn=normalize(cross(dFdx(vRockW),dFdy(vRockW)));
+   vec3 fn=normalize(vRockN);
    float detail=1.-smoothstep(24.,85.,length(vViewPosition));
    float n1=rockN(vRockW*.45),n2=rockN(vRockW*1.6+3.1),n3=.5,n4=.5;
    if(detail>0.){n3=mix(.5,rockN(vRockW*6.5),detail);n4=mix(.5,rockN(vRockW*19.),detail);}
-   float bedding=dot(vRockW,vec3(.64,2.52,-.41))+n1*3.2+n2*.55;
-   float vein=1.-smoothstep(.035,.145,abs(sin(bedding*2.7+.35*n3)));
+   // Light mineral seams: rare, short and winding. No regular layers any more, they read as stripes from afar.
+   float seam=abs(rockN(vRockW*.62+n2*.8+21.)-.5),vein=(1.-smoothstep(.004,.02,seam))*smoothstep(.6,.78,rockN(vRockW*.21+40.));
    vec3 rock=mix(vec3(.09,.088,.085),vec3(.3,.29,.27),n1*.6+n2*.4);
    rock*=.82+.22*n3+.12*n4;
-   float band=sin(bedding);
-   rock=mix(rock,vec3(.49,.46,.39),vein*detail*.36);
+   float tone=rockN(vRockW*.19+7.)*.6+n1*.4;
+   rock=mix(rock,vec3(.49,.46,.39),vein*detail*.2);
    rock*=mix(vec3(.79,.86,1.),vec3(1.07,.99,.86),smoothstep(.27,.75,n1));
-   rock=mix(rock,rock*.7,smoothstep(.9,.99,band));
-   rock=mix(rock,rock*1.25,smoothstep(.9,.99,-band));
+   rock*=.84+.34*smoothstep(.3,.72,tone);
    float crack=(1.-smoothstep(.0,.022,abs(rockN(vRockW*.8+n2*.6)-.5)))*smoothstep(.55,.72,rockN(vRockW*.25+5.));
-   rock=mix(rock,vec3(.03,.028,.026),crack*.75);
+   rock=mix(rock,vec3(.03,.028,.026),crack*.3);
    float li=smoothstep(.7,.78,rockN(vRockW*2.2+11.)*.7+n4*.3)*smoothstep(-.3,.2,fn.y);
    rock=mix(rock,vec3(.13,.135,.1)*(.85+.3*n4),li*.5);
    float sn=smoothstep(.55,.78,fn.y+(n2-.5)*.4+(n3-.5)*.12);
@@ -395,32 +394,49 @@ function rockMat(){const m=new T.MeshStandardMaterial({vertexColors:true,roughne
     vec3 chips=vec3(rockN(vRockW*5.7),rockN(vRockW*7.4),rockN(vRockW*8.6))-.5;
     float snowFade=1.-smoothstep(.44,.77,(normal*mat3(viewMatrix)).y);
     normal=normalize(normal+mat3(viewMatrix)*chips*nearRock*mix(.038,.37,snowFade));
-   }`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n  roughnessFactor=mix(roughnessFactor,.75,smoothstep(.5,.72,normalize(cross(dFdx(vRockW),dFdy(vRockW))).y));')};
+   }`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n  roughnessFactor=mix(roughnessFactor,.75,smoothstep(.5,.72,normalize(vRockN).y));')};
  return m}
-// Rocks since 1.7.35: a finer shell broken by a few flat fracture planes, so every boulder gets chunky faces and
-// sharp edges. Colors follow the stone: grey granite in bands, dark cracks, lichen, and snow on the upward faces.
-function rockGeo(seed,detail=MOBILE?1:2){
+// Rocks since 1.8.3: a block split out of the mountain. Random fracture planes carve the body, ledges step out of its
+// sides, small noise breaks the edges. Faces that belong together are shaded smoothly, real edges stay sharp.
+// userData.col keeps the plain shell (shared corners) for the collider.
+function rockGeo(seed,detail=MOBILE?1:6){
  const g=new T.IcosahedronGeometry(1,detail),p=g.attributes.position,h=k=>{const s=Math.sin(seed*91.7+k*47.3)*43758.5453;return s-Math.floor(s)};
- const cuts=[];for(let k=0;k<6;k++){const a=h(k)*TAU,e=(h(k+20)-.3)*1.2,d=new V3(Math.cos(a)*Math.cos(e),Math.sin(e),Math.sin(a)*Math.cos(e)).normalize();cuts.push([d,.8+.18*h(k+40)])}
- const v=new V3();
- for(let i=0;i<p.count;i++){v.set(p.getX(i),p.getY(i),p.getZ(i));
-  const n=1+.3*noise(v.x*1.6+seed,v.z*1.6+v.y*1.2)+.14*noise(v.x*3.7+seed,v.y*3.7-v.z)+.06*noise(v.x*8+seed,v.z*8+v.y*5);
-  v.multiplyScalar(n);v.y*=.8;
-  for(const [d,o] of cuts){const s=v.dot(d);if(s>o)v.addScaledVector(d,(o-s)*.82)}
-  if(v.y<-.42)v.y=-.42+(v.y+.42)*.25;
-  p.setXYZ(i,v.x,v.y,v.z)}
+ const planes=[];
+ for(let k=0;k<15;k++){const y=1-2*(k+.5)/15,a=k*2.39996+h(k)*1.1,r=Math.sqrt(1-y*y);planes.push([new V3(Math.cos(a)*r,y+.35*(h(k+20)-.5),Math.sin(a)*r).normalize(),.74+.3*h(k+40)])}
+ const v=new V3(),ids=new Map(),col={p:[],ix:[]};
+ for(let i=0;i<p.count;i++){
+  v.set(p.getX(i),p.getY(i),p.getZ(i)).normalize();const key=(v.x*500|0)+','+(v.y*500|0)+','+(v.z*500|0);let id=ids.get(key);
+  if(id==null){
+   // Soft minimum over the fracture planes: flat faces that meet in slightly worn edges.
+   let sum=0;for(const [d,o] of planes){const c=v.dot(d);if(c>.12)sum+=Math.exp(-26*Math.min(3,o/c))}
+   let n=-Math.log(sum+1e-30)/26;n=Math.min(n,1.35);
+   n+=.15*noise(v.x*1.5+seed,v.z*1.5+v.y*1.1)+.1*noise(v.x*3.3+seed,v.y*3.9-v.z*2.6)+.045*noise(v.x*8+seed,v.z*8+v.y*7);
+   // Ledges: the block is stacked from a few thick beds of different reach.
+   const bed=v.y*n*2.6+.5*noise(v.x*.9+seed,v.z*.9),f=bed-Math.floor(bed);
+   n*=1+.1*(h(60+Math.floor(bed)+9)-.5)*2*sstep(0,.16,f)*(1-sstep(.84,1,f));
+   v.multiplyScalar(n);v.y*=.82;if(v.y<-.42)v.y=-.42+(v.y+.42)*.25;
+   id=col.p.length/3;ids.set(key,id);col.p.push(v.x,v.y,v.z)
+  }
+  col.ix.push(id);p.setXYZ(i,col.p[id*3],col.p[id*3+1],col.p[id*3+2])
+ }
  g.computeVertexNormals();
- const lo=new T.Color('#57524b'),mid=new T.Color('#7b756c'),hi=new T.Color('#a19a8f'),crack=new T.Color('#2e2a26'),lichen=new T.Color('#8a8456'),
+ // Smooth across gentle bends only.
+ const N0=g.attributes.normal.array.slice(),at=col.p.map(()=>null);
+ col.ix.forEach((id,i)=>(at[id]??=[]).push(i));
+ for(let i=0;i<p.count;i++){let x=0,y=0,z=0;for(const j of at[col.ix[i]]){const d=N0[i*3]*N0[j*3]+N0[i*3+1]*N0[j*3+1]+N0[i*3+2]*N0[j*3+2];if(d>.83){x+=N0[j*3];y+=N0[j*3+1];z+=N0[j*3+2]}}
+  const l=Math.hypot(x,y,z)||1;g.attributes.normal.setXYZ(i,x/l,y/l,z/l)}
+ const lo=new T.Color('#57524b'),mid=new T.Color('#7b756c'),hi=new T.Color('#a19a8f'),lichen=new T.Color('#8a8456'),
   rust=new T.Color('#6b5444'),snow=new T.Color('#eef3fa'),dust=new T.Color('#c4cfdb'),c=new T.Color();
- return mergeGeos([[g,(x,y,z,ny)=>{
-  const grain=noise(x*2.4+seed,z*2.4+y*1.9),band=Math.sin(y*10+noise(x*1.2+seed,z*1.2)*3),patch=noise(x*3.1-seed,z*3.1+y*2);
+ const out=mergeGeos([[g,(x,y,z,ny)=>{
+  const grain=noise(x*2.4+seed,z*2.4+y*1.9),patch=noise(x*3.1-seed,z*3.1+y*2);
   const cover=ny-.22*noise(x*4+seed*3,z*4)-(y<.1?.25:0);
   if(cover>.74)return snow;
   if(cover>.64)return dust;
   c.copy(mid).lerp(grain>0?hi:lo,Math.min(1,Math.abs(grain)*1.6));
-  if(band>.86)c.lerp(crack,.75);else if(band<-.9)c.lerp(hi,.35);
-  if(patch>.42&&ny>-.2)c.lerp(lichen,.55);else if(patch<-.5)c.lerp(rust,.35);
-  return c.lerp(lo,clamp(-y*.6,0,.35))}]])}
+  if(patch>.42&&ny>-.2)c.lerp(lichen,.4);else if(patch<-.5)c.lerp(rust,.3);
+  return c.lerp(lo,clamp(-y*.6,0,.35))}]]);
+ out.userData.col={p:new Float32Array(col.p),ix:new Uint16Array(col.ix)};return out
+}
 
 let TREES=[];const treeMeshes=[],TREE_TILES=[];
 // Old placements are judged against the old world (old run edges, old jumps, old lifts), so they
@@ -464,9 +480,12 @@ function genTrees(){
  }
  mountainWoods(L);Firs.plant(L);
  const rmat=MOBILE?new T.MeshLambertMaterial({vertexColors:true}):rockMat(),RN=MOBILE?320:800,RNX=MOBILE?280:760;
- const rocks=[rockGeo(1),rockGeo(7)].map(g=>{const m=new T.InstancedMesh(g,rmat,RN+RNX);m.castShadow=!MOBILE;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m});
+ const SEEDS=MOBILE?[1,7]:[1,7,4,12],rocks=SEEDS.map(s=>rockGeo(s)).map(g=>{const m=new T.InstancedMesh(g,rmat,RN+RNX);m.castShadow=!MOBILE;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m});
  // rc counts as the old world did (it steers the old random draws); put is where rocks really go.
- const rc=[0,0],put=[0,0],clear=(x,z,e,r)=>!(EDGE[vIdx(x,z)]<e||featH(x,z)>.01||nearLift(x,z,r));
+ const rc=[0,0],put=[0,0],used=SEEDS.map(()=>0);let turn=0;
+ // Every second rock of a kind comes from the second pair of shapes.
+ const drop=(k,m)=>{const j=SEEDS.length>2&&turn++%2?k+2:k;put[k]++;rocks[j].setMatrixAt(used[j]++,m);rockCol(rocks[j].geometry,m)};
+ const clear=(x,z,e,r)=>!(EDGE[vIdx(x,z)]<e||featH(x,z)>.01||nearLift(x,z,r));
  // Short bands of exposed, snow-capped strata follow the contour on high shoulders.
  for(let i=0;i<480;i++){
   const x=1130*Math.sin(i*53.47),z=-358+355*Math.cos(i*13.97),v=vIdx(x,z);
@@ -476,27 +495,29 @@ function genTrees(){
    const X=x+Math.cos(yaw)*j*8,Z=z-Math.sin(yaw)*j*8,o=vIdx(X,Z);
    if(EDGE_OLD[o]<21||nearLift(X,Z,21,true)||rc[k]>RN*.29)continue;
    const h=gridH(X,Z),r=7+4*Math.cos(j*.88+i*.3);rc[k]++;if(EDGE[o]<21||nearLift(X,Z,21))continue;
-   q.setFromEuler(te.set(.14,yaw,-.13,'YXZ'));
-   mtx.compose(tv1.set(X,h-r*.29,Z),q,tv2.set(9,r*1.72,5.6));
-   rocks[k].setMatrixAt(put[k]++,mtx);rockCol(rocks[k].geometry,mtx)
+   // Each block of the band is turned, tilted and sized a little differently, so a row never looks stamped.
+   const u=Math.sin(i*7.3+j*41.9),w=Math.sin(i*3.1+j*17.7);
+   q.setFromEuler(te.set(.14+.12*w,yaw+(j&1?PI:0)+.45*u,-.13+.16*u,'YXZ'));
+   mtx.compose(tv1.set(X,h-r*(.4+.1*w),Z),q,tv2.set(8.2+2.2*w,r*(1.5+.3*u),6.6+1.5*u));
+   drop((k+(j&1))%2,mtx)
   }
  }
  for(let i=0;i<40000&&rc[0]+rc[1]<RN*2;i++){const x=(rnd()*2-1)*(OW-8),z=(rnd()*2-1)*(OW-8),v=vIdx(x,z),sl=OSL(v),hh=OH()[v];
   if(EDGE_OLD[v]<6||featHOld(x,z)>.01||nearLift(x,z,8,true))continue;const high=hh>430&&rnd()<.25;if(!(sl>.62||high||rnd()<.04))continue;const k=rnd()<.5?0:1;if(rc[k]>=RN)continue;
   const s=sl>.62||high?1.2+rnd()*rnd()*7:.6+rnd()*1.6,h=HG[v];q.setFromEuler(te.set(rnd()*.5,rnd()*TAU,rnd()*.5));mtx.compose(tv1.set(x,h-s*.35,z),q,tv2.set(s*(1+rnd()*.6),s*(.6+rnd()*.5),s*(1+rnd()*.6)));rc[k]++;
-  if(clear(x,z,14,10)){rocks[k].setMatrixAt(put[k]++,mtx);rockCol(rocks[k].geometry,mtx)}}
+  if(clear(x,z,14,10))drop(k,mtx)}
  // Rocks of the new massifs: steep faces, high shoulders and a few boulders in the woods.
  withSeed(55117,()=>{for(let i=0,n=0;i<60000&&n<RNX*2;i++){const x=(rnd()*2-1)*(WORLD-8),z=(rnd()*2-1)*(WORLD-8);if(Math.max(Math.abs(x),Math.abs(z))<OW)continue;
   const v=vIdx(x,z),sl=Math.hypot(TGX[v],TGZ[v]),hh=HG[v];if(!clear(x,z,14,10))continue;const high=hh>600&&rnd()<.25;if(!(sl>.62||high||rnd()<.03))continue;
   const k=rnd()<.5?0:1;if(put[k]>=RN+RNX)continue;const s=sl>.62||high?1.4+rnd()*rnd()*8:.6+rnd()*1.6;
-  q.setFromEuler(te.set(rnd()*.5,rnd()*TAU,rnd()*.5));mtx.compose(tv1.set(x,hh-s*.35,z),q,tv2.set(s*(1+rnd()*.6),s*(.6+rnd()*.5),s*(1+rnd()*.6)));rocks[k].setMatrixAt(put[k]++,mtx);rockCol(rocks[k].geometry,mtx);n++}});
- rocks.forEach((m,k)=>tileRocks(m,put[k],k?7:1));EDGE_OLD=HGO=TGXO=TGZO=null}
+  q.setFromEuler(te.set(rnd()*.5,rnd()*TAU,rnd()*.5));mtx.compose(tv1.set(x,hh-s*.35,z),q,tv2.set(s*(1+rnd()*.6),s*(.6+rnd()*.5),s*(1+rnd()*.6)));drop(k,mtx);n++}});
+ rocks.forEach((m,k)=>tileRocks(m,used[k],SEEDS[k]));EDGE_OLD=HGO=TGXO=TGZO=null}
 // Rock batches use tight world-space bounds in r128. Share the vertex and
 // instance buffers, swapping only the geometry when a tile moves out of range.
 const rockTiles=[];
 function tileRocks(src,count,seed){
  scene.remove(src);
- const groups=new Map(),farGeo=rockGeo(seed,0),farMat=new T.MeshLambertMaterial({vertexColors:true});
+ const groups=new Map(),farGeo=rockGeo(seed,MOBILE?0:1),farMat=new T.MeshLambertMaterial({vertexColors:true});
  for(let i=0;i<count;i++){
   const m=new T.Matrix4();src.getMatrixAt(i,m);
   const a=m.elements,key=Math.floor(a[12]/850)+','+Math.floor(a[14]/850);
@@ -518,7 +539,7 @@ function tileRocks(src,count,seed){
 }
 function rockLOD(p){
  for(const t of rockTiles){
-  const far=t.bounds.distanceToPoint(p)>(MOBILE?290:530)+(t.distant?-36:36);
+  const far=t.bounds.distanceToPoint(p)>(MOBILE?290:400)+(t.distant?-36:36);
   if(far===t.distant)continue;
   t.distant=far;t.mesh.geometry=far?t.far:t.near;t.mesh.material=far?t.farMat:t.mat;
   t.mesh.castShadow=t.mesh.receiveShadow=!far&&!MOBILE

@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.2','version');
+test(VERSION==='1.8.3','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyE');test(LANG==='en','language toggle');press('KeyE');
@@ -60,7 +60,7 @@ for(const L of LIFTDATA){
  if(P.mode!=='lift')liftFailures.push([L.name,'front',P.mode,P.p.y-hAt(P.p.x,P.p.z)])
  pt(-8,0,a);for(let i=0;i<40;i++)simulate(.01);
  if(P.mode==='lift')liftFailures.push([L.name,'back']);
- pt(3,6,a-PI/2);for(let i=0;i<40;i++)simulate(.01);
+ pt(3,8,a-PI/2);for(let i=0;i<40;i++)simulate(.01);
  if(P.mode==='lift')liftFailures.push([L.name,'side'])
 }
 console.log(LIFTDATA.length,'lifts',liftFailures);

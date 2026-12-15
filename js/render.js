@@ -78,6 +78,24 @@ diffuseColor.rgb*=1.+heap*crumb*.05;
 float gr=vCord.z;
 #endif
 vec2 slopeUV=vWp.xz+vWp.y*vec2(.24,-.36);
+// Bare rock in the slope. The grid colours only say how much of it there is; outline and tones are drawn per pixel.
+// The pattern is laid on from three sides and blended by the slope's direction, so it is never stretched into stripes.
+float bare=1.-smoothstep(.2,.78,diffuseColor.b),rockA=0.,rockH=0.;
+if(bare>.02){
+ vec3 wn=abs(normalize(vNormal*mat3(viewMatrix)));wn=wn*wn*wn*wn;wn/=wn.x+wn.y+wn.z;
+ #define RK3(f,o) (wn.y*vn2(vWp.xz*(f)+(o))+wn.x*vn2(vWp.zy*(f)+(o)+31.)+wn.z*vn2(vWp.xy*(f)+(o)+67.))
+ // Detail smaller than a pixel would only flicker: it fades out with distance and the big forms take over.
+ float f1=smoothstep(450.,1500.,cdist),f2=smoothstep(260.,900.,cdist),f3=smoothstep(70.,260.,cdist),f4=smoothstep(25.,90.,cdist);
+ float r0=RK3(.041,2.),r1=mix(RK3(.17,0.),r0,f1*.9),r2=mix(RK3(.61,9.),r0,f2),r3=f3<1.?mix(RK3(2.3,4.),.5,f3):.5,r4=f4<1.?mix(RK3(7.1,13.),.5,f4):.5;
+ float slab=r1*.42+r2*.33+r3*.17+r4*.08;
+ rockA=smoothstep(.43,.56,bare+(slab-.5)*1.15);
+ rockH=r2*1.1+abs(r3-.5)*.7+r4*.12;
+ vec3 stone=mix(vec3(.105,.1,.096),vec3(.215,.205,.19),smoothstep(.22,.78,r1*.4+r2*.3+r0*.3));
+ stone*=.66+.4*r3+.28*r4;
+ stone*=1.-.3*smoothstep(.12,.0,abs(r3-.5))*(1.-f3);
+ vec3 snowy=mix(vec3(.8,.87,.95),diffuseColor.rgb/max(.001,diffuseColor.b)*.9,.25);
+ diffuseColor.rgb=mix(mix(diffuseColor.rgb,snowy,smoothstep(0.,.3,bare)),stone,rockA);
+}
 float nz=vn2(slopeUV*.23)*.45+vn2(slopeUV*1.7)*.35+vn2(slopeUV*6.1)*.2;
 float drift=vn2(slopeUV*vec2(.052,.37)+nz*.75);
 #ifdef USE_EDGE
@@ -86,15 +104,19 @@ float powder=1.-wide;
 float powder=1.-gr;
 #endif
 float blueShade=powder*(.12*drift+.08*nz);
-diffuseColor.rgb*=mix(vec3(.79,.875,1.),vec3(1.),.38+blueShade*2.7);
-float strata=sin(vWp.y*1.27+vn2(slopeUV*.093)*7.);
-diffuseColor.rgb*=1.+.115*strata*(1.-smoothstep(.25,.55,diffuseColor.b));
-diffuseColor.rgb*=.935+.1*nz;
+// Wind drifts and blue shade belong to the snow, not to bare rock.
+diffuseColor.rgb*=mix(mix(vec3(.79,.875,1.),vec3(1.),.38+blueShade*2.7)*(.935+.1*nz),vec3(1.),rockA);
 vec2 stripeDir=normalize(vec2(-vCord.y,vCord.x)+vec2(.0001));
 float cs=sin(dot(vWp.xz,stripeDir)*7.5);
 diffuseColor.rgb*=1.-gr*.03*cs*smoothstep(2.,7.,cdist)*(1.-smoothstep(14.,45.,cdist));`)
   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-float closeSnow=1.-smoothstep(6.,34.,cdist);
+float closeSnow=(1.-smoothstep(6.,34.,cdist))*(1.-rockA);
+if(rockA>.05&&cdist<420.){
+ // Relief of the rock from the height of the pattern (screen-space slope of rockH)
+ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),R1=cross(sy,normal),R2=cross(normal,sx);float dt=dot(sx,R1);
+ vec3 gr3=sign(dt)*(dFdx(rockH)*R1+dFdy(rockH)*R2);
+ normal=normalize(mix(normal,normalize(abs(dt)*normal-gr3*.6),rockA*(1.-smoothstep(160.,420.,cdist))));
+}
 if(closeSnow>.001){
  float ripple=vn2(slopeUV*vec2(3.2,12.))-0.5;
  float grain=vn2(vWp.xz*34.)-.5;
