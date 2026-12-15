@@ -3,13 +3,13 @@
 const Lodge=(()=>{
  const X=16,Z=988,front=Z-5,limit=10,seconds=75,BX=6.28,BZ=-2.95;
  // Prices are checked again on the server (ITEMS in cloudflare/worker.js).
- const MENU={beer:{price:10000},cocoa:{price:5000},round:{price:50000}};
+ const MENU={beer:{price:5000},cocoa:{price:5000},round:{price:10000}};
  const tables=[[-4,1.35],[4,1.35]],chairs=[-3.1,-1.7,1.7,3.1];
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const room=new T.Scene(),eye=new T.PerspectiveCamera(54,1,.05,45);
  let floor=0,built=false,avatar=null,level=0,clock=0,busy=false,lastText='',lastStatus='';
  let keeper=null,polish=null,regulars=[],fire=null,darts=null,ball=null,mood=[],party=0,clockRoom=0,snap=true;
- let dancing=false,sip=0,roundT=0,serve=0,slide=null,drink='beer',free=null,game=null,hicT=8;
+ let dancing=false,sip=0,roundT=0,serve=0,slide=null,drink='beer',game=null,hicT=8;
  const look=new V3();
  const inside=()=>P.mode==='walk';
  const atBar=()=>inside()&&Math.abs(P.p.x-X)<3.94&&P.p.z-Z<-.96;
@@ -213,11 +213,11 @@ const Lodge=(()=>{
   P.edge=P.tuck=P.brake=P.latA=P.skid=P.steer=P.comboT=P.combo=P.sledThr=0;
   trackReset('me');resetAir();sfx.grind(0);$('timer').style.display='none';
   document.body.classList.add('atLodge');$('lodge').hidden=false;Apres.title();
-  snap=true;dancing=false;sip=0;roundT=0;free=null;game=null;lastText='';hud()
+  snap=true;dancing=false;sip=0;roundT=0;game=null;lastText='';hud()
  }
  function detach(){
   if(avatar){freeRider(avatar);avatar=null}
-  stopDarts();dancing=false;sip=0;roundT=0;free=null;
+  stopDarts();dancing=false;sip=0;roundT=0;
   if(slide){room.remove(slide.m);slide.m.geometry.dispose();slide=null}
   document.body.classList.remove('atLodge');$('lodge').hidden=true;releaseAll()
  }
@@ -230,9 +230,13 @@ const Lodge=(()=>{
   return atBar()?'bar':x>=3.94&&z<-.35?'darts':x<=-3.94&&z<-.35?'fire':''
  };
  function step(dt){
-  const u=Number(!!inR())-Number(!!inL()),v=Number(!!inD())-Number(!!inU());
+  let u=Number(!!inR())-Number(!!inL()),v=Number(!!inD())-Number(!!inU());
   if(game){aimDarts(dt,u,v);P.v.set(0,0,0);return}
-  if(u||v)dancing=false;
+  if(u||v){
+   dancing=false;
+   // After a few beers the straight line to the bar is gone.
+   const a=effect()*(.7*Math.sin(time*2.3)+.35*Math.sin(time*5.1+1)),c=Math.cos(a),s=Math.sin(a);[u,v]=[u*c-v*s,u*s+v*c]
+  }
   const s=2.65/Math.max(1,Math.hypot(u,v));
   const p=P.p,oldX=p.x,oldZ=p.z;
   let x=clamp(oldX-X+u*s*dt,-5.01,5.01),z=clamp(oldZ-Z+v*s*dt,-2,4.3);
@@ -256,7 +260,8 @@ const Lodge=(()=>{
   const {root,body,marker,actor:a}=model;
   if(root.parent!==room)room.add(root);
   root.visible=true;root.position.set(pos.x-X,0,pos.z-Z);root.rotation.set(0,yaw,0);
-  body.quaternion.identity();marker.visible=!local;marker.scale.set(1.05,.213,1);marker.position.y=2.1;
+  body.quaternion.identity();if(local&&level){const e=effect();body.quaternion.setFromEuler(te.set(.13*e*Math.sin(time*1.7+1),0,.21*e*Math.sin(time*2.3),'XYZ'))}
+  marker.visible=!local;marker.scale.set(1.05,.213,1);marker.position.y=2.1;
   a.P.v.copy(velocity);a.P.mode='walk';a.P.steer=a.P.tuck=a.P.brake=a.P.edge=0;
   a.P.grab=-1;a.P.sw=false;a.gear.board=0;a.P.emote=em;
   poseSkier(Math.min(dt,.05),a);
@@ -271,9 +276,12 @@ const Lodge=(()=>{
    }
   }
  }
+ // Somebody buys a round: everyone in the room has a beer in the hand at once.
  function treat(name){
   if(!inside())return;
-  free={name,t:40};lastText='';toast(sayIn(name+' buys a round! F to take yours','Lokalrunde von '+name+'! Mit F greifst du zu'));Apres.fanfare()
+  if(level<limit)level++;clock=seconds;
+  if(!game&&!slide&&sip<=0){drink='beer';dancing=false;sip=3.3}
+  lastText='';toast(sayIn(name+' buys a round! Cheers!','Lokalrunde von '+name+'! Prost!'));Apres.fanfare();Apres.clink();hud()
  }
  // ---------- Darts: steer with WASD against your own sway, throw with F ----------
  function startDarts(){
@@ -283,7 +291,7 @@ const Lodge=(()=>{
  }
  function stopDarts(){if(!game)return;game=null;if(darts){darts.aim.visible=false;darts.darts.forEach(d=>d.visible=false)}lastText=''}
  const aimAt=()=>{
-  const a=.085+.2*level/limit,t=game.t;
+  const a=.085+.33*effect(),t=game.t;
   return [clamp(game.u+a*(Math.sin(t*1.83)+.42*Math.sin(t*4.1+1)),-.6,.6),clamp(game.v+a*(Math.cos(t*1.37+.6)+.42*Math.sin(t*3.7)),-.6,.6)]
  };
  function aimDarts(dt,u,v){
@@ -352,7 +360,6 @@ const Lodge=(()=>{
    const s=packet();s[10]=0;avatar={kit:OUT,model:makeRider(s,riderName)}
   }
   sip=Math.max(0,sip-dt);roundT=Math.max(0,roundT-dt);
-  if(free&&(free.t-=dt)<=0){free=null;lastText=''}
   walk(avatar.model,P.p,P.yaw,P.v,true,dt,emote());life(dt);
   eye.aspect=innerWidth/innerHeight;const thin=eye.aspect<.86;
   const x=P.p.x-X,z=P.p.z-Z;
@@ -369,19 +376,47 @@ const Lodge=(()=>{
   }
   const a=snap?1:1-Math.exp(-dt*(game?7:9));snap=false;
   eye.position.lerp(tv1,a);look.lerp(tv2,a);eye.updateProjectionMatrix();eye.lookAt(look);
-  if(level&&!motion.matches&&!game)eye.rotateZ(.035*level/limit*Math.sin(time*1.5));
+  if(level&&!motion.matches&&!game)reel(eye,1);else eye.zoom=1;
+  eye.updateProjectionMatrix();
   const exposure=renderer.toneMappingExposure;renderer.toneMappingExposure=.78;
-  renderer.render(room,eye);renderer.toneMappingExposure=exposure;hud()
+  renderer.render(room,eye);renderer.toneMappingExposure=exposure;haze(dt);hud();lyrics()
+ }
+ // ---------- What the beer does. The first ones are already noticeable, ten are a real handful. ----------
+ const effect=()=>level?(level/limit)**.7:0;
+ // The horizon rolls, the view drifts and breathes.
+ function reel(c,k){
+  const e=effect()*k,t=time;
+  c.rotateZ(e*(.17*Math.sin(t*1.13)+.06*Math.sin(t*2.71+1)));c.rotateY(e*(.07*Math.sin(t*.83+2)+.03*Math.sin(t*2.1)));c.rotateX(e*.04*Math.sin(t*1.47));
+  c.zoom=1+e*(.05+.1*Math.sin(t*.9));c.updateProjectionMatrix()
+ }
+ // Blurred and double vision: the last frames stay on a second canvas and wander off to the side. It comes in waves.
+ let foggy=0;const gl=$('gl'),ghost=$('ghost'),gx=ghost.getContext('2d');
+ function haze(dt){
+  const want=spec?0:effect();foggy=damp(foggy,want,1.6,dt);
+  if(foggy<.02){if(!ghost.hidden){ghost.hidden=true;gl.style.filter='';foggy=0}return}
+  const t=time,w=foggy*(.68+.32*Math.sin(t*.62));
+  gl.style.filter='blur('+(w*w*2.8).toFixed(2)+'px) saturate('+(1+.6*w).toFixed(2)+') hue-rotate('+(14*w*Math.sin(t*.7)).toFixed(1)+'deg)';
+  const gw=MOBILE?360:640,gh=Math.max(1,Math.round(gw*innerHeight/innerWidth));
+  if(ghost.width!==gw||ghost.height!==gh){ghost.width=gw;ghost.height=gh}
+  gx.globalAlpha=ghost.hidden?1:1-Math.exp(-Math.max(dt,.001)*lerp(16,5,w));gx.drawImage(gl,0,0,gw,gh);ghost.hidden=false;
+  const a=motion.matches?0:w;
+  ghost.style.opacity=(.14+.4*w).toFixed(2);
+  ghost.style.transform='translate('+(a*3.6*Math.sin(t*1.3)).toFixed(2)+'%,'+(a*1.7*Math.sin(t*.9+1)).toFixed(2)+'%) rotate('+(a*2.4*Math.sin(t*.77)).toFixed(2)+'deg) scale('+(1+.07*a).toFixed(3)+')'
+ }
+ // Words on the wall: the line being sung, and the next one.
+ let lastSong='';
+ function lyrics(){
+  const l=game?null:Apres.words(),s=l?l.join('|'):'';if(s===lastSong)return;lastSong=s;
+  const box=$('lyric');box.hidden=!l;if(!l)return;
+  const [a,b,c]=box.children;a.textContent=l[0];b.textContent=l[1];c.textContent=l[2]
  }
  async function order(item='beer'){
   const it=MENU[item];
   if(!it||!atBar()||busy||slide||sip>0||paused||adminFrozen||chatOpen||game)return;
-  const gift=item==='beer'&&free;
-  if(item!=='cocoa'&&level>=limit||!gift&&wallet()<it.price)return;
+  if(item!=='cocoa'&&level>=limit||wallet()<it.price)return;
   busy=true;hud();
   try{
-   if(gift)free=null;
-   else if(acctOn){
+   if(acctOn){
     if(!await acctOrder(item)){toast('Order not confirmed. Check your balance.');return}
    }else{
     setSpent(Math.max(acctSpent,Number(store.get(spentKey(),0))||0));
@@ -406,9 +441,9 @@ const Lodge=(()=>{
   }
   const full=level>=limit,no=busy||!!slide||sip>0;
   if(z==='bar'){
-   add('KeyF',free?'Free beer from '+free.name:full?'Beer · limit reached':'Beer · 10,000',free?'Freibier von '+free.name:full?'Bier · Limit erreicht':'Bier · 10.000',no||full||!free&&w<MENU.beer.price);
+   add('KeyF',full?'Beer · limit reached':'Beer · 5,000',full?'Bier · Limit erreicht':'Bier · 5.000',no||full||w<MENU.beer.price);
    add('KeyC','Hot chocolate · 5,000','Kakao · 5.000',no||w<MENU.cocoa.price);
-   add('KeyR','Round for all · 50,000','Lokalrunde · 50.000',no||full||w<MENU.round.price)
+   add('KeyR','Round for all · 10,000','Lokalrunde · 10.000',no||full||w<MENU.round.price)
   }else if(z==='darts')add('KeyF','Play darts','Darts spielen');
   add('Space',dancing?'Stop dancing':'Dance',dancing?'Pause':'Tanzen');
   if(z!=='bar'||!touchOn)add('KeyN','Next song','Nächstes Lied');
@@ -468,8 +503,9 @@ const Lodge=(()=>{
  $('lodgeChat').addEventListener('click',openChat);
  $('lodgeExit').addEventListener('click',leave);
  $('lodgeMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){b.blur();unlock();key(b.dataset.k)}});
- return {outside,inside,approach,step,render,walk,enter,leave,detach,key,tick,order,atBar,zone,emote,treat,
+ return {outside,inside,approach,step,render,walk,enter,leave,detach,key,tick,order,atBar,zone,emote,treat,haze,
   reset(){level=clock=0;hud()},
-  get intensity(){return level/limit},
-  sway(){if(level&&!motion.matches&&!spec&&camMode!==3&&P.mode==='ski')cam.rotateZ(.042*level/limit*Math.sin(time*1.74))}}
+  get intensity(){return level/limit},get effect(){return effect()},
+  // In first person the view is smoothed from the last frame, so the same push would add up there.
+  sway(){if(level&&!motion.matches&&!spec)reel(cam,camMode===3?.3:1);else if(cam.zoom!==1){cam.zoom=1;cam.updateProjectionMatrix()}}}
 })();

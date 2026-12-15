@@ -19,8 +19,10 @@ function updateSnowfall(dt){if(!snowfall.visible)return;const c=cam.position;for
 // snowboard carve, the lug pattern of a snowmobile track between its two runners, and deep, crumbly trenches
 // in powder. A normal map lets low sun catch the edges. Old tracks fade out at the end of their buffer, they
 // slowly fill in while it snows, and other riders leave tracks too.
-const TRK_DEF={ski:{n:3200,len:2.4,k:5},board:{n:1800,len:3,k:5},sled:{n:1400,len:1.05,k:6},deepski:{n:2500,len:1.75,k:6.5},deep:{n:2000,len:1.7,k:5},deepsled:{n:1000,len:1.2,k:5.5}};
-let trkSnowClock=0;const trPrev={},trAcc={},trDeep={};
+const TRK_DEF={ski:{n:3200,len:2.4,k:5},board:{n:1800,len:3,k:5},sled:{n:1400,len:1.05,k:6},deepski:{n:2500,len:1.75,k:6.5},deep:{n:2000,len:1.7,k:5},deepsled:{n:1000,len:1.2,k:5.5},scrape:{n:1500,len:1.6,k:3.4}};
+let trkSnowClock=0;const trPrev={},trAcc={},trDeep={},trWay={};
+// Overall strength of all tracks (1 = as before 1.8.2).
+const TRK_ALPHA=.6;
 function trkProfile(kind,x,v){
  const ax=Math.abs(x),bump=(a,b,t)=>t<a||t>b?0:Math.sin((t-a)/(b-a)*PI),
   loop=(f,r,o)=>noise(x*f+o+Math.cos(v*TAU)*r,Math.sin(v*TAU)*r+o*1.7);
@@ -28,6 +30,11 @@ function trkProfile(kind,x,v){
  if(kind==='deepski'){
   const side=ax+.061*loop(3,1.9,11);
   return side<.63?-1.08*(1-(side/.63)**4)+.053*loop(6,2,4):.46*bump(.63,1,side)*(.64+.55*loop(3,2,3))
+ }
+ // Sideways skis or a braking board: a smooth scraped band with fine chatter and the snow pushed up on one side (x>0).
+ if(kind==='scrape'){
+  if(x>.62)return .62*bump(.62,1,x)*(.55+.6*loop(5,2.2,9));
+  return -.34*sstep(-1,-.8,x)*(1-sstep(.5,.66,x))+.075*Math.sin(v*TAU*11)*(1-x*x)+.05*Math.sin(x*31)+.05*loop(6,2,2)
  }
  if(kind==='board')return ax<.76?-.8*(1-(ax/.76)**2)+.035*Math.sin(x*46)+.03*loop(3,1.2,5):.2*bump(.76,.95,ax);
  if(kind==='sled'){
@@ -54,42 +61,71 @@ for(const [kind,d] of Object.entries(TRK_DEF)){
  const n=MOBILE?d.n>>1:d.n,g=new T.BufferGeometry(),idx=new Uint32Array(n*6);for(let i=0;i<n;i++){const a=i*4;idx.set([a,a+1,a+2,a+1,a+3,a+2],i*6)}
  const A=(s,k)=>{const b=new T.BufferAttribute(new Float32Array(n*4*s),s);b.setUsage(T.DynamicDrawUsage);g.setAttribute(k,b);return b};
  const pos=A(3,'position'),nor=A(3,'normal'),uv=A(2,'uv'),seq=A(1,'aSeq'),snw=A(1,'aSnow');g.setIndex(new T.BufferAttribute(idx,1));g.setDrawRange(0,0);
- const {map,nm}=trkTextures(kind,d.k),u={uHead:{value:0},uN:{value:n},uSnow:{value:0}};
+ const {map,nm}=trkTextures(kind,d.k),u={uHead:{value:0},uN:{value:n},uSnow:{value:0}},str=A(1,'aStr');
  const m=new T.MeshStandardMaterial({map,normalMap:nm,color:0xf3f7ff,roughness:.92,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aSeq;attribute float aSnow;uniform float uHead,uN,uSnow;varying float vTrkA;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nvTrkA=(1.-smoothstep(.72,1.,(uHead-aSeq)/uN))*(1.-smoothstep(0.,150.,uSnow-aSnow));');
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aSeq;attribute float aSnow;attribute float aStr;uniform float uHead,uN,uSnow;varying float vTrkA;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvTrkA='+TRK_ALPHA.toFixed(2)+'*aStr*(1.-smoothstep(.72,1.,(uHead-aSeq)/uN))*(1.-smoothstep(0.,150.,uSnow-aSnow));');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vTrkA;').replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.a*=vTrkA;')};
  const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.renderOrder=1;scene.add(mesh);
- trLayers[kind]={n,len:d.len,g,pos,nor,uv,seq,snw,u,head:0,lo:Infinity,hi:-1}}
+ trLayers[kind]={n,len:d.len,g,pos,nor,uv,seq,snw,str,u,head:0,lo:Infinity,hi:-1}}
 // One segment of a lane (one groove) from its last point to (x,z), w metres wide.
-function trkSeg(lane,kind,x,z,w){
- const L=trLayers[kind],pv=trPrev[lane];if(!pv||pv.kind!==kind){trPrev[lane]={x,z,kind,v:0,l:null,r:null};return}
- const dx=x-pv.x,dz=z-pv.z,l=Math.hypot(dx,dz);if(l<.05)return;if(l>5.5){trPrev[lane]={x,z,kind,v:0,l:null,r:null};return}
+// str: how clearly it shows (0..1). lead: how far the left end runs ahead of the right one, in metres. flip: mirrored.
+function trkSeg(lane,kind,x,z,w,str=1,lead=0,flip=false){
+ const L=trLayers[kind];let pv=trPrev[lane];if(!pv){trPrev[lane]={x,z,kind,v:0,l:null,r:null,w,str,lead,flip};return}
+ // A new kind of track starts where the last one ended and fades in.
+ if(pv.kind!==kind||pv.flip!==flip)pv={...pv,kind,v:0,l:null,r:null,str:pv.kind===kind?pv.str*.6:0,lead,flip};
+ const dx=x-pv.x,dz=z-pv.z,l=Math.hypot(dx,dz);if(l<.05)return;if(l>5.5){trPrev[lane]={x,z,kind,v:0,l:null,r:null,w,str,lead,flip};return}
  // Split long frames over crests so a track never bridges across a hollow.
- if(l>1.18){trkSeg(lane,kind,pv.x+dx*.5,pv.z+dz*.5,w);trkSeg(lane,kind,x,z,w);return}
- const px=-dz/l*w*.5,pz=dx/l*w*.5,i=L.head%L.n,a=i*4,
-  pl=pv.l||[pv.x-px,hAt(pv.x-px,pv.z-pz)+.03,pv.z-pz],pr=pv.r||[pv.x+px,hAt(pv.x+px,pv.z+pz)+.03,pv.z+pz],
+ if(l>1.18){trPrev[lane]=pv;trkSeg(lane,kind,pv.x+dx*.5,pv.z+dz*.5,(w+pv.w)/2,(str+pv.str)/2,(lead+pv.lead)/2,flip);trkSeg(lane,kind,x,z,w,str,lead,flip);return}
+ const nx=-dz/l*.5,nz=dx/l*.5,px=nx*w,pz=nz*w,qx=nx*pv.w,qz=nz*pv.w,i=L.head%L.n,a=i*4,
+  pl=pv.l||[pv.x-qx,hAt(pv.x-qx,pv.z-qz)+.03,pv.z-qz],pr=pv.r||[pv.x+qx,hAt(pv.x+qx,pv.z+qz)+.03,pv.z+qz],
   cl=[x-px,hAt(x-px,z-pz)+.03,z-pz],cr=[x+px,hAt(x+px,z+pz)+.03,z+pz],v0=pv.v,v1=v0+l/L.len;
  L.pos.array.set([...pl,...pr,...cl,...cr],a*3);normalAt(x,z,tv4);for(let k=0;k<4;k++)L.nor.array.set([tv4.x,tv4.y,tv4.z],(a+k)*3);
- L.uv.array.set([0,v0,1,v0,0,v1,1,v1],a*2);L.seq.array.fill(L.head,a,a+4);L.snw.array.fill(trkSnowClock,a,a+4);
+ const s0=pv.lead/L.len*.5,s1=lead/L.len*.5,u0=+flip,u1=1-u0;
+ L.uv.array.set([u0,v0-s0,u1,v0+s0,u0,v1-s1,u1,v1+s1],a*2);L.str.array.set([pv.str,pv.str,str,str],a);L.seq.array.fill(L.head,a,a+4);L.snw.array.fill(trkSnowClock,a,a+4);
  L.head++;L.lo=Math.min(L.lo,i);L.hi=Math.max(L.hi,i);
- trPrev[lane]={x,z,kind,v:v1%64,l:cl,r:cr};if(v1>=64){trPrev[lane].l=null;trPrev[lane].r=null}}
+ trPrev[lane]={x,z,kind,v:v1%64,l:cl,r:cr,w,str,lead,flip};if(v1>=64){trPrev[lane].l=null;trPrev[lane].r=null}}
 // A rider's tracks: call with the distance covered since the last call. board: 0 ski, 1 snowboard, 2 snowmobile.
-function trackStep(key,dist,x,z,yaw,board,skid,brakeYaw){
+// The shape follows the stance: where the skis point (yaw + brakeYaw) against where the rider really moves decides
+// between two clean grooves and one wide scraped band; lean (edge angle) presses the outer ski in and lifts the inner one.
+function trackStep(key,dist,x,z,yaw,board,skid,brakeYaw,lean=0){
  const a=(trAcc[key]||0)+dist;if(a<.42){trAcc[key]=a;return}trAcc[key]=0;
- const gr=groomAt(x,z),deep=trDeep[key]=trDeep[key]?gr<.65:gr<.35,lx=Math.cos(yaw),lz=-Math.sin(yaw);
- if(board===2){trkSeg(key+'C',deep?'deepsled':'sled',x,z,deep?1.45:1.3);delete trPrev[key+'L'];delete trPrev[key+'R'];return}
- if(board===1){trkSeg(key+'C',deep?'deep':'board',x,z,(deep?.78:.32)+skid*.2+Math.abs(Math.sin(brakeYaw))*.7);delete trPrev[key+'L'];delete trPrev[key+'R'];return}
- delete trPrev[key+'C'];
- const w=deep?.315+skid*.185:.17+skid*.28,offset=deep?.154:.13;
- trkSeg(key+'L',deep?'deepski':'ski',x+lx*offset,z+lz*offset,w);
- trkSeg(key+'R',deep?'deepski':'ski',x-lx*offset,z-lz*offset,w)
+ const gr=groomAt(x,z),deep=trDeep[key]=trDeep[key]?gr<.65:gr<.35,soft=deep?.72+.28*(1-gr):1;
+ const way=trWay[key],mx=way?x-way.x:0,mz=way?z-way.z:0,ml=Math.hypot(mx,mz),head=yaw+(board===2?0:brakeYaw);
+ let turn=way&&ml>.05&&ml<6?wrapA(head-Math.atan2(mx,mz)):way?.turn||0;
+ // Skis leave the same track forwards and backwards.
+ if(turn>PI/2)turn-=PI;else if(turn<-PI/2)turn+=PI;
+ turn=way?lerp(way.turn,turn,.55):turn;trWay[key]={x,z,turn};
+ const side=Math.abs(Math.sin(turn)),flat=Math.cos(turn),bank=Math.min(1,Math.abs(lean)),ux=Math.cos(head-turn),uz=-Math.sin(head-turn),scrape=side>(trPrev[key+'C']?.kind==='scrape'?.15:.21);
+ const swap=(to,off)=>{for(const s of off){const o=trPrev[key+s];if(o&&!trPrev[key+to])trPrev[key+to]={...o,x:to==='C'?way?.x??x:o.x,z:to==='C'?way?.z??z:o.z,v:0,l:null,r:null,str:0};delete trPrev[key+s]}};
+ if(board===2){
+  // The snowmobile's track digs in wider when the tail slides.
+  swap('C',['L','R']);trkSeg(key+'C',deep?'deepsled':'sled',x,z,(deep?1.45:1.3)+side*.7);return
+ }
+ const len=board===1?1.5:1.62,lead=clamp((turn<0?-1:1)*(.3+len*side)*flat/Math.max(.2,side),-1.5,1.5);
+ if(scrape||board===1){
+  swap('C',['L','R']);
+  if(deep)trkSeg(key+'C','deep',x,z,(board===1?.66-.14*bank:.6)*soft+side*1.15,soft);
+  else if(scrape)trkSeg(key+'C','scrape',x,z,.22+len*side,.85+.2*side,lead,turn<0);
+  else{
+   // A flat board leaves a broad, faint band, a board on its edge a narrow, sharp line under that edge.
+   const off=Math.sign(lean)*.11*bank;trkSeg(key+'C','board',x+ux*off,z+uz*off,.33-.17*bank,.85+.3*bank)
+  }
+  return
+ }
+ const gap=(deep?.154:.13)*flat;
+ if(trPrev[key+'C']&&way){for(const [s,o] of [['L',1],['R',-1]])trPrev[key+s]={x:way.x+ux*o*gap,z:way.z+uz*o*gap,kind:'',v:0,l:null,r:null,w:.17,str:0,lead:0,flip:false};delete trPrev[key+'C']}
+ for(const [s,o] of [['L',1],['R',-1]]){
+  const outer=lean?Math.sign(lean)!==o:true,press=outer?bank:-bank;
+  if(deep)trkSeg(key+s,'deepski',x+ux*o*gap,z+uz*o*gap,(.3+.07*press)*soft+side*.5,soft);
+  else trkSeg(key+s,'ski',x+ux*o*gap,z+uz*o*gap,.17-.03*bank+side*.6,clamp(.95+.3*press,.6,1.25))
+ }
 }
-function trackReset(key){for(const s of['L','R','C'])delete trPrev[key+s];delete trAcc[key];delete trDeep[key]}
+function trackReset(key){for(const s of['L','R','C'])delete trPrev[key+s];delete trWay[key];delete trAcc[key];delete trDeep[key]}
 // Each frame: upload the segments written since the last frame, advance the fade and the snow clock.
 function trkFrame(dt){if(snowing)trkSnowClock+=dt;
  for(const L of Object.values(trLayers)){L.u.uHead.value=L.head;L.u.uSnow.value=trkSnowClock;
-  if(L.hi>=0){for(const [b,s] of [[L.pos,3],[L.nor,3],[L.uv,2],[L.seq,1],[L.snw,1]]){b.updateRange.offset=L.lo*4*s;b.updateRange.count=(L.hi-L.lo+1)*4*s;b.needsUpdate=true}
+  if(L.hi>=0){for(const [b,s] of [[L.pos,3],[L.nor,3],[L.uv,2],[L.seq,1],[L.snw,1],[L.str,1]]){b.updateRange.offset=L.lo*4*s;b.updateRange.count=(L.hi-L.lo+1)*4*s;b.needsUpdate=true}
    L.g.setDrawRange(0,Math.min(L.head,L.n)*6);L.lo=Infinity;L.hi=-1}}}
 

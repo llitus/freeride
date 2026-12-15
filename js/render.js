@@ -43,31 +43,49 @@ const stars=(()=>{const n=1600,p=new Float32Array(n*3);for(let i=0;i<n;i++){cons
 // edge: the terrain passes aEdge, the signed distance to groomed snow. The groomed edge is then drawn per pixel,
 // as a soft, slightly ragged line, independent of the grid. Other snow meshes use the groom weight in aCord.z.
 
+// Value noise from a small random picture: one lookup instead of four hashes per sample, which the many layers of
+// snow need (vn2 in the shaders). Repeats every 256 steps.
+const NOISETEX=(()=>{
+ const a=new Uint8Array(256*256*4);let s=90211;
+ for(let i=0;i<a.length;i++){s=Math.imul(s^s>>>15,2246822519)+i|0;a[i]=(s^s>>>13)>>>8&255}
+ const t=new T.DataTexture(a,256,256,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t
+})();
+const GLSL_NOISE='uniform sampler2D noiseTex;\nfloat vn2(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return texture2D(noiseTex,(mod(i,256.)+f+.5)/256.).r;}';
 function snowMat(offset,edge){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0});
  if(offset){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-6}
  if(edge)m.defines={USE_EDGE:''};
- m.onBeforeCompile=s=>{s.uniforms.sparkle=SPARK;s.uniforms.groomCol={value:C_GROOM};
+ m.onBeforeCompile=s=>{s.uniforms.sparkle=SPARK;s.uniforms.noiseTex={value:NOISETEX};s.uniforms.groomCol={value:C_GROOM};
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aCord;varying vec3 vCord;varying vec3 vWp;\n#ifdef USE_EDGE\nattribute float aEdge;varying float vEdge;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\nvCord=aCord;vWp=(modelMatrix*vec4(position,1.)).xyz;\n#ifdef USE_EDGE\nvEdge=aEdge;\n#endif');
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 uniform float sparkle;uniform vec3 groomCol;varying vec3 vCord;varying vec3 vWp;
 #ifdef USE_EDGE
 varying float vEdge;
 #endif
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}`)
+${GLSL_NOISE}`)
   .replace('#include <color_fragment>',`#include <color_fragment>
 float cdist=length(vViewPosition);
 #ifdef USE_EDGE
-float edgeN=(vn2(vWp.xz*.29)-.5)*1.8+(vn2(vWp.xz*1.37)-.5)*.7;
-float gr=1.-smoothstep(-1.3,.9,vEdge+edgeN);
-diffuseColor.rgb=mix(diffuseColor.rgb,groomCol,gr);
+// The groomer's edge is never a line: long tongues of drifted snow reach in, crumbs lie on both sides and the
+// corduroy thins out metres before the colour does.
+float edgeA=vEdge+(vn2(vWp.xz*.085)-.5)*4.2+(vn2(vWp.xz*.31+7.)-.5)*2.6+(vn2(vWp.xz*1.3)-.5)*1.1;
+float crumb=vn2(vWp.xz*4.7)*.6+vn2(vWp.xz*11.)*.4-.5;
+float wide=1.-smoothstep(-4.4,4.6,edgeA+crumb*.9);
+diffuseColor.rgb=mix(diffuseColor.rgb,groomCol,wide);
+float gr=1.-smoothstep(-5.2,-.2,edgeA+crumb*1.6);
+float heap=exp(-.16*(edgeA-1.2)*(edgeA-1.2));
+diffuseColor.rgb*=1.+heap*crumb*.05;
 #else
 float gr=vCord.z;
 #endif
 vec2 slopeUV=vWp.xz+vWp.y*vec2(.24,-.36);
 float nz=vn2(slopeUV*.23)*.45+vn2(slopeUV*1.7)*.35+vn2(slopeUV*6.1)*.2;
 float drift=vn2(slopeUV*vec2(.052,.37)+nz*.75);
-float blueShade=(1.-gr)*(.12*drift+.08*nz);
+#ifdef USE_EDGE
+float powder=1.-wide;
+#else
+float powder=1.-gr;
+#endif
+float blueShade=powder*(.12*drift+.08*nz);
 diffuseColor.rgb*=mix(vec3(.79,.875,1.),vec3(1.),.38+blueShade*2.7);
 float strata=sin(vWp.y*1.27+vn2(slopeUV*.093)*7.);
 diffuseColor.rgb*=1.+.115*strata*(1.-smoothstep(.25,.55,diffuseColor.b));
@@ -82,6 +100,9 @@ if(closeSnow>.001){
  float grain=vn2(vWp.xz*34.)-.5;
  float groove=sin(dot(vWp.xz,stripeDir)*35.)*(1.-smoothstep(4.,15.,cdist));
  vec2 bump=mix(vec2(ripple*.11,grain*.071),stripeDir*groove*.055+vec2(grain*.04),gr);
+#ifdef USE_EDGE
+ bump+=heap*.16*vec2(vn2(vWp.xz*3.1)-.5,vn2(vWp.xz*3.1+19.)-.5);
+#endif
  normal=normalize(normal+mat3(viewMatrix)*vec3(bump.x,0.,bump.y)*closeSnow);
 }`)
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>

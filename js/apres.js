@@ -1,89 +1,10 @@
 // Freeride · Everything that brings the Gipfelstube to life: the band (synthesised, own tune), innkeeper,
 // regulars, fireplace, disco ball, darts board and the smoking chimney. js/lodge.js places and drives it.
 const Apres=(()=>{
- // ---------- Music: three own hut songs, scheduled a moment ahead. A bar here is four eighths: [bass note, chord] ----------
- const hz=m=>440*2**((m-69)/12);
- const G1=[43,[59,62,67]],C1=[48,[60,64,67]],D1=[50,[60,62,66]];
- const A2=[45,[57,61,64]],E2=[52,[56,59,64]],F2=[54,[57,61,66]],D2=[50,[57,62,66]];
- const C3=[48,[60,64,67]],G3=[43,[59,62,67]],F3=[53,[57,60,65]],M3=[45,[57,60,64]];
- const rep2=(...a)=>a.flatMap(x=>[x,x]);
- const pA=[G1,G1,D1,D1,D1,D1,G1,G1],pB=[C1,C1,G1,G1,D1,D1,G1,G1];
- const tA=[74,79,83,79, 81,83,79,0, 78,81,84,81, 83,81,78,0, 74,78,81,84, 86,84,81,78, 79,83,86,83, 79,0,79,0];
- const tB=[76,79,84,79, 88,84,79,76, 74,79,83,86, 83,79,74,0, 78,81,84,86, 84,81,78,74, 79,78,79,83, 79,0,74,0];
- // Sing-along: verse twice, chorus twice.
- const gV=rep2(A2,E2,F2,D2),gC=[...rep2(A2,D2,E2,A2),...rep2(F2,D2,E2,A2)];
- const hV1=[69,0,69,71, 73,0,73,0, 71,0,71,73, 71,69,68,0, 69,0,69,71, 73,0,76,0, 74,0,73,71, 69,0,0,0];
- const hV2=[69,0,69,71, 73,0,73,0, 71,0,71,73, 76,0,71,0, 69,0,69,71, 73,0,76,0, 74,0,76,78, 80,0,0,0];
- const hC=[76,0,76,0, 76,78,76,73, 74,0,74,0, 78,0,74,0, 71,0,71,0, 74,73,71,68, 69,0,73,0, 76,0,0,0,
-  78,0,78,0, 78,76,73,0, 74,0,78,0, 81,0,78,0, 76,0,74,0, 71,0,68,71, 69,0,69,0, 69,0,0,0];
- // Yodel: wide leaps over a stomping beat.
- const yA=rep2(C3,G3,G3,C3),yB=rep2(F3,C3,G3,C3),yC=rep2(M3,F3,G3,C3);
- const yT1=[67,76,72,76, 79,0,76,0, 67,74,71,74, 79,0,74,0, 67,77,74,77, 79,77,74,71, 72,76,79,76, 72,0,0,0];
- const yT2=[72,81,77,81, 84,0,81,0, 72,79,76,79, 84,0,79,0, 74,83,79,83, 86,83,79,74, 84,79,76,79, 72,0,0,0];
- const yT3=[69,76,72,76, 81,0,76,0, 69,77,72,77, 81,0,77,0, 71,79,74,79, 83,0,86,83, 84,0,84,0, 84,0,0,0];
- const SONGS=[
-  {name:'Hüttengaudi',bpm:138,kind:'party',bars:[...gV,...gV,...gC,...gC],tune:[...hV1,...hV2,...hC,...hC],lift:2,rounds:2,hey:16},
-  {name:'Pulverschnee-Polka',bpm:128,kind:'polka',bars:[...pA,...pA,...pB,...pA],tune:[...tA,...tA,...tB,...tA],lift:0,rounds:2,hey:99},
-  {name:'Jodel-Express',bpm:132,kind:'party',bars:[...yA,...yA,...yB,...yC],tune:[...yT1,...yT1,...yT2,...yT3],lift:2,rounds:2,hey:16}];
- let song=SONGS[0],eighth=30/song.bpm,rounds=0;
- let bus=null,tone=null,hiss=null,next=0,step=0,started8=0;
- function start(i){song=SONGS[i%SONGS.length];eighth=30/song.bpm;step=rounds=0}
- function note(f,t,dur,type,vol,cut=0){
-  const c=AC.ctx,o=c.createOscillator(),g=c.createGain();
-  o.type=type;o.frequency.value=f;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
-  if(cut){const l=c.createBiquadFilter();l.type='lowpass';l.frequency.value=cut;o.connect(l);l.connect(g)}else o.connect(g);
-  g.connect(tone);o.start(t);o.stop(t+dur+.03)
- }
- function tick8(t,vol,f,dur){
-  const c=AC.ctx,s=c.createBufferSource(),l=c.createBiquadFilter(),g=c.createGain();
-  s.buffer=hiss;l.type='bandpass';l.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
-  s.connect(l);l.connect(g);g.connect(tone);s.start(t,Math.random()*.5);s.stop(t+dur+.02)
- }
- function kick(t,vol){
-  const c=AC.ctx,o=c.createOscillator(),g=c.createGain();
-  o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(46,t+.11);
-  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+.2);o.connect(g);g.connect(tone);o.start(t);o.stop(t+.22)
- }
- const clap=(t,vol)=>{for(const d of [0,.013,.028])tick8(t+d,vol,1500,d?.12:.03)};
- // The whole hut shouts "Hey!": a few rough voices through the two vowel bands.
- function hey(t){
-  const c=AC.ctx;
-  for(const [f,q,v] of [[560,5,.5],[1750,7,.3]]){
-   const l=c.createBiquadFilter(),g=c.createGain();l.type='bandpass';l.frequency.value=f;l.Q.value=q;
-   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.27);l.connect(g);g.connect(tone);
-   for(const h of [147,165,196,233,294]){const o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(h*(1+Math.random()*.03),t);o.frequency.linearRampToValueAtTime(h*.88,t+.27);o.connect(l);o.start(t);o.stop(t+.3)}
-  }
- }
- function play(i,t){
-  const bar=i>>2,k=i&3,N=song.tune.length,[bass,chord]=song.bars[bar],up=rounds%2*song.lift,m=song.tune[i],hold=song.tune[(i+1)%N]?1:1.9;
-  if(song.kind==='polka'){
-   if(k===0)note(hz(bass-12),t,eighth*1.5,'triangle',.5,500);
-   if(k===2)note(hz(bass-5-12*(bass>47)),t,eighth*1.4,'triangle',.42,500);
-   if(k&1){for(const n of chord)note(hz(n),t,eighth*.72,'sawtooth',.052,1900);tick8(t,.12,5200,.07)}
-   else tick8(t,.1,170,.12);
-   if(m){
-    note(hz(m),t,eighth*hold,'square',.05,2600);note(hz(m)*1.004,t,eighth*hold,'sawtooth',.045,2600);
-    if(rounds%2)note(hz(m-12),t,eighth*hold,'triangle',.09)
-   }
-  }else{
-   const chorus=bar>=16,fill=bar%8===7;
-   if(!(k&1))kick(t,.62);
-   if(k===2)clap(t,.2);if(fill&&k===3)clap(t,.16);
-   tick8(t,k&1?.1:.04,7600,k&1?.09:.04);
-   if(k&1)note(hz(bass+up-12),t,eighth*.85,'sawtooth',.2,420);else if(!k)note(hz(bass+up-12),t,eighth*.6,'triangle',.3,400);
-   // Brass answers on the off-beat, long chords in the chorus.
-   if(k&1)for(const n of chord)note(hz(n+up),t,eighth*.5,'sawtooth',chorus?.05:.036,2300);
-   if(chorus&&!k&&!(bar&1))for(const n of chord)note(hz(n+up),t,eighth*7.6,'triangle',.035,1500);
-   if(m){
-    const f=hz(m+up),d=eighth*hold;
-    note(f,t,d,'sawtooth',.06,3200);note(f*1.006,t,d,'sawtooth',.05,3200);note(f*.5,t,d,'square',.028,1800);
-    if(chorus)note(f*2,t,d,'triangle',.035)
-   }
-   if(fill&&k===0&&bar>=song.hey-1)hey(t+eighth*2)
-  }
-  started8++
- }
+ // ---------- Music: the songs and the singers live in js/band.js, here they are scheduled a moment ahead ----------
+ const SONGS=Band.SONGS;
+ let song=SONGS[0],eighth=30/song.bpm,bus=null,tone=null,next=0,step=0,started8=0;
+ function start(i){song=SONGS[i%SONGS.length];eighth=30/song.bpm;step=0}
  // Full band inside; outside loudspeakers on the terrace: clear by the door, only the beat further down the slope.
  function audio(){
   const c=AC.ctx;if(!c)return;
@@ -94,20 +15,22 @@ const Apres=(()=>{
    bus=c.createGain();bus.gain.value=0;tone=c.createBiquadFilter();tone.type='lowpass';tone.frequency.value=400;
    const press=c.createDynamicsCompressor();press.threshold.value=-16;press.ratio.value=5;
    tone.connect(press);press.connect(bus);bus.connect(AC.master);
-   hiss=c.createBuffer(1,c.sampleRate,c.sampleRate);const a=hiss.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
+   Band.use(c,tone)
   }
   const t=c.currentTime;
   bus.gain.setTargetAtTime(vol,t,.22);tone.frequency.setTargetAtTime(inn?11000:lerp(3400,320,Math.sqrt(far)),t,.15);
   if(!vol){next=0;return}
   if(next<t)next=t+.06;
   while(next<t+.4){
-   play(step,next);next+=eighth;
-   if(++step>=song.tune.length){step=0;if(++rounds>=song.rounds){start(SONGS.indexOf(song)+1);if(Lodge.inside())title()}}
+   Band.play(song,step,next);started8++;next+=eighth;
+   if(++step>=song.len){start(SONGS.indexOf(song)+1);if(Lodge.inside())title()}
   }
  }
  const title=()=>toast('♪  '+song.name);
  // The next song starts right away (N in the hut).
  function skip(){start(SONGS.indexOf(song)+1);title()}
+ // Words of the line that is being sung right now, or null.
+ const words=()=>AC.ctx&&next?Band.line(song,Math.floor(step-(next-AC.ctx.currentTime)/eighth)):null;
  // Beats since the music began. Dancers follow the band when it can be heard.
  const beat=()=>AC.ctx&&next?(started8-(next-AC.ctx.currentTime)/eighth)/2:time*song.bpm/60;
  function ping(list,vol=.16){
@@ -288,5 +211,5 @@ const Apres=(()=>{
    s.scale.setScalar(.8+u*4.2);s.material.opacity=(dark?.22:.5)*Math.min(1,u*7)*(1-u)
   })
  }
- return {audio,beat,skip,title,songs:SONGS,clink,thud,hic,fanfare,mug,host,guests,fireplace,board,score,disco,chimney,smoke,BOARD_R:R}
+ return {audio,beat,skip,title,words,songs:SONGS,clink,thud,hic,fanfare,mug,host,guests,fireplace,board,score,disco,chimney,smoke,BOARD_R:R}
 })();

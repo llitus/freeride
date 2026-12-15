@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.1','version');
+test(VERSION==='1.8.2','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyE');test(LANG==='en','language toggle');press('KeyE');
@@ -32,15 +32,16 @@ test(Lodge.atBar()&&validState(packet()),'walk and bar');
 const drunk=()=>{for(let i=0;i<60;i++)Lodge.render(.1)};
 steez=4999;await Lodge.order('cocoa');await Lodge.order();test(!acctSpent&&!Lodge.intensity,'insufficient funds')
 steez=120000;
-for(let i=1;i<=10;i++){await Lodge.order();drunk();if(Lodge.intensity!==i/10||wallet()!==120000-i*10000)throw Error('balance '+i)}
-await Lodge.order();drunk();test(acctSpent===100000&&wallet()===20000&&Lodge.intensity===1,'ten orders and blocked 11th')
-{const l=Lodge.intensity;steez+=5000;await Lodge.order('cocoa');drunk();test(Math.abs(l-Lodge.intensity-.3)<1e-9&&wallet()===20000,'cocoa sobers up');
- for(let i=0;i<3;i++){Lodge.treat('Rider');await Lodge.order();drunk()}test(Lodge.intensity===1&&wallet()===20000,'free round costs nothing');steez-=5000;setSpent(100000)}
+for(let i=1;i<=10;i++){await Lodge.order();drunk();if(Lodge.intensity!==i/10||wallet()!==120000-i*5000)throw Error('balance '+i)}
+await Lodge.order();drunk();test(acctSpent===50000&&wallet()===70000&&Lodge.intensity===1,'ten orders and blocked 11th')
+{const l=Lodge.intensity;steez+=5000;await Lodge.order('cocoa');drunk();test(Math.abs(l-Lodge.intensity-.3)<1e-9&&wallet()===70000,'cocoa sobers up');
+ for(let i=0;i<2;i++){Lodge.treat('Rider');test(Lodge.emote()===1,'beer in hand');drunk()}test(Math.abs(Lodge.intensity-.9)<1e-9&&wallet()===70000,'round gives everyone a free beer');
+ steez+=10000;await Lodge.order('round');drunk();test(Lodge.intensity===1&&wallet()===70000,'round costs 10,000');steez-=15000;setSpent(100000)}
 test(!kitLocked(OUTFITS[8]),'unlock remains after spending');
 const guest=packet();guest[0]+=2;guest[10]=2;guest[9]=7;
 acceptPeer('peer',{s:guest,n:'Rider'});liveFrame(performance.now(),.02);Lodge.render(.016);
 test(peers.get('peer')?.model?.root.visible,'other guest');
-vkey('KeyS',true);for(let i=0;i<180&&Lodge.inside();i++)simulate(.016);vkey('KeyS',false);
+vkey('KeyS',true);for(let i=0;i<700&&Lodge.inside();i++){time+=.016;simulate(.016)};vkey('KeyS',false);
 liveFrame(performance.now(),.02);
 test(P.mode==='ski'&&!peers.get('peer')?.model,'exit on foot');
 Lodge.tick(75);test(Lodge.intensity===.9,'decay');

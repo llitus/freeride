@@ -214,7 +214,7 @@ function safeEqual(a,b){
 // Synced data: steez, gear, outfit, best times, race records, ski jump best, leaderboard key, language.
 // ---------------------------------------------------------------------------------------------
 // Menu of the Gipfelstube (same prices as MENU in js/lodge.js).
-const ITEMS={beer:10000,cocoa:5000,round:50000};
+const ITEMS={beer:5000,cocoa:5000,round:10000};
 const HEX64=/^[0-9a-f]{64}$/,HEXTOK=/^[0-9a-f]{48}$/,ACCT_OPS=new Set(['check','register','login','load','save','logout','order']);
 async function acctRoute(req,env,op){
  const origin=req.headers.get('Origin')||'',okOrigin=ORIGINS.some(r=>r.test(origin));

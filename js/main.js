@@ -53,7 +53,7 @@ function frame(now){requestAnimationFrame(frame);if(touchOn)tuiSync();let dt=Mat
  rig.updateMatrixWorld(true);updateCam(Math.max(dt,1e-4));Lodge.sway();
  const fp=spec&&peers.get(spec.id)?peers.get(spec.id).pos:started?P.p:cs.look;sun.position.copy(fp).addScaledVector(sunDir,300);sun.target.position.copy(fp);sky.position.copy(cam.position);stars.position.copy(cam.position);
  if(started){updateHUD(dt);contactShade()}audioUpdate();
- terrainLOD(cam.position);treeLOD(cam.position);rockLOD(cam.position);renderer.render(scene,cam);renderSkis();for(const k in KP)delete KP[k];for(const k in KR)delete KR[k]}
+ terrainLOD(cam.position);treeLOD(cam.position);rockLOD(cam.position);renderer.render(scene,cam);renderSkis();Lodge.haze(dt);for(const k in KP)delete KP[k];for(const k in KR)delete KR[k]}
 
 /*TEST*/const tick=()=>new Promise(r=>setTimeout(r,20)),setLoad=(f,m)=>{$('lbar').style.width=f*100+'%';$('lmsg').textContent=m};
 (async()=>{

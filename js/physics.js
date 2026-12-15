@@ -20,10 +20,11 @@ function stepSki(h,pop){
  const p=P.p,v=P.v,n=normalAt(p.x,p.z,P.n,.55),sp=v.length(),gr=groomAt(p.x,p.z),pw=1-gr,load=!!K.Space;P.snowG=gr;
  const st=(inL()?1:0)-(inR()?1:0);
  if(load){if(P.charge===0){P.pre.s=0;P.pre.f=0;P.pre.g=-1}P.charge=Math.min(1,P.charge+h*1.5);P.pre.s=st;P.pre.f=(inU()?1:0)-(inD()?1:0);P.pre.g=grabKey()}
- const buzz=Lodge.intensity;
- const drift=buzz*sstep(1,7,sp)*(.22*Math.sin(time*1.74)+.09*Math.sin(time*3.47+.4));
- const demand=clamp(st*(1-.26*buzz)+drift,-1,1);
- P.steer=damp(P.steer,demand*(load?.22:1),(st?8:13)*(1-.55*buzz),h);P.edge=damp(P.edge,P.steer,lerp(15,10,sstep(6,26,sp)),h);
+ // Drunk: the skis wander off in slow curves, now and then with a sudden lurch, and the legs answer late.
+ const buzz=Lodge.effect;
+ const drift=buzz?buzz*sstep(1,7,sp)*(.4*Math.sin(time*1.74)+.2*Math.sin(time*3.47+.4)+.5*Math.max(0,noise(time*.55,31)-.35)*Math.sign(Math.sin(time*.41))):0;
+ const demand=clamp(st*(1-.3*buzz)+drift,-1,1);
+ P.steer=damp(P.steer,demand*(load?.22:1),(st?8:13)*(1-.68*buzz),h);P.edge=damp(P.edge,P.steer,lerp(15,10,sstep(6,26,sp)),h);
  P.tuck=damp(P.tuck,inU()&&sp>2.5&&!inD()&&!load?1:0,5,h);P.brake=damp(P.brake,inD()&&!load?1:0,inD()?6.5:5,h);
  const grip=lerp(15,31,gr)*(1-.14*buzz)*(1-.4*P.brake)*(gear.board===1?1.06:1),R=(lerp(10.5,14,pw)+P.tuck*9)*(gear.board===1?.86:1),pivot=lerp(2.0,1.4,pw)*(1-sstep(3,13,sp))+.3;
  const wmax=Math.min(2.4,Math.max(pivot,Math.min(sp/R,grip*1.15/Math.max(sp,.5)))),yr=P.edge*wmax;
@@ -269,7 +270,7 @@ function simulate(dt){
  if(hill.active)$('racebar').textContent='ADLERSCHANZE　 ·　 '+Math.max(0,Math.round(P.p.z-hill.z))+' m　 ·　 K 120　 ·　 Best '+hill.best+' m';
  P.poleT+=dt;if(P.pushPh<1)P.pushPh+=dt/.8;
  if(P.mode==='ski'){const sp=P.v.length();accTrack+=sp*dt;normalAt(P.p.x,P.p.z,tv3);fV.set(Math.sin(P.yaw),0,Math.cos(P.yaw));lV.crossVectors(tv3,fV).normalize();
-  const pw=1-P.snowG;if(sp>.6)trackStep('me',sp*dt,P.p.x,P.p.z,P.yaw,gear.board,P.skid,AN.brakeYaw);
+  const pw=1-P.snowG;if(sp>.6)trackStep('me',sp*dt,P.p.x,P.p.z,P.yaw,gear.board,P.skid,AN.brakeYaw,AN.phi);
   const rate=sp*(P.skid*1.4+Math.abs(AN.phi)*.35+pw*.9+P.brake*1.6)*(sp>3?1:0)*(MOBILE?.5:1),cnt=rate*dt*5;for(let i=0;i<cnt;i++){const sd=rnd()<.5?1:-1,o=sd*.12,out=-Math.sign(AN.phi||P.brakeSide);
    emit(P.p.x+lV.x*o-fV.x*.5,P.p.y+.06,P.p.z+lV.z*o-fV.z*.5,P.v.x*.35+lV.x*out*sp*.18,1.2+rnd()*2+pw*1.5,P.v.z*.35+lV.z*out*sp*.18,1.6+pw*2,.14+pw*.32+P.skid*.16,.6+pw*.5)}}
  else{trackReset('me');accTrack=0}}

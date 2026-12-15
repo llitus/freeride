@@ -1,4 +1,4 @@
-# Freeride Summit 1.8.1
+# Freeride Summit 1.8.2
 
 Ski, Snowboard und Schneemobil im Rißer-Tal. Dieses Paket enthält die vollständige Webversion und den Cloudflare-Server. Ausgangspunkt war der Stand 1.7.39 von `llitus/freeride` (Commit `981ea432350e7c58fb5eb4f5d5d692dd0f3661b9`).
 
@@ -8,7 +8,7 @@ Ski, Snowboard und Schneemobil im Rißer-Tal. Dieses Paket enthält die vollstä
 2. Drücke die Ziffer **0** oder wähle **Après-Ski · Gipfelstube** auf der Karte **M**. Auf dem Handy findest du den Eintrag im Menü **☰**.
 3. Fahr mit **W** auf die Tür zu. Auch der Skiabsteller links neben dem Eingang bringt dich hinein. Drinnen legst du die Ausrüstung automatisch ab.
 4. Drücke erneut **W** und geh zur Theke. Mit **WASD** oder dem Joystick bewegst du dich im Raum. Andere Gäste im selben Online-Raum tragen ihren Spielernamen. **T** öffnet den Chat.
-5. An der Theke gibt es Bier (**F**, 10.000 Steez), heiße Schokolade (**C**, 5.000 Steez, macht drei Stufen nüchterner) und die Lokalrunde (**R**, 50.000 Steez, jeder Gast bekommt ein Freibier angeboten).
+5. An der Theke gibt es Bier (**F**, 5.000 Steez), heiße Schokolade (**C**, 5.000 Steez, macht drei Stufen nüchterner) und die Lokalrunde (**R**, 10.000 Steez, jeder im Raum bekommt sofort ein Bier).
 6. Mit der **Leertaste** tanzt du zur Musik, mit **N** kommt das nächste Lied. Rechts hängt die Dartscheibe: mit **WASD** zielen, mit **F** werfen. Ein neuer eigener Rekord bringt Steez. Links am Kamin wirst du dreimal so schnell nüchtern.
 7. Mit **X**, **Esc** oder auf dem Teppich zurück durch den Eingang geht es ins Freie.
 

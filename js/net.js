@@ -376,7 +376,7 @@ function liveFrame(now,dt){
    edge:p.lean,steer:p.lean,gSlide:p.lean,brakeSide:s[24]?1:-1,tuck:s[17]/100,charge:s[18]/100,
    brake:s[19]/100,grab:s[20]-1,latA:s[21]-40,spinV:s[22]-40,flipV:s[23]-40});
   poseSkier(Math.min(dt,.05),a);
-  if(!s[11]&&near<160)trackStep('p'+id,Math.hypot(s[3],s[5])*dt,p.pos.x,p.pos.z,p.yaw,s[10],s[19]/100,a.AN.brakeYaw);else trackReset('p'+id)
+  if(!s[11]&&near<160)trackStep('p'+id,Math.hypot(s[3],s[5])*dt,p.pos.x,p.pos.z,p.yaw,s[10],s[19]/100,a.AN.brakeYaw,a.AN.phi);else trackReset('p'+id)
  }catch(err){console.warn('Live rider removed',err);removePeer(id,p);liveLabel()}
  if(mapOn()&&now-mapTick>90){drawMap();mapTick=now}
 }
