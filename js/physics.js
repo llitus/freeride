@@ -192,17 +192,23 @@ function stepGrind(h,pop){const r=P.grind;P.gu+=(-G*r.dir.y-(.9+P.gu*.02)*Math.s
  P.p.copy(r.a).addScaledVector(r.dir,P.gs);P.v.copy(r.dir).multiplyScalar(P.gu);P.yaw=Math.atan2(r.dir.x,r.dir.z);
  if(pop||P.gs>=r.len||P.gu<.4){const name=(r.kind==='box'?'Box ':'Rail ')+(P.gSlide?'Boardslide':'50-50');sfx.grind(0);
   if(P.gTime>.25)scoreTrick(name,P.gPts,P.gTime.toFixed(1)+' s');P.grind=null;if(pop)P.v.y+=3.6;P.p.y+=.06;takeoff(pop);P.spin=0}}
-// The normal arrival and the X shortcut use exactly the same downhill exit.
+// The normal arrival and the X shortcut use the same spot: beside the platform, on the open side, facing a free way down.
 function liftExit(L){
- let best,score=Infinity;
- for(const d of [11,13,16,19,23,26,30])for(const v of [0,2,-2,4,-4,6,-6,9,-9,12,-12]){
-  const x=L.bx-L.dx*d+L.px*v,z=L.bz-L.dz*d+L.pz*v;
-  const n=normalAt(x,z,new V3(),1.1),blocked=solidNear(x,z,2.15);
-  const ahead=solidNear(x-3*L.dx,z-3*L.dz,1.6);
-  const s=d+Math.abs(v)*1.3+(1-n.y)*130+Math.max(0,hAt(x-3*L.dx,z-3*L.dz)-hAt(x,z))*6+(blocked?1000:ahead?100:0);
-  if(s<score){best={x,z,yaw:Math.atan2(-L.dx,-L.dz)};score=s}
+ if(L.out)return L.out;
+ // Riding down to the shared valley station ends on the platform of the other line, next to the runs.
+ const st=L.down===L?L.mate.lower:L.upper;let best,score=Infinity;
+ for(const v of [7.5,9,10.5,12.5,15,18])for(const u of [3,0,6,9,12,16,20]){
+  const [x,z]=Stations.toWorld(st,v,u);if(solidNear(x,z,1.5))continue;
+  const n=normalAt(x,z,new V3(),1.1),h=hAt(x,z);
+  for(const a of [.5,.25,0,.8,1.1,1.5,-.3]){
+   const dx=st.ux*Math.cos(a)+st.vx*Math.sin(a),dz=st.uz*Math.cos(a)+st.vz*Math.sin(a);let cost=(v-7.5)*.8+Math.abs(u-3)*.5+(1-n.y)*90+Math.abs(a-.5)*2;
+   // Nothing solid ahead, and the way should lead down, not into a bank.
+   for(let d=2;d<=24;d+=2){if(solidNear(x+dx*d,z+dz*d,1.3))cost+=60/d+4;const up=hAt(x+dx*d,z+dz*d)-h;if(up>.2)cost+=up*3}
+   cost-=clamp((h-hAt(x+dx*26,z+dz*26))*.5,-6,5);
+   if(cost<score){score=cost;best={x,z,yaw:Math.atan2(dx,dz)}}
+  }
  }
- return best
+ return L.out=best||{x:L.bx-L.dx*14,z:L.bz-L.dz*14,yaw:Math.atan2(-L.dx,-L.dz)}
 }
 function stationTransition(){
  if(!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
@@ -210,15 +216,24 @@ function stationTransition(){
 }
 function disembark(L){
  stationTransition();
- const {x,z,yaw}=liftExit(L);teleport(x,z,yaw);stand(L.name)
+ // X during the glide through the valley station: get off there.
+ if(L.curve)L=L.next.mate.down;
+ const {x,z,yaw}=liftExit(L);teleport(x,z,yaw);stand(L.name+(L.down===L?' · valley station':''))
 }
 function stepLift(dt){
- const L=P.lift,speed=K.Space?46:L.speed;
- P.liftS+=dt*speed;const s=P.liftS;
- if(s>=L.len-11){disembark(L);return}
- const x=L.ax+L.dx*s-L.px*2.5,z=L.az+L.dz*s-L.pz*2.5,y=rideHeight(L,s,x,z);
+ let L=P.lift;
+ P.liftS+=dt*(K.Space?46:L.speed*liftPace(L,P.liftS));
+ // From Ostgrat the cabin glides on through the shared valley station up to Ostwand.
+ const through=L.curve||L.down===L&&L.to==='Ostgrat';
+ if(through&&P.liftS>=L.len){P.liftS-=L.len;L=P.lift=L.next;P.liftS=Math.min(P.liftS,4);LiftLook.reset()}
+ const s=P.liftS;
+ if(!through&&!L.curve&&s>=L.len-(L.kind==='tow'?9:2.5)){disembark(L);return}
+ const speed=K.Space?46:L.speed*liftPace(L,s);let x,z;
+ if(L.curve){const p=L.curve.at(s),f=Math.sign(L.px*L.dz-L.pz*L.dx)||1;x=p.x;z=p.z;L.dx=p.dx;L.dz=p.dz;L.px=f*p.dz;L.pz=-f*p.dx}
+ else{x=L.ax+L.dx*s-L.px*2.5;z=L.az+L.dz*s-L.pz*2.5}
+ const y=rideHeight(L,s,x,z);
  const vy=dt?(y-P.p.y)/dt:0;P.p.set(x,y,z);P.v.set(L.dx*speed,clamp(vy,-90,90),L.dz*speed);
- $('racebar').textContent=L.name+' · '+Math.ceil(L.len-11-s)+' m · '+(touchOn?'Swipe to look':'Mouse or WASD to look')+' · V camera · Space fast-forward · X top station'
+ $('racebar').textContent=L.name+(L.to?' → '+(L.down===L&&L.to==='Ostwand'?'Valley':'Ostwand'===L.to||L.down===L?'Ostwand':L.to):'')+' · '+Math.max(0,Math.ceil(L.len-s))+' m · '+(touchOn?'Swipe to look':'Mouse or WASD to look')+' · V camera · Space fast-forward · '+(L.down===L||L.curve?'X valley station':'X top station')
 }
 // Free look on the lift (since 1.8.3): the mouse, WASD or the arrows turn the view, on a phone a swipe or the stick does.
 // In third person the camera circles the rider, in first person the head turns. V and every new ride start straight again.
@@ -254,24 +269,18 @@ function liftCamera(dt){
  else{const a=1-Math.exp(-dt*13);cam.position.lerp(tp,a);cs.look.lerp(la,a)}
  cam.lookAt(cs.look);cam.fov=camMode===3?64:55;cam.updateProjectionMatrix();cs.yaw=liftYaw;camSnap=false;fpSnap=true
 }
-// Boarding: ride into the valley station house (or slowly through the loading gate in front of it).
-function boardLift(L){stationTransition();LiftLook.reset();trackReset("me");P.mode='lift';P.lift=L;P.liftS=12;P.yaw=Math.atan2(L.dx,L.dz);P.sw=false;P.charge=0;resetAir();P.tuck=P.edge=P.steer=P.brake=AN.brakeYaw=0;camSnap=true;stepLift(0);P.run=null;$('timer').style.display='none';$('racebar').textContent=L.name+' · '+liftType(L)+' · V camera · Space fast-forward · X top station';sfx.chime?.(1)}
+// Boarding: ski or walk from the open side onto the marked lane under the cable. u = where along the platform.
+function boardLift(L,u=3){stationTransition();LiftLook.reset();trackReset("me");P.mode='lift';P.lift=L;P.liftS=clamp(u,1,8);P.yaw=Math.atan2(L.dx,L.dz);P.sw=false;P.charge=0;resetAir();P.tuck=P.edge=P.steer=P.brake=AN.brakeYaw=0;camSnap=true;stepLift(0);P.run=null;$('timer').style.display='none';$('racebar').textContent=L.name+' · '+liftType(L)+' · V camera · Space fast-forward · X top station';sfx.chime?.(1)}
 let liftHintAt=-99;
-// Crossing the threshold toward the back of the bay loads the lift. Side impacts,
-// jumping over the roof and the old proximity circle must never collect a rider.
 function checkLifts(){
  if(race||P.mode!=='ski')return false;
- for(const L of LIFTDATA){
-  const x=P.p.x-L.ax,z=P.p.z-L.az;
-  if(Math.abs(x)>13||Math.abs(z)>13)continue;
-  const depth=x*L.dx+z*L.dz,side=x*L.px+z*L.pz;
-  // Bumping along the walls or the back: say where the entrance is.
-  if(depth<6&&(depth<-5.5||Math.abs(side)>BAY.half)&&Math.abs(side)<9&&P.v.length()<6&&time-liftHintAt>15&&!waiting){liftHintAt=time;toast('Lift entrance is at the front · follow the arrows')}
-  // Inside the bay every bit of movement counts; up to 3 m in front of it you have to be heading in.
-  const into=-(P.v.x*L.dx+P.v.z*L.dz);
-  if(Math.abs(side)<BAY.half-.1&&(depth>BAY.back&&depth<=BAY.front&&into>-.3||depth>BAY.front&&depth<BAY.front+3&&into>Math.max(.15,.6*P.v.length()))){
-   boardLift(L);return true
-  }
+ for(const b of Stations.boards){
+  const x=P.p.x-b.x,z=P.p.z-b.z;
+  if(Math.abs(x)>18||Math.abs(z)>18)continue;
+  const u=x*b.ux+z*b.uz,v=x*b.vx+z*b.vz;
+  // Bumping along the closed side or the back wall: say where to get on.
+  if(u>-14&&u<13&&v<.6&&v>-13&&P.v.length()<3&&time-liftHintAt>15&&!waiting&&!b.L.mate){liftHintAt=time;toast('Get on from the open side · follow the arrows')}
+  if(u>=b.u0&&u<=b.u1&&v>.95&&v<4.5&&P.v.x*b.vx+P.v.z*b.vz<1.2){boardLift(b.L,u);return true}
  }
  return false
 }

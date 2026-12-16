@@ -10,7 +10,7 @@ let curMap=MAPS.find(m=>m.id===store.get('fs3d_map','risser-tal')&&m.live)||MAPS
 // Facts about the loaded map, read from the runs and lifts themselves.
 function mapFacts(){let top=-1e9,low=1e9;for(const p of PISTES){top=Math.max(top,p.G[0]);low=Math.min(low,p.G[p.n])}
  const km=PISTES.reduce((a,p)=>a+p.L,0)/1000;
- return[[PISTES.length,'runs'],[LIFTDATA.length,'lifts'],[Math.round(km),'km of runs'],[Math.round(top+1460).toLocaleString('en-US')+' m','top'],[Math.round(top-low)+' m','vertical']]}
+ return[[PISTES.length,'runs'],[LIFTDATA.filter(l=>!l.twin).length,'lifts'],[Math.round(km),'km of runs'],[Math.round(top+1460).toLocaleString('en-US')+' m','top'],[Math.round(top-low)+' m','vertical']]}
 
 function mapsInit(){
  const h=$('mapc').querySelector('header strong');if(!h)return;

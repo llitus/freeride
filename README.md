@@ -1,17 +1,17 @@
-# Freeride Summit 1.8.5
+# Freeride Summit 1.8.6
 
 Diese Version enthält das Spiel, die drei MP3s der Gipfelstube und den Cloudflare-Worker. Bei einem Update zuerst den Worker und anschließend die Website veröffentlichen. Die vorhandenen Konten und der Raum bleiben erhalten.
 
 [Anleitung zur Veröffentlichung](#webversion-veröffentlichen)
 
-## Zusammen spielen in 1.8.5
+## Zusammen spielen in 1.8.6
 
 1. Öffnet beide [Freeride](https://llitus.github.io/freeride/) und wählt unterschiedliche Namen. Ladet die Seite nach dem Update neu.
-2. Drückt **Z**. Vergleicht Version **1.8.5** und Raum **Live / berg v15**. Mit **1** springt ihr zum ersten Mitspieler. **T** öffnet den Chat.
+2. Drückt **Z**. Vergleicht Version **1.8.6** und Raum **Live / berg v15**. Mit **1** springt ihr zum ersten Mitspieler. **T** öffnet den Chat.
 3. **WebSocket** und **HTTPS** erreichen denselben Raum. Bei einem Abbruch verbindet euch das Spiel automatisch neu. Mit **Z**, dann **R** oder per Tipp auf den Button startet ihr den Verbindungsaufbau sofort neu. **Direktverbindung** bedeutet, dass ihr mindestens einen Spieler direkt erreicht, aber der Server gerade keine Verbindung bestätigt hat.
 4. Bei Problemen öffnet auf jedem Gerät [den Verbindungstest](./verbindung.html) im Browser auf der veröffentlichten Website. Er prüft beide Richtungen mit drei Testspielern in einem separaten Raum. Er funktioniert ohne WebGL. Für den eigentlichen Spieltest verwendet zwei Geräte in unterschiedlichen Netzen, z. B. WLAN und Mobilfunk. Fahrt mindestens 30 Sekunden, schreibt in beide Richtungen und prüft nach einem Netzwechsel erneut die Spielerliste.
 
-Der Browser wartet auf die Bestätigung des Beitritts, erkennt unterbrochene Verbindungen und gleicht die Spielerliste regelmäßig ab. Ältere, doppelt codierte Nachrichten bleiben lesbar. Für dieselben Liftpositionen, Preise und die gemeinsame Musik sollten alle 1.8.5 verwenden.
+Der Browser wartet auf die Bestätigung des Beitritts, erkennt unterbrochene Verbindungen und gleicht die Spielerliste regelmäßig ab. Ältere, doppelt codierte Nachrichten bleiben lesbar. Für dieselben Liftpositionen, Preise und die gemeinsame Musik sollten alle 1.8.6 verwenden.
 
 ## Direkt zur Gipfelstube
 
@@ -74,9 +74,9 @@ Mit **H** öffnest du die Tastenübersicht im Spiel.
 
 ## Lifte
 
-Fahr im freien Modus **von vorne durch die offene Garage**. Die Markierungen und die Pfeile zeigen die Einfahrt. Seitenwände und Rückseite begrenzen die Garage. Mit der Leertaste beschleunigst du die Fahrt, **X** bringt dich direkt zum Ausstieg. Du startest auch nach einer vollständigen Fahrt vor der Bergstation in Richtung Tal. Der Schnellzugriff über die Karte setzt dich direkt auf den Lift.
+Jede Bahn hat seit 1.8.6 eigene, verschiedene Tal- und Bergstationen. Fahr im freien Modus **von der offenen Seite** auf den Bahnsteig, die Pfeile zeigen den Weg. Die Hochkogelbahn verbindet Ostgrat und Ostwand über eine gemeinsame Talstation: Wer am Start vom Ostgrat einsteigt, fährt ohne Umsteigen bis zur Ostwand. Mit der Leertaste beschleunigst du die Fahrt, **X** bringt dich direkt zum Ausstieg. Oben steigst du neben dem Bahnsteig aus und schaust ins Tal. Der Schnellzugriff über die Karte setzt dich direkt auf den Lift.
 
-![Talstation des Summit Express](docs/Talstation.png)
+![Gemeinsame Talstation der Hochkogelbahn](docs/Talstation.png)
 
 ## Kleidung
 

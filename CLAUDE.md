@@ -7,7 +7,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 - Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
 - Das Spiel heißt „Freeride“. Alle Texte im Spiel sind Englisch (seit 1.7.29); Orts-, Pisten- und Liftnamen bleiben deutsche Eigennamen.
 - **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
-  in `index.html`, 39-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
+  in `index.html`, 40-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
   Dazu in `verbindung.html`, `README.md` und den Tests in `tools/` (game-test.cjs, multiplayer-test.cjs, scenarios.js).
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
 - Commit-Nachricht auf Deutsch: `Version X: was neu ist`. Dazu die Co-Authored-By-Zeile.
@@ -17,7 +17,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 
 ## Aufbau
 Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
-core → lang → terrain → render → trees → world → lifts → village → park → effects → cloth → rider → physics → animation → atmosphere → sled → foot → ui → relay → net →
+core → lang → terrain → render → trees → world → lifts → stations → village → park → effects → cloth → rider → physics → animation → atmosphere → sled → foot → ui → relay → net →
 input → pistemap → maps → wardrobe → race → leaderboards → account → band → apres → lodge → main (+ `dev.js` nur auf localhost).
 
 **Achtung, Namenskonflikte:** Alle Skripte teilen sich einen globalen Namensraum. Ein doppeltes `const` oder `let`
@@ -31,7 +31,8 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | terrain.js | `WORLD=3000`; `hAt(x,z)=gridH+featH`; `regFeat({fn,bb})`; `PISTES` (neue Pisten **ans Ende** pushen), `RATING[name]`, `DIFF`, `DIFFORDER`; `LIFTS`; `pisteAt(p,s)` gibt `{x,z,dx,dz}`; `startS(p)` ist der Startabstand in Metern (Standard 9, `p.from` für Pisten hinter einer Liftstation) |
 | trees.js | Tannen ab 1.8.1 (`Firs`): gemalte Äste mit Nadeln und Schnee, zwei Baumformen, in der Ferne ein Foto desselben Baums. `Firs.plant(L)` setzt alles aus `genTrees`, `TREE_NEAR` in world.js ist die Umschaltentfernung |
 | world.js | Gelände-Mesh, Pisten-Präparierung, Sprünge, Rails, Felsen, Bäume. Kollision: `addCol(x,z,r,top)` Kreis, `addRect(x,z,hw,hd,yaw,top,rr)` Rechteck (Häuser, Stationen), `rockCol(geo,matrix)` exakter Felsumriss; Abstand immer über `colDist(o,x,z)` |
-| lifts.js | `LIFTDATA`, Talstationen als offene Garage (`garage`, Einstieg nur von vorne in `checkLifts`), Seilräder und Leuchtpfeile (`liftLights`), `chalet()` (Haus). Seit 1.8.3: `BAY` (Maße der Garage), `bayPad` (ebener Boden), `pylon` (Stütze), `chairParts`/`cabinParts`/`towParts` mit einfachen Fernformen ab `FLEET_NEAR`. Umsehen im Lift: `LiftLook` in physics.js |
+| lifts.js | `LIFTDATA`, Seilräder und Leuchtpfeile (`liftLights`), `chalet()` (Haus). Seit 1.8.6: `setTowers` (Stützen und Seilhöhe), `linkLifts` (Rückweg `L.down`, Durchfahrt `L.arrive` in der gemeinsamen Talstation der Hochkogelbahn), `liftTracks` (geschlossene Umlaufbahn aller Sessel und Kabinen). `pylon` (Stütze), `chairParts`/`cabinParts`/`towParts` mit einfachen Fernformen ab `FLEET_NEAR`. Umsehen im Lift: `LiftLook` in physics.js |
+| stations.js | Liftstationen ab 1.8.6 (`Stations`): 33 einzelne Gebäude in `DESIGN` (je Lift `[Tal, Berg]`) plus `HUB`, Schlepplifte mit `tow`. Eigenes Koordinatensystem je Station: `u` entlang der Linie, `v` zur offenen Seite, Fahrspur bei v=2,5 (`toWorld`, `toLocal`). `terraces` formt den Boden in `genPistes`, `boards` sind die Einstiege für `checkLifts`, `left` in `LIFTS` dreht die offene Seite. `oldGround` hält Wald und Felsen trotz neuer Böden am alten Platz |
 | village.js | Dorf ab 1.7.28: Straßen (`vilRoad`), Dorfplatz mit Weihnachtsmarkt (`VIL.sq`), Kirche, Hotel, Skiverleih, neue Häuser; `genVillage()` aus main.js |
 | park.js | `GATES` (Start-/Zieltore der Zeitmessung), Wälder, `TUNNELS` (Bogen `A:{R,H,Y0}`), `felsTunnel`, `BRIDGES`/`haengebruecke`, `genWaldpark`, `genAdlerkante`, `genFeatures` |
 | rider.js | `gear` (board: 0 Ski, 1 Snowboard, 2 Schneemobil, 3 zu Fuß; Namen in `SPORTS`), Outfits, Skelett, `applyGear`. Kleidung ab 1.8.4 aus Lagen (`garment`, `shell`, `band`), welche ein Outfit trägt, entscheidet `kitShows` |

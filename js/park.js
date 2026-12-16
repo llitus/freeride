@@ -213,7 +213,7 @@ function siteGate(p,k){
    const narrow=Math.min(12,maxSpan-width);
    if(shift+narrow*2>=bestScore)continue;
    const hits=feet.some(([x,z])=>solidNear(x,z,1.3));
-   const atLift=LIFTDATA.some(l=>Math.min(Math.hypot(l.ax-g.x,l.az-g.z),Math.hypot(l.bx-g.x,l.bz-g.z))<width+9);
+   const atLift=feet.some(([x,z])=>Stations.near(x,z,5))||LIFTDATA.some(l=>Math.min(Math.hypot(l.ax-g.x,l.az-g.z),Math.hypot(l.bx-g.x,l.bz-g.z))<width+9);
    const cross=feet.reduce((n,[x,z],i)=>n+(i!==1&&onOtherRun(p,x,z)?14:0),0);
    const score=shift+narrow*2+cross+Math.min(100,rise*2.7)+(hits?400:0)+(atLift?220:0)+Math.abs(featH(g.x,g.z))*60;
    if(score<bestScore){bestScore=score;best={...g,p,k,s,span:width,w:k?p.w+2:width-.25,top:Math.max(...heights)+5.05}}

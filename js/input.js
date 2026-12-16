@@ -8,7 +8,7 @@ const KEYMAP=[
  ['Live & view',[['T','Chat'],['Z','Riders · 1–9 teleport'],['Y','Spectate · Y next'],['V','Camera'],['K','Time of day'],['N','Snowfall'],['B','Touch controls on/off'],['E','English · Deutsch'],['H','This help']]]
 ];
 const HELPTEXT=[
- ['Lifts','Enter the open garage from the front. Look around with the mouse. Hold Space to go faster.'],
+ ['Lifts','Glide in from the open side, where the arrows are. Look around with the mouse. Hold Space to go faster.'],
  ['Races','Ride through a start gate, or pick a run with M and a mode with G. The finish shows the world leaderboard.'],
  ['Rails','A D for boardslides, Space to pop off.'],
  ['Steez','Every trick earns Steez, double under a lift. Steez and records are saved.']

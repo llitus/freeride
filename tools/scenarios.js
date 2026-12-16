@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.5','version');
+test(VERSION==='1.8.6','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyE');test(LANG==='en','language toggle');press('KeyE');
@@ -22,8 +22,8 @@ test(OUTFITS.length===12&&OUTFITS.filter(o=>!o.need).length===6&&OUTFITS.slice(6
   return !(t>=-7&&t<=l.len+7&&u>=-7&&u<=b.len+7)
  })),'no crossed lift axes');
  test(lines.every(l=>{
-  const e=liftExit(l);return (e.x-l.bx)*l.dx+(e.z-l.bz)*l.dz<-10&&!solidNear(e.x,e.z,1.8)
- }),'unobstructed downhill exits');
+  const e=liftExit(l),[v,u]=Stations.toLocal(l.upper,e.x,e.z);return v>6&&u>=0&&!solidNear(e.x,e.z,1.3)
+ }),'unobstructed exits beside the platform');
  test(terrain.userData.lods.every(level=>{
   const used=new Set(level.array),w=N/8+1;
   for(let i=0;i<w;i++)if(![i,w*i,w*(i+1)-1,w*(w-1)+i].every(v=>used.has(v)))return false;
@@ -111,23 +111,34 @@ enterAs('Tester');test(acctSpent===100000&&wallet()===20000&&BEST.ski===13&&gear
  test(w[0]>3.2&&w[0]<5.6&&r[0]>5&&r[0]<8&&b[0]<-1&&b[0]>-2,'walk, run, step back');
  test(go3(['Space'],12)[1]==='air'&&go3(['Space'],90)[1]==='ski','jump on foot');
  test(validState(packet())&&packet()[10]===3&&noTimes()&&!lbValid(null,null),'foot state');
- let miss=0;for(const L of LIFTDATA){teleport(L.ax+L.dx*11,L.az+L.dz*11,Math.atan2(-L.dx,-L.dz));waiting=false;vkey('KeyW',true);for(let i=0;i<400&&P.mode==='ski';i++)simulate(.016);vkey('KeyW',false);if(P.mode!=='lift')miss++}
+ let miss=0;for(const L of LIFTDATA){teleport(L.ax-L.px*11+L.dx*4,L.az-L.pz*11+L.dz*4,Math.atan2(L.px,L.pz));waiting=false;vkey('KeyW',true);for(let i=0;i<400&&P.mode==='ski';i++)simulate(.016);vkey('KeyW',false);if(P.mode!=='lift')miss++}
  test(!miss,'all lifts on foot');press('KeyX')
 }
 applyGear({...gear,board:0,outfit:0});
 let liftFailures=[];
 for(const L of LIFTDATA){
  const pt=(d,v,yaw)=>{teleport(L.ax+L.dx*d+L.px*v,L.az+L.dz*d+L.pz*v,yaw);waiting=false;launch(9)}
- const a=Math.atan2(L.dx,L.dz);pt(8,0,a+PI);
- for(let i=0;i<60&&P.mode==='ski';i++)simulate(.01)
- if(P.mode!=='lift')liftFailures.push([L.name,'front',P.mode,P.p.y-hAt(P.p.x,P.p.z)])
- pt(-8,0,a);for(let i=0;i<40;i++)simulate(.01);
- if(P.mode==='lift')liftFailures.push([L.name,'back']);
- pt(3,8,a-PI/2);for(let i=0;i<40;i++)simulate(.01);
- if(P.mode==='lift')liftFailures.push([L.name,'side'])
+ // Open side: on. Closed side and back: never.
+ const run=n=>{vkey('KeyW',true);for(let i=0;i<n&&P.mode!=='lift';i++)simulate(.016);vkey('KeyW',false)};
+ pt(4,-9,Math.atan2(L.px,L.pz));run(200);
+ if(P.mode!=='lift'||P.lift!==L)liftFailures.push([L.name,'open side',P.mode]);else disembark(L);
+ if(L.mate)continue;
+ pt(3,24,Math.atan2(-L.px,-L.pz));run(300);if(P.mode==='lift'){liftFailures.push([L.name,'closed side']);disembark(L)}
+ pt(-28,0,Math.atan2(L.dx,L.dz));run(300);if(P.mode==='lift'){liftFailures.push([L.name,'back']);disembark(L)}
 }
 console.log(LIFTDATA.length,'lifts',liftFailures);
-test(LIFTDATA.length===20&&!liftFailures.length,'20 lift fronts, sides and rear');
+test(LIFTDATA.length===20&&!liftFailures.length,'20 lines: open side, closed side and back');
+{ // Stations since 1.8.6: every one its own building, flat ground right below, none in the air.
+ const built=Stations.list.filter(s=>s.hub||s.L.kind!=='tow'),own=new Set(built.map(s=>s.hub?s:Stations.designs[s.L.key||s.L.name][s.top?1:0]));
+ test(own.size===built.length&&built.length===33,'33 individual stations');
+ let worst=0;for(const s of Stations.list){const [v0,v1,u0,u1]=s.pad;for(let v=v0;v<=v1;v+=1.5)for(let u=u0;u<=u1;u+=1.5){const [x,z]=Stations.toWorld(s,v,u);worst=Math.max(worst,Math.abs(hAt(x,z)-s.y))}}
+ console.log('station ground',worst.toFixed(2));test(worst<.7,'stations stand on the ground');
+ // Ostgrat, through the shared valley station without getting off, Ostwand, and back to the valley.
+ const [a,b]=['kogelA','kogelB'].map(k=>LIFTDATA.find(l=>l.key===k)),ride=L=>{boardLift(L);waiting=false;const seen=new Set();let far=0,last=P.p.clone();for(let i=0;i<14000&&P.mode==='lift';i++){simulate(.03);if(P.mode==='lift'){seen.add(P.lift);far=Math.max(far,last.distanceTo(P.p));last.copy(P.p)}}return [seen,far]};
+ const [s1,f1]=ride(b.down);test(s1.size===3&&s1.has(a)&&f1<1&&Math.hypot(P.p.x-a.bx,P.p.z-a.bz)<30,'Ostgrat to Ostwand in one ride');
+ const [s2,f2]=ride(a.down);test(s2.size===1&&f2<1&&Math.hypot(P.p.x-a.ax,P.p.z-a.az)<45,'back to the shared valley station');
+ test(PINS[PISTES.length+LIFTDATA.indexOf(a)].number===PINS[PISTES.length+LIFTDATA.indexOf(b)].number,'one number for the Hochkogelbahn');
+}
 applyGear({...gear,board:2,outfit:0});
 for(const kind of ['chair','cabin','tow']){
  const L=LIFTDATA.find(l=>l.kind===kind);
@@ -137,7 +148,7 @@ for(const kind of ['chair','cabin','tow']){
  poseSkier(.04,remote.actor);
  test(remote.actor.SK.ski.every(g=>g.visible&&g.children.every(part=>part.visible===!!part.userData.boot)),'remote boots on '+kind);freeRider(m);
  test(sledModel.g.visible===(kind==='tow')&&validState(packet()),'transport '+kind);
- P.liftS=L.len-11;stepLift(.04);showEquipment();
+ P.liftS=L.len-.02-(kind==='tow'?9:2.5);stepLift(.04);showEquipment();
  test(P.mode==='ski'&&sledModel.g.visible,'arrival '+kind);
 }
 

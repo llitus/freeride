@@ -124,6 +124,7 @@ function genPistes(){
   for(let pass=0;pass<40;pass++)for(const [i,w] of cols){const dl=axis[i]-axis[i-1],dr=axis[i+1]-axis[i];
    for(let j=0;j<=N;j++){const vx=j*NV+i,vz=i*NV+j;
     HG[vx]+=w*((HG[vx-1]*dr+HG[vx+1]*dl)/(dl+dr)-HG[vx]);HG[vz]+=w*((HG[vz-NV]*dr+HG[vz+NV]*dl)/(dl+dr)-HG[vz])}}}
+ Stations.terraces();
  for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++){const v=iz*NV+ix,xa=Math.max(0,ix-1),xb=Math.min(N,ix+1),za=Math.max(0,iz-1),zb=Math.min(N,iz+1);
   TGX[v]=(HG[iz*NV+xb]-HG[iz*NV+xa])/(axis[xb]-axis[xa]);TGZ[v]=(HG[zb*NV+ix]-HG[za*NV+ix])/(axis[zb]-axis[za])}}
 
@@ -496,8 +497,9 @@ function genTrees(){
   L[k].push({x,z,m,c});TREES.push(addCol(x,z,.38*s+.15,h+6*s))}
  // Woods of the new massifs: their own random stream, a higher tree line and no trees on runs.
  withSeed(91731,()=>{for(let i=0,n=0;i<NTX*24&&n<NTX;i++){const x=(rnd()*2-1)*(WORLD-12),z=(rnd()*2-1)*(WORLD-12);if(Math.max(Math.abs(x),Math.abs(z))<OW)continue;
-  const v=vIdx(x,z);if(EDGE[v]<4||rnd()>DENS[v]*.9)continue;const h=HG[v],sl=Math.hypot(TGX[v],TGZ[v]);if(sl>.85||featH(x,z)>.01||nearLift(x,z,9))continue;
+  const v=vIdx(x,z),was=Stations.oldGround(v);if(EDGE[v]<4||rnd()>(was?forestDensity(x,z,was.h):DENS[v])*.9)continue;const h=HG[v],sl=was?was.sl:Math.hypot(TGX[v],TGZ[v]);if(sl>.85||featH(x,z)>.01||nearLift(x,z,9,false,true))continue;
   const k=rnd()<.6?0:1,s=.7+rnd()*.95;q.setFromEuler(te.set((rnd()-.5)*.06,rnd()*TAU,(rnd()-.5)*.06));
+  if(nearLift(x,z,9)){rnd();rnd();n++;continue}
   L[k].push({x,z,m:new T.Matrix4().compose(new V3(x,h-.15,z),q.clone(),new V3(s,s*(.85+rnd()*.35),s)),c:.86+rnd()*.16});TREES.push(addCol(x,z,.38*s+.15,h+6*s));n++}});
  for(const p of [PISTES[6],PISTES[10]]){
   const trees=p.k===6,geo=trees?null:rockGeo(42),list=[];
@@ -523,7 +525,7 @@ function genTrees(){
  const rc=[0,0],put=[0,0],used=SEEDS.map(()=>0);let turn=0;
  // Every second rock of a kind comes from the second pair of shapes.
  const drop=(k,m)=>{const j=SEEDS.length>2&&turn++%2?k+2:k;put[k]++;rocks[j].setMatrixAt(used[j]++,m);rockCol(rocks[j].geometry,m)};
- const clear=(x,z,e,r)=>!(EDGE[vIdx(x,z)]<e||featH(x,z)>.01||nearLift(x,z,r));
+ const clear=(x,z,e,r,was)=>!(EDGE[vIdx(x,z)]<e||featH(x,z)>.01||nearLift(x,z,r,false,was));
  // Short bands of exposed, snow-capped strata follow the contour on high shoulders.
  for(let i=0;i<480;i++){
   const x=1130*Math.sin(i*53.47),z=-358+355*Math.cos(i*13.97),v=vIdx(x,z);
@@ -546,9 +548,9 @@ function genTrees(){
   if(clear(x,z,14,10))drop(k,mtx)}
  // Rocks of the new massifs: steep faces, high shoulders and a few boulders in the woods.
  withSeed(55117,()=>{for(let i=0,n=0;i<60000&&n<RNX*2;i++){const x=(rnd()*2-1)*(WORLD-8),z=(rnd()*2-1)*(WORLD-8);if(Math.max(Math.abs(x),Math.abs(z))<OW)continue;
-  const v=vIdx(x,z),sl=Math.hypot(TGX[v],TGZ[v]),hh=HG[v];if(!clear(x,z,14,10))continue;const high=hh>600&&rnd()<.25;if(!(sl>.62||high||rnd()<.03))continue;
+  const v=vIdx(x,z),was=Stations.oldGround(v),sl=was?was.sl:Math.hypot(TGX[v],TGZ[v]),hh=was?was.h:HG[v];if(!clear(x,z,14,10,true))continue;const high=hh>600&&rnd()<.25;if(!(sl>.62||high||rnd()<.03))continue;
   const k=rnd()<.5?0:1;if(put[k]>=RN+RNX)continue;const s=sl>.62||high?1.4+rnd()*rnd()*8:.6+rnd()*1.6;
-  q.setFromEuler(te.set(rnd()*.5,rnd()*TAU,rnd()*.5));mtx.compose(tv1.set(x,hh-s*.35,z),q,tv2.set(s*(1+rnd()*.6),s*(.6+rnd()*.5),s*(1+rnd()*.6)));drop(k,mtx);n++}});
+  q.setFromEuler(te.set(rnd()*.5,rnd()*TAU,rnd()*.5));mtx.compose(tv1.set(x,hh-s*.35,z),q,tv2.set(s*(1+rnd()*.6),s*(.6+rnd()*.5),s*(1+rnd()*.6)));if(!nearLift(x,z,10)){mtx.elements[13]+=HG[v]-hh;drop(k,mtx)}n++}});
  rocks.forEach((m,k)=>tileRocks(m,used[k],SEEDS[k]));EDGE_OLD=HGO=TGXO=TGZO=null}
 // Rock batches use tight world-space bounds in r128. Share the vertex and
 // instance buffers, swapping only the geometry when a tile moves out of range.

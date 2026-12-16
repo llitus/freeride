@@ -1,7 +1,19 @@
 // Freeride · Lifts, stations, chalets and chairs
 const LIFTDATA=[];
-function nearLift(x,z,r,oldOnly){for(const L of LIFTDATA){if(oldOnly&&L.ext)continue;const t=clamp(((x-L.ax)*L.dx+(z-L.az)*L.dz)/L.len,0,1),ex=x-L.ax-L.dx*L.len*t,ez=z-L.az-L.dz*L.len*t;if(ex*ex+ez*ez<(r+5)*(r+5))return true}return false}
-function prepLifts(){LIFTS.forEach(l=>{const ax=l.a[0],az=l.a[1],bx=l.b[0],bz=l.b[1],len=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/len,dz=(bz-az)/len;LIFTDATA.push({name:l.name,kind:l.kind||"chair",ext:!!l.ext,ax,az,bx,bz,len,dx,dz,px:dz,pz:-dx})})}
+// oldOnly and was: tree and rock placement keeps asking about the lines as they stood before 1.8.6.
+function nearLift(x,z,r,oldOnly,was){
+ for(const L of LIFTDATA){
+  if(oldOnly&&L.ext)continue;const A=was&&L.was||L;
+  const t=clamp(((x-A.ax)*A.dx+(z-A.az)*A.dz)/A.len,0,1),ex=x-A.ax-A.dx*A.len*t,ez=z-A.az-A.dz*A.len*t;if(ex*ex+ez*ez<(r+5)*(r+5))return true
+ }
+ return !oldOnly&&!was&&Stations.near(x,z,Math.min(r,4))
+}
+// Riders sit on the side -p of the line. left mirrors a lift, so its stations open to the other side.
+function prepLifts(){
+ const line=(ax,az,bx,bz)=>{const len=Math.hypot(bx-ax,bz-az);return {ax,az,bx,bz,len,dx:(bx-ax)/len,dz:(bz-az)/len}};
+ LIFTS.forEach(l=>{const q=line(...l.a,...l.b),f=l.left?-1:1;LIFTDATA.push({name:l.name,key:l.key,to:l.to,twin:!!l.twin,kind:l.kind||"chair",ext:!!l.ext,...q,px:f*q.dz,pz:-f*q.dx,was:l.was?line(...l.was):null})});
+ Stations.prepare()
+}
 const textTex=(lines,bg,fg,w=512,h=160)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';
  lines.forEach((t,i)=>{x.font=(i?'600 ':'800 italic ')+(i?h*.2:h*.42)+'px "Barlow Condensed",Barlow,Arial,sans-serif';x.fillText(t,w/2,lines.length>1?h*(i?.78:.38):h/2,w*.93)});const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.anisotropy=4;tx.generateMipmaps=false;tx.minFilter=T.LinearFilter;return tx};
 const MAT_WOOD=new T.MeshStandardMaterial({color:lin('#7a4e2d'),roughness:.8}),MAT_WOOD2=new T.MeshStandardMaterial({color:lin('#5c3a22'),roughness:.85}),MAT_ROOF=new T.MeshStandardMaterial({color:lin('#f2f6fb'),roughness:.8}),MAT_STEEL=new T.MeshStandardMaterial({color:lin('#59616b'),roughness:.5,metalness:.4}),MAT_STONE=new T.MeshStandardMaterial({color:lin('#8a8580'),roughness:.9});
@@ -196,10 +208,7 @@ function makeFleet(){
   distant={chair:mergeGeos(chairFar()),cabin:mergeGeos(cabinFar()),tow:null};
  for(const [kind,pieces] of Object.entries(parts)){
   let total=0;
-  for(const L of LIFTDATA)if(L.kind===kind){
-   L.speed=kind==='tow'?4.1:kind==='cabin'?8.1:5.7;
-   L.nch=Math.floor(2*L.len/(kind==='cabin'?82:kind==='tow'?31:36));total+=L.nch
-  }
+  for(const R of liftTracks)if(R.kind===kind)total+=R.count;
   const player=new T.Group();scene.add(player);player.visible=false;
   const mk=(geo,mat)=>{const im=new T.InstancedMesh(geo,mat,total);im.castShadow=mat===enamel;im.frustumCulled=false;scene.add(im);return im};
   const batches=pieces.map(([geo,mat])=>{const local=new T.Mesh(geo,mat);local.castShadow=mat===enamel;player.add(local);return mk(geo,mat)});
@@ -237,69 +246,6 @@ function liftLights(t,dt){
  if(!arrowMesh)return;
  liftArrows.forEach(([,,,k],i)=>{const u=((t*1.5+k/6)%1+1)%1,b=Math.max(0,1-u*2.4);arrowMesh.setColorAt(i,arrowCol.copy(ARROW_A).multiplyScalar(.72).lerp(ARROW_B,b))});
  arrowMesh.instanceColor.needsUpdate=true
-}
-// Local +Z points uphill, toward incoming riders. Leave a 6.4 m opening between
-// the two pillars. The walls and colliders share dimensions, even on steep slopes.
-// Since 1.8.3 the bay is 10 m wide and 9 m deep (it was 6.4 x 6.3), with a floor that is level from side to side.
-const BAY={half:5,out:6.2,back:-2.4,front:6.5};
-// Level floor: the low side of the slope is filled with snow, inside the bay and fading out in front of it.
-function bayPad(L){
- const {ax,az,dx,dz,px,pz}=L,T=[],at=(u,v)=>gridH(ax+dx*u+px*v,az+dz*u+pz*v);
- for(let i=0;i<=48;i++){const u=-6+i*.5;T.push(Math.max(...[-5,-2.5,0,2.5,5].map(v=>at(u,v))))}
- const f=orientFeat('pad',ax,az,dx,dz,-5,17.5,13.5,(x,z)=>{
-  const u=(x-ax)*dx+(z-az)*dz,v=Math.abs((x-ax)*px+(z-az)*pz);if(u<-5||u>17.5||v>13.5)return 0;
-  const w=(1-sstep(5.2,7.2+Math.max(0,u-7)*.6,v))*(1-sstep(8,17.5,u))*sstep(-5,-3.6,u);if(w<=0)return 0;
-  const i=(u+6)*2,k=Math.floor(i);return Math.max(0,lerp(T[k],T[Math.min(48,k+1)],i-k)-gridH(x,z))*w
- },.6);
- regFeat(f);buildOverlay(f)
-}
-// Mirror the platform at the summit so the opening faces downhill.
-function summitBay(L){
- return {...L,ax:L.bx,az:L.bz,dx:-L.dx,dz:-L.dz,px:-L.px,pz:-L.pz,upper:true}
-}
-function garage(L,g){
- const {ax:x,az:z,dx,dz,px,pz}=L,yaw=Math.atan2(dx,dz);
- const ground=(u,v)=>hAt(x+dx*u+px*v,z+dz*u+pz*v);
- const heights=[],entry=[];
- const {half,out,back,front}=BAY,wide=out*2,mid=(half+out)/2,thick=out-half;
- for(const u of [-6.5,-2.4,0,3.8,5.4,6.5])for(const v of [-out-.3,-half+.3,0,half-.3,out+.3]){
-  const y=ground(u,v);heights.push(y);if(u>=back&&Math.abs(v)<half)entry.push(y)
- }
- const low=Math.min(...heights)-.9,top=Math.max(Math.max(...entry)+4.6,Math.max(...heights)+1.4),h=top-low;
- const parts=[],lights=[],B=new T.BoxGeometry();
- const box=(x,y,z,w,h,d,c)=>parts.push([B,c,M4(x,y,z,w,h,d)]);
- const panel='#283844',steel='#3e4c54',timber='#965332',amber='#ffb535';
- const rect=(v,u,w,d)=>addRect(x+dx*u+px*v,z+dz*u+pz*v,w/2,d/2,yaw,top+2.7,.1);
- box(0,h/2,(back-6.5)/2,wide,h,6.5+back,panel);rect(0,(back-6.5)/2,wide,6.5+back);
- for(const side of [-1,1]){
-  const v=side*mid;
-  box(v,h/2,(back+front)/2,thick,h,front-back,steel);rect(v,(back+front)/2,thick,front-back);
-  for(let j=0;j<12;j++)box(side*(out+.02),h/2,-6+j*1.08,.08,h,1,timber);
-  for(let j=0;j<6;j++)box(v,h-1.6-j*.72,6.52,1.22,.7,.08,j%2?panel:amber);
-  lights.push([B,'#68ffbc',M4(side*(half-.05),h-2.85,6.41,.09,2.95,.11)]);
-  for(const u of [-1.2,1.1,3.4,5.6])for(const w of [1.4,3.7])lights.push([B,'#fff2bf',M4(side*w,h-.42,u,.21,.08,1.5)])
- }
- box(0,h-.19,0,wide+1,.38,14,steel);box(0,h-.75,6.32,wide,1.5,.4,panel);
- box(0,h-1.51,6.55,wide,.085,.12,amber);
- for(let i=0;i<32;i++)box((i-15.5)*.31,h-2.8,back+.04,.25,5.4,.15,'#142633');
- parts.push([roofGeo(wide+1.3,14.4,3.2),'#563624',M4(0,h,0)]);
- for(const s of [-1,1]){
-  const tilt=-s*.437;
-  parts.push([B,'#f4f9ff',M4(s*3.44,h+1.69,0,7.75,.22,14.98,0,0,tilt)]);
-  parts.push([B,panel,M4(s*3.42,h+1.5,7.23,7.6,.18,.18,0,0,tilt)]);
-  for(let j=0;j<7;j++)box(s*(.38+j*.66),h+.76,7.25,.57,1.36-j*.17,.08,panel);
-  for(let j=0;j<2;j++)lights.push([B,'#75ffc0',M4(s*.28,h+.48+j*.46,7.32,.74,.12,.08,0,0,-s*.55)]);
- }
- const shell=new T.Mesh(mergeGeos(parts),timberMat),lighting=new T.Mesh(mergeGeos(lights),VIL.glow);
- shell.castShadow=shell.receiveShadow=true;
- const sign=new T.Mesh(new T.PlaneGeometry(6.6,1.3),new T.MeshBasicMaterial({map:textTex([L.name,L.upper?'BERGSTATION  /  EXIT':liftType(L)],L.upper?'#263c59':'#174442','#ffefc6',640,146),toneMapped:false}));
- sign.position.set(0,h-.75,6.56);g.add(shell,lighting,sign);
- // Bull wheel on a steel arm above the entrance, right where the two cables turn.
- const wy=cableY(L,L.upper?L.len-9.8:9.8)-low,wheel=new T.Mesh(LIFT_WHEEL,MAT_STEEL);wheel.position.set(0,wy,9.8);wheel.castShadow=true;g.add(wheel);
- const arm=new T.Mesh(mergeGeos([[B,steel,M4(0,wy+.32,8,.5,.34,5.4)],[B,steel,M4(0,wy+.1,9.8,.34,.6,.34)],[B,amber,M4(0,wy+.32,10.74,.56,.4,.1)],...[-1,1].map(s=>[B,steel,M4(s*.9,wy-.55,6.9,.2,2.2,.2,0,0,s*.75)])]),timberMat);
- arm.castShadow=true;g.add(arm);liftWheels.push({wheel,x,z,dir:L.kind==='tow'?1.1:1.7});
- if(!L.upper)for(let i=0;i<6;i++)liftArrows.push([x+dx*(8.6+i*2.9),z+dz*(8.6+i*2.9),yaw+PI,i]);
- g.position.set(x,low,z);g.rotation.y=yaw;scene.add(g);detailRanges.push([g,MOBILE?1250:1900])
 }
 // One pylon, added to the list of parts of its lift: concrete foot with a bright crash pad, tapered tube with flanges,
 // crossbeam with sheave trains that follow the cable's slope, ladder, railed platform, number plate and snow on top.
@@ -345,26 +291,71 @@ function ropeGeo(P3,r){
    if(i){const q=(i-1)*S+k,w=(i-1)*S+(k+1)%S;ix.push(q,w,q+S,w,w+S,q+S)}}});
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(V,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setIndex(ix);return g
 }
+const LIFT_SPEED={tow:4.1,cabin:8.1,chair:5.7};
+// Vehicles and riders slow down inside the stations, like on a detachable lift.
+const liftPace=(L,s)=>L.kind==='tow'?1:lerp(.3,1,sstep(7,27,L.curve?0:Math.min(s,L.len-s)));
+// Pylon heights: level through both stations, then up over a first mast and on with enough air below.
+function setTowers(L){
+ const R=Stations.REACH,H=Stations.H[L.kind],ya=L.lower.y+H,yb=L.upper.y+H,at=s=>[L.ax+L.dx*s,L.az+L.dz*s];
+ const list=[],tow=L.kind==='tow',air=L.kind==='cabin'?8.7:tow?4.5:6.8;
+ // Pylons stand about every 62 m, but never on a run: every step takes the free spot closest to its wish.
+ const spots=[];for(let s=18;s<=L.len-18;s+=2){const [x,z]=at(s);if(EDGE[vIdx(x,z)]>2.4&&!solidNear(x,z,1.2))spots.push(s)}
+ const add=s=>{const [x,z]=at(s);list.push({s,y:hAt(x,z)+(s<32||s>L.len-32?(tow?7:9):12)})},pick=(want,lo,hi)=>{let b=null;for(const s of spots)if(s>=lo&&s<=hi&&(b==null||Math.abs(s-want)<Math.abs(b-want)))b=s;return b};
+ let last=pick(22,20,60)??0;if(last)add(last);
+ const end=pick(L.len-21,Math.max(last+40,L.len-64),L.len-18)??L.len;
+ for(;;){const s=pick(last+62,last+34,end-30);if(s==null||s<=last)break;if(end-last<80)break;add(s);last=s}
+ if(end<L.len)add(end);
+ const t=L.towers=[{s:0,y:ya,st:1},{s:R,y:ya,st:1},...list,{s:L.len-R,y:yb,st:1},{s:L.len,y:yb,st:1}];
+ // Ground below both edges of the lane, sampled once.
+ const need=[];for(let s=R+3;s<L.len-R-3;s+=1.5){const [x,z]=at(s);let g=-1e9;for(const o of [-4,-2,2,4])g=Math.max(g,hAt(x+L.px*o,z+L.pz*o));
+  // Next to a station the cable may be lower: it climbs out of the platform.
+  need.push([s,g+Math.min(air,H+.25+(EDGE[vIdx(x,z)]<3?.21:.1)*(Math.min(s,L.len-s)-R))])}
+ for(let pass=0;pass<14;pass++){let worst=0;
+  for(const [s,y] of need){const d=y-cableY(L,s);if(d<=.02)continue;worst=Math.max(worst,d);
+   let i=1;while(i<t.length-2&&t[i+1].s<s)i++;const a=t[i],b=t[i+1],f=(s-a.s)/(b.s-a.s);
+   // Raise the nearer pylon; where the slope bulges between two, both share it.
+   if(a.st&&b.st)continue;const k=d/(f*f+(1-f)*(1-f));if(a.st)b.y+=d/Math.max(f,.45);else if(b.st)a.y+=d/Math.max(1-f,.45);else{a.y+=k*(1-f);b.y+=k*f}}
+  if(worst<.03)break}
+}
+// The way back as a line of its own, and the glide through the shared valley station.
+function linkLifts(){
+ for(const L of LIFTDATA){
+  if(!L.mate)continue;
+  L.down={...L,ax:L.bx,az:L.bz,bx:L.ax,bz:L.az,dx:-L.dx,dz:-L.dz,px:-L.px,pz:-L.pz,lower:L.upper,upper:L.lower,towers:L.towers.map(t=>({...t,s:L.len-t.s})).reverse()};L.down.down=L.down
+ }
+ for(const L of LIFTDATA){const M=L.mate;if(!M)continue;
+  const path=Stations.curve({x:M.ax+M.px*2.5,z:M.az+M.pz*2.5,dx:-M.dx,dz:-M.dz},{x:L.ax-L.px*2.5,z:L.az-L.pz*2.5,dx:L.dx,dz:L.dz}),y=Stations.hub.y+Stations.H.cabin;
+  L.link=path;L.arrive={name:L.name,kind:L.kind,speed:LIFT_SPEED.cabin,curve:path,len:path.len,next:L,to:L.to,ax:L.ax,az:L.az,bx:L.ax,bz:L.az,dx:L.dx,dz:L.dz,px:L.px,pz:L.pz,towers:[{s:0,y,st:1},{s:path.len,y,st:1}]};
+ }
+ for(const L of LIFTDATA)if(L.mate)L.down.next=L.mate.arrive
+}
+// One closed loop per cable, sampled in equal time steps: every vehicle just looks up where it is now.
+const liftTracks=[],TRACK_DT=.12;
+function buildTrack(parts,kind){
+ const speed=LIFT_SPEED[kind],X=[],Z=[],Y=[],W=[];let t=0,next=0;
+ for(const [len,at,pace] of parts){const n=Math.ceil(len/.25),ds=len/n;
+  for(let i=0;i<n;i++){const s=(i+.5)*ds;if(t>=next){const p=at(s);X.push(p[0]);Z.push(p[1]);Y.push(p[2]);W.push(p[3]);next+=TRACK_DT}t+=ds/(speed*pace(s))}}
+ const period=X.length*TRACK_DT;
+ return {kind,period,X:Float32Array.from(X),Z:Float32Array.from(Z),Y:Float32Array.from(Y),W:Float32Array.from(W),count:Math.max(2,Math.floor(period/((kind==='cabin'?82:kind==='tow'?31:36)/speed)))}
+}
+function layTracks(){
+ const lane=L=>[L.len,s=>[L.ax+L.dx*s-L.px*2.5,L.az+L.dz*s-L.pz*2.5,cableY(L,s),Math.atan2(L.dx,L.dz)],s=>liftPace(L,s)],slow=()=>.3;
+ // Half circle round the wheel at the far end of a lane.
+ const turn=(L,top)=>{const k=top?1:-1,x=top?L.bx:L.ax,z=top?L.bz:L.az,y=(top?L.upper:L.lower).y+Stations.H[L.kind];return [PI*2.5,s=>{const a=s/2.5,c=-Math.cos(a)*k,q=Math.sin(a)*k;
+  // from side -p (top) round the end to side +p, and back at the bottom
+  return [x+L.px*2.5*c+L.dx*2.5*q,z+L.pz*2.5*c+L.dz*2.5*q,y,Math.atan2((L.dx*Math.cos(a)+L.px*Math.sin(a))*k,(L.dz*Math.cos(a)+L.pz*Math.sin(a))*k)]},L.kind==='tow'?()=>1:slow]};
+ const back=L=>({...L,ax:L.bx,az:L.bz,dx:-L.dx,dz:-L.dz,px:-L.px,pz:-L.pz,towers:L.towers.map(t=>({...t,s:L.len-t.s})).reverse()});
+ const glide=A=>[A.len,s=>{const p=A.curve.at(s);return [p.x,p.z,A.towers[0].y,Math.atan2(p.dx,p.dz)]},slow];
+ for(const L of LIFTDATA){
+  if(L.twin)continue;const M=L.mate;
+  liftTracks.push(buildTrack(M?[lane(L),turn(L,true),lane(L.down),glide(M.arrive),lane(M),turn(M,true),lane(M.down),glide(L.arrive)]:[lane(L),turn(L,true),lane(back(L)),turn(L,false)],L.kind))
+ }
+}
 function genLifts(){
- makeFleet();LIFTDATA.forEach(L=>{bayPad(L);bayPad(summitBay(L))});
+ for(const L of LIFTDATA){L.speed=LIFT_SPEED[L.kind];setTowers(L)}
+ linkLifts();layTracks();makeFleet();
  const lineMat=new T.LineBasicMaterial({color:0x22262c}),pylonMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.35}),cableMat=new T.MeshStandardMaterial({color:lin('#2b3036'),roughness:.45,metalness:.5});
- LIFTDATA.forEach(L=>{
-  const towers=[{s:0,y:hAt(L.ax,L.az)+6.5,st:1}];for(let s=55;s<L.len-40;s+=62){let ok=s;for(const o of[0,8,-8,16,-16,24]){const x=L.ax+L.dx*(s+o),z=L.az+L.dz*(s+o);if(EDGE[vIdx(x,z)]>3){ok=s+o;break}ok=null}if(ok!=null){const x=L.ax+L.dx*ok,z=L.az+L.dz*ok;towers.push({s:ok,y:hAt(x,z)+12})}}
-  towers.push({s:L.len,y:hAt(L.bx,L.bz)+6.5,st:1});L.towers=towers;
-  for(let it=0;it<6;it++)for(let i=0;i<towers.length-1;i++){const a=towers[i],b=towers[i+1];for(let s=a.s+6;s<b.s;s+=6){const x=L.ax+L.dx*s,z=L.az+L.dz*s,cl=cableY(L,s)-hAt(x,z);if(cl<7){const add=7-cl;if(!a.st)a.y+=add;if(!b.st)b.y+=add;if(a.st&&b.st)break}}}
-  // Check both cabin edges, including the offset between the cable and tower line.
-  {
-   for(let i=1;i<towers.length;i++){
-    const a=towers[i-1],b=towers[i];let extra=0;
-    for(let d=Math.max(8,a.s);d<=Math.min(L.len-8,b.s);d+=1.5){
-     for(const side of [-4,-2,2,4]){
-      const x=L.ax+d*L.dx+side*L.px,z=L.az+d*L.dz+side*L.pz;
-      extra=Math.max(extra,hAt(x,z)+(L.kind==='cabin'?8.7:L.kind==='chair'?6.8:5.2)-cableY(L,d))
-     }
-    }
-    a.y+=extra;b.y+=extra
-   }
-  }
+ LIFTDATA.forEach(L=>{const towers=L.towers;
   const steel=[],yaw=Math.atan2(L.dx,L.dz);let no=0;
   towers.forEach((t,ti)=>{if(t.st)return;const x=L.ax+L.dx*t.s,z=L.az+L.dz*t.s,gh=hAt(x,z);
    const slope=ti&&ti<towers.length-1?Math.atan2(towers[ti+1].y-towers[ti-1].y,towers[ti+1].s-towers[ti-1].s):0;
@@ -374,25 +365,26 @@ function genLifts(){
   for(const sd of[-1,1]){const pts=[];for(const t of towers){if(pts.length){const a=towers[towers.indexOf(t)-1],n=Math.max(2,Math.round((t.s-a.s)/9));for(let i=1;i<n;i++)pts.push(lerp(a.s,t.s,i/n))}pts.push(t.s)}
    const P3=pts.map(s=>new V3(L.ax+L.dx*s+L.px*sd*2.5,cableY(L,s),L.az+L.dz*s+L.pz*sd*2.5));
    scene.add(new T.Line(new T.BufferGeometry().setFromPoints(P3),lineMat),new T.Mesh(ropeGeo(P3,.032),cableMat))}
-  garage(L,new T.Group());garage(summitBay(L),new T.Group());
-  L.load={x:L.ax+L.dx*12,z:L.az+L.dz*12}})}
+  if(L.link)scene.add(new T.Mesh(ropeGeo(L.link.pts.filter((p,i)=>i%2===0).map(p=>new V3(p.x,L.arrive.towers[0].y,p.z)),.032),cableMat));
+  L.load={x:L.ax+L.dx*4-L.px*8,z:L.az+L.dz*4-L.pz*8}});
+ Stations.build()
+}
 function updateChairs(t){
- const m=new T.Matrix4(),q=new T.Quaternion();
+ const m=new T.Matrix4(),q=new T.Quaternion(),cx=cam.position.x,cz=cam.position.z,riding=P.mode==='lift';
  for(const f of Object.values(fleet))f.count=f.farCount=0;
- for(const L of LIFTDATA){
-  const f=fleet[L.kind],yaw=Math.atan2(L.dx,L.dz);
-  for(let c=0;c<L.nch;c++){
-   let u=(t*L.speed+c*2*L.len/L.nch)%(2*L.len),sd=-1,yw=yaw;
-   if(u>L.len){u=2*L.len-u;sd=1;yw+=PI}
-   if(u<8||u>L.len-8||P.mode==='lift'&&P.lift===L&&sd===-1&&Math.abs(u-P.liftS)<9)continue;
-   const x=L.ax+L.dx*u+L.px*sd*2.5,z=L.az+L.dz*u+L.pz*sd*2.5,top=cableY(L,u);
-   const far=(x-cam.position.x)**2+(z-cam.position.z)**2;if(far>(MOBILE?850:1550)**2)continue;
-   if(L.kind==='tow'&&far>(MOBILE?210:390)**2)continue;
-   const y=L.kind==='tow'?Math.max(hAt(x,z)+1.2,top-4.1):rideHeight(L,u,x,z);
+ for(const R of liftTracks){
+  const f=fleet[R.kind],n=R.X.length,tow=R.kind==='tow',reach=(MOBILE?850:1550)**2;
+  for(let c=0;c<R.count;c++){
+   const at=((t/R.period+c/R.count)%1)*n,i=Math.min(n-1,at|0),j=(i+1)%n,k=at-i;
+   const x=lerp(R.X[i],R.X[j],k),z=lerp(R.Z[i],R.Z[j],k),far=(x-cx)**2+(z-cz)**2;
+   if(far>reach||tow&&far>(MOBILE?210:390)**2)continue;
+   if(riding&&P.lift.kind===R.kind&&(x-P.p.x)**2+(z-P.p.z)**2<(tow?16:30))continue;
+   const top=lerp(R.Y[i],R.Y[j],k),yw=R.W[i]+wrapA(R.W[j]-R.W[i])*k;
+   const y=tow?Math.max(hAt(x,z)+1.2,top-4.1):top-(R.kind==='cabin'?3.32:2.5);
    q.setFromAxisAngle(UPV,yw);m.compose(tv1.set(x,y,z),q,tv2.set(1,1,1));
    if(f.far&&far>FLEET_NEAR**2){f.far.setMatrixAt(f.farCount++,m);continue}
    f.batches[0].setMatrixAt(f.count,m);
-   if(L.kind==='tow'){const X=x+.83*Math.sin(yw),Z=z+.83*Math.cos(yw);m.compose(tv1.set(X,top,Z),q,tv2.set(1,1,1));f.batches[2].setMatrixAt(f.count,m);m.compose(tv1.set(X,y+1.42,Z),q,tv2.set(1,Math.max(.15,top-.69-y-1.42),1))}
+   if(tow){const X=x+.83*Math.sin(yw),Z=z+.83*Math.cos(yw);m.compose(tv1.set(X,top,Z),q,tv2.set(1,1,1));f.batches[2].setMatrixAt(f.count,m);m.compose(tv1.set(X,y+1.42,Z),q,tv2.set(1,Math.max(.15,top-.69-y-1.42),1))}
    if(f.batches[1])f.batches[1].setMatrixAt(f.count,m);f.count++
   }
  }
