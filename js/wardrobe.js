@@ -60,7 +60,7 @@ function dress(on,direct=false){
 function clothesKey(c){
  if(c==='KeyG'){dress(false);openPicker('mode');return}
  if(wardDirect&&['KeyO','KeyF','Escape','Enter','Space'].includes(c)){dress(false);return}
- if(['KeyI','KeyO','KeyF','Escape','Enter','Space'].includes(c)){dress(false);openPicker('gear');row=5;drawPicker();return}
+ if(['KeyI','KeyO','KeyF','Escape','Enter','Space'].includes(c)){dress(false);openPicker('gear');row=4;drawPicker();return}
  if(c==='KeyM'){dress(false);openMap();return}
  const n=Number(c.slice(-1)),move={KeyW:-3,KeyS:3,KeyA:-1,KeyD:1,ArrowUp:-3,ArrowDown:3,ArrowLeft:-1,ArrowRight:1}[c];
  if(n>=1&&n<=9)setKit(n-1);else if(move)setKit((wardIndex+move+OUTFITS.length)%OUTFITS.length)

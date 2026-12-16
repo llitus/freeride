@@ -172,34 +172,59 @@ function genTerrainMesh(){
   const shade=Math.min(.39,shelter*.26+dn*.115);
   TCOL[v*3]*=1-shade;TCOL[v*3+1]*=1-shade*.79;TCOL[v*3+2]*=1-shade*.48
  }
-  // Level of detail: each chunk has a full, half and quarter index list. A skirt hangs below
-  // every chunk edge and hides the small steps where two levels meet.
-  const CH=8,CS=N/CH,CV=CS+1,SB=CV*CV,SK=30;terrain=new T.Group();scene.add(terrain);
-  const edgeV=(s,k)=>s===0?k:s===1?CS*CV+k:s===2?k*CV:k*CV+CS;
-  const LODS=[1,2,4].map(st=>{const a=[];
-   for(let iz=0;iz<CS;iz+=st)for(let ix=0;ix<CS;ix+=st){const p=iz*CV+ix,b=p+st,c=p+st*CV,d=c+st;a.push(p,c,b,b,c,d)}
-   for(let s=0;s<4;s++)for(let k=0;k<CS;k+=st){const p=edgeV(s,k),q=edgeV(s,k+st),ps=SB+s*CV+k,qs=SB+s*CV+k+st;a.push(p,ps,q,q,ps,qs,p,q,ps,q,qs,ps)}
-   return new T.BufferAttribute(new Uint16Array(a),1)});
-  for(let cz=0;cz<CH;cz++)for(let cx=0;cx<CH;cx++){const NVC=SB+4*CV,P3=new Float32Array(NVC*3),N3=new Float32Array(NVC*3),C3=new Float32Array(NVC*3),A3=new Float32Array(NVC*3),E1=new Float32Array(NVC);
+  // The perimeter always uses every height sample. Triangular fans stitch
+  // coarse interior cells to the full border without hanging walls or gaps.
+  const CH=8,CS=N/CH,CV=CS+1,SB=CV*CV;terrain=new T.Group();scene.add(terrain);
+  const LODS=[1,2,4].map(st=>{
+   const a=[];
+   for(let iz=0;iz<CS;iz+=st)for(let ix=0;ix<CS;ix+=st){
+    const p=iz*CV+ix,b=p+st,c=p+st*CV,d=c+st;
+    if(st===1||ix>0&&iz>0&&ix+st<CS&&iz+st<CS){a.push(p,c,b,b,c,d);continue}
+    const mid=p+(CV+1)*st/2;
+    const edge=(start,step,fine)=>{
+     if(fine)for(let i=0;i<st;i++)a.push(start+i*step,start+(i+1)*step,mid);
+     else a.push(start,start+step*st,mid)
+    };
+    edge(p,CV,!ix);edge(c,1,iz+st===CS);edge(d,-CV,ix+st===CS);edge(b,-1,!iz)
+   }
+   return new T.BufferAttribute(new Uint16Array(a),1)
+  });
+  for(let cz=0;cz<CH;cz++)for(let cx=0;cx<CH;cx++){const NVC=SB,P3=new Float32Array(NVC*3),N3=new Float32Array(NVC*3),C3=new Float32Array(NVC*3),A3=new Float32Array(NVC*3),E1=new Float32Array(NVC);
   for(let j=0;j<CV;j++)for(let i=0;i<CV;i++){const sv=(cz*CS+j)*NV+cx*CS+i,s=sv*3,d=(j*CV+i)*3;E1[j*CV+i]=Math.min(GEDGE[sv],40);for(let k=0;k<3;k++){P3[d+k]=pos[s+k];N3[d+k]=nor[s+k];C3[d+k]=TCOL[s+k];A3[d+k]=CORD[s+k]}}
-   for(let s=0;s<4;s++)for(let k=0;k<CV;k++){const sv=edgeV(s,k),src=sv*3,d=(SB+s*CV+k)*3;E1[SB+s*CV+k]=E1[sv];for(let c=0;c<3;c++){P3[d+c]=P3[src+c];N3[d+c]=N3[src+c];C3[d+c]=C3[src+c];A3[d+c]=A3[src+c]}P3[d+1]-=SK}
    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P3,3));g.setAttribute('normal',new T.BufferAttribute(N3,3));g.setAttribute('color',new T.BufferAttribute(C3,3));g.setAttribute('aCord',new T.BufferAttribute(A3,3));g.setAttribute('aEdge',new T.BufferAttribute(E1,1));g.setIndex(LODS[0]);g.computeBoundingSphere();
    const m=new T.Mesh(g,TERRMAT);m.receiveShadow=true;terrain.add(m);
    m.userData={x0:axis[cx*CS],x1:axis[cx*CS+CS],z0:axis[cz*CS],z1:axis[cz*CS+CS],lod:0}}
   terrain.userData.lods=LODS}
 // Coarser index lists for distant chunks; the chunk under the camera always stays at full detail.
-const LOD_D=MOBILE?[430,950]:[700,1500];
+const LOD_D=MOBILE?[330,825]:[510,1230];
 function terrainLOD(p){if(!terrain)return;const L=terrain.userData.lods;
  for(const m of terrain.children){const u=m.userData,dx=Math.max(u.x0-p.x,0,p.x-u.x1),dz=Math.max(u.z0-p.z,0,p.z-u.z1),d=Math.hypot(dx,dz),
   l=d>LOD_D[1]+(u.lod===2?-60:60)?2:d>LOD_D[0]+(u.lod>=1?-60:60)?1:0;if(l!==u.lod){u.lod=l;m.geometry.setIndex(L[l])}}}
 
 function genRing(){
- const P=MOBILE?720:1024,K=MOBILE?74:80,R0=WORLD-3,R1=11500,pos=[],col=[],cor=[],idx=[];const tmp=[0,0,0];
+ const P=MOBILE?720:1024,K=MOBILE?74:80,R0=WORLD,R1=11500,pos=[],col=[],cor=[],idx=[];const tmp=[0,0,0];
  for(let k=0;k<=K;k++){const R=R0*Math.pow(R1/R0,k/K);
   for(let i=0;i<P;i++){const u=i/P*4,sd=Math.floor(u),f=u-sd;let x,z;
    if(sd===0){x=-R+2*R*f;z=-R}else if(sd===1){x=R;z=-R+2*R*f}else if(sd===2){x=R-2*R*f;z=R}else{x=-R;z=R-2*R*f}
-   const h=k===0?gridH(x,z)-.4:rawH(x,z);pos.push(x,h,z);cor.push(0,0,0)}}
+   const h=k===0?gridH(x,z):lerp(gridH(x,z),rawH(x,z),sstep(0,3,k));pos.push(x,h,z);cor.push(0,0,0)}}
  for(let k=0;k<K;k++)for(let i=0;i<P;i++){const a=k*P+i,b=k*P+(i+1)%P,c=a+P,d=b+P;idx.push(a,b,c,b,d,c)}
+ // Match the irregular border grid to the first coarse ring by triangulating a strip.
+ // First ring samples coincide with the old boundary only at corners, so replace those faces.
+ idx.splice(0,6*P);
+ for(let side=0;side<4;side++){
+  const offset=pos.length/3,steps=P/4;
+  for(let i=0;i<=N;i++){
+   const v=axis[i],w=axis[N-i],x=[v,WORLD,w,-WORLD][side],z=[-WORLD,v,WORLD,w][side];
+   pos.push(x,gridH(x,z),z);cor.push(0,0,0)
+  }
+  let j=0;
+  for(let i=0;i<N;i++){
+   const u=(axis[i+1]+WORLD)/(2*WORLD),k=offset+i;
+   const node=n=>P+(side*steps+n)%P;
+   while(j<steps&&((j+1)/steps<=u||i===N-1)){idx.push(k,node(j+1),node(j));j++}
+   idx.push(k,k+1,node(j))
+  }
+ }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
  const nm=g.attributes.normal;let up=0;for(let i=0;i<nm.count;i++)up+=nm.getY(i);if(up<0){for(let i=0;i<idx.length;i+=3){const t=idx[i+1];idx[i+1]=idx[i+2];idx[i+2]=t}g.setIndex(idx);g.computeVertexNormals()}
  const cc=new Float32Array(pos.length);
@@ -240,11 +265,23 @@ const M4=(x,y,z,sx=1,sy=1,sz=1,ry=0,rx=0,rz=0)=>new T.Matrix4().compose(new V3(x
 
 function orientFeat(kind,cx,cz,dx,dz,a0,a1,hw,fn,res){const cs=[[a0,-hw],[a0,hw],[a1,-hw],[a1,hw]].map(([a,l])=>[cx+dx*a-dz*l,cz+dz*a+dx*l]);
  return{kind,cx,cz,dx,dz,a0,a1,hw,fn,res,bb:[Math.min(...cs.map(c=>c[0])),Math.max(...cs.map(c=>c[0])),Math.min(...cs.map(c=>c[1])),Math.max(...cs.map(c=>c[1]))]}}
-function mkJump(cx,cz,dx,dz,kh,l,gap,land,hw){const tb=kh*.62;
- const fn=(x,z)=>{const rx=x-cx,rz=z-cz,al=rx*dx+rz*dz;if(al<-l||al>gap+land)return 0;const la=Math.abs(rz*dx-rx*dz),ww=al<0?hw:hw+.6;if(la>ww+1.6)return 0;
-  let h;if(al<0){const s=(al+l)/l;h=kh*s*s}else if(land<=0)return 0;else if(al<gap)h=tb;else{const s=(al-gap)/land;h=tb*(.5+.5*Math.cos(s*PI))}
-  return la<ww?h:h*(1-sstep(ww,ww+1.6,la))};
- const f=orientFeat('jump',cx,cz,dx,dz,-l-1,(land>0?gap+land:0)+1,hw+2.8,fn,.42);f.kh=kh;f.l=l;return f}
+function mkJump(cx,cz,dx,dz,kh,l,gap,land,hw){
+ const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;
+ const lip=Math.min(1.7,.64*kh+.17),table=kh*.59,end=land>0?gap+land:Math.max(2.4,kh*2.35);
+ const fn=(x,z)=>{
+  const rx=x-cx,rz=z-cz,al=rx*dx+rz*dz;
+  if(al<=-l||al>=end)return 0;
+  const la=Math.abs(rz*dx-rx*dz),ww=hw+.5*sstep(0,lip,al);
+  if(la>=ww+1.6)return 0;
+  let h;
+  if(al<0){const t=(al+l)/l;h=kh*t*t}
+  else if(!land)h=kh*(1-sstep(0,end,al));
+  else h=lerp(kh,table,sstep(0,lip,al))*(1-sstep(gap,end,al));
+  return h*(1-sstep(ww,ww+1.6,la))
+ };
+ const f=orientFeat('jump',cx,cz,dx,dz,-l-1,end+1,hw+2.8,fn,.38);
+ f.kh=kh;f.l=l;f.resA=.27;return f
+}
 function mkRoller(cx,cz,dx,dz,kh,L,hw){const fn=(x,z)=>{const rx=x-cx,rz=z-cz,al=rx*dx+rz*dz;if(Math.abs(al)>L/2)return 0;const la=Math.abs(rz*dx-rx*dz);if(la>hw+5)return 0;return kh*.5*(1+Math.cos(TAU*al/L))*(la<hw?1:1-sstep(hw,hw+5,la))};
  return orientFeat('roller',cx,cz,dx,dz,-L/2-1,L/2+1,hw+6,fn,1)}
 function mkPillow(cx,cz,kh,R){const fn=(x,z)=>{const r2=((x-cx)**2+(z-cz)**2)/(R*R);if(r2>=1)return 0;const q=1-r2;return kh*q*q};return orientFeat('pillow',cx,cz,1,0,-R-1,R+1,R+1,fn,.8)}
@@ -279,12 +316,13 @@ function mkMoguls(cx,cz,dx,dz,L,hw,A){const fn=(x,z)=>{const rx=x-cx,rz=z-cz,al=
 const C_LIP=lin('#3a7bd5'),C_ROCKF=lin('#4a4541');
 function buildOverlay(f){
  const na=Math.ceil((f.a1-f.a0)/(f.resA||f.res))+1,nl=Math.ceil(2*f.hw/f.res)+1,cnt=na*nl,pos=new Float32Array(cnt*3),nor=new Float32Array(cnt*3),col=new Float32Array(cnt*3),cor=new Float32Array(cnt*3),e=.2;
- for(let i=0;i<na;i++)for(let j=0;j<nl;j++){const al=f.a0+(f.a1-f.a0)*i/(na-1),la=-f.hw+2*f.hw*j/(nl-1),x=f.cx+f.dx*al-f.dz*la,z=f.cz+f.dz*al+f.dx*la,v=i*nl+j;
+ for(let i=0;i<na;i++)for(let j=0;j<nl;j++){const peak=f.kh?Math.round(-f.a0*(na-1)/(f.a1-f.a0)):0;
+  const al=peak>0?(i<=peak?f.a0*(1-i/peak):f.a1*(i-peak)/(na-1-peak)):f.a0+(f.a1-f.a0)*i/(na-1),la=-f.hw+2*f.hw*j/(nl-1),x=f.cx+f.dx*al-f.dz*la,z=f.cz+f.dz*al+f.dx*la,v=i*nl+j;
   const fh=featH(x,z);pos[v*3]=x;pos[v*3+1]=gridH(x,z)+fh+.012;pos[v*3+2]=z;
   const gx=bil(TGX,x,z)+(featH(x+e,z)-featH(x-e,z))/(2*e),gz=bil(TGZ,x,z)+(featH(x,z+e)-featH(x,z-e))/(2*e),l=Math.hypot(gx,1,gz);
   nor[v*3]=-gx/l;nor[v*3+1]=1/l;nor[v*3+2]=-gz/l;
   let r=bil(TCOL,x,z,3,0),g=bil(TCOL,x,z,3,1),b=bil(TCOL,x,z,3,2);
-  if(f.kind==='jump'&&al>-.35&&al<.05&&Math.abs(la)<f.hw+.2&&fh>.2){r=C_LIP.r;g=C_LIP.g;b=C_LIP.b}
+  if(f.kind==='jump'&&al>-.24&&al<.05&&Math.abs(la)<f.hw-2.65&&fh>.2){r=C_LIP.r;g=C_LIP.g;b=C_LIP.b}
   if(f.kind==='pipe'){const d=Math.abs(la)-PIPE.F-PIPE.R;if(d>-.12&&d<.45&&fh>1){r=C_LIP.r;g=C_LIP.g;b=C_LIP.b}else if(d<0&&fh>.05){const k=.06*sstep(0,PIPE.R,fh);r*=1-k;g*=1-k*.6}}
   if(f.kind==='cliff'){const k=sstep(1.1,2.2,Math.hypot(gx,gz))*sstep(.5,1.2,fh);r=lerp(r,C_ROCKF.r,k);g=lerp(g,C_ROCKF.g,k);b=lerp(b,C_ROCKF.b,k)}
   col[v*3]=r;col[v*3+1]=g;col[v*3+2]=b;const vi=vIdx(x,z);cor[v*3]=CORD[vi*3];cor[v*3+1]=CORD[vi*3+1];cor[v*3+2]=CORD[vi*3+2]}
@@ -371,19 +409,19 @@ function rockMat(){const m=new T.MeshStandardMaterial({vertexColors:true,roughne
    float detail=1.-smoothstep(24.,85.,length(vViewPosition));
    float n1=rockN(vRockW*.45),n2=rockN(vRockW*1.6+3.1),n3=.5,n4=.5;
    if(detail>0.){n3=mix(.5,rockN(vRockW*6.5),detail);n4=mix(.5,rockN(vRockW*19.),detail);}
-   // Light mineral seams: rare, short and winding. No regular layers any more, they read as stripes from afar.
-   float seam=abs(rockN(vRockW*.62+n2*.8+21.)-.5),vein=(1.-smoothstep(.004,.02,seam))*smoothstep(.6,.78,rockN(vRockW*.21+40.));
-   vec3 rock=mix(vec3(.09,.088,.085),vec3(.3,.29,.27),n1*.6+n2*.4);
-   rock*=.82+.22*n3+.12*n4;
-   float tone=rockN(vRockW*.19+7.)*.6+n1*.4;
-   rock=mix(rock,vec3(.49,.46,.39),vein*detail*.2);
-   rock*=mix(vec3(.79,.86,1.),vec3(1.07,.99,.86),smoothstep(.27,.75,n1));
-   rock*=.84+.34*smoothstep(.3,.72,tone);
-   float crack=(1.-smoothstep(.0,.022,abs(rockN(vRockW*.8+n2*.6)-.5)))*smoothstep(.55,.72,rockN(vRockW*.25+5.));
-   rock=mix(rock,vec3(.03,.028,.026),crack*.3);
+   float hz=vRockW.y+.27*vRockW.x-.14*vRockW.z+.21*n2+.065*n3;
+   float bed=rockN(vec3(vRockW.x*.63,hz*5.4,vRockW.z*.42));
+   float vein=smoothstep(.68,.77,bed)*smoothstep(.33,.75,n2);
+   float shard=rockN(vec3(vRockW.x*2.7+.17*n3,hz*.97,vRockW.z*1.92));
+   float crack=(1.-smoothstep(.006,.036,abs(shard-.37)))*smoothstep(.36,.68,bed);
+   vec3 rock=mix(vec3(.068,.073,.085),vec3(.305,.288,.253),n1*.54+n2*.32+bed*.14);
+   rock*=.65+.32*bed+.225*n3+.145*n4;
+   rock=mix(rock,vec3(.58,.55,.49),vein*detail*.28);
+   rock*=mix(vec3(.83,.9,1.),vec3(1.07,1.,.89),smoothstep(.24,.76,n1));
+   rock*=1.-.64*crack*detail;
    float li=smoothstep(.7,.78,rockN(vRockW*2.2+11.)*.7+n4*.3)*smoothstep(-.3,.2,fn.y);
    rock=mix(rock,vec3(.13,.135,.1)*(.85+.3*n4),li*.5);
-   float sn=smoothstep(.55,.78,fn.y+(n2-.5)*.4+(n3-.5)*.12);
+   float sn=smoothstep(.48,.8,fn.y+(n2-.5)*.32+(n3-.5)*.12+(bed-.5)*.14-.075*fn.x);
    vec3 snowC=vec3(.8,.86,.95)*(.93+.07*n3);
    float dampStone=smoothstep(.22,.62,fn.y)*(1.-sn);
    rock*=1.-.22*dampStone;
@@ -520,7 +558,7 @@ function tileRocks(src,count,seed){
  const groups=new Map(),farGeo=rockGeo(seed,MOBILE?0:1),farMat=new T.MeshLambertMaterial({vertexColors:true});
  for(let i=0;i<count;i++){
   const m=new T.Matrix4();src.getMatrixAt(i,m);
-  const a=m.elements,key=Math.floor(a[12]/850)+','+Math.floor(a[14]/850);
+  const a=m.elements,key=Math.floor(a[12]/630)+','+Math.floor(a[14]/630);
   if(!groups.has(key))groups.set(key,[]);
   groups.get(key).push(m)
  }
@@ -546,12 +584,12 @@ function rockLOD(p){
  }
 }
 // Distant tree tiles swap to pictures of the same trees (js/trees.js).
-const TREE_FAR=MOBILE?380:620,TREE_NEAR=MOBILE?170:330;
+const TREE_FAR=MOBILE?380:620,TREE_NEAR=MOBILE?155:270;
 function treeLOD(p){for(const t of TREE_TILES){const dx=Math.max(t.x0-p.x,0,p.x-t.x1),dz=Math.max(t.z0-p.z,0,p.z-t.z1),f=Math.hypot(dx,dz)>TREE_NEAR+(t.f?-30:30);if(f!==t.f){t.f=f;t.near.visible=!f;t.far.visible=f}}
  for(const f of EXTF){const v=Math.hypot(f.cx-p.x,f.cz-p.z)<TREE_FAR;if(f.mesh.visible!==v)f.mesh.visible=v}}
 
 // Start and finish gates: where no other run is close, so gates of runs sharing a station do not overlap.
-function gateS(p,s,dir){return s}
+function gateS(p,s,dir){return (dir>0?p._start:p._fin)??s}
 const finS=p=>p._fin??(p._fin=gateS(p,p.L-26,-1));
 // Runs never run on top of each other: where a run follows an earlier one too closely, it is pushed sideways,
 // smoothly and only there. A real crossing (the other run changes sides) stays a crossing. Near either run's

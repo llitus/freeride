@@ -1,38 +1,7 @@
-// Freeride · Everything that brings the Gipfelstube to life: the band (synthesised, own tune), innkeeper,
+// Freeride · Everything that brings the Gipfelstube to life: live radio, innkeeper,
 // regulars, fireplace, disco ball, darts board and the smoking chimney. js/lodge.js places and drives it.
 const Apres=(()=>{
- // ---------- Music: the songs and the singers live in js/band.js, here they are scheduled a moment ahead ----------
- const SONGS=Band.SONGS;
- let song=SONGS[0],eighth=30/song.bpm,bus=null,tone=null,next=0,step=0,started8=0;
- function start(i){song=SONGS[i%SONGS.length];eighth=30/song.bpm;step=0}
- // Full band inside; outside loudspeakers on the terrace: clear by the door, only the beat further down the slope.
- function audio(){
-  const c=AC.ctx;if(!c)return;
-  const inn=Lodge.inside(),d=inn?0:Math.hypot(P.p.x-16,P.p.z-983),quiet=!started||paused||naming||document.hidden;
-  const far=clamp((d-10)/120,0,1),vol=quiet?0:inn?.85:d<130?.72*(1-far)**1.7:0;
-  if(!bus){
-   if(!vol)return;
-   bus=c.createGain();bus.gain.value=0;tone=c.createBiquadFilter();tone.type='lowpass';tone.frequency.value=400;
-   const press=c.createDynamicsCompressor();press.threshold.value=-16;press.ratio.value=5;
-   tone.connect(press);press.connect(bus);bus.connect(AC.master);
-   Band.use(c,tone)
-  }
-  const t=c.currentTime;
-  bus.gain.setTargetAtTime(vol,t,.22);tone.frequency.setTargetAtTime(inn?11000:lerp(3400,320,Math.sqrt(far)),t,.15);
-  if(!vol){next=0;return}
-  if(next<t)next=t+.06;
-  while(next<t+.4){
-   Band.play(song,step,next);started8++;next+=eighth;
-   if(++step>=song.len){start(SONGS.indexOf(song)+1);if(Lodge.inside())title()}
-  }
- }
- const title=()=>toast('♪  '+song.name);
- // The next song starts right away (N in the hut).
- function skip(){start(SONGS.indexOf(song)+1);title()}
- // Words of the line that is being sung right now, or null.
- const words=()=>AC.ctx&&next?Band.line(song,Math.floor(step-(next-AC.ctx.currentTime)/eighth)):null;
- // Beats since the music began. Dancers follow the band when it can be heard.
- const beat=()=>AC.ctx&&next?(started8-(next-AC.ctx.currentTime)/eighth)/2:time*song.bpm/60;
+ const {audio,beat,skip,title,SONGS}=Band;
  function ping(list,vol=.16){
   const c=AC.ctx;if(!c||!AC.master)return;const t=c.currentTime;
   for(const [f,at,dur,type] of list){
@@ -211,5 +180,5 @@ const Apres=(()=>{
    s.scale.setScalar(.8+u*4.2);s.material.opacity=(dark?.22:.5)*Math.min(1,u*7)*(1-u)
   })
  }
- return {audio,beat,skip,title,words,songs:SONGS,clink,thud,hic,fanfare,mug,host,guests,fireplace,board,score,disco,chimney,smoke,BOARD_R:R}
+ return {audio,beat,skip,title,songs:SONGS,clink,thud,hic,fanfare,mug,host,guests,fireplace,board,score,disco,chimney,smoke,BOARD_R:R}
 })();

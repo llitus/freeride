@@ -3,7 +3,7 @@
 const Lodge=(()=>{
  const X=16,Z=988,front=Z-5,limit=10,seconds=75,BX=6.28,BZ=-2.95;
  // Prices are checked again on the server (ITEMS in cloudflare/worker.js).
- const MENU={beer:{price:5000},cocoa:{price:5000},round:{price:10000}};
+ const MENU={beer:{price:10000},cocoa:{price:5000},round:{price:10000}};
  const tables=[[-4,1.35],[4,1.35]],chairs=[-3.1,-1.7,1.7,3.1];
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const room=new T.Scene(),eye=new T.PerspectiveCamera(54,1,.05,45);
@@ -379,7 +379,7 @@ const Lodge=(()=>{
   if(level&&!motion.matches&&!game)reel(eye,1);else eye.zoom=1;
   eye.updateProjectionMatrix();
   const exposure=renderer.toneMappingExposure;renderer.toneMappingExposure=.78;
-  renderer.render(room,eye);renderer.toneMappingExposure=exposure;haze(dt);hud();lyrics()
+  try{renderer.render(room,eye)}finally{renderer.toneMappingExposure=exposure}haze(dt);hud()
  }
  // ---------- What the beer does. The first ones are already noticeable, ten are a real handful. ----------
  const effect=()=>level?(level/limit)**.7:0;
@@ -396,19 +396,12 @@ const Lodge=(()=>{
   if(foggy<.02){if(!ghost.hidden){ghost.hidden=true;gl.style.filter='';foggy=0}return}
   const t=time,w=foggy*(.68+.32*Math.sin(t*.62));
   gl.style.filter='blur('+(w*w*2.8).toFixed(2)+'px) saturate('+(1+.6*w).toFixed(2)+') hue-rotate('+(14*w*Math.sin(t*.7)).toFixed(1)+'deg)';
-  const gw=MOBILE?360:640,gh=Math.max(1,Math.round(gw*innerHeight/innerWidth));
+  const gw=MOBILE?360:640,gh=clamp(Math.round(gw*innerHeight/Math.max(1,innerWidth)),1,2048);
   if(ghost.width!==gw||ghost.height!==gh){ghost.width=gw;ghost.height=gh}
   gx.globalAlpha=ghost.hidden?1:1-Math.exp(-Math.max(dt,.001)*lerp(16,5,w));gx.drawImage(gl,0,0,gw,gh);ghost.hidden=false;
   const a=motion.matches?0:w;
   ghost.style.opacity=(.14+.4*w).toFixed(2);
   ghost.style.transform='translate('+(a*3.6*Math.sin(t*1.3)).toFixed(2)+'%,'+(a*1.7*Math.sin(t*.9+1)).toFixed(2)+'%) rotate('+(a*2.4*Math.sin(t*.77)).toFixed(2)+'deg) scale('+(1+.07*a).toFixed(3)+')'
- }
- // Words on the wall: the line being sung, and the next one.
- let lastSong='';
- function lyrics(){
-  const l=game?null:Apres.words(),s=l?l.join('|'):'';if(s===lastSong)return;lastSong=s;
-  const box=$('lyric');box.hidden=!l;if(!l)return;
-  const [a,b,c]=box.children;a.textContent=l[0];b.textContent=l[1];c.textContent=l[2]
  }
  async function order(item='beer'){
   const it=MENU[item];
@@ -441,7 +434,7 @@ const Lodge=(()=>{
   }
   const full=level>=limit,no=busy||!!slide||sip>0;
   if(z==='bar'){
-   add('KeyF',full?'Beer · limit reached':'Beer · 5,000',full?'Bier · Limit erreicht':'Bier · 5.000',no||full||w<MENU.beer.price);
+   add('KeyF',full?'Beer · limit reached':'Beer · 10,000',full?'Bier · Limit erreicht':'Bier · 10.000',no||full||w<MENU.beer.price);
    add('KeyC','Hot chocolate · 5,000','Kakao · 5.000',no||w<MENU.cocoa.price);
    add('KeyR','Round for all · 10,000','Lokalrunde · 10.000',no||full||w<MENU.round.price)
   }else if(z==='darts')add('KeyF','Play darts','Darts spielen');

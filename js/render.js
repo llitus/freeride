@@ -1,9 +1,21 @@
 // Freeride · Renderer, lights, sky, stars and snow materials
-const renderer=new T.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,MOBILE?1.25:1.6));renderer.setSize(innerWidth,innerHeight);
+function createRenderer(){
+ const canvas=$('gl');
+ try{return new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}
+ catch(first){
+  try{return new T.WebGLRenderer({canvas,antialias:false})}
+  catch(err){
+   $('lmsg').textContent='WebGL unavailable · Hardwarebeschleunigung im Browser prüfen und neu laden.';
+   throw err
+  }
+ }
+}
+const renderer=createRenderer(),viewAspect=()=>Math.max(1,innerWidth)/Math.max(1,innerHeight);
+function screenLimit(){return Math.min(devicePixelRatio||1,MOBILE?1.5:1.75,Math.sqrt((MOBILE?3400000:7200000)/Math.max(1,innerWidth*innerHeight)))}
+renderer.setPixelRatio(Math.min(screenLimit(),MOBILE?1.25:1.6));renderer.setSize(Math.max(1,innerWidth),Math.max(1,innerHeight));
 renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
-const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,innerWidth/innerHeight,.1,12000);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(62,viewAspect(),.1,12000);
 scene.fog=new T.FogExp2(0xcfe0f2,.00016);
 const hemi=new T.HemisphereLight(0xbdd6ff,0xf4f7ff,.8);scene.add(hemi);
 const sun=new T.DirectionalLight(0xfff1dc,2.6);sun.castShadow=true;sun.shadow.mapSize.set(MOBILE?1024:2048,MOBILE?1024:2048);
@@ -22,13 +34,18 @@ float cloudField(vec2 p){
 }
 void main(){vec3 d=normalize(vDir);float h=d.y;vec3 c=mix(hor,top,pow(clamp(h,0.,1.),.42));c=mix(c,hor*.82,clamp(-h*5.,0.,1.));
 float s=max(dot(d,sunDir),0.);
+ float twilight=(1.-smoothstep(.2,.48,sunDir.y))*(1.-night);
+ float belt=exp(-abs(h-.04)*6.)*twilight;
+ c=mix(c,vec3(.69,.78,.96),.23*belt*(1.-s));
+ c+=vec3(.34,.112,.032)*belt*pow(s,4.);
 if(h>.018){
  vec2 p=d.xz/(h+.08)*vec2(2.6,4.4);
  mat2 turn=mat2(1.73,1.12,-1.12,1.73);
  float n=.54*cloudField(p)+.255*cloudField(turn*p)+.14*cloudField(turn*turn*p)+.065*cloudField(turn*turn*turn*p);
- float density=smoothstep(.49,.74,n)*smoothstep(.018,.19,h);
+ float wisps=cloudField(p*vec2(.65,3.8)+n*1.6);
+ float density=smoothstep(.48,.73,n*.9+.1*wisps)*smoothstep(.018,.19,h);
  vec3 light=mix(hor*.77,sunCol*1.35,.27+pow(s,5.)*.65);
- c=mix(c,light,density*(.67-.46*night));
+ c=mix(c,light*(.91+.14*wisps),density*(.62-.46*night));
  c+=sunCol*pow(s,13.)*.24*(1.-night);
 }
 c+=sunCol*(pow(s,6.)*.22+pow(s,60.)*.35)*(1.-night*.75);c+=sunCol*smoothstep(.99955,.9998,s)*mix(9.,1.6,night);
@@ -87,12 +104,18 @@ if(bare>.02){
  // Detail smaller than a pixel would only flicker: it fades out with distance and the big forms take over.
  float f1=smoothstep(450.,1500.,cdist),f2=smoothstep(260.,900.,cdist),f3=smoothstep(70.,260.,cdist),f4=smoothstep(25.,90.,cdist);
  float r0=RK3(.041,2.),r1=mix(RK3(.17,0.),r0,f1*.9),r2=mix(RK3(.61,9.),r0,f2),r3=f3<1.?mix(RK3(2.3,4.),.5,f3):.5,r4=f4<1.?mix(RK3(7.1,13.),.5,f4):.5;
- float slab=r1*.42+r2*.33+r3*.17+r4*.08;
- rockA=smoothstep(.43,.56,bare+(slab-.5)*1.15);
- rockH=r2*1.1+abs(r3-.5)*.7+r4*.12;
+ // Bent bedding planes fracture along the slope rather than circling noise cells.
+ float az=vWp.x*.81-vWp.z*.59;
+ float bed=vWp.y+.18*az+.07*vWp.z+1.8*r1+.36*r2+.085*r3;
+ float strata=vn2(vec2(bed*1.65,az*.095+r0));
+ float fissure=(1.-smoothstep(.015,.085,abs(strata-.29)))*smoothstep(.4,.8,r1)*(1.-f3);
+ float slab=r1*.35+r2*.28+r3*.14+r4*.065+strata*.165;
+ float ledge=smoothstep(.47,.86,wn.y+.18*(r1-.5));
+ rockA=smoothstep(.22-.13*f1,.65+.12*f1,bare+(slab-.5)*.88-.16*ledge);
+ rockH=.34*r2+.12*r3+.05*r4+.115*strata-.055*fissure;
  vec3 stone=mix(vec3(.105,.1,.096),vec3(.215,.205,.19),smoothstep(.22,.78,r1*.4+r2*.3+r0*.3));
  stone*=.66+.4*r3+.28*r4;
- stone*=1.-.3*smoothstep(.12,.0,abs(r3-.5))*(1.-f3);
+ stone*=mix(.78,1.13,strata)*(1.-.47*fissure);
  vec3 snowy=mix(vec3(.8,.87,.95),diffuseColor.rgb/max(.001,diffuseColor.b)*.9,.25);
  diffuseColor.rgb=mix(mix(diffuseColor.rgb,snowy,smoothstep(0.,.3,bare)),stone,rockA);
 }
@@ -103,11 +126,19 @@ float powder=1.-wide;
 #else
 float powder=1.-gr;
 #endif
-float blueShade=powder*(.12*drift+.08*nz);
+float blueShade=powder*(.15*drift+.075*nz);
+ float dune=vn2(vec2(slopeUV.x*.115,slopeUV.y*.42)+vec2(drift,nz)*.55);
+ vec3 snowLight=mix(vec3(.84,.923,1.),vec3(1.05,1.05,1.),smoothstep(.18,.83,dune*.65+drift*.35));
+ diffuseColor.rgb*=mix(vec3(1.),snowLight,powder*(1.-rockA));
 // Wind drifts and blue shade belong to the snow, not to bare rock.
 diffuseColor.rgb*=mix(mix(vec3(.79,.875,1.),vec3(1.),.38+blueShade*2.7)*(.935+.1*nz),vec3(1.),rockA);
 vec2 stripeDir=normalize(vec2(-vCord.y,vCord.x)+vec2(.0001));
-float cs=sin(dot(vWp.xz,stripeDir)*7.5);
+float laneCoord=dot(vWp.xz,stripeDir);
+ float cs=sin(laneCoord*7.5);
+ float cord=laneCoord*66.;
+ float resolved=1.-smoothstep(1.1,3.4,fwidth(cord));
+ float ribs=pow(.5+.5*cos(cord),3.)*resolved;
+ diffuseColor.rgb*=1.-gr*(.084*ribs+.021*vn2(slopeUV*8.6))*(1.-rockA);
 diffuseColor.rgb*=1.-gr*.03*cs*smoothstep(2.,7.,cdist)*(1.-smoothstep(14.,45.,cdist));`)
   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 float closeSnow=(1.-smoothstep(6.,34.,cdist))*(1.-rockA);
@@ -120,8 +151,8 @@ if(rockA>.05&&cdist<420.){
 if(closeSnow>.001){
  float ripple=vn2(slopeUV*vec2(3.2,12.))-0.5;
  float grain=vn2(vWp.xz*34.)-.5;
- float groove=sin(dot(vWp.xz,stripeDir)*35.)*(1.-smoothstep(4.,15.,cdist));
- vec2 bump=mix(vec2(ripple*.11,grain*.071),stripeDir*groove*.055+vec2(grain*.04),gr);
+ float groove=sin(cord)*resolved;
+ vec2 bump=mix(vec2(ripple*.102+(dune-.5)*.058,grain*.062),stripeDir*groove*.109+vec2(grain*.038),gr);
 #ifdef USE_EDGE
  bump+=heap*.16*vec2(vn2(vWp.xz*3.1)-.5,vn2(vWp.xz*3.1+19.)-.5);
 #endif
@@ -130,7 +161,7 @@ if(closeSnow>.001){
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 vec2 sc=mod(floor(vWp.xz*22.),997.)+vec2(17.,31.);
 float spk=fract(sin(dot(sc,vec2(12.9898,78.233)))*43758.5453);
-totalEmissiveRadiance+=vec3(step(.996,spk)*(.45+.55*pow(abs(dot(normal,normalize(vViewPosition))),2.))*smoothstep(1.5,4.,cdist)*(1.-smoothstep(5.,24.,cdist))*1.4*sparkle);`)};
+totalEmissiveRadiance+=vec3(step(.997,spk)*(1.-rockA)*(.45+.55*pow(abs(dot(normal,normalize(vViewPosition))),2.))*smoothstep(1.5,4.,cdist)*(1.-smoothstep(5.,24.,cdist))*1.4*sparkle);`)};
  return m}
 const TERRMAT=snowMat(false,true),OVMAT=snowMat(true);
 

@@ -1,7 +1,7 @@
 // Freeride · On foot: the fourth choice next to ski, snowboard and snowmobile (gear.board===3), since 1.8.4.
 // The rider keeps P.mode 'ski' on the ground, so lifts, the Gipfelstube, the map and multiplayer work as usual.
 // W walks, Shift runs (on a phone the stick always runs), S steps back, A D turn, Space jumps.
-const FOOT={walk:2.3,run:5.6,back:1.4,jump:3.7};
+const FOOT={walk:4.6,run:6.5,back:1.4,jump:3.7};
 const isFoot=()=>gear.board===3,noTimes=()=>gear.board>1;
 function stepFoot(h,jump){
  const p=P.p,v=P.v,n=normalAt(p.x,p.z,P.n,.55),deep=1-groomAt(p.x,p.z),hs0=Math.hypot(v.x,v.z),buzz=Lodge.effect;P.snowG=1-deep;
@@ -39,11 +39,21 @@ function footSlope(AN,n,yaw,dt){
  AN.gz=lerp(AN.gz||0,clamp(-(n.x*fx+n.z*fz)/ny,-.9,.9),k);AN.gx=lerp(AN.gx||0,clamp(-(n.x*fz-n.z*fx)/ny,-.9,.9),k)
 }
 // One soft crunch and a little snow for every step.
-let footHalf=0;
-function footSteps(){
- const half=Math.sin(AN.gait||0)>0?1:0;if(half===footHalf)return;footHalf=half;
- const sp=P.v.length();if(sp<.5)return;const s=half?1:-1,deep=1-P.snowG,fx=Math.sin(P.yaw),fz=Math.cos(P.yaw);
- burst((MOBILE?1:2)+(sp>3.5?3:0)+Math.round(deep*3),tv1.set(P.p.x+fx*.25+s*fz*.12,P.p.y+.03,P.p.z+fz*.25-s*fx*.12),tv2.set(P.v.x*.2,.5,P.v.z*.2),.45+.12*sp,.16);
+const solePos=new V3(),soleDir=new V3();
+function footSteps(actor,local){
+ const a=actor.AN,sp=actor.P.v.length();
+ const half=Math.cos(a.gait||0)>0?1:0,prev=a.contact;
+ a.contact=half;if(prev===half||prev==null||sp<.42)return;
+ const boot=actor.SK.ski[half];
+ boot.updateWorldMatrix(true,false);
+ solePos.set(0,.028,-.005).applyMatrix4(boot.matrixWorld);
+ soleDir.set(0,0,1).transformDirection(boot.matrixWorld);soleDir.y=0;soleDir.normalize();
+ const {x,z}=solePos,y=hAt(x,z),deep=1-groomAt(x,z);
+ if(Math.abs(solePos.y-y)>.27||!snowHere(x,z))return;
+ const mark=(side)=>trkSeg('sole','foot',x+side*.23*soleDir.x,z+side*.23*soleDir.z,.212,.87+.58*deep,0,!!half);
+ mark(-1);mark(1);delete trPrev.sole;
+ if(!local)return;
+ burst((MOBILE?1:2)+(sp>3.5?2:0)+Math.round(deep*3),tv1.set(x,y+.03,z),tv2.set(P.v.x*.2,.5,P.v.z*.2),.36+.09*sp,.105);
  const c=AC.ctx;if(!c||!AC.wind)return;
  const t=c.currentTime,o=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();o.buffer=AC.noise;if(!o.buffer)return;
  f.type='bandpass';f.frequency.value=lerp(1500,700,deep)*(half?1:.9);f.Q.value=.7;const vol=.1+.03*Math.min(4,sp);

@@ -1,13 +1,14 @@
 // Freeride · Time of day and audio
 const TOD=[
  {name:'Bluebird day',el:29,az:-51,sun:'#fff0d6',si:2.24,top:'#255ea4',hor:'#c4ddf7',hs:'#b6d6ff',hg:'#c1d5f3',hi:.79,exp:.83,fog:.000255,night:0,win:.12,lamp:0},
- {name:'Golden Hour',el:11,az:-96,sun:'#ffc28a',si:2.42,top:'#4568a2',hor:'#ffd0a6',hs:'#a6bee7',hg:'#ffe0cf',hi:.69,exp:.96,fog:.000255,night:.15,win:1.55,lamp:0},
+ {name:'Golden Hour',el:11,az:-96,sun:'#ffc792',si:2.29,top:'#426999',hor:'#ffcb9d',hs:'#a9c5ed',hg:'#f7ddcf',hi:.72,exp:.95,fog:.000242,night:.15,win:1.55,lamp:0},
  {name:'Moonlit night',el:40,az:30,sun:'#a6bfff',si:.55,top:'#030914',hor:'#15254a',hs:'#2b3e68',hg:'#47577a',hi:.38,exp:1.35,fog:.00032,night:1,win:3.2,lamp:1.8}];
 const sunDir=new V3();
 function applyTOD(){const d=TOD[tod],e=d.el*PI/180,a=d.az*PI/180;sunDir.set(Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*Math.cos(a));
  rimLight.color.copy(lin(d.sun)).lerp(new T.Color(1,1,1),.42);rimLight.intensity=d.night>.5?.77:2.15;sun.color.copy(lin(d.sun));sun.intensity=d.si*(snowing?.45:1);hemi.color.copy(lin(d.hs));hemi.groundColor.copy(lin(d.hg));hemi.intensity=d.hi*(snowing?1.15:1);
  const hor=lin(d.hor),top=lin(d.top);if(snowing){top.lerp(hor,.6);hor.lerp(new T.Color(.6,.65,.72),d.night?0:.35)}
- skyU.top.value.copy(top);skyU.hor.value.copy(hor);skyU.sunDir.value.copy(sunDir);skyU.sunCol.value.copy(lin(d.sun));skyU.night.value=d.night;scene.fog.color.copy(hor);scene.fog.density=d.fog*(snowing?3.2:1);
+ skyU.top.value.copy(top);skyU.hor.value.copy(hor);skyU.sunDir.value.copy(sunDir);skyU.sunCol.value.copy(lin(d.sun));skyU.night.value=d.night;// A warm solar horizon and cooler distant terrain share the same daylight.
+ scene.fog.color.copy(hor).lerp(lin('#adcaec'),d.night===.15?.16:d.night===0?.12:0);scene.fog.density=d.fog*(snowing?3.2:1);
  renderer.toneMappingExposure=d.exp;stars.visible=d.night>.5&&!snowing;WINMAT.emissiveIntensity=d.win;SK.lamp.intensity=d.lamp;SPARK.value=d.night?.4:1;partU.uCol.value.copy(lin(d.night?'#8ea2c8':'#f4f8ff'))}
 
 const AC={ctx:null,on:store.get('fs3d_snd',true)};const sfx={pop(){},land(){},chime(){},grind(){}};

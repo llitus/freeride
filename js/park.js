@@ -1,5 +1,9 @@
 // Freeride · Gates, forests, tunnels with sponsor posters, piste dressing, ski jump and feature placement
-const GATES=[];
+const GATES=[],signBatches=[];
+function localBatch(mesh,transforms,range){
+ mesh.frustumCulled=false;scene.add(mesh);
+ signBatches.push({mesh,transforms,limit:range*range})
+}
 function mountainWoods(L){
  for(const p of PISTES.slice(15)){
   if(p.waldpark){waldWoods(p,L);continue}
@@ -109,42 +113,56 @@ function iceGalleries(){
   }
  }
  for(const [list,geo] of [[parts.links,bannerGeos().link],[parts.plates,bannerGeos().plate]]){
-  const mesh=new T.InstancedMesh(geo,parts.metal,list.length);list.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.frustumCulled=false;scene.add(mesh)
+  const mesh=new T.InstancedMesh(geo,parts.metal,list.length);localBatch(mesh,list,MOBILE?120:245)
  }
- // Arrows mark bends and remaining distance, including on the free ride.
+ // The sign faces downhill traffic. Mounting hardware stays behind the reflective face.
+ const frames=[],faces=[[],[]],box=new T.BoxGeometry(),shaft=new T.CylinderGeometry(.065,.078,3.04,10);
+ const outline=new T.Shape();
+ outline.moveTo(-1.72,-.9);outline.lineTo(1.72,-.9);outline.quadraticCurveTo(1.9,-.9,1.9,-.72);
+ outline.lineTo(1.9,.72);outline.quadraticCurveTo(1.9,.9,1.72,.9);outline.lineTo(-1.72,.9);
+ outline.quadraticCurveTo(-1.9,.9,-1.9,.72);outline.lineTo(-1.9,-.72);outline.quadraticCurveTo(-1.9,-.9,-1.72,-.9);
+ const backing=new T.ExtrudeGeometry(outline,{depth:.085,bevelEnabled:false,curveSegments:4});
+ const support=mergeGeos([[backing,'#9babb3',M4(0,0,.012)],...[1,-1].flatMap(s=>[
+  [box,'#708190',M4(0,s*.54,.122,3.19,.084,.085)],[box,'#d7e1e9',M4(0,s*.54,.2,.26,.12,.19)]]),
+  [shaft,'#9aaab0',M4(0,-1.27,.2)],[box,'#ffb22f',M4(0,-1.9,.2,.165,.31,.16)]]);
+ const batch=(geo,mat,list)=>{
+  if(!list.length)return;
+  const obj=new T.InstancedMesh(geo,mat,list.length);
+  localBatch(obj,list,MOBILE?475:780)
+ };
  for(const r of PISTES){
   if(r.natural)continue;
-  const posts=[],arrows=[],boards=[];
   for(let s=42;s<r.L-50;s+=r.k===15?38:56){
-   const a=pisteAt(r,s),b=pisteAt(r,s+42),mid=pisteAt(r,s+23);
-   const lateral=t=>(t.x-a.x)*a.dz-(t.z-a.z)*a.dx;
-   const bend=lateral(b),side=Math.sign(bend);
-   if(Math.abs(bend)<2.4||side*lateral(mid)<.32)continue;
-   for(const sd of [side]){
-    const d=sd*(r.k===16?22:r.w-4),x=a.x-a.dz*d,z=a.z+a.dx*d;
-    const y=hAt(x,z),yaw=Math.atan2(a.dx,a.dz);
-    posts.push(new T.Matrix4().makeRotationY(yaw).setPosition(x,y+1.2,z));
-    {
-     boards.push(new T.Matrix4().makeRotationY(yaw).setPosition(x+.19*a.dx,y+2.7,z+.19*a.dz));
-     for(const sep of [-1,1])for(const h of [-1,1]){
-      const q=new T.Quaternion().setFromEuler(new T.Euler(0,yaw,-h*side*.68,'YXZ'));
-      arrows.push(new T.Matrix4().compose(new V3(x+sep*a.dz,y+2.7+h*.42,z-sep*a.dx),q,new V3(1,1,1)))
-     }
-    }
-   }
-  }
-  for(const [list,geo,col] of [[posts,new T.BoxGeometry(.32,2.8,.32),r.col],[boards,new T.BoxGeometry(4.35,2.38,.13),'#152944'],[arrows,new T.BoxGeometry(1.63,.42,.21),'#ffae22']]){
-   if(!list.length)continue;const mesh=new T.InstancedMesh(geo,new T.MeshBasicMaterial({color:lin(col),toneMapped:false}),list.length);
-   list.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.frustumCulled=false;scene.add(mesh)
+   const a=pisteAt(r,s),lateral=t=>(t.x-a.x)*a.dz-(t.z-a.z)*a.dx;
+   const bend=lateral(pisteAt(r,s+42)),side=Math.sign(bend);
+   if(Math.abs(bend)<2.4||side*lateral(pisteAt(r,s+23))<.32)continue;
+   const d=side*(r.w+1.6),x=a.x-a.dz*d,z=a.z+a.dx*d,y=hAt(x,z);
+   if(solidNear(x,z,1)||featH(x,z)>.1)continue;
+   const mat=M4(x,y+2.46,z,1,1,1,Math.atan2(a.dx,a.dz));
+   frames.push(mat);faces[side>0?1:0].push(mat);addCol(x+.2*a.dx,z+.2*a.dz,.09,y+2.8)
   }
  }
+ batch(support,timberMat,frames);
+ faces.forEach((list,i)=>{
+  const c=document.createElement('canvas');c.width=512;c.height=256;
+  const q=c.getContext('2d');q.scale(1,256/244);q.fillStyle='#132839';q.strokeStyle='#e7eae0';q.lineWidth=6;
+  q.beginPath();q.roundRect(5,5,502,234,22);q.fill();q.stroke();
+  if(i){q.translate(512,0);q.scale(-1,1)}
+  for(const x of [72,266]){
+   q.beginPath();q.moveTo(x,36);for(const [u,v] of [[74,36],[163,122],[74,208],[0,208],[88,122]])q.lineTo(x+u,v);
+   q.closePath();q.fillStyle='#ffbe30';q.fill()
+  }
+  for(const x of [24,488])for(const y of [26,218]){q.beginPath();q.arc(x,y,5,0,TAU);q.fillStyle='#b9ccce';q.fill()}
+  const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;tex.anisotropy=4;
+  batch(new T.PlaneGeometry(3.8,1.8).rotateY(PI),new T.MeshBasicMaterial({map:tex,alphaTest:.5,toneMapped:false}),list)
+ })
 }
 // A horizontal strip proportioned for the actual gate width, so the lettering
 // keeps its aspect ratio even on the widest groomed runs.
 function gateCloth(p,finish,span){
  const c=document.createElement('canvas'),ctx=c.getContext('2d');
- const h=128,w=Math.min(MOBILE?1024:2048,Math.max(768,Math.round(h*span/1.48)));
- c.width=w;c.height=h;
+ const h=128,w=Math.round(h*span/1.48);
+ c.width=(MOBILE?512:1024)*(span>16?2:1);c.height=h;ctx.scale(c.width/w,1);
  ctx.fillStyle='#132437';ctx.fillRect(0,0,w,h);
  ctx.fillStyle=p.col;ctx.fillRect(0,5,w,118);
  const swoop=(x,dir,color)=>{
@@ -152,6 +170,9 @@ function gateCloth(p,finish,span){
   for(const [a,b] of [[0,0],[44,0],[88,64],[44,128],[0,128],[45,64]])ctx.lineTo(x+a*dir,b);
   ctx.closePath();ctx.fill()
  };
+ if(finish)for(const sx of [0,w-128])for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+  ctx.fillStyle=(i+j)%2?'#f7f8fb':'#132437';ctx.fillRect(sx+i*32,j*32,32,32)
+ }
  ctx.save();ctx.translate(w/2,0);
  const panel=Math.min(w*.32,370);
  ctx.fillStyle='#132437';ctx.fillRect(-panel,0,2*panel,h);
@@ -168,36 +189,98 @@ function gateCloth(p,finish,span){
  ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
  const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;tex.anisotropy=4;return tex
 }
+// Centre points of all runs in a coarse grid: is a gate post standing in the way of another run?
+let runGrid=null;
+function onOtherRun(p,x,z){
+ if(!runGrid){runGrid=new Map();for(const r of PISTES)for(let s=0;s<r.L;s+=5){const a=pisteAt(r,s),key=Math.floor(a.x/30)+','+Math.floor(a.z/30);if(!runGrid.has(key))runGrid.set(key,[]);runGrid.get(key).push([a.x,a.z,r])}}
+ const i=Math.floor(x/30),j=Math.floor(z/30);
+ for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)for(const [a,b,r] of runGrid.get(u+','+v)||[])if(r!==p&&(a-x)**2+(b-z)**2<(r.w*.6)**2)return true;
+ return false
+}
+function siteGate(p,k){
+ const nominal=k?p.L-26:startS(p)+13;
+ let bestScore=Infinity,best;
+ for(let shift=0;shift<=Math.min(125,p.L*.29);shift+=2){
+  const s=nominal+(k?-shift:shift),g=pisteAt(p,s);
+  // A gate spans the whole run, so nobody can pass beside it. Narrower ones only where there is no room.
+  const maxSpan=p.key==='powder'?14:p.w+1;
+  for(const width of [...new Set([maxSpan,Math.min(13.5,maxSpan),Math.min(13.5,maxSpan)*.8,Math.min(7,maxSpan*.67)])]){
+   const gap=GATES.reduce((r,a)=>Math.min(r,Math.hypot(a.x-g.x,a.z-g.z)-a.span-width),Infinity);
+   if(gap<3)continue;
+   const feet=[-width,0,width].map(d=>[g.x-g.dz*d,g.z+g.dx*d]);
+   const heights=feet.map(([x,z])=>hAt(x,z));
+   const rise=Math.max(...heights)-Math.min(...heights);
+   const narrow=Math.min(12,maxSpan-width);
+   if(shift+narrow*2>=bestScore)continue;
+   const hits=feet.some(([x,z])=>solidNear(x,z,1.3));
+   const atLift=LIFTDATA.some(l=>Math.min(Math.hypot(l.ax-g.x,l.az-g.z),Math.hypot(l.bx-g.x,l.bz-g.z))<width+9);
+   const cross=feet.reduce((n,[x,z],i)=>n+(i!==1&&onOtherRun(p,x,z)?14:0),0);
+   const score=shift+narrow*2+cross+Math.min(100,rise*2.7)+(hits?400:0)+(atLift?220:0)+Math.abs(featH(g.x,g.z))*60;
+   if(score<bestScore){bestScore=score;best={...g,p,k,s,span:width,w:k?p.w+2:width-.25,top:Math.max(...heights)+5.05}}
+  }
+  if(bestScore<=shift+2)break
+ }
+ if(!best)throw Error('Missing gate '+p.name);
+ if(k)p._fin=best.s;else p._start=best.s;
+ GATES.push(best);return best
+}
+let refreshMarkers=()=>{};
 function genPisteDressing(){
- const pole=new T.CylinderGeometry(.072,.048,2.12,8);pole.translate(0,1.06,0);paintFlat(pole,'#ffffff');let tot=0;PISTES.forEach(p=>tot+=Math.ceil(p.L/36)*2+2);
+ const pole=new T.CylinderGeometry(.072,.048,2.12,6);pole.translate(0,1.06,0);paintFlat(pole,'#ffffff');let tot=0;PISTES.forEach(p=>tot+=Math.ceil(p.L/36)*2+2);
  const im=new T.InstancedMesh(pole,new T.MeshStandardMaterial({vertexColors:true,roughness:.5}),tot);im.frustumCulled=false;im.castShadow=true;let c=0;const mtx=new T.Matrix4();
  PISTES.forEach(p=>{const col=new T.Color(p.diff==='gelb'?'#ff8a00':p.col).convertSRGBToLinear();for(let s=30;s<p.L-20;s+=36){const a=pisteAt(p,s);for(const sd of[1,-1]){const ww=p.diff==='gelb'?p.w*.45:p.w+1.5,x=a.x-a.dz*ww*sd,z=a.z+a.dx*ww*sd;if(featH(x,z)>.05)continue;mtx.makeTranslation(x,hAt(x,z)-.15,z);im.setMatrixAt(c,mtx);im.setColorAt(c++,col)}}});
  im.count=c;scene.add(im);
- const cap=new T.CylinderGeometry(.086,.086,.14,8);cap.translate(0,1.83,0);
- const reflectors=new T.InstancedMesh(cap,new T.MeshBasicMaterial({color:0xfff9ea}),c);
- reflectors.instanceMatrix=im.instanceMatrix;reflectors.frustumCulled=false;scene.add(reflectors);
- PISTES.forEach(p=>{
-  if(p.natural){
-   for(const [k,s] of [[0,startS(p)+13],[1,p.L-26]]){const a=pisteAt(p,s);GATES.push({p,k,x:a.x,z:a.z,dx:a.dx,dz:a.dz,w:p.w+2})}
-   return
-  }
-  const s0=startS(p)+5,a=pisteAt(p,s0);
-  const sg=new T.Group(),sx=a.x-a.dz*(p.w+3),sz=a.z+a.dx*(p.w+3),post=new T.Mesh(new T.CylinderGeometry(.06,.06,3.2,6),MAT_STEEL);post.position.y=1.6;sg.add(post);
-  const plate=new T.Mesh(new T.PlaneGeometry(2.6,1.3),new T.MeshBasicMaterial({map:textTex([p.name,diffName(p)],p.col,p.diff==='gelb'?'#1a1404':'#fff',520,260),side:T.DoubleSide,toneMapped:false}));plate.position.y=3;sg.add(plate);
-  sg.position.set(sx,hAt(sx,sz),sz);sg.rotation.y=Math.atan2(a.dx,a.dz)+PI;scene.add(sg);
-  if(!p.timed)return;
-  [gateS(p,startS(p)+13,1),finS(p)].forEach((s,k)=>{const g=pisteAt(p,s),ww=p.key==='powder'?14:p.w+1,hh=hAt(g.x,g.z);
-   // Extend the padded posts to the same height as the actual banner on side slopes.
-   const top=hh+5.25;
-   for(const sd of[1,-1]){
-    const x=g.x-g.dz*ww*sd,z=g.z+g.dx*ww*sd,foot=hAt(x,z)-.23,H=Math.max(.6,top-foot);
-    const pm=new T.Mesh(new T.CylinderGeometry(.34,.42,H,12),new T.MeshStandardMaterial({color:lin(p.key==='black'?'#2b2f36':p.col),roughness:.5}));
-    pm.position.set(x,foot+H/2,z);pm.castShadow=true;scene.add(pm);addCol(x,z,.43,foot+H)
+ const cap=mergeGeos([[new T.CylinderGeometry(.08,.08,.105,8),'#fcf8de',M4(0,1.79,0)],
+  [new T.CylinderGeometry(.08,.08,.055,8),'#f2f6ff',M4(0,1.59,0)],
+  [new T.CylinderGeometry(.062,.077,.09,8),'#2d3742',M4(0,2.088,0)],
+  [new T.CylinderGeometry(.085,.091,.31,8),'#40464b',M4(0,.25,0)]]);
+ const reflectors=new T.InstancedMesh(cap,timberMat,c);
+ reflectors.frustumCulled=false;scene.add(reflectors);
+ // Retain full detail near the rider without submitting the entire valley for each shadow pass.
+ const points=im.instanceMatrix.array.slice(0,c*16),colors=im.instanceColor.array.slice(0,c*3);
+ const tint=new T.Color(),origin=new V3(Infinity,0,0);
+ refreshMarkers=p=>{
+  if(origin.distanceToSquared(p)<625)return;origin.copy(p);
+  for(const {mesh,transforms,limit} of signBatches){
+   let n=0;
+   for(const m of transforms){
+    const e=m.elements;
+    if((e[12]-p.x)**2+(e[14]-p.z)**2<=limit)mesh.setMatrixAt(n++,m)
    }
-   const cloth=new T.PlaneGeometry(ww*2,1.48,24,2),a=cloth.attributes.position;
-   for(let i=0;i<a.count;i++){const u=a.getX(i)/ww;a.setY(i,a.getY(i)-.23*(1-u*u));a.setZ(i,.065*Math.sin(u*19))}
-   const ban=new T.Mesh(cloth,new T.MeshBasicMaterial({map:gateCloth(p,k,ww*2),side:T.DoubleSide,toneMapped:false}));
-   ban.position.set(g.x,top-.8,g.z);ban.rotation.y=Math.atan2(g.dx,g.dz)+PI;scene.add(ban);GATES.push({p,k,x:g.x,z:g.z,dx:g.dx,dz:g.dz,w:ww+2})})})}
+   mesh.count=n;mesh.instanceMatrix.needsUpdate=true
+  }
+  let count=0,rings=0;
+  for(let i=0;i<c;i++){
+   const j=16*i,d=(points[j+12]-p.x)**2+(points[j+14]-p.z)**2;
+   if(d>(MOBILE?525:850)**2)continue;
+   mtx.fromArray(points,j);im.setMatrixAt(count,mtx);im.setColorAt(count++,tint.fromArray(colors,3*i));
+   if(d<(MOBILE?105:185)**2)reflectors.setMatrixAt(rings++,mtx)
+  }
+  im.count=count;reflectors.count=rings;
+  im.instanceMatrix.needsUpdate=im.instanceColor.needsUpdate=reflectors.instanceMatrix.needsUpdate=true
+ };
+ const pad=new T.CylinderGeometry(.37,.4,1,12),ring=new T.CylinderGeometry(.397,.397,.085,14);
+ for(const p of PISTES)for(const k of [0,1]){
+  const g=siteGate(p,k),ww=g.span,top=g.top,parts=[];
+  const yaw=Math.atan2(g.dx,g.dz)+PI;
+  for(const sd of [1,-1]){
+   const x=g.x-g.dz*ww*sd,z=g.z+g.dx*ww*sd,foot=hAt(x,z)-.23,H=top-foot;
+   parts.push([pad,p.col,M4(sd*ww,-H/2,0,1,H,1)],[ring,'#263448',M4(sd*ww,0,0)]);
+   for(const y of [-.25,-1.45,-H+1,-H+1.25])parts.push([ring,'#fff7dd',M4(sd*ww,y,0)]);
+   addCol(x,z,.405,top)
+  }
+  const cloth=new T.PlaneGeometry(ww*2,1.48,24,3),a=cloth.attributes.position;
+  for(let i=0;i<a.count;i++){const u=a.getX(i)/ww;a.setY(i,a.getY(i)-.23*(1-u*u));a.setZ(i,.044*Math.sin(u*19))}
+  cloth.computeVertexNormals();
+  for(let j=0;j<8;j++){
+   const u=j/4-1,pt=v=>[v*ww,-.04-.23*(1-v*v),0];
+   parts.push(rod(pt(u),pt(u+.25),.047,'#273b45',6))
+  }
+  const ban=new T.Mesh(cloth,new T.MeshStandardMaterial({map:gateCloth(p,k,ww*2),side:T.DoubleSide,roughness:.78}));
+  const stands=new T.Mesh(mergeGeos(parts),timberMat);stands.castShadow=true;
+  stands.position.set(g.x,top,g.z);stands.rotation.y=yaw;ban.position.y=-.8;stands.add(ban);scene.add(stands);detailRanges.push([stands,MOBILE?850:1320])
+ }
+}
 
 // The approach, take-off table and landing all share the terrain height sampler.
 const hill={x:299,z:-65,active:false,best:store.get('adlerPB',0),last:0};
@@ -247,8 +330,17 @@ function genFeatures(){
  buildHill(f=>all.push(add(f)));
  {const pp=PISTES.find(p=>p.name==='Gletscherpipe');if(pp){const a=pisteAt(pp,100),b=pisteAt(pp,pp.L-60),dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz);HALFPIPE=add(mkPipe(a.x,a.z,dx/L,dz/L,L));all.push(HALFPIPE)}}
  const red=PISTES[1],blk=PISTES[2],blu=PISTES[0],park=PISTES[3],pow=PISTES[4];
- [.15,.36,.58,.8].forEach(u=>{const a=pisteAt(red,u*red.L);all.push(add(mkRoller(a.x,a.z,a.dx,a.dz,1.5,18,red.w)))});
- for(let s=90,i=0;s<red.L-80;s+=105,i++){const a=pisteAt(red,s),sd=i%2?1:-1,o=red.w-2.5,ang=sd*-.22,dx=a.dx*Math.cos(ang)-a.dz*Math.sin(ang),dz=a.dz*Math.cos(ang)+a.dx*Math.sin(ang);all.push(add(mkJump(a.x-a.dz*o*sd,a.z+a.dx*o*sd,dx,dz,1.15,5.5,0,0,2.2)))}
+ const crests=[.15,.36,.58,.8].map(u=>u*red.L);
+ for(const s of crests){
+  const a=pisteAt(red,s);all.push(add(mkRoller(a.x,a.z,a.dx,a.dz,1.5,18,red.w)))
+ }
+ // Give every take-off a clear run-in, including where the piste curves across a roller.
+ for(let s=90,i=0;s<red.L-80;s+=105,i++){
+  const sd=i%2?1:-1,o=red.w-2.5,ang=sd*-.22;
+  const site=[0,5,-5,10,-10,15,-15,20,-20,25,-25].map(d=>s+d).find(t=>crests.every(r=>Math.abs(t-r)>22));
+  const a=pisteAt(red,site??s),dx=a.dx*Math.cos(ang)-a.dz*Math.sin(ang),dz=a.dz*Math.cos(ang)+a.dx*Math.sin(ang);
+  all.push(add(mkJump(a.x-a.dz*o*sd,a.z+a.dx*o*sd,dx,dz,1.15,5.5,0,0,2.2)))
+ }
  [[.32,70,.6],[.74,55,.55]].forEach(([u,L,A])=>{const a=pisteAt(blk,u*blk.L);all.push(add(mkMoguls(a.x,a.z,a.dx,a.dz,L,blk.w,A)))});
  [.53].forEach(u=>{const a=pisteAt(blk,u*blk.L);all.push(add(mkRoller(a.x,a.z,a.dx,a.dz,2.4,22,blk.w)))});
  [.2,.45,.7,.88].forEach(u=>{const a=pisteAt(blu,u*blu.L);all.push(add(mkRoller(a.x,a.z,a.dx,a.dz,.9,24,blu.w)))});
@@ -420,13 +512,38 @@ function genAdlerkante(){
  const p=PISTES.find(q=>q.switchback);if(!p||!p.X)return;
  const hd=i=>Math.atan2(p.DX[i],p.DZ[i]),K=Math.max(2,Math.round(5/p.ds)),pos=[],posts=[];
  const turn=i=>{const a=Math.max(0,i-K),b=Math.min(p.n,i+K);let d=hd(b)-hd(a);d=((d+PI)%TAU+TAU)%TAU-PI;return d/((b-a)*p.ds)};
- let run=[];const flush=()=>{if(run.length>3){for(let j=0;j<run.length;j++){const [x,z,y]=run[j];if(j%3===0)posts.push(run[j]);if(j){const [x0,z0,y0]=run[j-1];
-   pos.push(x0,y0,z0,x,y,z,x,y+1.7,z, x0,y0,z0,x,y+1.7,z,x0,y0+1.7,z0)}}}run=[]};
+ const uvs=[],anchors=[];
+ let run=[];const flush=()=>{
+  if(run.length>3){
+   let u=0;
+   for(let j=0;j<run.length;j++){
+    const [x,z,y]=run[j],end=j===run.length-1,span=Math.min(3,run.length-1-3*Math.floor(j/3));
+    const sag=end?0:.115*Math.sin(PI*(j%3)/span),h=y+1.62-sag;
+    if(j%3===0||end)posts.push(run[j]);
+    if(j){
+     const [a,b,c]=run[j-1],len=Math.hypot(x-a,z-b),v=u+len/.75,t=anchors.at(-1);
+     pos.push(a,c,b,x,y,z,x,h,z, a,c,b,x,h,z,a,t,b);
+     uvs.push(u,0,v,0,v,1,u,0,v,1,u,1);u=v;
+     addRect((a+x)/2,(b+z)/2,.035,len*.5,Math.atan2(x-a,z-b),Math.max(t,h),.025)
+    }
+    anchors.push(h)
+   }
+  }
+  run=[]
+ };
  for(let i=0;i<=p.n;i+=Math.max(1,Math.round(1.6/p.ds))){const t=turn(i);if(Math.abs(t)<.035){flush();continue}
   const o=Math.sign(t)*(p.w+1.6),x=p.X[i]-p.DZ[i]*o,z=p.Z[i]+p.DX[i]*o;run.push([x,z,hAt(x,z)-.05])}
  flush();
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();
- const net=new T.Mesh(g,new T.MeshStandardMaterial({color:lin('#ff6a13'),transparent:true,opacity:.72,side:T.DoubleSide,roughness:.8}));scene.add(net);
+ g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
+ const canvas=document.createElement('canvas');canvas.width=128;canvas.height=256;
+ const q=canvas.getContext('2d');q.strokeStyle='#ff6819';q.lineWidth=2.8;
+ for(let j=-256;j<=128;j+=16){
+  q.beginPath();q.moveTo(j,0);q.lineTo(j+256,256);q.moveTo(j,256);q.lineTo(j+256,0);q.stroke()
+ }
+ q.fillStyle='#ff7e26';q.fillRect(0,0,128,9);q.fillRect(0,248,128,8);
+ const tex=new T.CanvasTexture(canvas);tex.wrapS=T.RepeatWrapping;tex.encoding=T.sRGBEncoding;tex.anisotropy=4;
+ const net=new T.Mesh(g,new T.MeshStandardMaterial({map:tex,alphaTest:.16,side:T.DoubleSide,roughness:.8}));scene.add(net);
  const pm=new T.InstancedMesh(new T.BoxGeometry(.09,1.8,.09),new T.MeshStandardMaterial({color:lin('#2a2d33'),roughness:.6}),posts.length),m=new T.Matrix4();
  posts.forEach(([x,z,y],i)=>{m.makeTranslation(x,y+.9,z);pm.setMatrixAt(i,m)});scene.add(pm);p.nets=posts.length}
 // Waldpark: two lines of wooden boxes, log rails, natural kickers and rollers between the trees, with a wooden entrance arch.

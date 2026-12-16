@@ -18,6 +18,10 @@ while ($l.IsListening) {
   if (Test-Path $file -PathType Leaf) {
     $bytes = [IO.File]::ReadAllBytes($file)
     if ($file -like '*.html') { $ctx.Response.ContentType = 'text/html; charset=utf-8' }
+    if ($file -like '*.mp3') { $ctx.Response.ContentType = 'audio/mpeg' }
+    if ($file -like '*.js') { $ctx.Response.ContentType = 'text/javascript; charset=utf-8' }
+    if ($file -like '*.css') { $ctx.Response.ContentType = 'text/css; charset=utf-8' }
+    $ctx.Response.ContentLength64 = $bytes.Length
     $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length)
   } else {
     $ctx.Response.StatusCode = 404

@@ -64,11 +64,9 @@ body.atLodge #buzz{top:max(16px,env(safe-area-inset-top))}
 #identity #riderName[readonly]{opacity:.7}
 #identity #pwBack{pointer-events:auto!important;cursor:pointer!important;display:block;margin:12px auto 0;padding:8px 14px;border:0;background:none;color:var(--mute);font:600 14px Barlow,sans-serif;text-decoration:underline;text-underline-offset:3px}
 #identity #pwBack:hover,#identity #pwBack:focus-visible{color:var(--snow)}
-/* Double vision after too many beers, and the words of the song (1.8.2) */
+/* Double vision after too many beers, */
 #ghost{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;will-change:transform,opacity}
-#ghost[hidden],#lyric[hidden]{display:none!important}
-#lyric{position:absolute;left:50%;top:92px;transform:translateX(-50%);width:max-content;max-width:min(94%,900px);padding:9px 22px 11px;border-radius:15px;background:rgba(20,10,8,.62);text-align:center;white-space:pre-wrap;font:800 clamp(21px,3.3vw,38px)/1.12 'Barlow Condensed',Arial,sans-serif;text-shadow:0 2px 12px #140a08,0 0 3px #140a08}
-#lyric b{font-weight:800;color:#ffcd70}
-#lyric span{color:#fff6e6}
-#lyric small{display:block;margin-top:5px;font:600 clamp(14px,1.7vw,19px)/1.25 Barlow,Arial,sans-serif;color:#fff6e6b8}
-@media(max-width:550px){#lyric{top:138px}}
+#ghost[hidden]{display:none!important}
+
+#pickcard .netRetry{pointer-events:auto!important;cursor:pointer!important;display:inline-block;margin:3px 0 3px 12px;padding:7px 12px;border:1px solid #7ce6d566;border-radius:8px;color:#c5f6ef;background:#0c2338;font:600 14px Barlow,Arial,sans-serif}
+#pickcard .netRetry:is(:focus-visible,:hover){border-color:#ffdb76;color:#ffdb76}

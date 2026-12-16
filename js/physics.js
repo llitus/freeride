@@ -4,11 +4,11 @@ const P={p:new V3(),v:new V3(),yaw:0,mode:'ski',sw:false,n:new V3(0,1,0),steer:0
  grab:-1,grabT:0,grabName:'',takeSw:false,maxAlt:0,crashT:0,crashQ:new T.Quaternion(),tw:new V3(),grind:null,gs:0,gu:0,gSlide:0,gTime:0,gPts:0,lift:null,liftS:0,impact:0,idleT:0,pushT:0,pushPh:1,poleT:9,poleSide:1,lastSteer:0,
  combo:0,comboT:0,score:0,run:null,start:null,lastAir:0,lock:{L:0,R:0,U:0,D:0},trackAcc:0,prevX:0,prevZ:0,brakeSide:1,toGround:9,edge:0,pre:{s:0,f:0,g:-1},skidT:0,ollie:false};
 const AN={cr:.15,crV:0,phi:0,ctr:0,tuck:0,wob:0,brakeYaw:0,spinPitch:0,slide:0,grabW:0,grabK:0,nrm:new V3(0,1,0),look:0,pole:[0,0],pop:0,lean:0,wind:0,arm:0,land:0};
-const K={},KP={},KR={};let started=false,paused=false,autoPause=false,time=0,camMode=store.get('fs3d_cam',0),tod=1,snowing=false,buildOpen=false;
+const K={},KP={},KR={};let started=false,paused=false,autoPause=false,time=0,camMode=clamp(store.get('fs3d_cam',0)|0,0,3),tod=1,snowing=false,buildOpen=false;
 
 function resetAir(){P.spaceGrab=false;P.airT=0;P.spin=0;P.spinV=0;P.spinSnap=null;P.flip=0;P.flipV=0;P.flipSnap=null;P.grab=-1;P.grabT=0;P.maxAlt=0}
 function teleport(x,z,yaw){if(Lodge.inside())Lodge.detach();liftBonus=0;P.tun=null;hill.active=false;if(race)clearRace();x=clamp(x,-WORLD+15,WORLD-15);z=clamp(z,-WORLD+15,WORLD-15);P.mode='ski';P.p.set(x,hAt(x,z),z);P.v.set(0,0,0);P.yaw=yaw==null?downhillYaw(x,z):yaw;P.sw=false;P.brake=P.tuck=P.edge=P.steer=P.latA=AN.brakeYaw=AN.land=AN.phi=0;P.brakeSide=1;resetAir();P.crashT=0;P.charge=0;P.grind=null;P.lift=null;P.run=null;$('timer').style.display='none';
- P.start={x,z,yaw:P.yaw};trackReset('me');P.prevX=x;P.prevZ=z;normalAt(x,z,P.n);AN.nrm.copy(P.n);groundQuat(P.yaw,P.n,rig.quaternion);AN.spinPitch=0;spinner.quaternion.identity();camSnap=true;closeMap()}
+ P.start={x,z,yaw:P.yaw};AN.contact=null;trackReset('me');P.prevX=x;P.prevZ=z;normalAt(x,z,P.n);AN.nrm.copy(P.n);groundQuat(P.yaw,P.n,rig.quaternion);AN.spinPitch=0;spinner.quaternion.identity();camSnap=true;closeMap()}
 function groundQuat(yaw,n,out){tv1.set(Math.sin(yaw),0,Math.cos(yaw));tv1.addScaledVector(n,-tv1.dot(n)).normalize();tv2.crossVectors(n,tv1).normalize();tm4.makeBasis(tv2,n,tv1);return out.setFromRotationMatrix(tm4)}
 
 const inL=()=>K.KeyA||K.ArrowLeft,inR=()=>K.KeyD||K.ArrowRight,inU=()=>K.KeyW||K.ArrowUp,inD=()=>K.KeyS||K.ArrowDown;
@@ -192,10 +192,30 @@ function stepGrind(h,pop){const r=P.grind;P.gu+=(-G*r.dir.y-(.9+P.gu*.02)*Math.s
  P.p.copy(r.a).addScaledVector(r.dir,P.gs);P.v.copy(r.dir).multiplyScalar(P.gu);P.yaw=Math.atan2(r.dir.x,r.dir.z);
  if(pop||P.gs>=r.len||P.gu<.4){const name=(r.kind==='box'?'Box ':'Rail ')+(P.gSlide?'Boardslide':'50-50');sfx.grind(0);
   if(P.gTime>.25)scoreTrick(name,P.gPts,P.gTime.toFixed(1)+' s');P.grind=null;if(pop)P.v.y+=3.6;P.p.y+=.06;takeoff(pop);P.spin=0}}
+// The normal arrival and the X shortcut use exactly the same downhill exit.
+function liftExit(L){
+ let best,score=Infinity;
+ for(const d of [11,13,16,19,23,26,30])for(const v of [0,2,-2,4,-4,6,-6,9,-9,12,-12]){
+  const x=L.bx-L.dx*d+L.px*v,z=L.bz-L.dz*d+L.pz*v;
+  const n=normalAt(x,z,new V3(),1.1),blocked=solidNear(x,z,2.15);
+  const ahead=solidNear(x-3*L.dx,z-3*L.dz,1.6);
+  const s=d+Math.abs(v)*1.3+(1-n.y)*130+Math.max(0,hAt(x-3*L.dx,z-3*L.dz)-hAt(x,z))*6+(blocked?1000:ahead?100:0);
+  if(s<score){best={x,z,yaw:Math.atan2(-L.dx,-L.dz)};score=s}
+ }
+ return best
+}
+function stationTransition(){
+ if(!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
+  $('gl').animate?.([{opacity:.42},{opacity:1}],{duration:320,easing:'ease-out'})
+}
+function disembark(L){
+ stationTransition();
+ const {x,z,yaw}=liftExit(L);teleport(x,z,yaw);stand(L.name)
+}
 function stepLift(dt){
  const L=P.lift,speed=K.Space?46:L.speed;
  P.liftS+=dt*speed;const s=P.liftS;
- if(s>=L.len-11){const x=L.bx-L.px*11+L.dx*2,z=L.bz-L.pz*11+L.dz*2;teleport(x,z);stand(L.name);return}
+ if(s>=L.len-11){disembark(L);return}
  const x=L.ax+L.dx*s-L.px*2.5,z=L.az+L.dz*s-L.pz*2.5,y=rideHeight(L,s,x,z);
  const vy=dt?(y-P.p.y)/dt:0;P.p.set(x,y,z);P.v.set(L.dx*speed,clamp(vy,-90,90),L.dz*speed);
  $('racebar').textContent=L.name+' · '+Math.ceil(L.len-11-s)+' m · '+(touchOn?'Swipe to look':'Mouse or WASD to look')+' · V camera · Space fast-forward · X top station'
@@ -209,11 +229,11 @@ const LiftLook={yaw:0,pitch:0,y:0,p:0,
   if(a||b)this.turn(a*1.7*dt,b*1.1*dt);const k=1-Math.exp(-16*dt);this.y+=(this.yaw-this.y)*k;this.p+=(this.pitch-this.p)*k}};
 function liftCamera(dt){
  const L=P.lift,p=P.p,tow=L.kind==='tow',cabin=L.kind==='cabin';
- const seat=tow?1.46:cabin?1.55:.77,step=camMode===3?12:19;
+ const seat=tow?1.46:cabin?1.26:.77,step=camMode===3?12:19;
  const liftSlope=tow?hAt(p.x+step*L.dx,p.z+step*L.dz)-p.y:cableY(L,Math.min(L.len,P.liftS+step))-cableY(L,P.liftS);
  const point=(v,d,side,h)=>v.set(p.x+d*L.dx+side*L.px,p.y+h,p.z+d*L.dz+side*L.pz);
  const tp=tv1,la=tv2;
- if(camMode===3){point(tp,tow?.59:.24,0,seat);point(la,step,0,seat+clamp(liftSlope*.78,-3,8)-.55)}
+ if(camMode===3){point(tp,tow?.59:cabin?-.47:.24,0,seat);point(la,step,0,seat+clamp(liftSlope*.78,-3,8)-.55)}
  else if(camMode===2){point(tp,cabin?9:6,3.3,3.4);point(la,-3,0,.6)}
  else if(camMode===1){point(tp,1.7,tow?-5:-7,2.35);point(la,0,0,seat*.61)}
  else{point(tp,cabin?-9:-6,-1.7,cabin?3.8:2.8);point(la,2,0,seat*.8+liftSlope*.12)}
@@ -235,7 +255,7 @@ function liftCamera(dt){
  cam.lookAt(cs.look);cam.fov=camMode===3?64:55;cam.updateProjectionMatrix();cs.yaw=liftYaw;camSnap=false;fpSnap=true
 }
 // Boarding: ride into the valley station house (or slowly through the loading gate in front of it).
-function boardLift(L){trackReset("me");P.mode='lift';P.lift=L;P.liftS=12;P.yaw=Math.atan2(L.dx,L.dz);P.sw=false;P.charge=0;resetAir();P.tuck=P.edge=P.steer=P.brake=AN.brakeYaw=0;camSnap=true;stepLift(0);P.run=null;$('timer').style.display='none';$('racebar').textContent=L.name+' · '+liftType(L)+' · V camera · Space fast-forward · X top station';sfx.chime?.(1)}
+function boardLift(L){stationTransition();LiftLook.reset();trackReset("me");P.mode='lift';P.lift=L;P.liftS=12;P.yaw=Math.atan2(L.dx,L.dz);P.sw=false;P.charge=0;resetAir();P.tuck=P.edge=P.steer=P.brake=AN.brakeYaw=0;camSnap=true;stepLift(0);P.run=null;$('timer').style.display='none';$('racebar').textContent=L.name+' · '+liftType(L)+' · V camera · Space fast-forward · X top station';sfx.chime?.(1)}
 let liftHintAt=-99;
 // Crossing the threshold toward the back of the bay loads the lift. Side impacts,
 // jumping over the roof and the old proximity circle must never collect a rider.
@@ -259,7 +279,7 @@ function checkGates(){const x=P.p.x,z=P.p.z;if(noTimes()){P.prevX=x;P.prevZ=z;re
  if(g.p.k!==3&&a0<0&&a1>=0&&lat<g.w){if(g.k===0){P.run={p:g.p,t:0};$('timer').style.display='block';$('tName').textContent=g.p.name;const b=BEST[g.p.key];$('tBest').textContent=b?'Best '+fmtT(b):'No best time yet';sfx.chime(1)}
   else if(P.run&&P.run.p===g.p){const t=P.run.t,b=BEST[g.p.key],nb=!b||t<b;if(nb){BEST[g.p.key]=t;store.set('fs3d_best',BEST);lbPublish(g.p.key+'_4',t)}say(fmtT(t),nb?'Best time on '+g.p.name+'!':g.p.name+' · best '+fmtT(b));sfx.chime(4);P.run=null;setTimeout(()=>{if(!P.run&&!race)$('timer').style.display='none'},2600)}}}
  P.prevX=x;P.prevZ=z}
-const BEST=store.get('fs3d_best',{});
+const BEST=scoresFor('fs3d_best');
 const fmtT=t=>{const c=Math.round(t*100);return Math.floor(c/6000)+':'+String(Math.floor(c/100)%60).padStart(2,'0')+'.'+String(c%100).padStart(2,'0')};
 let accTrack=0;
 function simulate(dt){
@@ -291,15 +311,16 @@ function simulate(dt){
  if(hill.active)$('racebar').textContent='ADLERSCHANZE　 ·　 '+Math.max(0,Math.round(P.p.z-hill.z))+' m　 ·　 K 120　 ·　 Best '+hill.best+' m';
  P.poleT+=dt;if(P.pushPh<1)P.pushPh+=dt/.8;
  if(P.mode==='ski'){const sp=P.v.length();accTrack+=sp*dt;normalAt(P.p.x,P.p.z,tv3);fV.set(Math.sin(P.yaw),0,Math.cos(P.yaw));lV.crossVectors(tv3,fV).normalize();
-  const pw=1-P.snowG;if(sp>.6)trackStep('me',sp*dt,P.p.x,P.p.z,P.yaw,gear.board,P.skid,AN.brakeYaw,AN.phi);
-  const rate=sp*(P.skid*1.4+Math.abs(AN.phi)*.35+pw*.9+P.brake*1.6)*(sp>3?1:0)*(MOBILE?.5:1),cnt=rate*dt*5;for(let i=0;i<cnt;i++){const sd=rnd()<.5?1:-1,o=sd*.12,out=-Math.sign(AN.phi||P.brakeSide);
-   if(isFoot())break;emit(P.p.x+lV.x*o-fV.x*.5,P.p.y+.06,P.p.z+lV.z*o-fV.z*.5,P.v.x*.35+lV.x*out*sp*.18,1.2+rnd()*2+pw*1.5,P.v.z*.35+lV.z*out*sp*.18,1.6+pw*2,.14+pw*.32+P.skid*.16,.6+pw*.5)}}
+  const pw=1-P.snowG;if(!isFoot()&&sp>.6)trackStep('me',sp*dt,P.p.x,P.p.z,P.yaw,gear.board,P.skid,AN.brakeYaw,AN.phi);
+  const rate=!isFoot()&&sp>3&&snowHere(P.p.x,P.p.z)?sp*(P.skid*1.4+Math.abs(AN.phi)*.35+pw*.9+P.brake*1.6)*(MOBILE?.5:1):0,cnt=rate*dt*4+(P.spray||0);P.spray=cnt%1;for(let i=0;i<Math.floor(cnt);i++){const sd=rnd()<.5?1:-1,o=sd*.12,out=-Math.sign(AN.phi||P.brakeSide);
+   if(isFoot())break;emit(P.p.x+lV.x*o-fV.x*.5,P.p.y+.06,P.p.z+lV.z*o-fV.z*.5,P.v.x*.35+lV.x*out*sp*.18,(.6+rnd()*1.25+pw*1.45)*Math.min(1,sp*.09),P.v.z*.35+lV.z*out*sp*.18,1.15+pw*2,.09+pw*.27+P.skid*.12,.6+pw*.5)}}
  else{trackReset('me');accTrack=0}}
 
 // Spawn points: never inside a station, house or tree; prefer a calm spot close to the wanted one.
-function spotBlocked(x,z,m){const i0=Math.floor(x/CBS),j0=Math.floor(z/CBS);
+function solidNear(x,z,m){const i0=Math.floor(x/CBS),j0=Math.floor(z/CBS);
  for(let i=i0-2;i<=i0+2;i++)for(let j=j0-2;j<=j0+2;j++){const a=COLB.get(ckey(i,j));if(a)for(const o of a)if(colDist(o,x,z)[0]<m)return true}
- const n=normalAt(x,z,new V3(),1.5);return n.y<.94}
+ return false}
+function spotBlocked(x,z,m){return solidNear(x,z,m)||normalAt(x,z,new V3(),1.5).y<.94}
 function freeSpot(x,z,yaw,jitter){
  if(jitter){const a=Math.random()*TAU,r=Math.sqrt(Math.random())*jitter;x+=Math.cos(a)*r;z+=Math.sin(a)*r}
  if(!spotBlocked(x,z,2.5))return{x,z};

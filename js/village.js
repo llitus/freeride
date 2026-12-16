@@ -6,13 +6,28 @@ const VIL={glow:new T.MeshBasicMaterial({vertexColors:true}),sq:[40,1000],signs:
 // Triangles must face up, whichever way a street was drawn.
 function vilUp(g){g.computeVertexNormals();if(g.attributes.normal.getY(g.attributes.normal.count>>1)<0){const I=g.index.array;for(let i=0;i<I.length;i+=3){const t=I[i+1];I[i+1]=I[i+2];I[i+2]=t}g.index.needsUpdate=true;g.computeVertexNormals()}return g}
 // One street as a ribbon on the snow: snow edges, packed snow and two darker wheel tracks.
+const streetLines=[];
+function streetAt(x,z){
+ if((x-VIL.sq[0])**2+(z-VIL.sq[1])**2<=18.5**2)return true;
+ for(const {a,b,w} of streetLines){
+  const u=b[0]-a[0],v=b[1]-a[1],t=clamp(((x-a[0])*u+(z-a[1])*v)/(u*u+v*v),0,1);
+  if((x-a[0]-t*u)**2+(z-a[1]-t*v)**2<(w*.51)**2)return true
+ }
+ return false
+}
 function vilRoad(pts,w){
- const S=[];for(let i=0;i<pts.length-1;i++){const [ax,az]=pts[i],[bx,bz]=pts[i+1],L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(L/2));
+ for(let i=1;i<pts.length;i++)streetLines.push({a:pts[i-1],b:pts[i],w});
+ const S=[];for(let i=0;i<pts.length-1;i++){const [ax,az]=pts[i],[bx,bz]=pts[i+1],L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(L/.82));
   for(let k=0;k<(i===pts.length-2?n+1:n);k++){const t=k/n;S.push([ax+(bx-ax)*t,az+(bz-az)*t])}}
- const cols=[[-.5,'#e6ecf2'],[-.44,'#a99e92'],[-.34,'#6f655c'],[-.24,'#73695f'],[-.16,'#a2978b'],[.16,'#a2978b'],[.24,'#73695f'],[.34,'#6f655c'],[.44,'#a99e92'],[.5,'#e6ecf2']];
+ const edge=[[0,'#a8b1b8'],[.076,'#949ba0'],[.092,'#737d83'],[.128,'#606770'],[.155,'#969fa7'],
+  [.254,'#a0a9af'],[.29,'#697079'],[.326,'#747f89'],[.365,'#aab4bd'],[.41,'#bac2c8'],
+  [.441,'#e1e9ef'],[.477,'#f1f6fa'],[.52,'#d7e3ed']];
+ const cols=[...edge.slice(1).reverse().map(([o,c])=>[-o,c]),...edge];
  const P=[],C=[],I=[],nc=cols.length;
  for(let i=0;i<S.length;i++){const a=S[Math.max(0,i-1)],b=S[Math.min(S.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;
-  for(const [o,c] of cols){const x=S[i][0]+nx*o*w,z=S[i][1]+nz*o*w,cc=lin(c);P.push(x,hAt(x,z)+.22,z);C.push(cc.r,cc.g,cc.b)}
+  for(const [o,c] of cols){const x=S[i][0]+nx*o*w,z=S[i][1]+nz*o*w,cc=lin(c);const v=Math.abs(o),drift=noise(x*.23,z*.23),rim=sstep(.395,.475,v)*(1-sstep(.475,.525,v));
+   const bank=(.21+drift*.12)*rim,shade=1+.09*noise(x*1.1,z*1.1)+.15*drift;
+   P.push(x,hAt(x,z)+.039+bank+.01*(1-v*2),z);C.push(cc.r*shade,cc.g*shade,cc.b*shade)}
   if(i)for(let j=0;j<nc-1;j++){const a0=(i-1)*nc+j,b0=i*nc+j;I.push(a0,a0+1,b0,a0+1,b0+1,b0)}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);vilUp(g);
  const m=new T.Mesh(g,VIL.road);m.receiveShadow=true;scene.add(m);return S}
@@ -20,7 +35,7 @@ function vilRoad(pts,w){
 // Round village square, cobbled in a ring pattern under a thin layer of snow.
 function vilSquare(cx,cz,R){
  const P=[],C=[],I=[],rings=9,seg=48;
- for(let r=0;r<=rings;r++)for(let s=0;s<seg;s++){const a=s/seg*TAU,rr=R*r/rings,x=cx+Math.cos(a)*rr,z=cz+Math.sin(a)*rr;P.push(x,hAt(x,z)+.24,z);
+ for(let r=0;r<=rings;r++)for(let s=0;s<seg;s++){const a=s/seg*TAU,rr=R*r/rings,x=cx+Math.cos(a)*rr,z=cz+Math.sin(a)*rr;P.push(x,hAt(x,z)+.061,z);
   const c=lin(r===rings?'#eef3f8':r%2?'#8f857a':'#a59b8f');C.push(c.r,c.g,c.b)}
  for(let r=0;r<rings;r++)for(let s=0;s<seg;s++){const a=r*seg+s,b=r*seg+(s+1)%seg,c=a+seg,d=b+seg;I.push(a,c,b,b,c,d)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);vilUp(g);
@@ -28,7 +43,7 @@ function vilSquare(cx,cz,R){
 
 // Ground under a footprint: lowest and highest point, so plinths reach into the slope.
 function vilGround(x,z,w,d,ry){let lo=1e9,hi=-1e9;const c=Math.cos(ry),s=Math.sin(ry);
- for(const u of [-.5,0,.5])for(const v of [-.5,0,.5]){const px=x+u*w*c+v*d*s,pz=z-u*w*s+v*d*c,h=hAt(px,pz);lo=Math.min(lo,h);hi=Math.max(hi,h)}return[lo,hi]}
+ for(const u of [-.5,-.25,0,.25,.5])for(const v of [-.5,-.25,0,.25,.5]){const px=x+u*w*c+v*d*s,pz=z-u*w*s+v*d*c,h=hAt(px,pz);lo=Math.min(lo,h);hi=Math.max(hi,h)}return[lo,hi]}
 
 // A building is drawn in local space: parts (timber colours), lamps (window glow) and lights (coloured, always lit).
 function vilBuild(x,z,w,d,ry,draw,top){
@@ -136,6 +151,16 @@ function vilLampRow(S,w,step,out){let acc=0,side=1;
 
 function genVillage(){
  VIL.road=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ VIL.road.onBeforeCompile=shader=>{
+  shader.uniforms.noiseTex={value:NOISETEX};
+  shader.vertexShader='varying vec3 streetCoord;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nstreetCoord=position;');
+  shader.fragmentShader='varying vec3 streetCoord;\n'+shader.fragmentShader.replace('#include <common>','#include <common>\n'+GLSL_NOISE).replace('#include <color_fragment>',`#include <color_fragment>
+  vec2 p=streetCoord.xz;
+  float grain=vn2(p*21.);
+  float snow=smoothstep(.57,.84,vn2(p*.75)*.58+vn2(p*4.)*.29+grain*.13);
+  diffuseColor.rgb=mix(diffuseColor.rgb*(.82+.28*grain),vec3(.76,.83,.94),snow*.61);
+  `)
+ };
  const [cx,cz]=VIL.sq,lampList=[];
  const main=vilRoad([[-440,956],[-300,961],[-150,964],[0,967],[150,965],[300,960],[445,951]],8);vilLampRow(main,8,26,lampList);
  for(const lx of [-140,110,345]){const S=vilRoad([[lx,964],[lx+3,920],[lx-2,880],[lx,846]],5);vilLampRow(S,5,30,lampList)}

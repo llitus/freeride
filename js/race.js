@@ -8,7 +8,7 @@ const modes=[
  ['Free ride','M opens the map. Ride through a start gate for timing or explore the mountain your own way.']
 ];
 let sel=0,mode=store.get("preferredMode",4),race=null,done=false,pin=0;
-const current=()=>PISTES[order[sel]],keyOf=()=>current().key+'_'+mode,records=store.get('alpine_records',{}),valueOfRun=v=>mode===2?v.toLocaleString('en-US')+' pts':fmtT(v);
+const current=()=>PISTES[order[sel]],keyOf=()=>current().key+'_'+mode,records=scoresFor('alpine_records'),valueOfRun=v=>mode===2?v.toLocaleString('en-US')+' pts':fmtT(v);
 function clearRace(){
  if(race){const disposed=new Set();race.group.traverse(o=>{for(const v of [o.geometry,o.material])if(v&&!disposed.has(v)){v.dispose();disposed.add(v)}});scene.remove(race.group)}
  race=null;$('timer').style.display='none'
@@ -42,7 +42,7 @@ function go(){releaseAll();
  const peg=new T.CylinderGeometry(.105,.14,3.4,7),flag=new T.BoxGeometry(1.25,.85,.09);
  const mats=[0xff344c,0x1589ff,0xffb300].map(color=>new T.MeshBasicMaterial({color,toneMapped:false}));
  const step=mode===1?55:118;
- for(let s=startS(p)+(mode===1?50:69),i=0;s<p.L-55;s+=step,i++){
+ for(let s=Math.max(startS(p)+(mode===1?50:69),(p._start||0)+12),i=0;s<finS(p)-29;s+=step,i++){
   if(p.k===20&&s<390)continue;
   const a=pisteAt(p,s),side=i%2?1:-1,off=mode===1?side*Math.min(6.5,p.w*.41):0,w=mode===1?3.9:5.5;
   const g=new T.Group(),mat=mats[mode===1?i%2:2];
@@ -110,7 +110,7 @@ function raceStep(dt){
   if(r.lead<=0){finishRun(true);return}
  }
  const end=pisteAt(p,finS(p)),along=(x-end.x)*end.dx+(z-end.z)*end.dz,lat=Math.abs((z-end.z)*end.dx-(x-end.x)*end.dz);
- if(!r.offLine&&along>=0&&along<15&&lat<=p.w+2&&r.s>p.L-40&&P.mode!=='crash'){finishRun(false);return}
+ if(!r.offLine&&along>=0&&along<15&&lat<=p.w+2&&r.s>finS(p)-15&&P.mode!=='crash'){finishRun(false);return}
  raceHUD()
 }
 function unlock(){if(!AC.ctx)audioInit();if(AC.ctx&&AC.ctx.state==='suspended')AC.ctx.resume()}

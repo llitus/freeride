@@ -6,6 +6,7 @@
 //
 // Rider -> server: {a:'st'|'chat', d, to?}              Server -> rider: {type:'hi'|'join'|'leave'}, {a, d, from}
 //                                                        and {type:'sys', kind:...} for admin actions.
+// HTTPS fallback: POST /sync/<app>/<room>. It goes to the same Mountain instance.
 // The text 'ping' is answered with 'pong' by Cloudflare itself (keep-alive, ping time).
 // The room forwards game data without looking inside, except the name (bans) and chat text (filter, log).
 // ---------------------------------------------------------------------------------------------
@@ -21,33 +22,82 @@ export default {
  async fetch(req,env){try{return await route(req,env)}catch(e){console.error('worker',e&&e.stack||e);return new Response('Error',{status:500})}}
 };
 async function route(req,env){
- const url=new URL(req.url),m=url.pathname.match(/^\/(room|admin)\/([^/]+)\/([^/]+)$/);
+ const url=new URL(req.url),m=url.pathname.match(/^\/(room|admin|sync)\/([^/]+)\/([^/]+)$/);
  const am=url.pathname.match(/^\/acct\/([a-z]+)$/);if(am)return acctRoute(req,env,am[1]);
  if(!m)return new Response('Freeride Multiplayer',{status:200});
- if(req.headers.get('Upgrade')!=='websocket')return new Response('WebSocket expected',{status:426});
- if(!ORIGINS.some(r=>r.test(req.headers.get('Origin')||'')))return new Response('Not allowed',{status:403});
+ const origin=req.headers.get('Origin')||'';
+ if(!ORIGINS.some(r=>r.test(origin)))return new Response('Not allowed',{status:403});
  if(!ROOM_RE.test(m[2])||!ROOM_RE.test(m[3]))return new Response('Invalid room',{status:400});
- return env.MOUNTAIN.get(env.MOUNTAIN.idFromName(m[2]+'/'+m[3])).fetch(req)
+ // Intentionally exclude the transport from the room key.
+ const mountain=()=>env.MOUNTAIN.get(env.MOUNTAIN.idFromName(m[2]+'/'+m[3]));
+ if(m[1]==='sync'){
+  const headers={'Access-Control-Allow-Origin':origin,'Vary':'Origin','Cache-Control':'no-store',
+   'Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json'};
+  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
+  if(req.method!=='POST')return new Response(null,{status:405,headers});
+  if(Number(req.headers.get('Content-Length'))>8192)return new Response(null,{status:413,headers});
+  const result=await mountain().fetch(req);
+  return new Response(result.body,{status:result.status,headers})
+ }
+ if(req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response('WebSocket expected',{status:426});
+ return mountain().fetch(req)
+}
+
+// Only the most recent position per rider is useful on a slow link. A separate
+// bounded queue preserves chat and moderation events between HTTPS exchanges.
+// Tokens are private to the polling client and never appear in rider metadata.
+class PollRider{
+ constructor(){
+  this.events=[];this.positions=new Map();this.last=Date.now();this.info={}
+ }
+ enqueue(msg){
+  if(this.closed)return;
+  if(msg.a==='st'){this.positions.set(msg.from,msg);return}
+  if(msg.type==='leave')this.positions.delete(msg.id);
+  if(this.events.length>=64)this.events.shift();
+  this.events.push(msg)
+ }
+ drain(){
+  const events=[...this.positions.values(),...this.events];
+  this.positions.clear();this.events.length=0;return events
+ }
+ close(){this.closed=true}
 }
 
 export class Mountain extends DurableObject{
  constructor(ctx,env){
   super(ctx,env);
+  this.pollers=new Map();this.nextSweep=0;
   try{this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping','pong'))}catch{}
   this.ctx.blockConcurrencyWhile(async()=>{
    const g=async(k,d)=>(await this.ctx.storage.get(k))??d;
-   this.s={bans:await g('bans',[]),mutes:await g('mutes',[]),frozen:await g('frozen',[]),filter:await g('filter',[]),world:await g('world',null),
+   this.s={radio:await g('radio',{origin:0,last:0}),bans:await g('bans',[]),mutes:await g('mutes',[]),frozen:await g('frozen',[]),filter:await g('filter',[]),world:await g('world',null),
     announce:await g('announce',null),countdown:await g('countdown',null),chat:await g('chat',[]),stats:await g('stats',{})};
    this.msgs=0
   })
  }
  // ---- helpers ------------------------------------------------------------------------------------
- info(ws){return ws.deserializeAttachment()||{}}
- setInfo(ws,o){ws.serializeAttachment(o)}
- riders(){return this.ctx.getWebSockets().filter(ws=>this.info(ws).role==='p')}
+ info(ws){return ws instanceof PollRider?ws.info:ws.deserializeAttachment()||{}}
+ setInfo(ws,o){if(ws instanceof PollRider)ws.info=o;else ws.serializeAttachment(o)}
+ riders(){
+  const online=this.ctx.getWebSockets().filter(ws=>this.info(ws).role==='p');
+  for(const p of this.pollers.values())if(p.info.role==='p')online.push(p);
+  return online
+ }
+ sweep(){
+  const now=Date.now();
+  if(now<this.nextSweep)return;
+  this.nextSweep=now+1000;
+  for(const [key,p] of this.pollers)if(now-p.last>15000){
+   this.pollers.delete(key);this.leave(p)
+  }
+ }
  admins(){return this.ctx.getWebSockets().filter(ws=>{const i=this.info(ws);return i.role==='a'&&i.auth})}
- send(ws,o){try{ws.send(typeof o==='string'?o:JSON.stringify(o))}catch{}}
- toRiders(o,except){const t=JSON.stringify(o);for(const ws of this.riders())if(ws!==except)this.send(ws,t)}
+ send(ws,o){if(ws instanceof PollRider){ws.enqueue(typeof o==='string'?JSON.parse(o):o);return}try{ws.send(typeof o==='string'?o:JSON.stringify(o))}catch{}}
+ toRiders(o,except){
+  const text=JSON.stringify(o);
+  for(const ws of this.riders())if(ws!==except)this.send(ws,ws instanceof PollRider?o:text)
+ }
  toAdmins(o){const t=typeof o==='string'?o:JSON.stringify(o);for(const ws of this.admins())this.send(ws,t)}
  save(k){return this.ctx.storage.put(k,this.s[k])}
  live(list){const now=Date.now();return list.filter(b=>!b.until||b.until>now)}
@@ -74,37 +124,92 @@ export class Mountain extends DurableObject{
  // ---- connect ------------------------------------------------------------------------------------
  async fetch(req){
   const url=new URL(req.url),admin=url.pathname.startsWith('/admin/');
+  if(url.pathname.startsWith('/sync/'))return this.exchange(req);
+  this.sweep();
   const pair=new WebSocketPair(),[client,server]=Object.values(pair);
-  const id=crypto.randomUUID().replace(/-/g,'').slice(0,16);
   this.ctx.acceptWebSocket(server);
-  if(admin){this.setInfo(server,{id,role:'a',auth:false,tries:0,since:Date.now()});return new Response(null,{status:101,webSocket:client})}
-  const name=url.searchParams.get('n')||'',uid=url.searchParams.get('u')||'',v=(url.searchParams.get('v')||'').slice(0,12);
+  if(admin)this.setInfo(server,{id:this.newId(),role:'a',auth:false,tries:0,since:Date.now()});
+  else this.arrive(server,url.searchParams.get('n')||'',url.searchParams.get('u')||'',url.searchParams.get('v')||'');
+  return new Response(null,{status:101,webSocket:client})
+ }
+ newId(){return crypto.randomUUID().replace(/-/g,'').slice(0,16)}
+ async exchange(req){
+  const reply=(obj,status=200)=>new Response(JSON.stringify(obj),{status});
+  const raw=await req.text();
+  if(raw.length>8192)return reply({},413);
+  let b;try{b=JSON.parse(raw)}catch{return reply({},400)}
+  if(!b||typeof b!=='object')return reply({},400);
+  this.sweep();
+  let key=b.token,p;
+  if(key===undefined){
+   if(typeof b.n!=='string'||!NAME_RE.test(b.n)||typeof b.u!=='string'||!UID_RE.test(b.u))return reply({},400);
+   if(this.riders().length>=MAX_PEERS)return reply({events:[{type:'sys',kind:'full'}]},503);
+   key=rndHex(24);p=new PollRider();this.pollers.set(key,p);
+   this.arrive(p,b.n,b.u,String(b.v||''))
+  }else{
+   p=this.pollers.get(key);
+   if(!p)return reply({},410);
+   if(b.leave){this.pollers.delete(key);this.leave(p);return reply({})}
+   if(!p.closed){
+    p.last=Date.now();
+    // Use the ordinary server message path for filtering, chat and admin controls.
+    if(b.next)this.receive(p,JSON.stringify({a:'next',d:b.next}));
+    if(b.state&&b.state.u===p.info.uid)this.receive(p,JSON.stringify({a:'st',d:b.state}));
+    if(Array.isArray(b.chat))for(const d of b.chat.slice(0,5))this.receive(p,JSON.stringify({a:'chat',d}))
+   }
+  }
+  if(p.closed){this.pollers.delete(key);return reply({events:p.drain()})}
+  return reply({radio:this.clock(),token:key,events:p.drain(),peers:this.others(p)})
+ }
+ clock(){return {origin:this.s.radio.origin,now:Date.now()}}
+ nextTrack(ws,state){
+  const me=this.info(ws),s=state?.s;
+  if(!Array.isArray(s)||s.length!==27||!s.every(Number.isFinite)||s[11]!==8||Math.abs(s[0]-16)>6||Math.abs(s[2]-988)>5||state.u!==me.uid)return;
+  const now=Date.now(),r=this.s.radio;
+  if(now-r.last<15000){this.send(ws,{type:'sys',kind:'cooldown'});return}
+  // Track boundaries in ms, matching the three files in js/band.js.
+  const t=(now-r.origin)%648840;
+  r.origin=now-(t<207600?207600:t<435600?435600:0);r.last=now;
+  this.save('radio');this.toRiders({type:'sys',kind:'radio',radio:this.clock()})
+ }
+ others(ws){return this.riders().filter(o=>o!==ws).map(o=>this.info(o).id)}
+ arrive(server,name,uid,version){
+  const id=this.newId(),v=version.slice(0,12);
   const info={id,role:'p',name:NAME_RE.test(name)?name:'',uid:UID_RE.test(uid)?uid:'',v,since:Date.now(),n:0,win:Date.now()};
   this.setInfo(server,info);
   const ban=this.match(this.s.bans,info.name,info.uid);
-  if(ban){this.drop(server,'banned',{until:ban.until,reason:ban.reason||''});return new Response(null,{status:101,webSocket:client})}
-  if(info.name&&this.badWord(info.name)){this.drop(server,'badname');return new Response(null,{status:101,webSocket:client})}
+  if(ban){this.drop(server,'banned',{until:ban.until,reason:ban.reason||''});return}
+  if(info.name&&this.badWord(info.name)){this.drop(server,'badname');return}
   const others=this.riders().filter(ws=>ws!==server);
-  if(others.length>=MAX_PEERS){this.drop(server,'full');return new Response(null,{status:101,webSocket:client})}
-  this.send(server,{type:'hi',id,peers:others.map(ws=>this.info(ws).id)});
+  if(others.length>=MAX_PEERS){this.drop(server,'full');return}
+  this.send(server,{type:'hi',id,radio:this.clock(),peers:others.map(ws=>this.info(ws).id)});
   this.send(server,{type:'sys',kind:'state',world:this.s.world,announce:this.s.announce,countdown:this.s.countdown,bans:this.banList(),
    muted:!!this.match(this.s.mutes,info.name,info.uid),frozen:this.s.frozen.includes(lower(info.name))});
   this.toRiders({type:'join',id},server);
   this.count(info.name);const d=this.s.stats[today()];d.joins++;this.save('stats');
   this.toAdmins({type:'join',...this.peerRow(server)});
-  return new Response(null,{status:101,webSocket:client})
  }
  // ---- messages -----------------------------------------------------------------------------------
  async webSocketMessage(ws,raw){
+  this.sweep();
+  if(raw==='ping'){try{ws.send('pong')}catch{}return}
+  return this.receive(ws,raw)
+ }
+ receive(ws,raw){
   if(typeof raw!=='string')return;
   const me=this.info(ws);
   if(me.role==='a')return this.adminMessage(ws,me,raw);
   if(me.role!=='p'||raw.length>MAX_MSG)return;
   const now=Date.now();if(now-me.win>1000){me.win=now;me.n=0}
-  if(++me.n>60){if(me.n===61)this.setInfo(ws,me);return}
+  if(++me.n>60)return;
+  this.setInfo(ws,me);
   this.msgs++;
   let msg;try{msg=JSON.parse(raw)}catch{return}
+  if(msg?.a==='next')return this.nextTrack(ws,msg.d);
+  if(msg?.a==='roster'){this.send(ws,{type:'roster',radio:this.clock(),peers:this.others(ws)});return}
   if(!msg||!ACTIONS.has(msg.a))return;
+  if(msg.a==='st'&&(!msg.d||!Array.isArray(msg.d.s)||msg.d.s.length!==27||!msg.d.s.every(Number.isFinite)||
+     typeof msg.d.n!=='string'||!NAME_RE.test(msg.d.n)||msg.d.u!==me.uid))return;
   if(msg.a==='st'&&msg.d&&typeof msg.d.n==='string'&&msg.d.n!==me.name&&NAME_RE.test(msg.d.n)){
    // Name known or changed: check bans and the word filter again.
    me.name=msg.d.n;if(typeof msg.d.u==='string'&&UID_RE.test(msg.d.u))me.uid=msg.d.u;this.setInfo(ws,me);
@@ -112,14 +217,16 @@ export class Mountain extends DurableObject{
    if(this.badWord(me.name))return this.drop(ws,'badname');
    if(this.s.frozen.includes(lower(me.name)))this.send(ws,{type:'sys',kind:'freeze',on:true});
    this.count(me.name);this.toAdmins({type:'peer',...this.peerRow(ws)})
-  }else if(me.n%10===1)this.setInfo(ws,me);
+  }
   if(msg.a==='chat'){
    if(this.match(this.s.mutes,me.name,me.uid)){this.send(ws,{type:'sys',kind:'muted',on:true});return}
    if(typeof msg.d!=='string')return;
    msg.d=this.clean(msg.d.slice(0,240));
    this.s.chat.push({t:now,name:me.name,id:me.id,text:msg.d});if(this.s.chat.length>150)this.s.chat.splice(0,this.s.chat.length-150);this.save('chat');
   }
-  const out=JSON.stringify({a:msg.a,d:msg.d,from:me.id});
+  // Keep the envelope as an object until the final send. Broadcast and
+  // targeted packets must both decode to an object after one JSON.parse.
+  const out={a:msg.a,d:msg.d,from:me.id};
   if(typeof msg.to==='string'){for(const o of this.riders())if(this.info(o).id===msg.to){this.send(o,out);break}}
   else this.toRiders(out,ws);
   this.toAdmins(out)
@@ -214,7 +321,7 @@ function safeEqual(a,b){
 // Synced data: steez, gear, outfit, best times, race records, ski jump best, leaderboard key, language.
 // ---------------------------------------------------------------------------------------------
 // Menu of the Gipfelstube (same prices as MENU in js/lodge.js).
-const ITEMS={beer:5000,cocoa:5000,round:10000};
+const ITEMS={beer:10000,cocoa:5000,round:10000,fine:100000};
 const HEX64=/^[0-9a-f]{64}$/,HEXTOK=/^[0-9a-f]{48}$/,ACCT_OPS=new Set(['check','register','login','load','save','logout','order']);
 async function acctRoute(req,env,op){
  const origin=req.headers.get('Origin')||'',okOrigin=ORIGINS.some(r=>r.test(origin));

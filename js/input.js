@@ -4,7 +4,7 @@ const KEYMAP=[
  ['Riding',[['W','Push · start'],['S','Brake'],['A D','Steer'],['Space','Hold to charge, release to jump'],['X','Back to the run'],['R','Restart'],['P','Pause']]],
  ['In the air',[['A D','Spin'],['W S','Front · back flip'],['Space','Mute grab'],['Q','Tail grab'],['F','Safety grab'],['Shift','Japan grab'],['','Grabs work with every spin and flip. Let go before landing.']]],
  ['Menus',[['M','Map · runs, lifts, maps'],['G','Game mode'],['I','Gear'],['O','Change outfit'],['L','Leaderboards'],['C','Build · 1–5 · Z undo'],['U','Volume'],['0','Après-Ski · Gipfelstube'],['9','Add a password']]],
- ['On foot',[['W','Walk'],['Shift','Run'],['S','Step back'],['A D','Turn'],['Space','Jump'],['','Pick it under Gear (I). Lifts and the Gipfelstube work on foot too.']]],
+ ['On foot',[['W','Walk'],['Shift','Run'],['S','Step back'],['8 ×2','Snow break · 100,000 Steez fine'],['A D','Turn'],['Space','Jump'],['','Pick it under Gear (I). Lifts and the Gipfelstube work on foot too.']]],
  ['Live & view',[['T','Chat'],['Z','Riders · 1–9 teleport'],['Y','Spectate · Y next'],['V','Camera'],['K','Time of day'],['N','Snowfall'],['B','Touch controls on/off'],['E','English · Deutsch'],['H','This help']]]
 ];
 const HELPTEXT=[
@@ -110,6 +110,7 @@ function uiKey(c){
  if(c==='KeyT'&&!done){openChat();return}
  if(c==='KeyL'){openBoards();return}
  if(done){if(['KeyR','Enter','KeyJ'].includes(c))go();else if(['KeyW','Space','ArrowUp'].includes(c))leaveFinish();else if(c==='Escape'){leaveFinish();openMap()}return}
+ if(c==='Digit8'){SnowBreak.ask();return}
  if(c==='Digit0'&&!race&&!adminFrozen){travel(PINS.at(-1),PINS.length-1);return}
  if(c==='KeyY'){spectate();return}
  if(c==='KeyR'){
@@ -230,11 +231,11 @@ function tuiSync(){
  document.querySelectorAll('[data-action]').forEach(b=>tap(b,()=>{vkey(b.dataset.action,true);vkey(b.dataset.action,false)}));
  tap($('ready'),()=>{if(waiting){vkey('KeyW',true);setTimeout(()=>vkey('KeyW',false),120)}});
  tap($('bp'),e=>{const b=e.target.closest('[data-b]');if(!b)return;if(b.dataset.b==='x')closeBuild();else build(b.dataset.b)});
- tap($('pickcard'),e=>{const r=e.target.closest('.crew[data-n]');if(r&&picker==='crew'){const p=crewRows[+r.dataset.n];if(p)beamTo(p)}})
+ tap($('pickcard'),e=>{if(picker==='crew'&&e.target.closest('[data-retry]')){crewKey('KeyR');return}const r=e.target.closest('.crew[data-n]');if(r&&picker==='crew'){const p=crewRows[+r.dataset.n];if(p)beamTo(p)}})
 }
 addEventListener('blur',()=>{releaseAll();if(started&&!naming&&!picker&&!waiting&&!wardrobe&&!done&&!paused&&!mapOn()&&!helpOn()&&!spec){paused=autoPause=true}});
 const wake=()=>{if(autoPause&&!document.hidden){autoPause=false;if(paused&&!done)resumePlay()}};addEventListener('focus',wake);document.addEventListener('visibilitychange',wake);
-addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+addEventListener('resize',()=>{if(typeof resizeView==='function')resizeView()});
 
 // Free look on the lift: moving the mouse is enough (the pointer is hidden while riding); on a phone swipe the right half.
 {

@@ -120,10 +120,10 @@ const Firs=(()=>{
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:tex,alphaTest:.42,side:T.DoubleSide});
   return set={near,mat,depth,far:near.map((g,k)=>photo(g,tex,k))}
  }
- // Tiles of 500 m: close tiles show the full trees, distant tiles the pictures in the same place.
+ // Tiles of 400 m: close tiles show the full trees, distant tiles the pictures in the same place.
  // list[k]: {m: matrix, c: brightness} of every tree of kind k.
  function plant(list){
-  const S=make(),TS=500,tint=new T.Color();
+  const S=make(),TS=400,tint=new T.Color();
   list.forEach((all,k)=>{
    const tiles=new Map();
    for(const t of all){const e=t.m.elements,i=Math.floor((e[12]+WORLD)/TS),j=Math.floor((e[14]+WORLD)/TS),key=i+','+j;if(!tiles.has(key))tiles.set(key,{i,j,a:[]});tiles.get(key).a.push(t)}
@@ -133,7 +133,7 @@ const Firs=(()=>{
     const mk=(g0,mat,shadow)=>{const g=new T.BufferGeometry();for(const n in g0.attributes)g.setAttribute(n,g0.attributes[n]);if(g0.index)g.setIndex(g0.index);g.boundingSphere=sphere;
      const m=new T.InstancedMesh(g,mat,a.length);
      a.forEach((t,q)=>{m.setMatrixAt(q,t.m);const e=t.m.elements,h=noise(e[12]*.021,e[14]*.021)*.05,v=t.c||1;m.setColorAt(q,tint.setRGB(v*(1+h),v,v*(1-h)))});
-     m.castShadow=shadow;m.receiveShadow=true;if(shadow)m.customDepthMaterial=S.depth;scene.add(m);return m};
+     m.frustumCulled=true;m.castShadow=shadow;m.receiveShadow=true;if(shadow)m.customDepthMaterial=S.depth;scene.add(m);return m};
     const near=mk(S.near[k],S.mat,!MOBILE),far=mk(S.far[k].geo,S.far[k].mat,false);far.visible=false;
     if(!treeMeshes[k])treeMeshes[k]=near;
     TREE_TILES.push({near,far,x0,z0,x1:x0+TS,z1:z0+TS,f:false})

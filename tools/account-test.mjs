@@ -24,7 +24,7 @@ const b=await call('login',{name:'alpintest',key});
 assert.ok(b.ok);assert.notEqual(a.token,b.token);
 const save=(user,data)=>call('save',{token:user.token,data});
 const load=async user=>(await call('load',{token:user.token})).data;
-const order=(user,spent,i)=>call('order',{token:user.token,spent,id:i.repeat(32)});
+const order=(user,spent,i)=>call('order',{token:user.token,spent,id:i.repeat(32),item:'cocoa'});
 await save(a,{lang:'en',gear:{board:2},records:{park_2:1000}});
 await save(b,{best:{park:42},records:{park_2:50},steez:12000});
 const d=await load(b);
@@ -44,7 +44,8 @@ console.log('PASS  Registration, login, two devices, records, concurrent purchas
 // Exercise the browser's real polling and debit logic against the same Worker.
 // These two contexts have independent local storage and share no player variables.
 const {runInNewContext}=await import('node:vm');
-const accountJS=readFileSync(new URL('../js/account.js',import.meta.url),'utf8');
+const riderJS=readFileSync(new URL('../js/rider.js',import.meta.url),'utf8');
+const accountJS=riderJS.slice(riderJS.indexOf('const palette='),riderJS.indexOf('const SPORTS='))+readFileSync(new URL('../js/account.js',import.meta.url),'utf8');
 function device(session){
  const values=new Map();
  return runInNewContext(accountJS+`
@@ -73,7 +74,11 @@ first.award(20000);first.prefs('de',1);assert.ok(await first.sync());
 assert.ok(await second.sync());
 assert.deepEqual([...second.state()],['de',1,21000,41000]);
 assert.ok(await second.buy());assert.ok(await first.sync());
-assert.deepEqual([...first.state()],['de',1,16000,41000]);
+assert.deepEqual([...first.state()],['de',1,11000,41000]);
 second.prefs('en',0);assert.ok(await second.sync());assert.ok(await first.sync());
-assert.deepEqual([...first.state()],['en',0,16000,41000]);
+assert.deepEqual([...first.state()],['en',0,11000,41000]);
+assert.equal(await second.buy('fine'),false);
+first.award(100000);assert.ok(await first.sync());assert.ok(await second.sync());
+assert.ok(await second.buy('fine'));assert.ok(await first.sync());
+assert.deepEqual([...first.state()],['en',0,11000,141000]);
 console.log('PASS  Two account clients, idle-device polling, language, equipment and server debit');

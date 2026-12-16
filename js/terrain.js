@@ -147,7 +147,12 @@ const FEATS=[],FBIN=new Map(),FBS=24,bkey=(i,j)=>(i+200)*1000+(j+200);
 function regFeat(f){f.bins=[];const i0=Math.floor(f.bb[0]/FBS),i1=Math.floor(f.bb[1]/FBS),j0=Math.floor(f.bb[2]/FBS),j1=Math.floor(f.bb[3]/FBS);
  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=bkey(i,j);let a=FBIN.get(k);if(!a)FBIN.set(k,a=[]);a.push(f);f.bins.push(k)}FEATS.push(f);return f}
 function unregFeat(f){for(const k of f.bins){const a=FBIN.get(k),i=a.indexOf(f);if(i>=0)a.splice(i,1)}const i=FEATS.indexOf(f);if(i>=0)FEATS.splice(i,1);if(f.mesh){scene.remove(f.mesh);f.mesh.geometry.dispose()}}
-function featH(x,z){const a=FBIN.get(bkey(Math.floor(x/FBS),Math.floor(z/FBS)));if(!a)return 0;let h=0;for(let i=0;i<a.length;i++)h+=a[i].fn(x,z);return h}
+function featH(x,z){const a=FBIN.get(bkey(Math.floor(x/FBS),Math.floor(z/FBS)));if(!a)return 0;let h=0,ramp=0;
+ for(let i=0;i<a.length;i++){
+  const f=a[i],y=f.fn(x,z);
+  if(f.kh)ramp=Math.max(ramp,y);else h+=y
+ }
+ return h+ramp}
 const hAt=(x,z)=>gridH(x,z)+featH(x,z);
 function normalAt(x,z,out,e=.35){const hx=hAt(x+e,z)-hAt(x-e,z),hz=hAt(x,z+e)-hAt(x,z-e);return out.set(-hx,2*e,-hz).normalize()}
 const groomAt=(x,z)=>bil(GROOM,x,z);
@@ -249,7 +254,7 @@ PISTES.forEach(p=>{p.diff=RATING[p.name]||'rot';p.col=DIFF[p.diff][0];if(p.diff=
 const diffName=p=>DIFF[p.diff][1]+' · '+DIFF[p.diff][2];
 const LIFTS=[{name:'Summit Express',a:[-150,840],b:[-40,-205]},{name:'Nordbügel',kind:'tow',a:[150,-870],b:[45,-305]},{name:'Peak Three Lift',a:[270,840],b:[505,-290]},{name:'Westgondel',kind:'cabin',a:[-780,800],b:[-590,-330]},{name:'Parkbügel',kind:'tow',a:[110,830],b:[180,230]}];
 
-LIFTS.push({name:'Kesselbahn',a:[-989,797],b:[-1020,-429]},{name:'Ostbahn',a:[1019,876],b:[1014,-383]},{name:'Nordgratbahn',a:[15,-1070],b:[-984,-484]},{name:'Park Express',a:[-858,855],b:[-1110,-350]},{name:'Steinbockbahn',kind:'cabin',a:[145,-1010],b:[1048,-442]});
+LIFTS.push({name:'Kesselbahn',a:[-858,855],b:[-1020,-429]},{name:'Ostbahn',a:[1019,876],b:[1014,-383]},{name:'Nordgratbahn',a:[15,-1070],b:[-984,-484]},{name:'Park Express',a:[-989,797],b:[-1110,-350]},{name:'Steinbockbahn',kind:'cabin',a:[145,-1010],b:[1048,-442]});
 LIFTS.push({name:'Bogenbahn',kind:'cabin',a:[99,-1110],b:[-12,-1622]});
 // Lifts of the new areas. Each valley station collects the runs of its area.
 LIFTS.push({name:'Gamskarbahn',kind:'cabin',ext:1,a:[-1735,880],b:[-2325,-375]},{name:'Gletscherbahn',kind:'cabin',ext:1,a:[-800,-1310],b:[-1310,-2415]},{name:'Bachlift',ext:1,a:[-735,-1235],b:[-665,-985]},{name:'Hochkogelbahn',kind:'cabin',ext:1,a:[1805,345],b:[2405,-1045]},{name:'Hochkogelbahn Ostgrat',kind:'cabin',ext:1,a:[1776,362],b:[1090,-385]},{name:'Kogellift',ext:1,a:[1865,410],b:[2585,160]},{name:'Sonnleitenbahn',ext:1,a:[1470,1365],b:[2190,1965]},{name:'Skicross-Lift',kind:'tow',ext:1,a:[-790,1292],b:[-742,892]},{name:'Adlerkantenbahn',ext:1,a:[1738,-1140],b:[2335,-1150]});

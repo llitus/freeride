@@ -52,7 +52,7 @@ function closePicker(){picker='';$('picker').hidden=true;releaseAll()}
 function pickKey(c){
  if(picker==='crew'){crewKey(c);return}
  if(picker==='sound'){soundKey(c);return}
- const m=picker==='mode',n=m?choices.length:6;
+ const m=picker==='mode',n=m?choices.length:5;
  if(c==='Escape'||c===(m?'KeyG':'KeyI')){closePicker();return}
  if(c==='KeyM'){closePicker();openMap();return}
  if(c==='KeyG'||c==='KeyI'){openPicker(c==='KeyG'?'mode':'gear');return}
@@ -67,7 +67,7 @@ function pickKey(c){
  if(c==='KeyW'||c==='ArrowUp')row=(row+n-1)%n;
  if(c==='KeyS'||c==='ArrowDown')row=(row+1)%n;
  if(m&&/^Digit[1-5]$/.test(c))row=Number(c.slice(-1))-1;
- if(!m&&/^Digit[1-9]$/.test(c)){row=5;kitDraft.outfit=Number(c.slice(-1))-1}
+ if(!m&&/^Digit[1-9]$/.test(c)){row=4;kitDraft.outfit=Number(c.slice(-1))-1}
  const dir=['KeyA','ArrowLeft'].includes(c)?-1:['KeyD','ArrowRight'].includes(c)?1:0;
  if(dir){if(m)row=(row+n+dir)%n;else cycleGear(dir)}
  drawPicker()
@@ -112,13 +112,24 @@ function mapKey(c){
  if(['KeyW','KeyS','ArrowUp','ArrowDown'].includes(c)){const n=PIN_ORDER.length,at=Math.max(0,PIN_ORDER.indexOf(pin));focusPin(PIN_ORDER[(at+(['ArrowDown','KeyS'].includes(c)?1:-1)+n)%n])}
 }
 const BUILT=[];
-function buildObj(t,x,z,dx,dz,save=true){let o={t,x,z,dx,dz};
+function buildObj(t,x,z,dx,dz){let o={t,x,z,dx,dz};
  if(t==='k1'||t==='k2'){const p=t==='k1'?[2.4,9.5,9,14,5]:[3.6,13.5,14,20,6];const f=regFeat(mkJump(x,z,dx,dz,...p));buildOverlay(f);o.f=f}
  else if(t==='bx'||t==='rl'){o.r=mkRail(t==='bx'?'box':'rail',x,z,dx,dz,t==='bx'?10:12,t==='bx'?.45:.85)}
  else if(t==='tr'){const F=Firs.make(),g=new T.Mesh(F.near[0],F.mat);g.customDepthMaterial=F.depth;const h=hAt(x,z);g.position.set(x,h-.15,z);g.scale.setScalar(1.1);g.castShadow=true;scene.add(g);o.m=g;o.c=addCol(x,z,.55,h+7)}
- BUILT.push(o);if(save)store.set('fs3d_build',BUILT.map(b=>[b.t,b.x,b.z,b.dx,b.dz]));return o}
-function build(t){if(t==='z'){const o=BUILT.pop();if(!o)return;if(o.f)unregFeat(o.f);if(o.r)removeRail(o.r);if(o.m){scene.remove(o.m);remCol(o.c)}store.set('fs3d_build',BUILT.map(b=>[b.t,b.x,b.z,b.dx,b.dz]));toast('Removed');return}
- if(P.mode!=='ski'){toast('Stand on the snow to build');return}const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw),d=t[0]==='k'?22:t==='tr'?9:12;buildObj(t,P.p.x+fx*d,P.p.z+fz*d,fx,fz);toast({k1:'Medium kicker',k2:'Big kicker',bx:'Box',rl:'Rail',tr:'Tree'}[t]+' placed')}
+ BUILT.push(o);return o}
+function build(t){if(t==='z'){const o=BUILT.pop();if(!o)return;if(o.f)unregFeat(o.f);if(o.r)removeRail(o.r);if(o.m){scene.remove(o.m);remCol(o.c)}toast('Removed');return}
+ if(P.mode!=='ski'){toast('Stand on the snow to build');return}const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw),d=t[0]==='k'?22:t==='tr'?9:12;
+ const x=P.p.x+fx*d,z=P.p.z+fz*d;
+ if(t[0]==='k'){
+  const long=t==='k2'?34:23;
+  for(let u=-14;u<=long;u+=2)for(let v=-6;v<=6;v+=3){
+   const a=x+fx*u+fz*v,b=z+fz*u-fx*v;
+   if(Math.abs(a)>WORLD-5||Math.abs(b)>WORLD-5||Math.abs(featH(a,b))>.08||solidNear(a,b,1.3)||streetAt(a,b)){
+    toast(LANG==='de'?'Mehr Platz für die Schanze nötig':'Find clear snow for this jump');return
+   }
+  }
+ }
+ buildObj(t,x,z,fx,fz);toast({k1:'Medium kicker',k2:'Big kicker',bx:'Box',rl:'Rail',tr:'Tree'}[t]+' placed')}
 
 const BK={Digit1:'k1',Digit2:'k2',Digit3:'bx',Digit4:'rl',Digit5:'tr',KeyZ:'z'};
 const actions={KeyJ:'Space'},heldTouches=new Map();
@@ -136,7 +147,7 @@ function resumePlay(){paused=autoPause=false;$('pause').style.display='none';if(
 function returnToSnow(){
  releaseAll();
  if(race){raceBack();return}
- if(P.mode==='lift'){const l=P.lift;teleport(l.bx-l.px*12,l.bz-l.pz*12);stand(l.name);return}
+ if(P.mode==='lift'){disembark(P.lift);return}
  let best=Infinity,target;
  for(const p of PISTES)for(let i=0;i<=p.n;i++){
   const d=(P.p.x-p.X[i])**2+(P.p.z-p.Z[i])**2;
@@ -149,7 +160,7 @@ let riderName='',naming=true,crewPage=0,guestHint=0;
 function askName(){
  pwClose();
  releaseAll();naming=true;$('identity').hidden=false;
- const field=$('riderName');field.value=riderName||store.get('alpinNick9','');
+ const field=$('riderName');field.value=riderName||(typeof savedRider==='string'?savedRider:'');
  $('nameError').textContent='';field.focus?.();field.select?.();$('riderPass').value='';acctConfirm='';$('loginLabel').textContent='Hit the slopes';acctShow()
 }
 function submitName(){
@@ -161,17 +172,21 @@ function submitName(){
  acctSubmit(name,$('riderPass').value)
 }
 function enterAs(name){
+ SnowBreak.reset();resetView();
  const field=$('riderName');acctOn=false;
- if(riderName.toLowerCase()!==name.toLowerCase())Lodge.reset();
+ if(riderName.toLowerCase()!==name.toLowerCase()){
+  if(room)leaveMountain();
+  Lodge.reset()
+ }
  const switched=selectProfile(name);
  riderName=name;steez=clamp(Math.round(Number(store.get(steezKey(),OFFLINE?100000:0))||0),0,2147483647);store.set('alpinNick9',name);naming=false;
- setSpent(store.get(spentKey(),0));
+ setSpent(Number(store.get(spentKey(),0))||0);
  if(switched){
-  const restore=(obj,key)=>{for(const k of Object.keys(obj))delete obj[k];Object.assign(obj,store.get(key,{}))};
+  const restore=(obj,key)=>{for(const k of Object.keys(obj))delete obj[k];Object.assign(obj,scoresFor(key))};
   restore(BEST,'fs3d_best');restore(records,'alpine_records');hill.best=store.get('adlerPB',0);
   lbMe=null;lbSteezSent=0;
   const kit=store.get('fs3d_kitname','Ember'),outfit=OUTFITS.findIndex(o=>o.name===(kit==='Jesper Tjäden'?'Jesper Tjäder':kit)&&!kitLocked(o));
-  const g={symbol:0,board:0,base:0,trim:3,style:0,...store.get('alpinGear7',{})};
+  const g=safeGear(store.get('alpinGear7',{}));
   if(OUT!==OUTFITS[Math.max(0,outfit)]||Object.keys(g).some(k=>gear[k]!==g[k]))applyGear({...g,outfit:Math.max(0,outfit)})
  }
  if(kitLocked(OUT))wearKit(0);
@@ -185,11 +200,14 @@ function roster(){
  const rows=sorted.slice(crewPage*size,crewPage*size+size);crewRows=rows;
  const own='<div class="crew me"><b>'+riderName+' · You</b><span>'+wallet().toLocaleString(LANG)+' Steez · '+SPORTS[gear.board]+'</span></div>';
  const names=rows.map((p,i)=>'<div class="crew" data-n="'+i+'"><b>'+(i<9?'<kbd>'+(i+1)+'</kbd>':'')+p.name+'</b><span>'+p.s[26].toLocaleString('en-US')+' Steez · '+SPORTS[p.s[10]]+' · '+Math.round(p.pos.distanceTo(P.p))+' m'+(p.ping?' · '+p.ping+' ms':'')+'</span></div>').join('');
- $('pickcard').innerHTML='<small>FREERIDE　/　LIVE</small><h2>On the mountain · '+(sorted.length+1)+'</h2>'+own+names+
- '<p>'+(OFFLINE?'Offline':!netOK?(failures?'No connection · retrying …':'Connecting to the mountain …'):!sorted.length?'You are alone on the mountain right now. Everyone who opens the game lands here automatically.':(pages>1?'W S page · '+(crewPage+1)+' / '+pages+' · ':'')+'1–9 teleport to a rider · Y spectate')+'</p><footer><span>N change name'+(acctOn||OFFLINE?'':' · P add a password')+' · T chat</span><b>1–9 teleport</b><span>Z back</span></footer>'
+ const info=OFFLINE?'Offline':connectionText()+' · '+(NET_APP.includes('lokal-test')?'Test':'Live')+' / '+ROOM+' '+MAPID.slice(1)+' · '+NET_VERSION;
+ const retry=OFFLINE?'':'<button type="button" class="netRetry" data-retry>R · '+(LANG==='de'?'Neu verbinden':'Reconnect')+'</button>';
+ $('pickcard').innerHTML='<small>'+info+'</small>'+retry+'<h2>On the mountain · '+(sorted.length+1)+'</h2>'+own+names+
+ '<p>'+(OFFLINE?'Offline':!netOK?connectionText():!sorted.length?'You are alone on the mountain right now. Everyone who opens the game lands here automatically.':(pages>1?'W S page · '+(crewPage+1)+' / '+pages+' · ':'')+'1–9 teleport to a rider · Y spectate')+'</p><footer><span>N change name'+(acctOn||OFFLINE?'':' · P add a password')+' · T chat</span><b>1–9 teleport</b><span>Z back</span></footer>'
 }
 let crewRows=[];
 function crewKey(c){
+ if(c==='KeyR'&&!OFFLINE&&!banActive()&&room){rejoinMountain(0);return}
  if(c==='KeyZ'||c==='Escape'||c==='Enter'){closePicker();return}
  if(c==='KeyM'){closePicker();openMap();return}
  if(c==='KeyN'){closePicker();askName();return}

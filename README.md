@@ -1,6 +1,17 @@
-# Freeride Summit 1.8.4
+# Freeride Summit 1.8.5
 
-Ski, Snowboard, Schneemobil und zu Fuß im Rißer-Tal. Dieses Paket enthält die vollständige Webversion und den Cloudflare-Server. Ausgangspunkt war der Stand 1.7.39 von `llitus/freeride` (Commit `981ea432350e7c58fb5eb4f5d5d692dd0f3661b9`).
+Diese Version enthält das Spiel, die drei MP3s der Gipfelstube und den Cloudflare-Worker. Bei einem Update zuerst den Worker und anschließend die Website veröffentlichen. Die vorhandenen Konten und der Raum bleiben erhalten.
+
+[Anleitung zur Veröffentlichung](#webversion-veröffentlichen)
+
+## Zusammen spielen in 1.8.5
+
+1. Öffnet beide [Freeride](https://llitus.github.io/freeride/) und wählt unterschiedliche Namen. Ladet die Seite nach dem Update neu.
+2. Drückt **Z**. Vergleicht Version **1.8.5** und Raum **Live / berg v15**. Mit **1** springt ihr zum ersten Mitspieler. **T** öffnet den Chat.
+3. **WebSocket** und **HTTPS** erreichen denselben Raum. Bei einem Abbruch verbindet euch das Spiel automatisch neu. Mit **Z**, dann **R** oder per Tipp auf den Button startet ihr den Verbindungsaufbau sofort neu. **Direktverbindung** bedeutet, dass ihr mindestens einen Spieler direkt erreicht, aber der Server gerade keine Verbindung bestätigt hat.
+4. Bei Problemen öffnet auf jedem Gerät [den Verbindungstest](./verbindung.html) im Browser auf der veröffentlichten Website. Er prüft beide Richtungen mit drei Testspielern in einem separaten Raum. Er funktioniert ohne WebGL. Für den eigentlichen Spieltest verwendet zwei Geräte in unterschiedlichen Netzen, z. B. WLAN und Mobilfunk. Fahrt mindestens 30 Sekunden, schreibt in beide Richtungen und prüft nach einem Netzwechsel erneut die Spielerliste.
+
+Der Browser wartet auf die Bestätigung des Beitritts, erkennt unterbrochene Verbindungen und gleicht die Spielerliste regelmäßig ab. Ältere, doppelt codierte Nachrichten bleiben lesbar. Für dieselben Liftpositionen, Preise und die gemeinsame Musik sollten alle 1.8.5 verwenden.
 
 ## Direkt zur Gipfelstube
 
@@ -8,9 +19,11 @@ Ski, Snowboard, Schneemobil und zu Fuß im Rißer-Tal. Dieses Paket enthält die
 2. Drücke die Ziffer **0** oder wähle **Après-Ski · Gipfelstube** auf der Karte **M**. Auf dem Handy findest du den Eintrag im Menü **☰**.
 3. Fahr mit **W** auf die Tür zu. Auch der Skiabsteller links neben dem Eingang bringt dich hinein. Drinnen legst du die Ausrüstung automatisch ab.
 4. Drücke erneut **W** und geh zur Theke. Mit **WASD** oder dem Joystick bewegst du dich im Raum. Andere Gäste im selben Online-Raum tragen ihren Spielernamen. **T** öffnet den Chat.
-5. An der Theke gibt es Bier (**F**, 5.000 Steez), heiße Schokolade (**C**, 5.000 Steez, macht drei Stufen nüchterner) und die Lokalrunde (**R**, 10.000 Steez, jeder im Raum bekommt sofort ein Bier).
-6. Mit der **Leertaste** tanzt du zur Musik, mit **N** kommt das nächste Lied. Rechts hängt die Dartscheibe: mit **WASD** zielen, mit **F** werfen. Ein neuer eigener Rekord bringt Steez. Links am Kamin wirst du dreimal so schnell nüchtern.
+5. An der Theke gibt es Bier (**F**, 10.000 Steez), heiße Schokolade (**C**, 5.000 Steez, macht drei Stufen nüchterner) und die Lokalrunde (**R**, 10.000 Steez, jeder im Raum bekommt sofort ein Bier).
+6. Mit der **Leertaste** tanzt du zur Musik, mit **N** wechselst du für alle zum nächsten Lied. Der Raum erlaubt einen Wechsel alle 15 Sekunden. An der Dartscheibe rechts zielst du mit **WASD** und wirfst mit **F**. Ein neuer eigener Rekord bringt Steez. Links am Kamin wirst du dreimal so schnell nüchtern.
 7. Mit **X**, **Esc** oder auf dem Teppich zurück durch den Eingang geht es ins Freie.
+
+Die Musik läuft für alle Gäste im selben Raum weiter. Wer später eintritt, hört die laufende Stelle. Ein kurzer Hinweis nennt den Titel. Die Audiodateien laden erst in Hüttennähe. Falls der Browser den Ton bei der ersten Wiedergabe blockiert, tippe ins Spiel oder drücke eine Taste. **U** öffnet die Lautstärke.
 
 Jedes Bier erhöht den Effekt um eine Stufe bis maximal **10**. Die Lenkung reagiert langsamer, der Kantengriff nimmt ab und du musst beim Fahren gegensteuern. Die Kamera schwankt leicht. In der Egoansicht und bei aktivierter Betriebssystemoption für reduzierte Bewegung bleibt der Horizont ruhig. Alle **75 Sekunden aktiver Spielzeit** sinkt der Effekt um eine Stufe. Die nächste Bestellung setzt den Timer zurück. Der Effekt gilt für die aktuelle Spielsitzung. Es gibt keinen Punktebonus.
 
@@ -20,9 +33,7 @@ Die Bilder in dieser Anleitung stammen aus dem 3D-Renderer des Spiels ohne die d
 
 ## Spielen
 
-Die separate Datei `Freeride-1.8.0-Offline.html` lässt sich nach dem Herunterladen direkt im Browser öffnen. Jeder neue Name beginnt dort mit **100.000 Steez Testguthaben**. Die Demo speichert getrennt im Browser, wenn dieser lokale Speicherung für Dateien erlaubt. Online-Funktionen und externe Verbindungen sind deaktiviert. Zum erneuten Ausprobieren mit vollem Guthaben reicht ein anderer Name.
-
-Für die Webversion gibt es unten eine Anleitung zum lokalen Start und zur Veröffentlichung. Im regulären Spiel gibt es kein Testguthaben. Tricks verdienen Steez, unter einem Lift doppelt.
+Die Website startet mit `index.html`. Für den [lokalen Test](#lokal-starten-und-testen) genügt ein kleiner Webserver. Steez verdienst du mit Tricks, unter einem Lift doppelt.
 
 Auf Handys und Tablets ohne Maus ist die Touch-Steuerung standardmäßig aktiv. Mit **B** schaltest du sie um. Links lenkst du mit dem Joystick, rechts springst du. Das Menü **☰** enthält die weiteren Funktionen.
 
@@ -33,13 +44,13 @@ Mit **H** öffnest du die Tastenübersicht im Spiel.
 | Taste | Funktion |
 |---|---|
 | W / S | Gas geben, losfahren / bremsen |
-| A / D | Lenken; in der Luft drehen |
-| Leertaste | Am Boden: halten lädt den Sprung. In der Luft: Mute Grab |
+| A / D | Lenken und in der Luft drehen |
+| Leertaste | Am Boden halten zum Aufladen, in der Luft Mute Grab |
 | Q / F / Shift | Tail Grab / Safety Grab / Japan Grab |
 | W / S in der Luft | Flip vor / zurück |
 | M | Karte mit Pisten und Liften |
 | G | Spielmodus (Abfahrt, Slalom, Trick-Session, Lawinenflucht, Freies Fahren) |
-| I | Ausrüstung mit Vorschau für alle drei Sportarten |
+| I | Ausrüstung mit Vorschau für Ski, Board, Schneemobil und der Option „Zu Fuß“ |
 | E | Deutsch oder Englisch, auch im Startfenster über DE / EN |
 | 0 | Vor der Gipfelstube starten |
 | WASD / F / C / R / Leertaste / X | In der Hütte laufen, bestellen, Lokalrunde, tanzen, hinausgehen |
@@ -47,13 +58,15 @@ Mit **H** öffnest du die Tastenübersicht im Spiel.
 | O | Outfit wechseln |
 | L | Weltweite Bestenlisten |
 | T | Chat |
-| Z | Spielerliste mit Steez, Entfernung und Ping; 1–9 beamt zu einem Fahrer |
+| Z | Spielerliste, Verbindung, Raum und Version. 1–9 beamt zu einem Fahrer. R verbindet neu |
 | Y | Zuschauen (im freien Fahren), nochmal Y wechselt den Fahrer |
 | V | Kamera |
 | K | Tageszeit |
 | N | Schneefall |
 | U | Lautstärke |
-| C | Bauen (Kicker, Box, Rail, Baum) |
+| C | Bauen (Kicker, Box, Rail, Baum). Neuladen mit F5 entfernt eigene Bauten. |
+| W / Shift + W | Zu Fuß joggen / schneller laufen |
+| 8, dann erneut 8 | Draußen zu Fuß im Schnee stillstehen. Die Bestätigung innerhalb von vier Sekunden kostet 100.000 Steez Strafe. |
 | B | Touch-Steuerung an/aus |
 | X | Zurück zur Piste |
 | R / P | Neustart / Pause |
@@ -61,7 +74,7 @@ Mit **H** öffnest du die Tastenübersicht im Spiel.
 
 ## Lifte
 
-Fahr im freien Modus **von vorne durch die offene Garage**. Die Markierungen und die Pfeile zeigen die Einfahrt. Seitenwände und Rückseite begrenzen die Garage. Mit der Leertaste beschleunigst du die Fahrt, **X** bringt dich zur Bergstation. Der Schnellzugriff über die Karte setzt dich direkt auf den Lift.
+Fahr im freien Modus **von vorne durch die offene Garage**. Die Markierungen und die Pfeile zeigen die Einfahrt. Seitenwände und Rückseite begrenzen die Garage. Mit der Leertaste beschleunigst du die Fahrt, **X** bringt dich direkt zum Ausstieg. Du startest auch nach einer vollständigen Fahrt vor der Bergstation in Richtung Tal. Der Schnellzugriff über die Karte setzt dich direkt auf den Lift.
 
 ![Talstation des Summit Express](docs/Talstation.png)
 
@@ -107,7 +120,7 @@ Wähle im Startfenster der Webversion einen Spielernamen mit 1 bis 16 Zeichen un
 
 Der Server gleicht verdiente Steez, Ausgaben, Outfit, Ausrüstung, Sprache, persönliche Rekorde sowie den Schlüssel für die Bestenlisten ab. Im Spiel geschieht das ungefähr alle 20 Sekunden und beim Verlassen der Seite. Bestellungen werden bei angemeldeten Spielern direkt vom Server bestätigt. Bei gleichzeitigem Spielen gilt der höhere Verdienststand. Zwei parallel erspielte Steez-Zuwächse werden nicht addiert. Schnellere Zeiten und höhere Trick- oder Sprungwerte gewinnen. Der Server prüft den Stand der bisherigen Ausgaben und die Bestellnummer gegen doppelte Abbuchungen.
 
-Gastdaten bleiben im jeweiligen Browser. Beim ersten Start von 1.8.0 übernimmt der zuletzt verwendete Name die bisher gemeinsam gespeicherten lokalen Bestzeiten und die Ausrüstung. Kamera, Lautstärke und eigene Bauten bleiben gerätebezogen. Beim Spielen sind Name, Bewegungen und Chat für Mitspieler sichtbar. Der Mehrspielermodus nutzt den Cloudflare-Worker sowie direkte WebRTC-Verbindungen über Trystero. Konten brauchen den Worker.
+Gastdaten bleiben im jeweiligen Browser. Beim ersten Start von 1.8.0 übernimmt der zuletzt verwendete Name die bisher gemeinsam gespeicherten lokalen Bestzeiten und die Ausrüstung. Kamera und Lautstärke bleiben gerätebezogen. Eigene Bauten gelten bis zum Neuladen der Seite. Beim Spielen sind Name, Bewegungen und Chat für Mitspieler sichtbar. Der Mehrspielermodus nutzt den Cloudflare-Worker sowie direkte WebRTC-Verbindungen über Trystero. Konten brauchen den Worker.
 
 ## Bestenlisten
 
@@ -143,7 +156,7 @@ Seit 1.5.0:
   Seite geschoben. Lange, flache Kreuzungen werden kurz; echte Kreuzungen und die Bereiche an Start und Ziel bleiben unverändert.
 - Jede Ladestufe (Schanzen, Wald, Lifte, Karte) startet mit festem Zufallsstand, und das Dorf steht als feste Liste in
   `js/main.js`. So verschiebt eine Änderung am Gelände nichts anderes.
-- `MAP_ID` in `index.html` trennt Rekorde, Bauten, Bestenlisten und Online-Räume je Kartenstand. Ein neuer Wert startet sie neu.
+- `MAP_ID` in `index.html` trennt Rekorde, Bestenlisten und Online-Räume je Kartenstand. Ein neuer Wert startet sie neu.
 
 ## Aufbau
 
@@ -166,7 +179,9 @@ GitHub Pages liefert die Projektdateien direkt aus dem Repository aus.
 | `js/animation.js` | Pose (IK, Grabs) und Kameras |
 | `js/atmosphere.js` | Tageszeit und Ton |
 | `js/ui.js` | HUD, Karte, Minimap, Auswahlmenüs, Bauen, Name |
-| `js/net.js` | Live-Mehrspieler, Chat, Beamen |
+| `js/relay.js` | Gemeinsamer Raum, WebSocket, HTTPS und Wiederverbindung |
+| `js/net.js` | Live-Mehrspieler, Chat, Beamen und optionale Direktverbindungen |
+| `verbindung.html` | Test für WebSocket und HTTPS ohne 3D-Grafik |
 | `js/input.js` | Tastenbelegung, Hilfe, Lautstärke, Zuschauen, Tastatur und Touch |
 | `js/wardrobe.js` | Kleiderschrank |
 | `js/race.js` | Spielablauf: Modi, Start, Rennen, Ziel |
@@ -174,6 +189,8 @@ GitHub Pages liefert die Projektdateien direkt aus dem Repository aus.
 | `js/account.js` und `cloudflare/worker.js` | Anmeldung, Synchronisierung und Einkäufe |
 | `js/lang.js` | Deutsch und Englisch |
 | `js/village.js`, `js/lodge.js`, `js/apres.js` | Dorf, Hütte mit Wirt, Musik und Darts, Bewegung zu Fuß und Fahreffekte |
+| `js/band.js` und `music/` | MP3-Playlist, räumliche Wiedergabe und Abgleich mit der Serverzeit |
+| `js/snowbreak.js` | Gelber Schnee, Bestätigung und Strafe |
 | `js/sled.js` | Schneemobil und Vorschau |
 | `js/foot.js` | Zu Fuß gehen, rennen, springen, Fußspuren |
 | `js/cloth.js` | Bewegte Kleidung: Federn und Stoff-Shader |
@@ -199,21 +216,42 @@ python3 tools/offline.py
 
 ### Automatisierte Tests
 
-Der Kontotest benötigt Node.js 22 oder neuer. Er prüft die Worker-Routen mit einer temporären Datenbank sowie zwei getrennte Clients. Die Spieltests verwenden Three.js und Canvas mit nachgebildeten Browserfunktionen. Sie testen die Logik ohne GPU, echte Browser oder Netzwerk. Erzeuge für den letzten Aufruf zuerst die Offline-Datei.
+Der Kontotest benötigt Node.js 22 oder neuer. Er prüft die Worker-Routen mit einer temporären Datenbank sowie zwei getrennte Clients. Der Mehrspielertest führt den Client und die Worker-Logik mit echten lokalen WebSocket- und HTTP-Verbindungen und einer Nachbildung der Cloudflare-Laufzeit aus. Die Spieltests verwenden Three.js und Canvas mit nachgebildeten Browserfunktionen. Sie testen die Logik ohne GPU, echte Browser oder Netzwerk. Erzeuge für den letzten Aufruf zuerst die Offline-Datei.
 
 ```sh
 node tools/account-test.mjs
-npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100
+npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100 faye-websocket@0.11.4
+node tools/multiplayer-test.cjs
+node tools/radio-test.cjs
 node tools/game-test.cjs
+node tools/game-test.cjs --mobile
 node tools/game-test.cjs --offline --mobile
 ```
 
 ## Webversion veröffentlichen
 
-1. Prüfe `NET_SERVER` in `js/net.js` und `ORIGINS` in `cloudflare/worker.js`. Voreingestellt sind der bestehende Freeride-Server, die Website unter `llitus.github.io` sowie localhost und 127.0.0.1. Für ein eigenes Hosting müssen Serveradresse und erlaubte Webadresse zusammenpassen.
-2. Veröffentliche zuerst den Worker im zugehörigen Cloudflare-Konto. Wechsle in den Ordner `cloudflare` und führe dort mit angemeldeter Wrangler-CLI `npx wrangler deploy` aus. Die vorhandenen Durable-Object-Bindings für `MOUNTAIN` und `ACCOUNTS` bleiben bestehen. Der neue Endpunkt `/acct/order` ist für Käufe mit Konto erforderlich.
-3. Veröffentliche anschließend die Projektdateien mit `index.html` im bisherigen Stammverzeichnis von GitHub Pages. Die Offline-Demo gehört außerhalb des veröffentlichten Projekts. Das Spiel benötigt keinen Build-Schritt.
-4. Prüfe mit zwei verschiedenen Browsern die Anmeldung auf beiden Geräten, einen Outfitwechsel und die Guthabenanzeige nach einem Kauf. Verwende zwei unterschiedliche Spielernamen, wenn du die Sichtbarkeit im Innenraum prüfen möchtest.
+### 1. Cloudflare-Worker aktualisieren
+
+Veröffentliche zuerst den Worker für die gemeinsame Musikuhr, den Titelwechsel, den aktualisierten Bierpreis und die Kontobuchung für gelben Schnee. GitHub Pages erledigt diesen Schritt nicht. Die Adresse `NET_SERVER` in `js/relay.js`, die erlaubte Adresse `https://llitus.github.io` in `ORIGINS` und die Bindungen `MOUNTAIN` und `ACCOUNTS` sind bereits für dieses Projekt eingestellt. Behalte den bisherigen Worker `freeride-mp`, seine Bindungen und seine Secrets bei.
+
+Führe im entpackten Projekt mit angemeldeter Wrangler-CLI diese Befehle aus.
+
+```sh
+cd cloudflare
+npx wrangler deploy
+```
+
+Unter Windows kannst du in PowerShell auch `npx.cmd wrangler deploy` verwenden. Wenn du eine eigene Domain nutzt, passe auch die erlaubte Webadresse im Worker an.
+
+### 2. Website über GitHub Pages aktualisieren
+
+Entpacke die ZIP und übernimm den Inhalt direkt in das bisherige Hauptverzeichnis des Repositorys. `index.html`, `verbindung.html`, `admin.html` sowie `js/`, `css/`, `img/` und **`music/`** gehören auf dieselbe Ebene. Im Ordner `music/` müssen `nacht.mp3`, `hoehenflug.mp3` und `tanz.mp3` liegen. Das Spiel benötigt keinen Build-Schritt. Veröffentliche den Stand über GitHub Pages wie bisher. Lade das Spiel danach auf allen Geräten neu.
+
+### 3. Gemeinsam prüfen
+
+Öffne nach beiden Veröffentlichungen [den Test auf GitHub Pages](https://llitus.github.io/freeride/verbindung.html). Auf einem unbeschränkten Netzwerk sollten beide Zeilen **In beide Richtungen** anzeigen. Bei blockierten WebSockets genügt ein erfolgreicher HTTPS-Test für das gemeinsame Spielen. Dieser Weg erhöht die Verzögerung und die Zahl der Anfragen an Cloudflare. Wenn die Worker-Domain komplett gesperrt ist, kann auch der HTTPS-Ersatzweg sie nicht erreichen.
+
+Melde zwei verschiedene Spieler an, zum Beispiel über WLAN und Mobilfunk. Rufe mit **0** die Hütte auf. Betritt sie auf dem zweiten Gerät mit zehn Sekunden Abstand. Beide sollten denselben Song an derselben Stelle hören. Teste **N** und prüfe auf beiden Geräten den Wechsel. Vergleiche bei Abweichungen die Versionsnummer und den Raum mit **Z**.
 
 ## Update-Hinweis
 

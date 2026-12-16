@@ -38,7 +38,7 @@ async function acctKey(name,pw){
 }
 // Everything that makes up a rider's progress, read from the running game.
 function acctCollect(){
- return {steez,gear:{symbol:gear.symbol,board:gear.board,base:gear.base,trim:gear.trim,style:gear.style},kit:OUT.name,
+ return {steez,gear:safeGear(gear),kit:OUT.name,
   best:{...BEST},records:{...records},adler:hill.best||0,lbkey:store.get('fs3d_lbkey',''),lang:LANG}
 }
 // Server data merged into the running game: higher Steez and better times win, looks come from the account.
@@ -52,7 +52,7 @@ function acctApply(d){
  if(d.lbkey&&d.lbkey!==store.get('fs3d_lbkey','')){store.set('fs3d_lbkey',d.lbkey);lbMe=null}
  if(d.lang&&d.lang!==LANG)setLang(d.lang,true);
  const kit=OUTFITS.find(o=>o.name===(d.kit==='Jesper Tjäden'?'Jesper Tjäder':d.kit)&&!kitLocked(o));
- if(d.gear||kit){const g={...gear,...(d.gear||{})};g.board=clamp(g.board|0,0,3);if((kit&&kit!==OUT)||Object.keys(g).some(k=>g[k]!==gear[k]))applyGear({...g,outfit:OUTFITS.indexOf(kit||OUT)})}
+ if(d.gear||kit){const g=safeGear({...gear,...(d.gear||{})});if((kit&&kit!==OUT)||Object.keys(g).some(k=>g[k]!==gear[k]))applyGear({...g,outfit:OUTFITS.indexOf(kit||OUT)})}
 }
 function acctMsg(t,err){const e=$('nameError');e.textContent=t;e.classList.toggle('ok',!err)}
 function acctShow(){

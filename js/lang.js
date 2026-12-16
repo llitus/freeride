@@ -2,6 +2,7 @@
 // placeholder and title is translated on the fly. Key E toggles, the choice is stored, the first visit
 // follows the browser language. Place, run and lift names stay as they are.
 const DE_WORDS={
+ 'Break':'Pause','Snow break · 100,000 Steez fine':'Pinkelpause · 100.000 Steez Strafe',
  'M map · G mode · I gear · 0 Après-Ski · H help':'M Karte · G Modus · I Ausrüstung · 0 Après-Ski · H Hilfe',
  'Offline demo · 100,000 Steez per new name':'Offline-Demo · 100.000 Steez pro neuem Namen',
  '0 takes you to the lodge. Ride through the door with W, then walk to the bar with W. Order with F and leave with X.':'Mit 0 kommst du zur Hütte. Fahr mit W durch die Tür und geh drinnen mit W zur Theke. Mit F bestellst du, mit X gehst du raus.',
@@ -75,7 +76,7 @@ const DE_WORDS={
  'Longest jump off the K 120 hill':'Weitester Sprung von der K-120-Schanze','You':'Du','New record!':'Neuer Rekord!','Adlerschanze · distance':'Adlerschanze · Weite',
  'Lead':'Vorsprung','Trick points':'Trickpunkte','Record':'Rekord','Close call!':'Knapp!','Just missed the tree':'Baum knapp verpasst','the finish':'das Ziel',
  'Sport':'Sport','Base color':'Grundfarbe','Accent':'Akzent','Pick the base color. It stays when you change outfits.':'Wähl die Grundfarbe. Sie bleibt beim Outfitwechsel.',
- 'The accent color shows on the base and the tips.':'Die Akzentfarbe zeigt sich auf dem Belag und den Spitzen.','Pick an emblem for the tips.':'Wähl ein Emblem für die Spitzen.',
+ 'The accent color shows on the base and the tips.':'Die Akzentfarbe zeigt sich auf dem Belag und den Spitzen.',
  'The graphic is visible from both camera views.':'Die Grafik ist aus beiden Kameraperspektiven sichtbar.',
  'Your outfit. A D or 1–9 to switch, O shows all outfits large.':'Dein Outfit. A D oder 1–9 wechselt, O zeigt alle Outfits groß.','A D change':'A D wechseln',
  'Apply':'Übernehmen','None':'Keins','Solid':'Uni','Racing stripe':'Rennstreifen','Color block':'Farbblock','Checker':'Karo','Zigzag':'Zickzack','Wave':'Welle',
@@ -152,6 +153,7 @@ function langWatch(){langObs.disconnect();if(LANG==='de')langObs.observe(documen
 function setLang(l,quiet){
  LANG=l==='de'?'de':'en';store.set('fs3d_lang',LANG);document.documentElement.lang=LANG;
  langObs.disconnect();langNode(document.body);langWatch();
+ if(typeof liveLabel==='function')liveLabel();
  if(!quiet&&typeof toast==='function')toast(LANG==='de'?'Sprache: Deutsch · E':'Language: English · E')
 }
 document.documentElement.lang=LANG;if(LANG==='de'){langNode(document.body);langWatch()}

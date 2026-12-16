@@ -16,8 +16,9 @@ attribute vec4 aCl;attribute vec3 aRs;uniform float clT;varying vec3 vRs;varying
   vec3 D=W/s,sn=normalize(objectNormal);
   // Cloth is pressed on to the body where the wind hits it and lifts off on the far side.
   float amp=aCl.x*s*(.3+.7*smoothstep(-.6,.7,dot(sn,D)));
-  float a=dot(aRs,vec3(16.,-23.,13.))+aCl.z+clT*21.,b=dot(aRs,vec3(-29.,-41.,31.))+aCl.z*2.+clT*35.;
-  transformed+=sn*amp*(.015*sin(a)+.006*sin(b)+.013)+D*amp*.014;vCl.x=amp;
+  float phase=clT*12.7+1.6*sin(.83*clT+aCl.z)+.49*sin(4.3*clT+aCl.z);
+  float a=dot(aRs,vec3(16.,-23.,13.))+aCl.z+phase,b=dot(aRs,vec3(-29.,-41.,31.))+aCl.z*2.+phase*1.71;
+  transformed+=sn*amp*(.006*sin(a)+.0027*sin(b)+.006)+D*amp*.006;vCl.x=amp;
  }
 }
 #endif`;
@@ -41,7 +42,7 @@ if(vCl.w>0.&&clD<45.){
  float fine=1.-smoothstep(1.6,5.,clD);
  if(fine>0.){vec2 g=abs(fract(vec2(atan(vRs.x,vRs.z)*18.,vRs.y*150.))-.5);diffuseColor.rgb*=1.-.07*fine*smoothstep(.4,.5,max(g.x,g.y));}
  clH*=.012*near*vCl.w;
- clH+=vCl.x*(.015*sin(dot(vRs,vec3(16.,-23.,13.))+vCl.z+clT*21.)+.006*sin(dot(vRs,vec3(-29.,-41.,31.))+vCl.z*2.+clT*35.));
+ clH+=vCl.x*(.003*sin(dot(vRs,vec3(16.,-23.,13.))+vCl.z+clT*12.7+sin(clT*.83+vCl.z))+.0014*sin(dot(vRs,vec3(-29.,-41.,31.))+vCl.z*2.+clT*21.73));
 }`;
  const fragmentNormal=`#include <normal_fragment_maps>
 if(vCl.w>0.&&clD<45.){
@@ -66,11 +67,13 @@ if(vCl.w>0.&&clD<45.){
  for(const p of PARTS){p.pv=new V3(...p.pv);p.tip=new V3(...p.tip)}
  const WIND=16,states=new WeakMap(),A=new V3(),B=new V3(),Pv=new V3(),va=new V3(),f=new V3(),an=new V3(),d0=new V3(),d1=new V3(),qw=new T.Quaternion(),qi=new T.Quaternion(),qs=new T.Quaternion();
  // Runs after the body pose, for the own rider and for everyone else.
- function step(dt,BONES,speed){
+ function step(dt,BONES,speed,body){
   if(BONES.length<=WIND)return;
   const root=BONES[0].parent;let st=states.get(BONES);
   if(!st)states.set(BONES,st={p:PARTS.map(()=>({x:new V3(),v:new V3(),a:new V3(),off:new V3()})),wind:new V3(),first:true});
   U.clT.value=time%600;root.updateWorldMatrix(true,false);root.getWorldQuaternion(qw);qi.copy(qw).invert();
+  const shelter=body?.mode==='walk'||body?.mode==='lift'&&body?.lift?.kind==='cabin';
+  const weather=shelter?.035:1+.16*noise(time*.75+root.matrixWorld.elements[12]*.02,root.matrixWorld.elements[14]*.04)+.09*(snowing?1:0);
   const live=dt>.002,n=Math.min(6,Math.max(1,Math.ceil(dt/.011))),h=Math.min(dt,.066)/n;
   PARTS.forEach((p,j)=>{
    const s=st.p[j],base=BONES[p.base],bone=BONES[p.i];
@@ -79,7 +82,7 @@ if(vCl.w>0.&&clD<45.){
    if(st.first||B.distanceToSquared(s.a)>16){s.x.copy(B);s.a.copy(B);s.v.set(0,0,0);s.off.set(0,0,0)}
    else if(live){
     va.subVectors(B,s.a).divideScalar(dt);
-    const gust=1+.75*Math.sin(time*17+j*2.1)*(.6+.4*Math.sin(time*4.7+j));
+    const gust=weather*(.66+.21*noise(time*2.8,j*3)+.12*noise(time*5.2,j+15));
     for(let i=0;i<n;i++){
      an.lerpVectors(s.a,B,i/n);
      f.subVectors(an,s.x).multiplyScalar(p.k).addScaledVector(s.v,-p.c).addScaledVector(va,p.c).addScaledVector(s.v,-p.d*Math.min(45,s.v.length())*gust);f.y-=4.5;
@@ -87,14 +90,15 @@ if(vCl.w>0.&&clD<45.){
     }
     s.off.subVectors(s.x,B);const l=s.off.length();
     if(l>p.max*2){s.off.multiplyScalar(p.max*2/l);s.x.copy(B).add(s.off);s.v.lerp(va,.3)}
-    if(l>1e-5){const m=s.off.length();s.off.multiplyScalar(p.max*Math.tanh(m/p.max)/m)}// the further out, the tighter the cloth
+    if(l>1e-5){const m=s.off.length();s.off.multiplyScalar(p.max*(j<2?.53:j<4?.41:.57)*Math.tanh(m/p.max)/m)}// the further out, the tighter the cloth
     s.a.copy(B)
    }
    d0.subVectors(A,Pv);d1.copy(s.off).applyQuaternion(qi).add(d0).normalize();d0.normalize();
    bone.quaternion.setFromUnitVectors(d0,d1).multiply(base.quaternion);
    bone.position.copy(p.pv).applyQuaternion(bone.quaternion).negate().add(Pv)
   });
-  A.copy(speed).applyQuaternion(qi);const v=A.length();A.multiplyScalar(v>.01?-Math.min(1.25,v/24)/v:0);
+  A.copy(speed);A.x+=weather*(noise(time*.87,35)*1.75+.3);A.z+=noise(time*.51,71)*.81;
+  A.applyQuaternion(qi);const v=A.length();A.multiplyScalar(v>.01?-weather*Math.min(1,v/28)/v:0);
   if(live)st.wind.lerp(A,1-Math.exp(-9*dt));BONES[WIND].position.copy(st.wind);st.first=false
  }
  return {compile,step,COUNT:WIND+1,PARTS,BASE:{10:3,11:5,12:7,13:9,14:0,15:1}}

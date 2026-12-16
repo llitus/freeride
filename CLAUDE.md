@@ -1,13 +1,14 @@
 # Freeride – Arbeitsnotizen für Claude
 
-three.js-Skispiel ohne Build-Schritt und ohne Server. Läuft über GitHub Pages vom Branch `main`:
+three.js-Skispiel ohne Build-Schritt. Multiplayer und Konten nutzen einen Cloudflare-Worker. Läuft über GitHub Pages vom Branch `main`:
 https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 
 ## Regeln
 - Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
 - Das Spiel heißt „Freeride“. Alle Texte im Spiel sind Englisch (seit 1.7.29); Orts-, Pisten- und Liftnamen bleiben deutsche Eigennamen.
 - **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
-  in `index.html`, 37-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
+  in `index.html`, 39-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
+  Dazu in `verbindung.html`, `README.md` und den Tests in `tools/` (game-test.cjs, multiplayer-test.cjs, scenarios.js).
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
 - Commit-Nachricht auf Deutsch: `Version X: was neu ist`. Dazu die Co-Authored-By-Zeile.
 - Die alte Karte bleibt. Neue Ideen kommen als kleine Updates dazu.
@@ -16,7 +17,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 
 ## Aufbau
 Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
-core → lang → terrain → render → trees → world → lifts → village → park → effects → cloth → rider → physics → animation → atmosphere → sled → foot → ui → net →
+core → lang → terrain → render → trees → world → lifts → village → park → effects → cloth → rider → physics → animation → atmosphere → sled → foot → ui → relay → net →
 input → pistemap → maps → wardrobe → race → leaderboards → account → band → apres → lodge → main (+ `dev.js` nur auf localhost).
 
 **Achtung, Namenskonflikte:** Alle Skripte teilen sich einen globalen Namensraum. Ein doppeltes `const` oder `let`
@@ -39,14 +40,17 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | cloth.js | Kleidung in Bewegung ab 1.8.4 (`Cloth`): `step` rechnet gedämpfte Federn für Hosenbeine, Ärmel, Saum und Kapuze (Knochen 10–15, 16 = Wind), `compile` macht Flattern, Falten und Stoffstruktur im Shader |
 | foot.js | Zu Fuß ab 1.8.4 (`isFoot()`, `noTimes()` = kein Rennen, keine Zeiten): `stepFoot`, `stepFootAir`, `footSlope`, `footSteps`. `P.mode` bleibt draußen `ski`, `walk` heißt weiter „in der Gipfelstube“ |
 | ui.js | HUD, `toast`, `say`, Minimap, `openMap`, `askName`/`submitName`, `launch`, `resumePlay` |
-| net.js | Multiplayer: zuerst eigener Server (`NET_SERVER`, `wsRoom`), dazu Trystero 0.27 mit Nostr und MQTT als Ausweichwege (`NET_WAYS`), Peers nach Sitzungs-ID `u` zusammengeführt, Zeitstempel-Puffer für flüssige Wiedergabe. Ohne TURN-Server |
+| relay.js | `NET_SERVER` und `mountainLink` verbinden per WebSocket oder HTTPS mit demselben Raum. Auch in `verbindung.html` für Tests ohne WebGL verwendet |
+| net.js | Multiplayer über `mountainLink`, dazu Trystero 0.27 mit Nostr und MQTT als Ausweichwege (`NET_WAYS`), Peers nach Sitzungs-ID `u` zusammengeführt, Zeitstempel-Puffer für flüssige Wiedergabe. Ohne TURN-Server |
 | pistemap.js | Pistenplan (Taste M): Relief, Zoom, Legende, Liste |
 | maps.js | Kartenauswahl im Pistenplan (Taste B): `MAPS`, `curMap` (aktuell nur Rißer-Tal, weitere als „Coming soon“) |
 | css/theme.css | Design seit 1.7.30, lädt nach style.css und überschreibt nur Optik. Hinweis: style.css sperrt mit `*{pointer-events:none}` alle Mausklicks am Desktop, bedient wird per Tastatur; auf Touch sind Pistenplan und Menüs antippbar |
+| park.js: Tore | Seit 1.8.5 setzt `siteGate` je Piste ein Start- und ein Zieltor: so breit wie die Piste, schmaler oder verschoben nur bei Platzmangel (`p._start`, `p._fin`). Schilder, Torpfosten und Fangnetze sind fest. `solidNear(x,z,m)` sagt, ob etwas im Weg steht |
 | race.js | Modi (0 Abfahrt, 1 Slalom, 2 Tricks, 3 Lawine, 4 frei), `sel`, `order`, `current()`, `go()`, `finishRun`, `records` |
 | leaderboards.js | Weltweite Bestenlisten über Nostr, `lbPublish` |
 | lodge.js | Gipfelstube ab 1.8.0 mit separater 3D-Szene. `Lodge` steuert Bewegung zu Fuß, Bestellungen (`MENU`, Preise auch in `ITEMS` im Worker), Tanzen, Darts, Lokalrunde und temporäre Fahreffekte (`Lodge.effect` 0–1, `reel` = Kamera, `haze` = Unschärfe und Doppelbild auf `#ghost`). Online-Zustand 8, dabei steht in `s[20]` die Geste: 1 trinken, 2 tanzen, 3 Lokalrunde |
-| band.js | Musik ab 1.8.2 (`Band`): `SONGS` mit eigenen Melodien **und Texten**. Eine Textzeile hat 16 Achtel: `5Hüt-` = 5. Tonleiterton mit Silbe, `_` halten, `.` Pause. Gesang aus Vokal-Formanten, `Band.line` liefert die Zeile für die Anzeige `#lyric` |
+| band.js | MP3-Playlist in music/ mit gemeinsamer Zeitbasis vom Worker, Titelhinweis, keine Liedtexte. Titellängen und Reihenfolge im Worker und in band.js gemeinsam pflegen. |
+| snowbreak.js | Gelber Schnee, zweimal Taste 8, Strafe über acctOrder oder das lokale Profil |
 | effects.js | Schneestaub, Schneefall, Spuren: `trackStep` wählt die Form nach Skistellung gegen Fahrtrichtung (Rillen, Kante, breites Bremsband `scrape`), `TRK_ALPHA` ist die Gesamtstärke |
 | apres.js | Innenleben der Gipfelstube: Musik (spielt `Band` ab, N = nächstes Lied, draußen je nach Abstand gedämpft), Wirt, Stammgäste, Kamin, Dartscheibe, Discokugel, Schornsteinrauch. `Apres.beat()` ist der Takt für Tänzer |
 | account.js | Accounts ab 1.7.39: Name + Passwort im Startfenster (`acctSubmit`, `enterAs` in ui.js). Passwort nachträglich mit Taste 9 (`acctProtect`, `pwSave`, `pwMode`), der Spielstand bleibt dabei unberührt. Passwort → PBKDF2 im Browser, Server speichert nur Hash. `acctCollect`/`acctApply` (Steez, Ausrüstung, Outfit, Bestzeiten, Rekorde, Schanze, Bestenlisten-Schlüssel, Sprache), Abgleich alle 20 s. Server: Klasse `Accounts` in cloudflare/worker.js, Wege `/acct/check|register|login|load|save|logout` |
@@ -70,11 +74,12 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 - Bei kleinen Änderungen reicht ein kurzer Test. Gründlich testen bei Physik, Multiplayer und Rennen.
 
 ## Multiplayer-Server (Cloudflare)
-- Code in `cloudflare/` (`worker.js`, `wrangler.toml`): ein Worker und ein Durable Object pro Raum, der Nachrichten nur weiterleitet.
+- Code in `cloudflare/` (`worker.js`, `wrangler.toml`): ein Worker mit Durable Objects für Räume und Konten. Der Raum verwaltet WebSocket, HTTPS, Moderation und die gemeinsame Musikuhr.
   Läuft unter `wss://freeride-mp.freeride-sumit.workers.dev` (Subdomain wirklich mit einem m), im Cloudflare-Konto des Nutzers.
 - Hochladen: in `cloudflare/` → `& "C:\Program Files\nodejs\npx.cmd" --yes wrangler deploy`. Den vollen Pfad nehmen:
   PowerShell blockiert `npx.ps1`, und `npx.cmd` steht nicht im PATH dieser Sitzung.
 - `wrangler dev` legt auf diesem Rechner keine Durable Objects an (interner Fehler). Deshalb gegen den echten Server testen.
+- `node tools/multiplayer-test.cjs` testet die Verbindung lokal samt Worker-Logik. Abhängigkeiten siehe README. Bei Releases die Versionsnummer auch in `verbindung.html` und den Tests aktualisieren.
 - Erlaubte Seiten stehen in `ORIGINS` im Worker: GitHub Pages und localhost.
 
 ## Admin-Dashboard

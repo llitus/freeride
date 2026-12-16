@@ -36,25 +36,56 @@ const sledModel=(()=>{
  for(const s of[1,-1]){add(new T.BoxGeometry(.22,.04,1.1),dark,s*.47,.47,-.2);add(new T.BoxGeometry(.04,.1,1.1),body,s*.58,.5,-.2);bar([s*.3,.5,.3],[s*.56,.52,.3],.02,steel)}
  {const tg=capG(.2,1.65,4,12);tg.rotateX(PI/2);tg.scale(1.45,1,1);add(tg,dark,0,.24,-.72)}
  for(const z of[.05,-.72,-1.5])for(const s of[1,-1])add(new T.CylinderGeometry(.13,.13,.06,14),steel,s*.31,.24,z,0,0,PI/2);
- for(let i=0;i<11;i++)add(new T.BoxGeometry(.56,.05,.07),carbon,0,.035,-1.5+i*.152,0,0,0,false);
+ const tracks=[],lug=new T.BoxGeometry(.265,.051,.041);
+ for(let i=0;i<11;i++)for(const side of [-1,1])tracks.push([lug,'#25272a',M4(side*.135,Y+.035,-1.5+i*.152,1,1,1,side*.18)]);
+ const tread=hardware(g,tracks);tread.castShadow=false;
  // Front skis with curled tips on A-arms and coil-over shocks in the trim colour.
  for(const s of[1,-1]){add(prof([[.5,.02],[1.72,.02],[2.04,.22,2.02,.02],[1.96,.24],[1.62,.07,1.88,.07],[.5,.07]],.17,.02),trim,s*.52,0,0);
   add(new T.BoxGeometry(.05,.07,1.3),steel,s*.52,.0,1.1);
   bar([s*.28,.32,.85],[s*.52,.3,1.05],.025,steel);bar([s*.28,.3,1.2],[s*.52,.3,1.05],.025,steel);bar([s*.52,.07,1.05],[s*.52,.34,1.05],.035,steel);
-  bar([s*.3,.62,.85],[s*.5,.3,1.02],.045,trim);bar([s*.3,.62,.85],[s*.5,.3,1.02],.018,steel)}
+  const piston=bar([s*.35,.7,.85],[s*.53,.3,1.02],.021,steel),wire=[];
+  for(let i=0;i<=72;i++){
+   const a=i/72*TAU*7;
+   wire.push(new V3(.055*Math.sin(a),.365*(i/72-.5),.055*Math.cos(a)))
+  }
+  const spring=add(new T.TubeGeometry(new T.CatmullRomCurve3(wire),72,.009,6,false),trim,0,0,0);
+  spring.position.copy(piston.position);spring.quaternion.copy(piston.quaternion);
+  for(let i=0;i<6;i++)add(new T.BoxGeometry(.015,.092,.032),dark,s*.47,.697-i*.011,.52+i*.069,.5);
+  for(let i=0;i<11;i++)add(new T.BoxGeometry(.143,.012,.022),carbon,s*.488,.494,-.687+i*.088,0,.25*s);
+  for(const z of [.05,-.72,-1.5]){
+   add(new T.CylinderGeometry(.098,.098,.018,14),dark,s*.348,.24,z,0,0,PI/2);
+   add(new T.CylinderGeometry(.038,.038,.023,8),steel,s*.359,.24,z,0,0,PI/2)
+  }
+  bar([s*.43,.5,-.74],[s*.57,.53,-.69],.014,steel);
+  bar([s*.42,.63,-.9],[s*.42,.53,-.74],.014,steel)
+ }
  // Tail: red light bar, rear bumper, upswept exhausts with hot tips, snow flap.
  add(new T.BoxGeometry(.5,.05,.04),red,0,.78,-1.82,-.5,0,0,false);bar([-.38,.7,-1.86],[.38,.7,-1.86],.03,steel);
  for(const s of[1,-1]){bar([s*.22,.6,-1.45],[s*.26,.9,-1.82],.045,steel);add(new T.CylinderGeometry(.05,.05,.02,10),red,s*.26,.9,-1.82,-.9,0,0,false)}
  add(new T.BoxGeometry(.66,.3,.03),dark,0,.25,-1.62);add(new T.BoxGeometry(.5,.05,.035),trim,0,.3,-1.64);
+ // Batch static parts by finish. The moving tread and the lamps stay independent.
+ for(const finish of [steel,trim,body,carbon,dark,seatM,lamp,red]){
+  const pieces=g.children.filter(m=>m.material===finish);
+  if(pieces.length<2)continue;
+  const parts=pieces.map(m=>{m.updateMatrix();g.remove(m);return [m.geometry,'#ffffff',m.matrix]});
+  const geo=mergeGeos(parts);geo.deleteAttribute('color');
+  const mesh=new T.Mesh(geo,finish);mesh.castShadow=pieces.some(m=>m.castShadow);g.add(mesh)
+ }
  // Soft underglow in the trim colour.
  const cv=document.createElement('canvas');cv.width=cv.height=64;{const x=cv.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64)}
  const glowMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),color:lin(col(gear.trim,'#31e5e2')),transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
  add(new T.PlaneGeometry(1.5,3.8),glowMat,0,.03,0,-PI/2,0,0,false);
- g.visible=false;spinner.add(g);return {g,body,trim,glowMat}
+ g.visible=false;spinner.add(g);return {g,body,trim,glowMat,tread}
 })();
-function showSled(){const on=isSled();sledModel.g.visible=on&&!onFootInLift;
+function animateTrack(tread,velocity,now){
+ const dt=clamp((now-(tread.userData.last??now))*.001,0,.09);tread.userData.last=now;
+ tread.position.z=(tread.position.z+.228-dt*velocity+4.56)%.152-.076
+}
+function showSled(){const on=isSled();sledModel.g.visible=on&&(P.mode!=='lift'||P.lift.kind==='tow');
  // Races and timed runs are for ski and snowboard only: getting on the sled or walking ends them without a time.
  if(noTimes()&&(race||P.run)){const was=!!race;P.run=null;if(race)clearRace();$("timer").style.display="none";if(typeof started!=="undefined"&&started)toast((was?'Race cancelled':'Timing cancelled')+(on?' · no times on the snowmobile':' · no times on foot'))}
+ if(!on)return;
+ if(sledModel.g.visible)animateTrack(sledModel.tread,P.mode==='ski'?P.v.length():0,performance.now());
  if(palette[gear.base])sledModel.body.color.set(lin(palette[gear.base][1]));if(palette[gear.trim]){const c=lin(palette[gear.trim][1]);sledModel.trim.color.set(c);sledModel.glowMat.color.set(c)}}
 // Engine: full power to 100 km/h on the flat and downhill; uphill the reachable speed drops with the grade
 // (about 75 km/h at 30 %, 55 km/h at 60 %). Without throttle the engine brakes gently.

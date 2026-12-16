@@ -1,10 +1,59 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.4','version');
+test(VERSION==='1.8.5','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyE');test(LANG==='en','language toggle');press('KeyE');
 test(OUTFITS.length===12&&OUTFITS.filter(o=>!o.need).length===6&&OUTFITS.slice(6,9).map(o=>o.need).join()==='10000,50000,100000','outfit levels')
+{
+ const prior=sel;
+ const damaged={board:88,trim:NaN,style:-1,base:'0',symbol:5};
+ test(safeGear(damaged).board===0&&safeGear(damaged).trim===3,'reject out-of-range save data');
+ const before=FEATS.length,keys=store.get('fs3d_build',null);
+ const feature=buildObj('k1',200,200,0,1);
+ test(feature.f.mesh&&FEATS.length===before+1&&store.get('fs3d_build',null)===keys,'build only kept in memory');
+ build('z');test(FEATS.length===before&&BUILT.length===0,'undo restores surface');
+ const validGates=PISTES.every(p=>[0,1].every(k=>GATES.filter(g=>g.k===k&&g.p===p).length===1)&&p._start<finS(p));
+ test(validGates&&GATES.length===2*PISTES.length,'53 runs have 106 distinct start/finish gates');
+ test(GATES.every((g,i)=>GATES.slice(0,i).every(a=>Math.hypot(a.x-g.x,a.z-g.z)>=a.span+g.span+2.99)),'gate separation');
+ const lines=LIFTDATA;
+ test(lines.every((l,i)=>lines.slice(0,i).every(b=>{
+  const q=(b.ax-l.ax)*b.px+(b.az-l.az)*b.pz,t=q/(l.dx*b.px+l.dz*b.pz),u=(l.ax+t*l.dx-b.ax)*b.dx+(l.az+t*l.dz-b.az)*b.dz;
+  return !(t>=-7&&t<=l.len+7&&u>=-7&&u<=b.len+7)
+ })),'no crossed lift axes');
+ test(lines.every(l=>{
+  const e=liftExit(l);return (e.x-l.bx)*l.dx+(e.z-l.bz)*l.dz<-10&&!solidNear(e.x,e.z,1.8)
+ }),'unobstructed downhill exits');
+ test(terrain.userData.lods.every(level=>{
+  const used=new Set(level.array),w=N/8+1;
+  for(let i=0;i<w;i++)if(![i,w*i,w*(i+1)-1,w*(w-1)+i].every(v=>used.has(v)))return false;
+  return true
+ }),'every terrain LOD retains its entire border');
+ for(let i=0;i<PISTES.length;i++){
+  sel=i;go();camMode=i%4;frame(performance.now());
+  if(!Number.isFinite(P.p.lengthSq()+cam.position.lengthSq()+cam.quaternion.lengthSq()+cam.fov))throw Error('spawn '+i)
+ }
+ sel=prior;camMode=0;go();waiting=false;
+ test(true,'all 53 spawns and camera modes');
+ cam.position.x=NaN;P.v.x=NaN;frame(performance.now());
+ test(Number.isFinite(cam.position.length()+P.p.length()+P.v.length()),'invalid rider and camera recovery');
+ lostView({preventDefault(){}});test(gpuLost,'suspend on WebGL loss');restoredView();
+ test(!gpuLost&&renderer.autoClear&&camSnap,'restore WebGL view');
+ test(!snowHere(...VIL.sq)&&!snowHere(WORLD+1,0),'no snow tracks on the village square or outside map');
+ const f=mkJump(0,0,0,1,2.4,9.5,9,14,5);
+ let overlaps=0;
+ const ramps=FEATS.filter(g=>g.kind==='jump');
+ for(const g of ramps){
+  for(let u=-g.l;u<g.a1;u+=.6)for(let v=1-g.hw;v<g.hw;v+=1.3){
+   const x=g.cx+u*g.dx-v*g.dz,z=g.cz+u*g.dz+v*g.dx,y=g.fn(x,z);
+   if(y>.1&&featH(x,z)>y+.1)overlaps++
+  }
+ }
+ test(!overlaps,'no stacked surfaces on '+ramps.length+' kickers');
+ test(!f.fn(0,-10)&&!f.fn(0,23)&&Math.abs(f.fn(0,-.0001)-f.fn(0,.0001))<.001,'continuous takeoff surface');
+ test(Band.at(17000).i===0&&Band.at(221000).i===1&&Band.at(440000).i===2&&Band.at(652000).i===0&&new Set(Band.SONGS.map(s=>s.name)).size===3,'playlist order, titles and loop');
+ test(!('symbol' in safeGear({symbol:4}))&&safeGear({board:-1,base:null,trim:50}).board===0,'legacy gear sanitation');
+}
 for(const key of ['ski','board','sled','deepski','deep','deepsled']){
  const deep=key.startsWith('deep'),equipment=key.includes('ski')?0:key.includes('sled')?2:1;
  let found=false;
@@ -32,11 +81,11 @@ test(Lodge.atBar()&&validState(packet()),'walk and bar');
 const drunk=()=>{for(let i=0;i<60;i++)Lodge.render(.1)};
 steez=4999;await Lodge.order('cocoa');await Lodge.order();test(!acctSpent&&!Lodge.intensity,'insufficient funds')
 steez=120000;
-for(let i=1;i<=10;i++){await Lodge.order();drunk();if(Lodge.intensity!==i/10||wallet()!==120000-i*5000)throw Error('balance '+i)}
-await Lodge.order();drunk();test(acctSpent===50000&&wallet()===70000&&Lodge.intensity===1,'ten orders and blocked 11th')
-{const l=Lodge.intensity;steez+=5000;await Lodge.order('cocoa');drunk();test(Math.abs(l-Lodge.intensity-.3)<1e-9&&wallet()===70000,'cocoa sobers up');
- for(let i=0;i<2;i++){Lodge.treat('Rider');test(Lodge.emote()===1,'beer in hand');drunk()}test(Math.abs(Lodge.intensity-.9)<1e-9&&wallet()===70000,'round gives everyone a free beer');
- steez+=10000;await Lodge.order('round');drunk();test(Lodge.intensity===1&&wallet()===70000,'round costs 10,000');steez-=15000;setSpent(100000)}
+for(let i=1;i<=10;i++){await Lodge.order();drunk();if(Lodge.intensity!==i/10||wallet()!==120000-i*10000)throw Error('balance '+i)}
+await Lodge.order();drunk();test(acctSpent===100000&&wallet()===20000&&Lodge.intensity===1,'ten orders and blocked 11th')
+{const l=Lodge.intensity;steez+=5000;await Lodge.order('cocoa');drunk();test(Math.abs(l-Lodge.intensity-.3)<1e-9&&wallet()===20000,'cocoa sobers up');
+ for(let i=0;i<2;i++){Lodge.treat('Rider');test(Lodge.emote()===1,'beer in hand');drunk()}test(Math.abs(Lodge.intensity-.9)<1e-9&&wallet()===20000,'round gives everyone a free beer');
+ steez+=10000;await Lodge.order('round');drunk();test(Lodge.intensity===1&&wallet()===20000,'round costs 10,000');steez-=15000;setSpent(100000)}
 test(!kitLocked(OUTFITS[8]),'unlock remains after spending');
 const guest=packet();guest[0]+=2;guest[10]=2;guest[9]=7;
 acceptPeer('peer',{s:guest,n:'Rider'});liveFrame(performance.now(),.02);Lodge.render(.016);
@@ -54,8 +103,12 @@ enterAs('Tester');test(acctSpent===100000&&wallet()===20000&&BEST.ski===13&&gear
 { // On foot: walk, run, step back, jump, no timed races, every lift, and the state other riders get.
  applyGear({...gear,board:3});const a=pisteAt(PISTES.find(p=>p.name==='Waldpark'),30);
  const go3=(keys,n)=>{teleport(a.x,a.z,Math.atan2(a.dx,a.dz));waiting=false;keys.forEach(k=>vkey(k,true));const yaw=P.yaw;for(let i=0;i<n;i++){time+=.016;simulate(.016);for(const k in KP)delete KP[k]}const r=[P.v.x*Math.sin(yaw)+P.v.z*Math.cos(yaw),P.mode];keys.forEach(k=>vkey(k,false));return r};
+ const startTrack=trLayers.foot.head;
+ teleport(a.x,a.z,Math.atan2(a.dx,a.dz));waiting=false;vkey('KeyW',true);
+ for(let i=0;i<120;i++){time+=.016;simulate(.016);placeRig(.016);poseSkier(.016)}
+ vkey('KeyW',false);test(trLayers.foot.head-startTrack>=2,'actual boot contacts produce prints');
  const w=go3(['KeyW'],80),r=go3(['KeyW','ShiftLeft'],80),b=go3(['KeyS'],80);
- test(w[0]>1.6&&w[0]<2.8&&r[0]>4&&r[0]<6.6&&b[0]<-1&&b[0]>-2,'walk, run, step back');
+ test(w[0]>3.2&&w[0]<5.6&&r[0]>5&&r[0]<8&&b[0]<-1&&b[0]>-2,'walk, run, step back');
  test(go3(['Space'],12)[1]==='air'&&go3(['Space'],90)[1]==='ski','jump on foot');
  test(validState(packet())&&packet()[10]===3&&noTimes()&&!lbValid(null,null),'foot state');
  let miss=0;for(const L of LIFTDATA){teleport(L.ax+L.dx*11,L.az+L.dz*11,Math.atan2(-L.dx,-L.dz));waiting=false;vkey('KeyW',true);for(let i=0;i<400&&P.mode==='ski';i++)simulate(.016);vkey('KeyW',false);if(P.mode!=='lift')miss++}
@@ -80,8 +133,58 @@ for(const kind of ['chair','cabin','tow']){
  const L=LIFTDATA.find(l=>l.kind===kind);
  if(!L)throw Error('Missing lift type '+kind);
  boardLift(L);stepLift(.04);showEquipment();poseSkier(.04);
+ const remote=makeRider(packet(),'LiftGuest');const m={model:remote};remote.actor.P.mode='lift';remote.actor.P.lift=L;
+ poseSkier(.04,remote.actor);
+ test(remote.actor.SK.ski.every(g=>g.visible&&g.children.every(part=>part.visible===!!part.userData.boot)),'remote boots on '+kind);freeRider(m);
  test(sledModel.g.visible===(kind==='tow')&&validState(packet()),'transport '+kind);
  P.liftS=L.len-11;stepLift(.04);showEquipment();
  test(P.mode==='ski'&&sledModel.g.visible,'arrival '+kind);
+}
+
+{
+ applyGear({...gear,board:3});const a=pisteAt(PISTES.find(p=>p.name==='Waldpark'),30);
+ teleport(a.x,a.z,Math.atan2(a.dx,a.dz));waiting=false;steez=220000;
+ press('Digit8');test(wallet()===120000&&!SnowBreak.outgoing(),'first confirmation is free');
+ press('Digit8');const d=statePacket();test(wallet()===20000&&d.mark?.length===4&&validState(d.s),'confirmed 100k fine and backwards-compatible packet');
+ const peer={};SnowBreak.receive(peer,d.s,d.mark,1000);test(peer.markId===d.mark[0],'visible to another rider');
+ await SnowBreak.ask();test(wallet()===20000,'no duplicate charge');
+ applyGear({...gear,board:0});SnowBreak.reset();
+}
+if(!OFFLINE){
+ leaveMountain();
+ // A CDN outage must never keep the game from opening its server connection.
+ loadLib=()=>new Promise(()=>{});
+ const sockets=[],sent=[];
+ globalThis.WebSocket=class{
+  constructor(url){this.url=url;this.readyState=1;sockets.push(this)}
+  send(data){sent.push(data)}
+  deliver(m){this.onmessage({data:JSON.stringify(m)})}
+  close(){this.readyState=3}
+ };
+ connect();
+ const socket=sockets[0];
+ test(socket&&socket.url.includes('/room/'+NET_APP+'/berg?')&&!srvUp,'socket starts even with stalled CDN');
+ socket.deliver({type:'hi',peers:['other']});
+ test(srvUp&&JSON.parse(sent[0]).to==='other','server handshake and initial state');
+ openCrew();
+ const packetFrom=(t,x)=>{const s=packet();s[0]=x;s[10]=3;return {a:'st',from:'other',d:{s,t,n:'Alpin',u:'abc123xy'}}};
+ socket.deliver(packetFrom(10,32));
+ test(peers.size===1&&$('pickcard').innerHTML.includes('Alpin'),'rider joining while crew list open');
+ socket.deliver(JSON.stringify(packetFrom(11,35)));
+ test(peers.get('abc123xy').s[0]===35,'1.8.4 broadcast updates movement');
+ socket.deliver(packetFrom(12,40));
+ const dup=packetFrom(11,22);dup.d.s[10]=1;
+ acceptPeer('duplicate',dup.d,performance.now(),'1:duplicate');
+ test(peers.size===1&&peers.get('abc123xy').s[0]===40&&peers.get('abc123xy').s[10]===3,'deduplicate late WebRTC state');
+ dropRoute('1:duplicate');
+ test(peers.size===1,'keep server path when direct path leaves');
+ socket.deliver({type:'leave',id:'other'});
+ test(!peers.size,'server departure');
+ netTick(performance.now()+60000);
+ test(srvUp&&room,'empty healthy room stays open');
+ press('KeyR');netTick(performance.now());
+ test(socket.readyState===3&&sockets.length===2,'Z then R reconnects');
+ sockets[1].deliver({type:'hi',peers:[]});test(srvUp,'reconnected');
+ leaveMountain();closePicker()
 }
 })()
