@@ -7,7 +7,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 - Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
 - Das Spiel heißt „Freeride“. Alle Texte im Spiel sind Englisch (seit 1.7.29); Orts-, Pisten- und Liftnamen bleiben deutsche Eigennamen.
 - **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
-  in `index.html`, 40-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
+  in `index.html`, 41-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
   Dazu in `verbindung.html`, `README.md` und den Tests in `tools/` (game-test.cjs, multiplayer-test.cjs, scenarios.js).
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
 - Commit-Nachricht auf Deutsch: `Version X: was neu ist`. Dazu die Co-Authored-By-Zeile.
@@ -18,7 +18,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 ## Aufbau
 Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
 core → lang → terrain → render → trees → world → lifts → stations → village → park → effects → cloth → rider → physics → animation → atmosphere → sled → foot → ui → relay → net →
-input → pistemap → maps → wardrobe → race → leaderboards → account → band → apres → lodge → main (+ `dev.js` nur auf localhost).
+input → settings → pistemap → maps → wardrobe → race → leaderboards → account → band → apres → lodge → snowbreak → main (+ `dev.js` nur auf localhost).
 
 **Achtung, Namenskonflikte:** Alle Skripte teilen sich einen globalen Namensraum. Ein doppeltes `const` oder `let`
 bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest. Vor neuen globalen Namen deshalb
@@ -32,17 +32,18 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | trees.js | Tannen ab 1.8.1 (`Firs`): gemalte Äste mit Nadeln und Schnee, zwei Baumformen, in der Ferne ein Foto desselben Baums. `Firs.plant(L)` setzt alles aus `genTrees`, `TREE_NEAR` in world.js ist die Umschaltentfernung |
 | world.js | Gelände-Mesh, Pisten-Präparierung, Sprünge, Rails, Felsen, Bäume. Kollision: `addCol(x,z,r,top)` Kreis, `addRect(x,z,hw,hd,yaw,top,rr)` Rechteck (Häuser, Stationen), `rockCol(geo,matrix)` exakter Felsumriss; Abstand immer über `colDist(o,x,z)` |
 | lifts.js | `LIFTDATA`, Seilräder und Leuchtpfeile (`liftLights`), `chalet()` (Haus). Seit 1.8.6: `setTowers` (Stützen und Seilhöhe), `linkLifts` (Rückweg `L.down`, Durchfahrt `L.arrive` in der gemeinsamen Talstation der Hochkogelbahn), `liftTracks` (geschlossene Umlaufbahn aller Sessel und Kabinen). `pylon` (Stütze), `chairParts`/`cabinParts`/`towParts` mit einfachen Fernformen ab `FLEET_NEAR`. Umsehen im Lift: `LiftLook` in physics.js |
-| stations.js | Liftstationen ab 1.8.6 (`Stations`): 33 einzelne Gebäude in `DESIGN` (je Lift `[Tal, Berg]`) plus `HUB`, Schlepplifte mit `tow`. Eigenes Koordinatensystem je Station: `u` entlang der Linie, `v` zur offenen Seite, Fahrspur bei v=2,5 (`toWorld`, `toLocal`). `terraces` formt den Boden in `genPistes`, `boards` sind die Einstiege für `checkLifts`, `left` in `LIFTS` dreht die offene Seite. `oldGround` hält Wald und Felsen trotz neuer Böden am alten Platz |
-| village.js | Dorf ab 1.7.28: Straßen (`vilRoad`), Dorfplatz mit Weihnachtsmarkt (`VIL.sq`), Kirche, Hotel, Skiverleih, neue Häuser; `genVillage()` aus main.js |
-| park.js | `GATES` (Start-/Zieltore der Zeitmessung), Wälder, `TUNNELS` (Bogen `A:{R,H,Y0}`), `felsTunnel`, `BRIDGES`/`haengebruecke`, `genWaldpark`, `genAdlerkante`, `genFeatures` |
+| stations.js | Liftstationen ab 1.8.6 (`Stations`): 31 einzelne Gebäude in `DESIGN` (je Lift `[Tal, Berg]`) plus `HUB`, Schlepplifte mit `tow`. Eigenes Koordinatensystem je Station: `u` entlang der Linie, `v` zur offenen Seite, Fahrspur bei v=2,5 (`toWorld`, `toLocal`). `terraces` formt den Boden in `genPistes`, `boards` sind die Einstiege für `checkLifts`, `left` in `LIFTS` dreht die offene Seite. `oldGround` hält Wald und Felsen trotz neuer Böden am alten Platz |
+| village.js | Dorf ab 1.7.28. Straßen und Wege ab 1.8.7: `vilRoad(punkte,breite,art)` als Kurven, `roadInfo(x,z)` gibt den Abstand zum Rand (`e<0` = Fahrbahn) über alle Wege zusammen, `streetAt` ja/nein, `vilSurface` baut daraus eine einzige Fläche, deshalb keine Schneeränder an Kreuzungen. `P.road` (physics.js) steuert Fahrgefühl und Geräusch. Dorfplatz mit Weihnachtsmarkt (`VIL.sq`), Kirche, Hotel, Skiverleih, neue Häuser; `genVillage()` aus main.js |
+| park.js | `GATES` (Start-/Zieltore der Zeitmessung), Wälder, `TUNNELS` (Bogen `A:{R,H,Y0}`), `felsTunnel`, `BRIDGES`/`haengebruecke`, `genWaldpark`, `genFeatures` |
 | rider.js | `gear` (board: 0 Ski, 1 Snowboard, 2 Schneemobil, 3 zu Fuß; Namen in `SPORTS`), Outfits, Skelett, `applyGear`. Kleidung ab 1.8.4 aus Lagen (`garment`, `shell`, `band`), welche ein Outfit trägt, entscheidet `kitShows` |
 | physics.js | `P` (Spielerzustand, `P.mode`: ski/air/grind/lift/crash/walk), `K` (gedrückte Tasten, z. B. `K.KeyW`), `teleport`, `crash(reason)`, `simulate(dt)`, `checkGates`, `BEST`, `tunnelWalls`, `bridgeRails` |
-| sled.js | Schneemobil, `isSled()`, `showSled()`: Wechsel aufs Mobil bricht Rennen und Zeitmessung ab |
+| sled.js | Schneemobil, `sledTurn` (Lenker und Ski), `Cockpit` (Ich-Perspektive mit Tacho und Händen, in `nearScene`), `isSled()`, `showSled()`: Wechsel aufs Mobil bricht Rennen und Zeitmessung ab |
 | cloth.js | Kleidung in Bewegung ab 1.8.4 (`Cloth`): `step` rechnet gedämpfte Federn für Hosenbeine, Ärmel, Saum und Kapuze (Knochen 10–15, 16 = Wind), `compile` macht Flattern, Falten und Stoffstruktur im Shader |
 | foot.js | Zu Fuß ab 1.8.4 (`isFoot()`, `noTimes()` = kein Rennen, keine Zeiten): `stepFoot`, `stepFootAir`, `footSlope`, `footSteps`. `P.mode` bleibt draußen `ski`, `walk` heißt weiter „in der Gipfelstube“ |
 | ui.js | HUD, `toast`, `say`, Minimap, `openMap`, `askName`/`submitName`, `launch`, `resumePlay` |
 | relay.js | `NET_SERVER` und `mountainLink` verbinden per WebSocket oder HTTPS mit demselben Raum. Auch in `verbindung.html` für Tests ohne WebGL verwendet |
 | net.js | Multiplayer über `mountainLink`, dazu Trystero 0.27 mit Nostr und MQTT als Ausweichwege (`NET_WAYS`), Peers nach Sitzungs-ID `u` zusammengeführt, Zeitstempel-Puffer für flüssige Wiedergabe. Ohne TURN-Server |
+| settings.js | Einstellungen (Taste N, seit 1.8.7): `Settings.ROWS` mit Regler (`bar`/`set`), Schalter (`step`) oder Aktion (`go`). Kameraabstand, Lautstärke, Schneefall, Tageszeit, Sprache, Touch, Bauen, Passwort. Neue Einstellungen hier eintragen, keine neuen Hotkeys |
 | pistemap.js | Pistenplan (Taste M): Relief, Zoom, Legende, Liste |
 | maps.js | Kartenauswahl im Pistenplan (Taste B): `MAPS`, `curMap` (aktuell nur Rißer-Tal, weitere als „Coming soon“) |
 | css/theme.css | Design seit 1.7.30, lädt nach style.css und überschreibt nur Optik. Hinweis: style.css sperrt mit `*{pointer-events:none}` alle Mausklicks am Desktop, bedient wird per Tastatur; auf Touch sind Pistenplan und Menüs antippbar |
@@ -52,9 +53,9 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | lodge.js | Gipfelstube ab 1.8.0 mit separater 3D-Szene. `Lodge` steuert Bewegung zu Fuß, Bestellungen (`MENU`, Preise auch in `ITEMS` im Worker), Tanzen, Darts, Lokalrunde und temporäre Fahreffekte (`Lodge.effect` 0–1, `reel` = Kamera, `haze` = Unschärfe und Doppelbild auf `#ghost`). Online-Zustand 8, dabei steht in `s[20]` die Geste: 1 trinken, 2 tanzen, 3 Lokalrunde |
 | band.js | MP3-Playlist in music/ mit gemeinsamer Zeitbasis vom Worker, Titelhinweis, keine Liedtexte. Titellängen und Reihenfolge im Worker und in band.js gemeinsam pflegen. |
 | snowbreak.js | Gelber Schnee, zweimal Taste 8, Strafe über acctOrder oder das lokale Profil |
-| effects.js | Schneestaub, Schneefall, Spuren: `trackStep` wählt die Form nach Skistellung gegen Fahrtrichtung (Rillen, Kante, breites Bremsband `scrape`), `TRK_ALPHA` ist die Gesamtstärke |
-| apres.js | Innenleben der Gipfelstube: Musik (spielt `Band` ab, N = nächstes Lied, draußen je nach Abstand gedämpft), Wirt, Stammgäste, Kamin, Dartscheibe, Discokugel, Schornsteinrauch. `Apres.beat()` ist der Takt für Tänzer |
-| account.js | Accounts ab 1.7.39: Name + Passwort im Startfenster (`acctSubmit`, `enterAs` in ui.js). Passwort nachträglich mit Taste 9 (`acctProtect`, `pwSave`, `pwMode`), der Spielstand bleibt dabei unberührt. Passwort → PBKDF2 im Browser, Server speichert nur Hash. `acctCollect`/`acctApply` (Steez, Ausrüstung, Outfit, Bestzeiten, Rekorde, Schanze, Bestenlisten-Schlüssel, Sprache), Abgleich alle 20 s. Server: Klasse `Accounts` in cloudflare/worker.js, Wege `/acct/check|register|login|load|save|logout` |
+| effects.js | Schneestaub, Schneefall (`setSnowing`, `updateSnowfall`, drei Flockenschichten im Shader), Spuren: `trackStep` wählt die Form nach Skistellung gegen Fahrtrichtung (Rillen, Kante, breites Bremsband `scrape`), `TRK_ALPHA` ist die Gesamtstärke |
+| apres.js | Innenleben der Gipfelstube: Musik (spielt `Band` ab, J = nächstes Lied, draußen je nach Abstand gedämpft), Wirt, Stammgäste, Kamin, Dartscheibe, Discokugel, Schornsteinrauch. `Apres.beat()` ist der Takt für Tänzer |
+| account.js | Accounts ab 1.7.39: Name + Passwort im Startfenster (`acctSubmit`, `enterAs` in ui.js). Passwort nachträglich oder neu über die Einstellungen (`acctProtect`, `pwSave`, `pwMode` add/change), der Spielstand bleibt dabei unberührt. Passwort → PBKDF2 im Browser, Server speichert nur Hash. `acctCollect`/`acctApply` (Steez, Ausrüstung, Outfit, Bestzeiten, Rekorde, Schanze, Bestenlisten-Schlüssel, Sprache), Abgleich alle 20 s. Server: Klasse `Accounts` in cloudflare/worker.js, Wege `/acct/check|register|login|load|save|logout|passwd` |
 | main.js | Laden in Schritten (`setLoad`), danach `askName()` und die Bildschleife `frame` |
 
 ## Testen

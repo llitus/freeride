@@ -86,8 +86,8 @@ function frameSound(now){
 function frame(now){requestAnimationFrame(frame);
  if(gpuLost||innerWidth<1||innerHeight<1){last=now;return}
  recoverState();if(touchOn)tuiSync();let dt=clamp((now-last)/1000,0,.085);
- perfTick(now-last,now);last=now;if(started&&!naming)liveFrame(now,dt);if(picker||wardrobe||mapOn()){frameSound(now);return}
- if(naming||paused||helpOn())dt=0;time+=dt;
+ perfTick(now-last,now);last=now;if(started&&!naming)liveFrame(now,dt);const still=dt;if((picker&&picker!=='settings')||wardrobe||mapOn()){frameSound(now);return}
+ if(naming||paused||helpOn()||picker)dt=0;time+=dt;
  if(started&&dt>0&&!spec&&!DBG.freeze&&!adminFrozen){simulate(dt);recoverState()}
  SnowBreak.tick();
  if(Lodge.inside()){
@@ -98,7 +98,7 @@ function frame(now){requestAnimationFrame(frame);
  if(dt>0){updateChairs(time);liftLights(time,dt);Apres.smoke();updateParticles(dt);updateSnowfall(dt);trkFrame(dt)}
  placeRig(Math.max(dt,1e-4));poseSkier(Math.max(dt,1e-4));rig.visible=camMode!==3||!!spec;showEquipment();
 {const fp=camMode===3&&started&&!spec;SK.head.children.forEach(c=>{if(c.isMesh)c.visible=!fp&&kitOn(c)})}
- rig.updateMatrixWorld(true);updateCam(Math.max(dt,1e-4));Lodge.sway();
+ rig.updateMatrixWorld(true);if(picker&&snowing)updateSnowfall(still);updateCam(picker?Math.max(still,1e-4):Math.max(dt,1e-4));Lodge.sway();
  const fp=spec&&peers.get(spec.id)?peers.get(spec.id).pos:started?P.p:cs.look;sun.position.copy(fp).addScaledVector(sunDir,300);sun.target.position.copy(fp);sky.position.copy(cam.position);stars.position.copy(cam.position);
  if(started){updateHUD(dt);contactShade()}
  refreshMarkers(cam.position);decorLOD(cam.position);terrainLOD(cam.position);treeLOD(cam.position);rockLOD(cam.position);renderer.render(scene,cam);renderSkis();Lodge.haze(dt);frameSound(now);for(const k in KP)delete KP[k];for(const k in KR)delete KR[k]}
@@ -109,7 +109,7 @@ function frame(now){requestAnimationFrame(frame);
  setLoad(.32,'Grooming runs');await tick();prepLifts();genPistes();markNaturalRuns();
  setLoad(.48,'Spreading snow');await tick();genTerrainMesh();genRing();
  // Each stage starts from the random state it had in 1.4.2, so a finer grid cannot shift jumps, woods or lifts elsewhere.
- setLoad(.62,'Placing jumps and rails');await tick();RS=2087332476;genFeatures();genExtFeatures();genSideKickers();genSkicross();genAdlerkante();genWaldpark();
+ setLoad(.62,'Placing jumps and rails');await tick();RS=2087332476;genFeatures();genExtFeatures();genSideKickers();genSkicross();genWaldpark();
  setLoad(.74,'Planting forests');await tick();RS=1562121003;genTrees();
  setLoad(.86,'Building lifts and village');await tick();RS=240103754;genLifts();buildArrows();genPisteDressing();iceGalleries();felsTunnel();haengebruecke();
  // The village exactly as in 1.4.2: x, z, width, depth, height, turn, big.

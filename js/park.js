@@ -507,45 +507,6 @@ function genSkicross(){
   box(1.2,.7,.05,new T.MeshStandardMaterial({color:flag[i],roughness:.6}),x,2.6,-1)}
  g.position.set(st.x,hAt(st.x,st.z),st.z);g.rotation.y=Math.atan2(st.dx,st.dz);scene.add(g)
 }
-// Adlerkante: orange safety nets on posts along the outside of every hairpin.
-function genAdlerkante(){
- const p=PISTES.find(q=>q.switchback);if(!p||!p.X)return;
- const hd=i=>Math.atan2(p.DX[i],p.DZ[i]),K=Math.max(2,Math.round(5/p.ds)),pos=[],posts=[];
- const turn=i=>{const a=Math.max(0,i-K),b=Math.min(p.n,i+K);let d=hd(b)-hd(a);d=((d+PI)%TAU+TAU)%TAU-PI;return d/((b-a)*p.ds)};
- const uvs=[],anchors=[];
- let run=[];const flush=()=>{
-  if(run.length>3){
-   let u=0;
-   for(let j=0;j<run.length;j++){
-    const [x,z,y]=run[j],end=j===run.length-1,span=Math.min(3,run.length-1-3*Math.floor(j/3));
-    const sag=end?0:.115*Math.sin(PI*(j%3)/span),h=y+1.62-sag;
-    if(j%3===0||end)posts.push(run[j]);
-    if(j){
-     const [a,b,c]=run[j-1],len=Math.hypot(x-a,z-b),v=u+len/.75,t=anchors.at(-1);
-     pos.push(a,c,b,x,y,z,x,h,z, a,c,b,x,h,z,a,t,b);
-     uvs.push(u,0,v,0,v,1,u,0,v,1,u,1);u=v;
-     addRect((a+x)/2,(b+z)/2,.035,len*.5,Math.atan2(x-a,z-b),Math.max(t,h),.025)
-    }
-    anchors.push(h)
-   }
-  }
-  run=[]
- };
- for(let i=0;i<=p.n;i+=Math.max(1,Math.round(1.6/p.ds))){const t=turn(i);if(Math.abs(t)<.035){flush();continue}
-  const o=Math.sign(t)*(p.w+1.6),x=p.X[i]-p.DZ[i]*o,z=p.Z[i]+p.DX[i]*o;run.push([x,z,hAt(x,z)-.05])}
- flush();
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();
- g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
- const canvas=document.createElement('canvas');canvas.width=128;canvas.height=256;
- const q=canvas.getContext('2d');q.strokeStyle='#ff6819';q.lineWidth=2.8;
- for(let j=-256;j<=128;j+=16){
-  q.beginPath();q.moveTo(j,0);q.lineTo(j+256,256);q.moveTo(j,256);q.lineTo(j+256,0);q.stroke()
- }
- q.fillStyle='#ff7e26';q.fillRect(0,0,128,9);q.fillRect(0,248,128,8);
- const tex=new T.CanvasTexture(canvas);tex.wrapS=T.RepeatWrapping;tex.encoding=T.sRGBEncoding;tex.anisotropy=4;
- const net=new T.Mesh(g,new T.MeshStandardMaterial({map:tex,alphaTest:.16,side:T.DoubleSide,roughness:.8}));scene.add(net);
- const pm=new T.InstancedMesh(new T.BoxGeometry(.09,1.8,.09),new T.MeshStandardMaterial({color:lin('#2a2d33'),roughness:.6}),posts.length),m=new T.Matrix4();
- posts.forEach(([x,z,y],i)=>{m.makeTranslation(x,y+.9,z);pm.setMatrixAt(i,m)});scene.add(pm);p.nets=posts.length}
 // Waldpark: two lines of wooden boxes, log rails, natural kickers and rollers between the trees, with a wooden entrance arch.
 function genWaldpark(){
  const p=PISTES.find(q=>q.waldpark);if(!p||!p.X)return;

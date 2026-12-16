@@ -57,27 +57,27 @@ function acctApply(d){
 function acctMsg(t,err){const e=$('nameError');e.textContent=t;e.classList.toggle('ok',!err)}
 function acctShow(){
  if(OFFLINE)return;
+ if(pwMode==='change'){$('acctInfo').textContent='Your progress stays as it is. Other devices have to sign in again with the new password.';return}
  if(pwMode){$('acctInfo').textContent='Everything stays exactly as it is: Steez, outfits, gear, best times and records. From now on this name only opens with your password, on every device.';return}
  const on=ACCT&&$('riderName').value.trim().toLowerCase()===ACCT.name.toLowerCase();
  $('riderPass').placeholder=on?'Logged in ✓':'Password (optional)';
  $('acctInfo').innerHTML=ACCT?'Account <b>'+escH(ACCT.name)+'</b> on this device · <span id="acctOut">F2 log out</span>':guestSteez()?'This device has '+guestSteez().toLocaleString(LANG)+' Steez for this name. Enter a password to protect it, nothing gets lost.':'With a password your Steez, outfits and best times sync to every device. A new name with a password creates an account.'
 }
 function guestSteez(){const n=$('riderName').value.trim().toLowerCase();return n?Number(store.get('summitSteez13_'+n,0))||0:0}
-// Key 9 (since 1.8.1): the guest who is riding right now adds a password. The running game is uploaded as it is,
+// Settings menu: an account sets a new password (pwMode 'change', since 1.8.7), or the guest who is riding right now adds a password. The running game is uploaded as it is,
 // nothing is reloaded or reset here, so no progress can get lost even if the server cannot be reached.
-let pwMode=false;
+let pwMode='';
 function acctProtect(){
  if(OFFLINE){toast('Accounts need a connection');return}
  if(!started||naming)return;
- if(acctOn&&ACCT){toast('Your account '+ACCT.name+' already has a password');return}
- askName();pwMode=true;
- const f=$('riderName');f.value=riderName;f.readOnly=true;
- $('idTitle').textContent='Add a password';$('loginLabel').textContent='Save password';
+ const change=acctOn&&!!ACCT;askName();pwMode=change?'change':'add';
+ const f=$('riderName');f.value=change?ACCT.name:riderName;f.readOnly=true;
+ $('idTitle').textContent=change?'Set a new password':'Add a password';$('loginLabel').textContent='Save password';
  $('riderPass').placeholder='New password';$('riderPass2').value='';$('riderPass2').hidden=$('pwBack').hidden=false;$('nameInfo').hidden=true;
  acctShow();$('riderPass').focus?.()
 }
 function pwClose(){
- if(!pwMode)return;pwMode=false;
+ if(!pwMode)return;pwMode='';
  $('riderName').readOnly=false;$('idTitle').textContent='Your rider name';$('riderPass').value=$('riderPass2').value='';$('riderPass2').hidden=$('pwBack').hidden=true;$('nameInfo').hidden=false;
  $('riderPass').blur?.();$('riderPass2').blur?.();$('identity').hidden=true;naming=false;releaseAll()
 }
@@ -88,6 +88,12 @@ async function pwSave(){
  if(pw!==$('riderPass2').value){acctMsg('The two passwords are different.',true);return}
  acctBusy=true;$('identity').classList.add('busy');acctMsg('Saving …');
  try{
+  if(pwMode==='change'){
+   if(!ACCT){acctMsg('Session expired. Enter your password.',true);return}
+   const r=await acctPost('passwd',{name:ACCT.name,token:ACCT.token,newKey:await acctKey(ACCT.name,pw)});
+   if(!r.ok){acctMsg({slow:'Too many tries. Wait a few minutes.',token:'Session expired. Reload the game and sign in again.',net:'Account server unreachable. Your old password still works, try again later.'}[r.err]||'Something went wrong. Try again.',true);return}
+   pwClose();toast('New password saved');return
+  }
   const key=await acctKey(name,pw),d=acctCollect();
   let r=await acctPost('register',{name,key,data:{...d,spent:acctSpent}}),again=false;
   // Taken can also mean: the first try arrived, only its answer got lost. Then the same password opens it.

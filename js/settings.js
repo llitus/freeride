@@ -1,0 +1,55 @@
+// Freeride · Settings (since 1.8.7): key N opens one menu for everything that used to have a hotkey of its own.
+// Rows are sliders, switches or actions. W S selects, A D changes, F confirms; by touch every row can be tapped.
+const Settings=(()=>{
+ const onOff=v=>v?'On':'Off',locked=()=>{if(!adminWorld)return false;toast('The admin controls weather and time of day right now');return true};
+ const outdoors=()=>{if(!Lodge.inside())return true;toast('This works out on the slopes');return false};
+ // bar: 0–10 · step(dir): a switch · go(): an action that leaves the menu
+ const ROWS=[
+  {t:'Camera distance',bar:()=>camDist,set:setCamDist,v:()=>Math.round(camFar()*100)+' %',d:()=>camMode===3?'You are in first person. Here it makes the field of view wider or narrower.':camMode===2?'Panorama keeps its own distance. Press V after closing to switch the camera.':'How far the camera stays behind your rider. 100 % is the standard.'},
+  {t:'Volume',bar:()=>vol,set:setVol,v:()=>vol?vol*10+' %':'Muted',d:()=>'Wind, skis, engine and the music in the Gipfelstube.'},
+  {t:'Snowfall',v:()=>onOff(snowing),step(){if(!locked())setSnowing(!snowing)},d:()=>'Flakes fall from the sky and the light turns grey.'},
+  {t:'Time of day',v:()=>TOD[tod].name,step(dir){if(!locked()){tod=(tod+TOD.length+dir)%TOD.length;applyTOD()}},d:()=>'Day, golden hour or a night under the moon.'},
+  {t:'Language',v:()=>LANG==='de'?'Deutsch':'English',step(){setLang(LANG==='de'?'en':'de',true)},d:()=>'Names of places, runs and lifts stay German.'},
+  {t:'Touch controls',v:()=>onOff(touchOn),step(){if(touchOn&&!matchMedia('(any-pointer:fine)').matches){toast('Phones and tablets always use touch');return}setTouch(!touchOn)},d:()=>'Joystick and buttons on the screen.'},
+  {t:'Build',v:()=>'Open',go(){if(!outdoors())return;if(race){toast('Building only in free ride');return}closePicker();if(spec)stopSpec();leaveFinish();resumePlay();buildOpen=true;$('bp').classList.add('on')},d:()=>'Put kickers, boxes, rails and trees in front of you.'},
+  {t:'Password',v:()=>acctOn&&ACCT?'Change':'Add',go(){if(!outdoors())return;if(OFFLINE){toast('Accounts need a connection');return}closePicker();if(spec)stopSpec();leaveFinish();resumePlay();acctProtect()},d:()=>acctOn&&ACCT?'Set a new password for your account. Your progress stays.':'Protect your name and take your progress to every device.'}
+ ];
+ let at=0,els=[],drag=null;
+ const slider=()=>!!ROWS[at].bar;
+ const put=(el,s)=>{if(el._s!==s){el._s=s;el.textContent=s}};
+ // The rows are built once and then only updated, so a finger can keep dragging a slider.
+ function open(){
+  const card=$('pickcard');els=[];
+  card.innerHTML='<small>FREERIDE</small><button type="button" class="btn setx">Done</button><h2>Settings</h2><div class="sets">'+ROWS.map((r,i)=>'<div class="set" data-set="'+i+'"><strong>'+(i+1)+'</strong><b>'+r.t+'</b>'+(r.bar?'<span class="sbar"><i></i></span>':'')+'<em></em></div>').join('')+'</div><p></p><footer><span>W S select</span><b></b><span>N close</span></footer>';
+  card.querySelectorAll('.set').forEach(el=>els.push({el,em:el.querySelector('em'),bar:el.querySelector('.sbar i')}));draw()
+ }
+ function draw(){
+  const card=$('pickcard');
+  ROWS.forEach((r,i)=>{const e=els[i];if(!e)return;e.el.classList.toggle('on',i===at);put(e.em,r.v());if(e.bar)e.bar.style.width=r.bar()*10+'%'});
+  put(card.querySelector('p'),ROWS[at].d());put(card.querySelector('footer b'),ROWS[at].go?'F open':'A D change')
+ }
+ function change(dir){const r=ROWS[at];if(r.bar)r.set(r.bar()+dir);else if(r.step)r.step(dir)}
+ function key(c){
+  if(['KeyN','Escape'].includes(c)){closePicker();return}
+  if(c==='KeyM'&&!Lodge.inside()){closePicker();openMap();return}
+  if(c==='KeyW'||c==='ArrowUp')at=(at+ROWS.length-1)%ROWS.length;
+  else if(c==='KeyS'||c==='ArrowDown')at=(at+1)%ROWS.length;
+  else if(c==='KeyA'||c==='ArrowLeft')change(-1);
+  else if(c==='KeyD'||c==='ArrowRight')change(1);
+  else if(/^Digit[1-8]$/.test(c))at=Number(c.slice(-1))-1;
+  else if(['KeyF','Enter','Space'].includes(c)){if(ROWS[at].go){ROWS[at].go();return}if(slider()){closePicker();return}change(1)}
+  if(picker==='settings')draw()
+ }
+ // Touch: tap a row to switch it, drag along a bar.
+ const slide=e=>{const r=drag.getBoundingClientRect();ROWS[at].set(Math.round(clamp((e.clientX-r.left)/r.width,0,1)*10));draw()};
+ $('pickcard').addEventListener('pointerdown',e=>{
+  if(picker!=='settings')return;const el=e.target.closest('.set');if(!el)return;
+  at=+el.dataset.set;drag=e.target.closest('.sbar');if(drag){e.preventDefault();slide(e)}else draw()
+ });
+ addEventListener('pointermove',e=>{if(drag&&picker==='settings')slide(e)});
+ for(const n of ['pointerup','pointercancel'])addEventListener(n,()=>drag=null);
+ $('pickcard').addEventListener('click',e=>{
+  if(picker!=='settings')return;if(e.target.closest('.setx')){closePicker();return}
+  if(!e.target.closest('.set')||e.target.closest('.sbar')||slider())return;unlock();key('KeyF')});
+ return {open,draw,key,slider,get row(){return at},ROWS}
+})();

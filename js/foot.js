@@ -4,7 +4,7 @@
 const FOOT={walk:4.6,run:6.5,back:1.4,jump:3.7};
 const isFoot=()=>gear.board===3,noTimes=()=>gear.board>1;
 function stepFoot(h,jump){
- const p=P.p,v=P.v,n=normalAt(p.x,p.z,P.n,.55),deep=1-groomAt(p.x,p.z),hs0=Math.hypot(v.x,v.z),buzz=Lodge.effect;P.snowG=1-deep;
+ const p=P.p,v=P.v,n=normalAt(p.x,p.z,P.n,.55),deep=(1-groomAt(p.x,p.z))*(1-P.road),hs0=Math.hypot(v.x,v.z),buzz=Lodge.effect;P.snowG=1-deep;
  P.edge=P.tuck=P.brake=P.charge=P.skid=P.skidT=P.latA=0;P.sw=false;
  const st=(inL()?1:0)-(inR()?1:0),way=(inU()?1:0)-(inD()?1:0),run=way>0&&(K.ShiftLeft||K.ShiftRight||touchOn);
  P.steer=damp(P.steer,st,st?9:14,h);P.yaw+=(P.steer*2.7+(hs0>.5?buzz*1.1*Math.sin(time*1.7):0))*h;
@@ -38,6 +38,14 @@ function footSlope(AN,n,yaw,dt){
  const fx=Math.sin(yaw),fz=Math.cos(yaw),ny=Math.max(.3,n.y),k=1-Math.exp(-14*dt);
  AN.gz=lerp(AN.gz||0,clamp(-(n.x*fx+n.z*fz)/ny,-.9,.9),k);AN.gx=lerp(AN.gx||0,clamp(-(n.x*fz-n.z*fx)/ny,-.9,.9),k)
 }
+// On asphalt a step is a short, dry tap of the boot instead of a crunch.
+function hardStep(sp,half){
+ const c=AC.ctx;if(!c||!AC.noise||!AC.master)return;
+ const t=c.currentTime,o=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),vol=.12+.035*Math.min(4,sp);o.buffer=AC.noise;
+ f.type='bandpass';f.frequency.value=half?430:380;f.Q.value=1.3;
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol*1.6,t+.004);g.gain.exponentialRampToValueAtTime(vol*.3,t+.035);g.gain.exponentialRampToValueAtTime(.0005,t+.1);
+ o.connect(f);f.connect(g);g.connect(AC.master);o.start(t,(time*.61)%1.5);o.stop(t+.12)
+}
 // One soft crunch and a little snow for every step.
 const solePos=new V3(),soleDir=new V3();
 function footSteps(actor,local){
@@ -49,7 +57,9 @@ function footSteps(actor,local){
  solePos.set(0,.028,-.005).applyMatrix4(boot.matrixWorld);
  soleDir.set(0,0,1).transformDirection(boot.matrixWorld);soleDir.y=0;soleDir.normalize();
  const {x,z}=solePos,y=hAt(x,z),deep=1-groomAt(x,z);
- if(Math.abs(solePos.y-y)>.27||!snowHere(x,z))return;
+ if(Math.abs(solePos.y-y)>.27)return;
+ if(streetAt(x,z)){if(local)hardStep(sp,half);return}
+ if(!snowHere(x,z))return;
  const mark=(side)=>trkSeg('sole','foot',x+side*.23*soleDir.x,z+side*.23*soleDir.z,.212,.87+.58*deep,0,!!half);
  mark(-1);mark(1);delete trPrev.sole;
  if(!local)return;

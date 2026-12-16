@@ -496,12 +496,6 @@ const DESIGN={
   { // tilted solar roof
    sign:['#17324f','#ffe39a'],annex:[{v0:-11,v1:-5.4,u0:-5,u1:7,h:2.9,walls:'slat',c:'#c9925c',c2:'#b0733d',win:'full',roof:'none'}],
    build(k){const f=R.shed(k,{v0:-11.8,v1:9,u0:-6.5,u1:12.5,h:3.5,rise:.17,top:'#1b3a63',under:'#c9925c',edge:'#c9d0d5',beams:5,snow:0});for(let i=0;i<8;i++)for(let j=0;j<7;j++){const v=lerp(-10.6,7.8,i/7),u=lerp(-5.2,11.2,j/6);k.box(v,f(v,u)+.42,u,2.4,.06,2.5,(i+j)%2?'#16355c':'#1d4373',{rz:Math.atan(.17),bin:'metal'})}machine(k,{body:'#17324f'});legs(k,f,[[8.2,-5.6],[8.2,11.6],[-4.9,11.6]],{r:.17,c:'#8a5529',bin:'solid',square:true})}}],
- Adlerkantenbahn:[{ // spread wings
-   sign:['#5a1f1a','#ffd98a'],annex:[{v0:-5.4,v1:5.6,u0:-12,u1:-5.6,h:3.8,walls:'slat',c:'#6f3a2a',c2:'#57291d',win:'full',roof:'none',door:false,lit:.6}],
-   build(k){const w=(s)=>{const fn=(v,u)=>5.6+Math.abs(v)*.17+(u+13)*.035+.0016*v*v*4;k.sheet({map:(p,q)=>{const a=s*lerp(0,13.6,p);return [a,lerp(-13+p*p*6,12.5-p*p*3.4,q)]},fn,np:8,nq:1,th:.4,top:'#5a1f1a',under:'#b0733d',edge:'#d9a928'});for(let i=0;i<5;i++)k.beam([0,fn(0,-9+i*5)-.1,-9+i*5],[s*11,fn(s*11,-5+i*3.2)-.1,-5+i*3.2],.2,.4,'#8a5529');k.sheet({map:(p,q)=>[s*lerp(0,6,p),lerp(-12.4,11.6,q)],fn:(v,u)=>fn(v,u)+.4,np:4,th:.2,top:SNOW,under:SNOW});return fn};const f=w(1);w(-1);machine(k,{post:'vee',body:'#5a1f1a'});for(const s of [-1,1])for(const u of [-3.8,10.8])k.vee(s*(s>0?9.2:6.4),u,[[s*6.8,f(6.8,u),u],[s*10.4,f(10.4,u*.6),u*.6]],{r:.16,c:'#8a5529',foot:.28})}},
-  { // black spike over the drop
-   sign:['#d7262f','#ffffff'],annex:[{v0:-10.8,v1:-5.4,u0:-6,u1:5,h:3.4,walls:'corr',c:'#23282c',c2:'#343b40',win:'ribbon',roof:'mono',rc:'#d7262f'}],
-   build(k){const fn=(v,u)=>4.6+(u+6)*.2+Math.abs(v)*-.04+.3;k.sheet({map:(p,q)=>{const u=lerp(-6.4,16.5,q),w=lerp(6.2,.5,q**1.6);return [.6+lerp(-w,w+1.6*(1-q),p),u]},fn,np:4,nq:10,th:.5,top:'#23282c',under:'#d7262f',edge:'#d7262f'});machine(k,{post:'single',body:'#d7262f'});k.post(-4.8,-5.6,4.8,{r:.22,c:'#23282c'});k.post(6.8,-5.6,4.8,{r:.22,c:'#23282c'});for(const s of [-1,1])k.rod([s*4.9+.6,fn(5,0)+.4,0],[.6,fn(0,13)+.4,13],.07,'#c9d0d5')}}],
  // Surface lifts keep their slim look: a drive mast, a hut and a marked loading point at the side.
  'Nordbügel':[{tow:0,sign:['#14635d','#ffffff']},{tow:0,sign:['#14635d','#ffffff']}],
  'Parkbügel':[{tow:1,sign:['#b03a78','#ffffff']},{tow:1,sign:['#b03a78','#ffffff']}],

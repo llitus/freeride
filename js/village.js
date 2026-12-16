@@ -1,45 +1,71 @@
-// Freeride · Village update (1.7.28): main street, lanes, village square with Christmas market,
+// Freeride · Village update (1.7.28): main street, side streets and a net of narrow paths, village square with Christmas market,
 // church, hotel, ski rental, inn and new chalets south of the old houses. The old houses stay where they were.
 // Everything coloured is merged into a few meshes; window glow uses WINMAT so it follows the time of day.
-const VIL={glow:new T.MeshBasicMaterial({vertexColors:true}),sq:[40,1000],signs:[]};
+const VIL={glow:new T.MeshBasicMaterial({vertexColors:true}),sq:[40,1000],signs:[],streets:[]};
 
 // Triangles must face up, whichever way a street was drawn.
 function vilUp(g){g.computeVertexNormals();if(g.attributes.normal.getY(g.attributes.normal.count>>1)<0){const I=g.index.array;for(let i=0;i<I.length;i+=3){const t=I[i+1];I[i+1]=I[i+2];I[i+2]=t}g.index.needsUpdate=true;g.computeVertexNormals()}return g}
-// One street as a ribbon on the snow: snow edges, packed snow and two darker wheel tracks.
-const streetLines=[];
-function streetAt(x,z){
- if((x-VIL.sq[0])**2+(z-VIL.sq[1])**2<=18.5**2)return true;
- for(const {a,b,w} of streetLines){
-  const u=b[0]-a[0],v=b[1]-a[1],t=clamp(((x-a[0])*u+(z-a[1])*v)/(u*u+v*v),0,1);
-  if((x-a[0]-t*u)**2+(z-a[1]-t*v)**2<(w*.51)**2)return true
+// One street or path of the village net: bends are rounded with a spline. kind 0 = asphalt street, 1 = narrow path.
+// vilSurface() draws them all together as one surface, so snow banks only lie where no other street runs (since 1.8.7).
+const streetLines=[],streetBins=new Map(),SBIN=16,SREACH=7;
+function vilRoad(ctrl,w,kind=0){
+ const S=[],at=i=>ctrl[clamp(i,0,ctrl.length-1)],id=VIL.streets.length;
+ for(let i=0;i<ctrl.length-1;i++){
+  const [a,b,c,d]=[at(i-1),at(i),at(i+1),at(i+2)],n=Math.max(1,Math.round(Math.hypot(c[0]-b[0],c[1]-b[1])/1.8));
+  for(let k=0;k<n+(i===ctrl.length-2);k++){const t=k/n;
+   S.push([0,1].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t)))}}
+ VIL.streets.push({S,w,kind});
+ for(let i=1;i<S.length;i++){
+  const a=S[i-1],b=S[i],seg={a,b,w,id,kind},r=w/2+SREACH;streetLines.push(seg);
+  for(let p=Math.floor((Math.min(a[0],b[0])-r)/SBIN);p<=Math.floor((Math.max(a[0],b[0])+r)/SBIN);p++)
+   for(let q=Math.floor((Math.min(a[1],b[1])-r)/SBIN);q<=Math.floor((Math.max(a[1],b[1])+r)/SBIN);q++){
+    const key=p*4096+q,l=streetBins.get(key);l?l.push(seg):streetBins.set(key,[seg])}
  }
- return false
+ return S
 }
-function vilRoad(pts,w){
- for(let i=1;i<pts.length;i++)streetLines.push({a:pts[i-1],b:pts[i],w});
- const S=[];for(let i=0;i<pts.length-1;i++){const [ax,az]=pts[i],[bx,bz]=pts[i+1],L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(L/.82));
-  for(let k=0;k<(i===pts.length-2?n+1:n);k++){const t=k/n;S.push([ax+(bx-ax)*t,az+(bz-az)*t])}}
- const edge=[[0,'#a8b1b8'],[.076,'#949ba0'],[.092,'#737d83'],[.128,'#606770'],[.155,'#969fa7'],
-  [.254,'#a0a9af'],[.29,'#697079'],[.326,'#747f89'],[.365,'#aab4bd'],[.41,'#bac2c8'],
-  [.441,'#e1e9ef'],[.477,'#f1f6fa'],[.52,'#d7e3ed']];
- const cols=[...edge.slice(1).reverse().map(([o,c])=>[-o,c]),...edge];
- const P=[],C=[],I=[],nc=cols.length;
- for(let i=0;i<S.length;i++){const a=S[Math.max(0,i-1)],b=S[Math.min(S.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;
-  for(const [o,c] of cols){const x=S[i][0]+nx*o*w,z=S[i][1]+nz*o*w,cc=lin(c);const v=Math.abs(o),drift=noise(x*.23,z*.23),rim=sstep(.395,.475,v)*(1-sstep(.475,.525,v));
-   const bank=(.21+drift*.12)*rim,shade=1+.09*noise(x*1.1,z*1.1)+.15*drift;
-   P.push(x,hAt(x,z)+.039+bank+.01*(1-v*2),z);C.push(cc.r*shade,cc.g*shade,cc.b*shade)}
-  if(i)for(let j=0;j<nc-1;j++){const a0=(i-1)*nc+j,b0=i*nc+j;I.push(a0,a0+1,b0,a0+1,b0+1,b0)}}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);vilUp(g);
- const m=new T.Mesh(g,VIL.road);m.receiveShadow=true;scene.add(m);return S}
-
-// Round village square, cobbled in a ring pattern under a thin layer of snow.
-function vilSquare(cx,cz,R){
- const P=[],C=[],I=[],rings=9,seg=48;
- for(let r=0;r<=rings;r++)for(let s=0;s<seg;s++){const a=s/seg*TAU,rr=R*r/rings,x=cx+Math.cos(a)*rr,z=cz+Math.sin(a)*rr;P.push(x,hAt(x,z)+.061,z);
-  const c=lin(r===rings?'#eef3f8':r%2?'#8f857a':'#a59b8f');C.push(c.r,c.g,c.b)}
- for(let r=0;r<rings;r++)for(let s=0;s<seg;s++){const a=r*seg+s,b=r*seg+(s+1)%seg,c=a+seg,d=b+seg;I.push(a,c,b,b,c,d)}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);vilUp(g);
- const m=new T.Mesh(g,VIL.road);m.receiveShadow=true;scene.add(m)}
+// Everything about the asphalt at one point: e = metres to its edge (negative on it), lat = place across the street (0 middle, 1 edge),
+// ruts = how clearly wheel tracks show (none at crossings), path = share of narrow path.
+const roadHit={e:9,lat:0,ruts:0,path:0},roadNear=[];
+function roadInfo(x,z){
+ const R=roadHit;R.e=9;R.lat=R.ruts=R.path=0;roadNear.length=0;
+ const l=streetBins.get(Math.floor(x/SBIN)*4096+Math.floor(z/SBIN));
+ if(l)for(const s of l){
+  const {a,b}=s,u=b[0]-a[0],v=b[1]-a[1],t=clamp(((x-a[0])*u+(z-a[1])*v)/(u*u+v*v||1),0,1),d=Math.hypot(x-a[0]-t*u,z-a[1]-t*v),e=d-s.w/2;
+  let o;for(const q of roadNear)if(q.id===s.id){o=q;break}
+  if(!o)roadNear.push({id:s.id,e,d,w:s.w,kind:s.kind});else if(e<o.e){o.e=e;o.d=d}
+ }
+ const sq=Math.hypot(x-VIL.sq[0],z-VIL.sq[1])-18.5;if(sq<SREACH)roadNear.push({id:-1,e:sq,d:0,w:37,kind:0});
+ if(!roadNear.length)return R;
+ // Smooth union: where two streets meet, the corner between them gets a round curve instead of a sharp one.
+ let e=9,first=null,second=9,sw=0,sp=0;
+ for(const q of roadNear){const h=Math.max(0,4.6-Math.abs(e-q.e))/4.6;e=Math.min(e,q.e)-h*h*1.15*(e<9?1:0);
+  if(!first||q.e<first.e){if(first)second=Math.min(second,first.e);first=q}else second=Math.min(second,q.e);
+  const g=Math.exp(-1.3*q.e);sw+=g;sp+=g*q.kind}
+ R.e=e;R.lat=Math.min(1.5,first.d/(first.w/2));R.path=sp/sw;R.ruts=first.id<0||first.kind?0:sstep(1.2,4.5,second-first.e);
+ return R
+}
+const streetAt=(x,z)=>roadInfo(x,z).e<.02;
+function vilSurface(){
+ const c=MOBILE?1:.72,TILE=96,tiles=new Map(),seen=new Set();
+ for(const s of streetLines){const r=s.w/2+2.2;
+  for(let i=Math.floor((Math.min(s.a[0],s.b[0])-r)/c);i<=(Math.max(s.a[0],s.b[0])+r)/c;i++)for(let j=Math.floor((Math.min(s.a[1],s.b[1])-r)/c);j<=(Math.max(s.a[1],s.b[1])+r)/c;j++)seen.add(i*8192+j)}
+ {const [x,z]=VIL.sq,r=21;for(let i=Math.floor((x-r)/c);i<=(x+r)/c;i++)for(let j=Math.floor((z-r)/c);j<=(z+r)/c;j++)seen.add(i*8192+j)}
+ const E=new Map(),val=(i,j)=>{const k=i*8192+j;let v=E.get(k);if(!v){const x=i*c,z=j*c,q=roadInfo(x,z);E.set(k,v=[x,z,q.e,q.lat,q.ruts,q.path])}return v};
+ for(const k of seen){
+  const i=Math.floor(k/8192),j=k-i*8192,q=[val(i,j),val(i,j+1),val(i+1,j),val(i+1,j+1)];
+  if(Math.min(q[0][2],q[1][2],q[2][2],q[3][2])>1.6)continue;
+  const tk=Math.floor(i*c/TILE)+','+Math.floor(j*c/TILE);let t=tiles.get(tk);if(!t)tiles.set(tk,t={P:[],A:[],I:[],M:new Map()});
+  const id=q.map((v,n)=>{const key=(i+(n>>1))*8192+j+(n&1);let m=t.M.get(key);
+   if(m==null){m=t.P.length/3;t.M.set(key,m);const [x,z,e]=v,soft=noise(x*.31,z*.31),bank=(.2+.13*soft)*sstep(.05,.62,e)*(1-sstep(.7,1.5,e));
+    t.P.push(x,hAt(x,z)+.05-.02*sstep(0,1.4,e)+bank,z);t.A.push(v[2],v[3],v[4],v[5])}return m});
+  t.I.push(id[0],id[1],id[2],id[2],id[1],id[3])
+ }
+ let tris=0;
+ for(const t of tiles.values()){
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(t.P,3));g.setAttribute('road',new T.Float32BufferAttribute(t.A,4));g.setIndex(t.I);vilUp(g);tris+=t.I.length/3;
+  const m=new T.Mesh(g,VIL.road);m.receiveShadow=true;m.renderOrder=-1;scene.add(m)}
+ VIL.tris=tris
+}
 
 // Ground under a footprint: lowest and highest point, so plinths reach into the slope.
 function vilGround(x,z,w,d,ry){let lo=1e9,hi=-1e9;const c=Math.cos(ry),s=Math.sin(ry);
@@ -150,26 +176,75 @@ function vilLampRow(S,w,step,out){let acc=0,side=1;
   out.push([S[i][0]+nx*(w/2+.9),S[i][1]+nz*(w/2+.9),Math.atan2(-nx,-nz)]);side=-side}}
 
 function genVillage(){
- VIL.road=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ VIL.road=new T.MeshStandardMaterial({color:0xffffff,roughness:.95,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
  VIL.road.onBeforeCompile=shader=>{
   shader.uniforms.noiseTex={value:NOISETEX};
-  shader.vertexShader='varying vec3 streetCoord;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nstreetCoord=position;');
-  shader.fragmentShader='varying vec3 streetCoord;\n'+shader.fragmentShader.replace('#include <common>','#include <common>\n'+GLSL_NOISE).replace('#include <color_fragment>',`#include <color_fragment>
+  shader.vertexShader='attribute vec4 road;varying vec4 vRoad;varying vec3 streetCoord;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nstreetCoord=position;vRoad=road;');
+  shader.fragmentShader='varying vec4 vRoad;varying vec3 streetCoord;\n'+shader.fragmentShader.replace('#include <common>','#include <common>\n'+GLSL_NOISE).replace('#include <color_fragment>',`#include <color_fragment>
   vec2 p=streetCoord.xz;
-  float grain=vn2(p*21.);
-  float snow=smoothstep(.57,.84,vn2(p*.75)*.58+vn2(p*4.)*.29+grain*.13);
-  diffuseColor.rgb=mix(diffuseColor.rgb*(.82+.28*grain),vec3(.76,.83,.94),snow*.61);
+  float grain=vn2(p*21.),patches=vn2(p*.75)*.58+vn2(p*4.)*.29+grain*.13,close=1.-smoothstep(25.,90.,length(vViewPosition));
+  float edge=vRoad.x+(vn2(p*.9)-.5)*.5+(vn2(p*5.)-.5)*.22,path=vRoad.w;
+  // Streets: dark asphalt with paler wheel ruts. Paths: lighter, gritted and with more snow left on them.
+  vec3 asphalt=mix(vec3(.155,.168,.186),vec3(.25,.245,.235),path)*(.8+.34*grain);
+  float rut=1.-smoothstep(.05,.13,min(abs(vRoad.y-.27),abs(vRoad.y-.64)));
+  asphalt=mix(asphalt,asphalt*.72,rut*vRoad.z);
+  float snow=smoothstep(mix(.6,.52,path),.84,patches)*(1.-.75*rut*vRoad.z)*.66;
+  vec2 c=p-vec2(${VIL.sq[0].toFixed(1)},${VIL.sq[1].toFixed(1)});float r=length(c);
+  if(r<19.5){
+   // Cobbles in rings around the tree.
+   float ring=floor(r/.62),n=max(6.,floor(ring*6.28318)),s=fract(atan(c.y,c.x)/6.28318*n+ring*.37),v=fract(r/.62);
+   float joint=max(smoothstep(.38,.5,abs(v-.5)),smoothstep(.38,.5,abs(s-.5)))*close,tone=vn2(vec2(ring*3.7,floor(atan(c.y,c.x)/6.28318*n+ring*.37)*1.9));
+   vec3 cobble=mix(vec3(.3,.265,.23),vec3(.4,.36,.32),mix(.5,tone,close))*(1.-.45*joint)*(.86+.24*grain);
+   float in1=1.-smoothstep(18.,18.5,r+(grain-.5)*.3);asphalt=mix(asphalt,cobble,in1);snow=mix(snow,smoothstep(.62,.86,patches)*.5,in1);}
+  // Towards the edge the plough left a thin, broken layer of snow that runs into the bank.
+  snow=max(snow,smoothstep(-.75,.02,edge)*(.55+.45*smoothstep(-.3,.05,edge)));
+  diffuseColor.rgb=mix(asphalt,vec3(.8,.86,.95)*(.94+.1*grain),snow);
+  diffuseColor.a*=1.-smoothstep(.55,1.45,vRoad.x+(vn2(p*1.7)-.5)*.3);
   `)
  };
- const [cx,cz]=VIL.sq,lampList=[];
- const main=vilRoad([[-440,956],[-300,961],[-150,964],[0,967],[150,965],[300,960],[445,951]],8);vilLampRow(main,8,26,lampList);
- for(const lx of [-140,110,345]){const S=vilRoad([[lx,964],[lx+3,920],[lx-2,880],[lx,846]],5);vilLampRow(S,5,30,lampList)}
- const south=vilRoad([[cx,1018],[cx+5,1060],[cx+18,1110],[cx+40,1160]],7);vilLampRow(south,7,26,lampList);
- vilRoad([[cx,967],[cx,982]],7);vilSquare(cx,cz,18.5);
+ const [cx,cz]=VIL.sq,lampList=[],street=(pts,w,lamp)=>{const S=vilRoad(pts,w,w<4?1:0);if(lamp)vilLampRow(S,w,lamp,lampList)};
+ // Main street and the streets to the lifts and to the south.
+ street([[-413,954],[-385,952],[-315,957],[-245,964],[-165,962],[-90,966],[-20,964],[40,968],[110,964],[180,961],[250,964],[320,958],[385,953],[445,956]],8,26);
+ street([[-139,963],[-136,942],[-132,920],[-136,898],[-143,876],[-141,856]],5,30);
+ street([[110,964],[114,942],[113,920],[107,898],[109,874],[107,848]],5,30);
+ street([[344,956],[349,936],[347,914],[339,892],[342,868],[353,848]],5,30);
+ street([[40,1014],[42,1034],[47,1056],[49,1078],[55,1104],[69,1132],[80,1158]],6.5,28);
+ street([[40,967],[40,986]],7);street([[79.5,1157],[80,1159]],16);
+ // West: a loop around the five old houses, linked by a path behind the houses to the lift street.
+ street([[-300,957],[-297,936],[-298,915],[-306,899],[-321,893],[-337,895.6],[-351,896],[-364,893],[-375,902],[-378,921],[-372,940],[-366,954]],3,34);
+ street([[-320,893],[-316,884],[-318,876.5]],2.6);
+ street([[-299,908],[-284,900],[-266,903],[-246,904],[-228,905],[-211,898],[-194,898],[-175,905],[-156,908],[-134,908]],3,34);
+ street([[-228,963],[-223,945],[-221,925],[-228,905]],3);
+ street([[-194,898],[-196,915],[-195,932],[-196,948],[-200,963]],3,40);
+ // Middle north: past the old houses to the Parkbügel street.
+ street([[-133,914],[-118,916],[-100,921],[-80,918],[-60,911],[-41,912],[-25,918],[-13,930],[-9,947],[-15,965]],3,34);
+ street([[-40,912],[-29,897],[-14,885],[3,878],[21,884],[37,894],[46,908],[47,926],[45,946],[49,967]],3,34);
+ street([[46,907],[62,905],[80,908],[96,912],[113,914]],3);
+ // East: behind the houses, down to the Peak Three Lift and round the last house.
+ street([[113,922],[130,927],[148,926],[165,924],[177,917],[193,914],[210,918],[228,918],[245,915],[262,917],[276,922],[289,923.5],[305,921],[326,917],[347,915]],3,36);
+ street([[208,962],[209,945],[205,930],[210,918]],3);
+ street([[284,961],[277,945],[274,931],[276,922],[271,906],[276,891],[288,883],[304,881.5],[322,884],[340,893]],3,36);
+ street([[275,893],[268,878],[258,868]],3);
+ street([[343,903],[357,899],[369,889],[383,882.5],[396,886],[404,900],[404,918],[398,936],[396,954]],3,36);
+ // South-west: church, shop and the houses in the second row.
+ street([[24,1003],[7,1005],[-10,1010],[-23,1022],[-39,1030],[-57,1031],[-72,1025],[-79,1011],[-76,995],[-71,981],[-74,966]],3.4,32);
+ street([[-38,966],[-41,977],[-42,991]],3);
+ street([[-23,1021],[-17,1038],[-14,1055],[-12,1070],[-9,1088],[2,1098],[19,1101],[37,1099],[54,1101]],3,34);
+ street([[-12,1070],[-26,1074],[-44,1071],[-57,1060],[-61,1046],[-57,1031]],3);
+ street([[-79,1011],[-98,1007],[-124,1003],[-150,1006],[-178,1001],[-205,1004],[-232,999],[-249,991],[-256,977],[-252,963]],3,36);
+ street([[-150,1006],[-146,985],[-151,963]],3);
+ // South-east: behind the hotel, with a side path down to the southern street.
+ street([[56,1003],[74,1008],[92,1015],[110,1020],[128,1020],[145,1015],[153,1001],[152,983],[157,963]],3.4,32);
+ street([[146,1015],[161,1021],[179,1024],[197,1021],[215,1011],[232,1003],[246,996],[253,982],[250,964]],3,36);
+ street([[111,1020],[107,1036],[110,1053],[105,1068],[93,1077],[76,1078],[61,1080],[49,1077]],3,34);
+ street([[107,1065],[120,1073],[136,1073],[153,1066],[164,1051],[165,1036],[161,1021]],3);
+ vilSurface();
  for(const deg of [-110,-70,70,110]){const a=deg*PI/180;lampList.push([cx+Math.cos(a)*19.5,cz+Math.sin(a)*19.5,Math.atan2(-Math.cos(a),-Math.sin(a))])}
- vilMarket(cx,cz);vilLamps(lampList);
+ vilMarket(cx,cz);
  vilChurch(-42,1008,0);vilHotel(126,1001,0);vilShop(-112,987,0);
  chalet(208,988,14,10,6,0,true);
  // new chalets: a dense core around the square and along the road south, gables to the street
  [[-232,987,9.6,7.4,5.4,0],[-178,986,8.2,7.6,5,PI/2],[-6,990,9,7.6,5.2,PI/2],[86,989,9.4,7.4,5.6,0],[170,988,8.6,8,5,PI/2],[268,984,8.8,7.8,5.4,PI/2],
-  [10,1042,8.8,7.6,5.4,.08],[72,1050,9.4,7.8,5.8,.15],[12,1078,8.2,7.2,5,.12],[82,1092,9,7.6,5.2,.35],[-40,1050,9.8,8,5.6,0],[-30,1090,8.4,7.4,5,PI/2],[132,1060,9.2,7.6,5.4,.3],[-90,1030,8.6,7.2,5.2,PI/2],[180,1035,9,7.8,5.6,0]].forEach(c=>chalet(...c,false))}
+  [10,1042,8.8,7.6,5.4,.08],[72,1050,9.4,7.8,5.8,.15],[12,1078,8.2,7.2,5,.12],[82,1092,9,7.6,5.2,.35],[-40,1050,9.8,8,5.6,0],[-30,1090,8.4,7.4,5,PI/2],[132,1060,9.2,7.6,5.4,.3],[-90,1030,8.6,7.2,5.2,PI/2],[180,1035,9,7.8,5.6,0]].forEach(c=>chalet(...c,false));
+ // Lamps last: only where no other street, house or tree is in the way.
+ vilLamps(lampList.filter(([x,z])=>roadInfo(x,z).e>.35&&!solidNear(x,z,.7)))}

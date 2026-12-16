@@ -2,7 +2,7 @@
 const G=9.81;
 const P={p:new V3(),v:new V3(),yaw:0,mode:'ski',sw:false,n:new V3(0,1,0),steer:0,latA:0,skid:0,snowG:1,tuck:0,brake:0,charge:0,airT:0,spin:0,spinV:0,spinSnap:null,flip:0,flipV:0,flipSnap:null,pitch:0,
  grab:-1,grabT:0,grabName:'',takeSw:false,maxAlt:0,crashT:0,crashQ:new T.Quaternion(),tw:new V3(),grind:null,gs:0,gu:0,gSlide:0,gTime:0,gPts:0,lift:null,liftS:0,impact:0,idleT:0,pushT:0,pushPh:1,poleT:9,poleSide:1,lastSteer:0,
- combo:0,comboT:0,score:0,run:null,start:null,lastAir:0,lock:{L:0,R:0,U:0,D:0},trackAcc:0,prevX:0,prevZ:0,brakeSide:1,toGround:9,edge:0,pre:{s:0,f:0,g:-1},skidT:0,ollie:false};
+ combo:0,comboT:0,score:0,run:null,start:null,lastAir:0,lock:{L:0,R:0,U:0,D:0},trackAcc:0,prevX:0,prevZ:0,brakeSide:1,toGround:9,edge:0,pre:{s:0,f:0,g:-1},skidT:0,ollie:false,road:0};
 const AN={cr:.15,crV:0,phi:0,ctr:0,tuck:0,wob:0,brakeYaw:0,spinPitch:0,slide:0,grabW:0,grabK:0,nrm:new V3(0,1,0),look:0,pole:[0,0],pop:0,lean:0,wind:0,arm:0,land:0};
 const K={},KP={},KR={};let started=false,paused=false,autoPause=false,time=0,camMode=clamp(store.get('fs3d_cam',0)|0,0,3),tod=1,snowing=false,buildOpen=false;
 
@@ -17,7 +17,7 @@ const fV=new V3(),lV=new V3(),acc=new V3(),vt=new V3(),gt=new V3();
 function lipBonus(p,v,n){const hs=Math.hypot(v.x,v.z);if(hs<3)return 0;const dx=v.x/hs,dz=v.z/hs,gh=hAt(p.x,p.z),sl=-(n.x*dx+n.z*dz)/n.y;let best=0;
  for(const d of[1.2,2.4,3.6]){const drop=gh+sl*d-hAt(p.x+dx*d,p.z+dz*d);best=Math.max(best,drop/(.12*d))}const up=featH(p.x,p.z)>.25&&sl>.15?.6:0;return clamp(Math.max(best,up),0,1)}
 function stepSki(h,pop){
- const p=P.p,v=P.v,n=normalAt(p.x,p.z,P.n,.55),sp=v.length(),gr=groomAt(p.x,p.z),pw=1-gr,load=!!K.Space;P.snowG=gr;
+ const p=P.p,v=P.v,n=normalAt(p.x,p.z,P.n,.55),sp=v.length(),road=P.road,gr=Math.max(road,groomAt(p.x,p.z)),pw=1-gr,load=!!K.Space;P.snowG=gr;
  const st=(inL()?1:0)-(inR()?1:0);
  if(load){if(P.charge===0){P.pre.s=0;P.pre.f=0;P.pre.g=-1}P.charge=Math.min(1,P.charge+h*1.5);P.pre.s=st;P.pre.f=(inU()?1:0)-(inD()?1:0);P.pre.g=grabKey()}
  // Drunk: the skis wander off in slow curves, now and then with a sudden lurch, and the legs answer late.
@@ -26,7 +26,7 @@ function stepSki(h,pop){
  const demand=clamp(st*(1-.3*buzz)+drift,-1,1);
  P.steer=damp(P.steer,demand*(load?.22:1),(st?8:13)*(1-.68*buzz),h);P.edge=damp(P.edge,P.steer,lerp(15,10,sstep(6,26,sp)),h);
  P.tuck=damp(P.tuck,inU()&&sp>2.5&&!inD()&&!load?1:0,5,h);P.brake=damp(P.brake,inD()&&!load?1:0,inD()?6.5:5,h);
- const grip=lerp(15,31,gr)*(1-.14*buzz)*(1-.4*P.brake)*(gear.board===1?1.06:1),R=(lerp(10.5,14,pw)+P.tuck*9)*(gear.board===1?.86:1),pivot=lerp(2.0,1.4,pw)*(1-sstep(3,13,sp))+.3;
+ const grip=lerp(15,31,gr)*(1-.24*road)*(1-.14*buzz)*(1-.4*P.brake)*(gear.board===1?1.06:1),R=(lerp(10.5,14,pw)+P.tuck*9)*(gear.board===1?.86:1),pivot=lerp(2.0,1.4,pw)*(1-sstep(3,13,sp))+.3;
  const wmax=Math.min(2.4,Math.max(pivot,Math.min(sp/R,grip*1.15/Math.max(sp,.5)))),yr=P.edge*wmax;
  P.yaw+=yr*h;
  if(st&&st!==P.lastSteer){P.lastSteer=st;if(sp>4&&P.poleT>.5&&!load){P.poleT=0;P.poleSide=st}}
@@ -38,7 +38,7 @@ function stepSki(h,pop){
  P.latA=damp(P.latA,clamp(sp*yr,-grip*1.1,grip*1.1)+(Math.abs(vl)>.3?-Math.sign(vl)*Math.min(4,Math.abs(vl)*3):0),14,h);
  P.skid=damp(P.skid,Math.min(1,Math.max(0,Math.abs(vl)-grip*h)*2.2+P.brake*sstep(2,8,sp)),8,h);
  P.skidT=P.skid>.8&&sp>19&&!P.brake?P.skidT+h:Math.max(0,P.skidT-h*2);if(P.skidT>1.35&&!isSled()){P.skidT=0;crash('Caught an edge');return}
- const Nf=G*Math.max(.25,n.y),mu=lerp(.026,.075,pw)+P.brake*(gear.board===1?1.18:gear.board?.8:.52)+P.skid*.06,cd=lerp(.0039,.0022,P.tuck)*(1+P.charge*.15)*(1-.12*gr);// groomed snow runs a bit faster (since 1.7.15)
+ const Nf=G*Math.max(.25,n.y),mu=lerp(.026,.075,pw)+road*(isSled()?.03:.042)+P.brake*(gear.board===1?1.18:gear.board?.8:.52)+P.skid*.06,cd=lerp(.0039,.0022,P.tuck)*(1+P.charge*.15)*(1-.12*gr);// groomed snow runs a bit faster (since 1.7.15)
  const dec=mu*Nf+cd*sp*sp+pw*.055*sp*(1-.5*sstep(10,24,sp)),vtl=vt.length();
  if(vtl>1e-4)acc.addScaledVector(vt,-Math.min(dec,vtl/h)/vtl);
  if(isSled())sledDrive(h,sp,fV,gt,vt,acc,inU()&&!inD());else if(inU()&&!inD()&&!load&&sp<29)acc.addScaledVector(fV,3.8*(1-sp/29)+Math.max(0,1-sp/9)*(4+Math.max(0,-gt.dot(fV))));
@@ -310,6 +310,8 @@ function simulate(dt){
  if(P.mode!=='lift'&&P.mode!=='crash'&&P.v.length()>1&&underCable(P.p))liftBonus=2.5;
  const pop=!!KR.Space;
  if(P.mode==='lift'){liftBonus=0;stepLift(dt);return}
+ // Asphalt in the village: the bases scrape, edges hold a little less and the ground buzzes (since 1.8.7).
+ P.road=damp(P.road,P.mode==='ski'&&streetAt(P.p.x,P.p.z)?1:0,16,dt);
  const n=Math.max(1,Math.ceil(dt/.0075)),h=dt/n;
  for(let i=0;i<n;i++){const first=i===0;
   if(isFoot()&&(P.mode==='ski'||P.mode==='air')){if(P.mode==='ski')stepFoot(h,first&&KP.Space);else stepFootAir(h)}else if(P.mode==='ski')stepSki(h,first&&pop);else if(P.mode==='air')stepAir(h,first&&pop);else if(P.mode==='grind')stepGrind(h,first&&pop);else if(P.mode==='crash')stepCrash(h);

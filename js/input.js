@@ -3,9 +3,9 @@
 const KEYMAP=[
  ['Riding',[['W','Push · start'],['S','Brake'],['A D','Steer'],['Space','Hold to charge, release to jump'],['X','Back to the run'],['R','Restart'],['P','Pause']]],
  ['In the air',[['A D','Spin'],['W S','Front · back flip'],['Space','Mute grab'],['Q','Tail grab'],['F','Safety grab'],['Shift','Japan grab'],['','Grabs work with every spin and flip. Let go before landing.']]],
- ['Menus',[['M','Map · runs, lifts, maps'],['G','Game mode'],['I','Gear'],['O','Change outfit'],['L','Leaderboards'],['C','Build · 1–5 · Z undo'],['U','Volume'],['0','Après-Ski · Gipfelstube'],['9','Add a password']]],
+ ['Menus',[['M','Map · runs, lifts, maps'],['G','Game mode'],['I','Gear'],['O','Change outfit'],['L','Leaderboards'],['N','Settings'],['','Camera distance, volume, snowfall, time of day, language, touch controls, building and your password.'],['0','Après-Ski · Gipfelstube']]],
  ['On foot',[['W','Walk'],['Shift','Run'],['S','Step back'],['8 ×2','Snow break · 100,000 Steez fine'],['A D','Turn'],['Space','Jump'],['','Pick it under Gear (I). Lifts and the Gipfelstube work on foot too.']]],
- ['Live & view',[['T','Chat'],['Z','Riders · 1–9 teleport'],['Y','Spectate · Y next'],['V','Camera'],['K','Time of day'],['N','Snowfall'],['B','Touch controls on/off'],['E','English · Deutsch'],['H','This help']]]
+ ['Live & view',[['T','Chat'],['Z','Riders · 1–9 teleport'],['Y','Spectate · Y next'],['V','Camera'],['H','This help']]]
 ];
 const HELPTEXT=[
  ['Lifts','Glide in from the open side, where the arrows are. Look around with the mouse. Hold Space to go faster.'],
@@ -27,7 +27,7 @@ function openHelp(){
 }
 function setTouch(on){
  touchOn=on;store.set('fs3d_touch2',on);document.body.classList.toggle('touch',on);
- joyRelease();$('tgrid').classList.remove('on');toast(on?'Touch controls on · B':'Touch controls off · B')
+ joyRelease();$('tgrid').classList.remove('on');toast(on?'Touch controls on':'Touch controls off')
 }
 function closeHelp(){$('help').classList.remove('on');helpKind=''}
 function openCrew(){releaseAll();closeHelp();picker='crew';crewPage=0;$('picker').hidden=false;roster()}
@@ -46,19 +46,6 @@ function setVol(v){
  vol=clamp(Math.round(v),0,10);store.set('fs3d_vol',vol);AC.on=vol>0;
  if(AC.master)AC.master.gain.setTargetAtTime(volGain(),AC.ctx.currentTime,.03);
  if(vol)sfx.chime?.(1)
-}
-function drawSound(){
- $('pickcard').innerHTML='<small>FREERIDE　/　SOUND</small><h2>Volume</h2><div class="volbar"><i style="width:'+vol*10+'%"></i><b>'+(vol?vol*10+' %':'Muted')+'</b></div>'+
- '<div class="volticks">'+Array.from({length:11},(_,i)=>'<span class="'+(i===vol?'on':'')+'">'+(i===10?'10':i)+'</span>').join('')+'</div>'+
- '<p>A and D turn it down or up. 0–9 jumps to a level, 0 is mute.</p><footer><span>A D change</span><b>F done</b><span>U back</span></footer>'
-}
-function soundKey(c){
- if(['KeyU','KeyF','Escape','Enter','Space'].includes(c)){closePicker();return}
- if(c==='KeyM'){closePicker();openMap();return}
- if(c==='KeyA'||c==='ArrowLeft')setVol(vol-1);
- else if(c==='KeyD'||c==='ArrowRight')setVol(vol+1);
- else if(/^Digit[0-9]$/.test(c))setVol(Number(c.slice(-1)));
- drawSound()
 }
 // Spectator: follow other riders. Your own rider waits where it is.
 let spec=null;
@@ -81,8 +68,8 @@ function stopSpec(){
 function specKey(c){
  if(c==='KeyY'){spectate();return true}
  if(['KeyX','KeyR','KeyW','KeyS','KeyP','Escape'].includes(c)){stopSpec();return true}
- if(['KeyM','KeyG','KeyI','KeyO','KeyC'].includes(c)){stopSpec();return false}
- return !['KeyT','KeyZ','KeyH','KeyU','KeyK','KeyN','KeyV','KeyB'].includes(c)
+ if(['KeyM','KeyG','KeyI','KeyO'].includes(c)){stopSpec();return false}
+ return !['KeyT','KeyZ','KeyH','KeyN','KeyV'].includes(c)
 }
 function uiKey(c){
  if(naming)return;
@@ -95,17 +82,16 @@ function uiKey(c){
  if(helpOn()){
   if(['KeyH','KeyX','KeyP','Escape','Enter'].includes(c))closeHelp();
   else if(c==='KeyM'){closeHelp();openMap()}
-  else if(c==='KeyB')setTouch(!touchOn);
+  else if(c==='KeyN')openPicker('settings');
   return
  }
- if(c==='KeyB'){setTouch(!touchOn);return}
  if(spec&&specKey(c))return;
  if(c==='KeyH'){openHelp();return}
  if(c==='KeyM'){leaveFinish();openMap();return}
  if(c==='KeyG'){leaveFinish();openPicker('mode');return}
  if(c==='KeyI'){leaveFinish();closeBuild();openPicker('gear');return}
  if(c==='KeyO'&&!done){closeBuild();dress(true,true);return}
- if(c==='KeyU'){openPicker('sound');return}
+ if(c==='KeyN'){openPicker('settings');return}
  if(c==='KeyZ'&&!buildOpen){openCrew();return}
  if(c==='KeyT'&&!done){openChat();return}
  if(c==='KeyL'){openBoards();return}
@@ -119,16 +105,10 @@ function uiKey(c){
  }
  if(c==='Escape'){if(buildOpen)closeBuild();else openMap();return}
  if(paused){resumePlay();if(c==='KeyP')return}
- else if(c==='Digit9'){acctProtect();return}
  else if(c==='KeyP'){releaseAll();paused=true;$('pause').style.display='flex';return}
- if(c==='KeyX'){returnToSnow();return}
- if(c==='KeyC'){if(race){toast('Building only in free ride');return}buildOpen=!buildOpen;$('bp').classList.toggle('on',buildOpen);return}
+ if(c==='KeyX'){if(buildOpen)closeBuild();else returnToSnow();return}
  if(buildOpen&&BK[c]){build(BK[c]);return}
  if(c==='KeyV'){camSnap=true;camMode=(camMode+1)%4;store.set('fs3d_cam',camMode);cs.triOK=false;toast(P.mode==='lift'?['Uphill view','Side view','Downhill view','Ride along'][camMode]:['Chase','Low','Panorama','First person'][camMode])}
- else if((c==='KeyK'||c==='KeyN')&&adminWorld)toast('The admin controls weather and time of day right now')
- else if(c==='KeyK'){tod=(tod+1)%TOD.length;applyTOD();toast(TOD[tod].name)}
-else if(c==='KeyE')setLang(LANG==='de'?'en':'de');
- else if(c==='KeyN'){snowing=!snowing;snowfall.visible=snowing;applyTOD();toast(snowing?'Snowfall on':'Snowfall off')}
 }
 function keyCode(e){
  if(/^[yz]$/i.test(e.key))return 'Key'+e.key.toUpperCase();
@@ -158,7 +138,7 @@ addEventListener('keydown',e=>{
  const raw=keyCode(e);
  if((['Space','Enter','Backspace','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(raw)||raw.startsWith('Key')))e.preventDefault();
  if(picker||wardrobe||mapOn()||!started||done||helpOn()||spec){
-  if(!e.repeat||(mapOn()&&['KeyI','KeyJ','KeyK','KeyL','KeyW','KeyS'].includes(raw))||(picker==='sound'&&['KeyA','KeyD'].includes(raw)))uiKey(raw);return
+  if(!e.repeat||(mapOn()&&['KeyI','KeyJ','KeyK','KeyL','KeyW','KeyS'].includes(raw))||(picker==='settings'&&(['KeyW','KeyS'].includes(raw)||Settings.slider()&&['KeyA','KeyD'].includes(raw))))uiKey(raw);return
  }
  if(e.repeat)return;
  const c=actions[raw]||raw;
@@ -190,11 +170,11 @@ function joyMove(dx,dy){
  for(const k of dirs)if(!joy.held.has(k)){joy.held.add(k);vkey(k,true)}
 }
 function tuiSync(){
- const menu=uiOpen();document.body.classList.toggle('tmenu',menu);document.body.classList.toggle('tmap',mapOn()||naming||chatOpen);
+ const menu=uiOpen();document.body.classList.toggle('tmenu',menu);document.body.classList.toggle('tmap',mapOn()||naming||chatOpen||picker==='settings');
  if(menu!==joy.menu){joy.menu=menu;joyRelease()}
  if(joy.pulse&&performance.now()>joy.pulseT){joy.pulseT=performance.now()+140;vkey(joy.pulse,true);vkey(joy.pulse,false)}
 }
-// Always wired; the controls only show while touch is on (B).
+// Always wired; the controls only show while touch is on (settings, N).
 {
  const pad=$('joy');
  pad.addEventListener('pointerdown',e=>{e.preventDefault();unlock();joy.id=e.pointerId;try{pad.setPointerCapture(e.pointerId)}catch{}const r=pad.getBoundingClientRect();joy.ox=r.left+r.width/2;joy.oy=r.top+r.height/2;joyMove(e.clientX-joy.ox,e.clientY-joy.oy)});

@@ -439,7 +439,8 @@ const Lodge=(()=>{
    add('KeyR','Round for all · 10,000','Lokalrunde · 10.000',no||full||w<MENU.round.price)
   }else if(z==='darts')add('KeyF','Play darts','Darts spielen');
   add('Space',dancing?'Stop dancing':'Dance',dancing?'Pause':'Tanzen');
-  if(z!=='bar'||!touchOn)add('KeyN','Next song','Nächstes Lied');
+  if(z!=='bar'||!touchOn)add('KeyJ','Next song','Nächstes Lied');
+  add('KeyN','Settings','Einstellungen');
   return list
  }
  function hud(){
@@ -454,7 +455,7 @@ const Lodge=(()=>{
   const keys=game?(touchOn?sayIn('Aim with the joystick','Mit dem Joystick zielen'):sayIn('WASD to aim','WASD zielen')):
    z==='fire'?sayIn('You sober up three times as fast here','Hier wirst du dreimal so schnell nüchtern'):
    z==='bar'&&wallet()<MENU.cocoa.price?sayIn('Not enough Steez. Tricks earn more.','Zu wenig Steez. Tricks bringen neue.'):
-   touchOn?sayIn('Move with the joystick','Mit dem Joystick laufen'):OFFLINE?'WASD':sayIn('WASD to walk  ·  T to chat  ·  U volume','WASD laufen  ·  T Chat  ·  U Lautstärke');
+   touchOn?sayIn('Move with the joystick','Mit dem Joystick laufen'):OFFLINE?'WASD':sayIn('WASD to walk  ·  T to chat','WASD laufen  ·  T Chat');
   const state=[title,keys,money,de,touchOn,busy,...list.map(o=>o.k+o.t+o.off)].join('/');
   if(lastText===state)return;lastText=state;
   $('cash').textContent=money;$('lodgeExit').textContent=sayIn('Exit','Ausgang')+(touchOn?'':'  ·  X');
@@ -477,9 +478,7 @@ const Lodge=(()=>{
  }
  function key(c){
   if(c==='KeyT'){openChat();return}
-  if(c==='KeyU'){openPicker('sound');return}
-  if(c==='KeyE'){setLang(LANG==='de'?'en':'de');return}
-  if(c==='KeyB'){setTouch(!touchOn);lastText='';return}
+  if(c==='KeyN'){openPicker('settings');return}
   if(adminFrozen)return;
   if(game){
    if(['KeyX','Escape'].includes(c))stopDarts();else if(['KeyF','Enter','Space'].includes(c))throwDart();
@@ -489,7 +488,7 @@ const Lodge=(()=>{
   if(c==='Space'){if(!busy&&!slide&&sip<=0){dancing=!dancing;hud()}return}
   if(c==='KeyC'){order('cocoa');return}
   if(c==='KeyR'){order('round');return}
-  if(c==='KeyN'){Apres.skip();return}
+  if(c==='KeyJ'){Apres.skip();return}
   if(c==='KeyF'||c==='Enter'){if(zone()==='darts')startDarts();else order()}
  }
  $('lodgeChat').hidden=OFFLINE;

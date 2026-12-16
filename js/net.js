@@ -115,7 +115,7 @@ function makeRider(s,name){
  }
  const label=textTex([name],'#0a1c32','#ffffff',512,104);
  const marker=new T.Sprite(new T.SpriteMaterial({map:label,transparent:true,opacity:.96,depthWrite:false,toneMapped:false}));
- root.add(marker);scene.add(root);return {root,body,marker,actor,owned,skeleton,finishes,tread:get(sledModel.tread)}
+ root.add(marker);scene.add(root);return {root,body,marker,actor,owned,skeleton,finishes,tread:get(sledModel.tread),bars:get(sledModel.bars),skids:sledModel.skids.map(get)}
 }
 function freeRider(p){
  const m=p.model;if(!m)return;
@@ -383,6 +383,7 @@ function liveFrame(now,dt){
   Object.assign(a.P,{snowPause:Math.max(0,((p.pauseUntil||0)-now)*.001),mode:['ski','air','air','lift','grind','crash','lift','lift'][s[11]],lift:kind?{kind}:null,sw:!!s[12],idleT:1,
    edge:p.lean,steer:p.lean,gSlide:p.lean,brakeSide:s[24]?1:-1,tuck:s[17]/100,charge:s[18]/100,
    brake:s[19]/100,grab:s[20]-1,latA:s[21]-40,spinV:s[22]-40,flipV:s[23]-40});
+  if(s[10]===2)sledTurn(p.model.bars,p.model.skids,a.AN.bar||0);
   if(s[10]===2)animateTrack(p.model.tread,s[11]?0:a.P.v.length(),now);
   if(range<70||now>=(p.model.poseTime||0)){
    poseSkier(Math.min(dt+(p.model.poseDebt||0),.08),a);p.model.poseDebt=0;
@@ -425,7 +426,7 @@ function tickCountdown(){
 setInterval(tickCountdown,500);
 function applyAdminWorld(w){
  adminWorld=w||null;if(!adminWorld)return;
- tod=clamp(adminWorld.tod|0,0,TOD.length-1);snowing=!!adminWorld.snow;snowfall.visible=snowing;applyTOD()
+ tod=clamp(adminWorld.tod|0,0,TOD.length-1);setSnowing(adminWorld.snow)
 }
 function netSys(m){
  switch(m.kind){

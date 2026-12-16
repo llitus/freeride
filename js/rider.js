@@ -472,7 +472,7 @@ function applyGear(k){
 }
 const blades=SK.ski.map(ski=>{const copy=ski.clone(false);for(const item of ski.children)if(!item.userData.boot)copy.add(item.clone());nearScene.add(copy);return copy});
 const rimLight=new T.DirectionalLight(0xffdfbd,2.15);rimLight.position.set(-2,3,-2);
-nearScene.add(rimLight,new T.HemisphereLight(0xe0f3ff,0x849abe,1.08));
+const nearHemi=new T.HemisphereLight(0xe0f3ff,0x849abe,1.08);nearScene.add(rimLight,nearHemi);
 // The close camera has its own articulated sleeves, boots and pole grips.
 const povHands=[];
 function closePart(parent,g,key,x=0,y=0,z=0,material=BODY){
@@ -532,7 +532,8 @@ function renderSkis(){
   ski.position.set(sign*(.142+fold*.058+P.brake*.053)-turn*.059,-.565+bob+inside*.043+fold*.064+sign*.003*Math.sin(time*14)*speed,-.47-sign*turn*.095-sign*push*.061-.18*square);
   ski.rotation.set(.008-.095*fold+.065*AN.land+speed*.006*Math.cos(time*9+i),PI-sign*(hill.active?.21:.045)+turn*.19+brake*.44+rail*.56+sign*AN.grabW*.15,-turn*.55+sign*.035,'YXZ')
  });
- for(let i=0;i<2;i++){
+ const driving=isSled()&&P.mode!=='lift';nearCam.fov=cam.fov;nearCam.updateProjectionMatrix();Cockpit.show(driving);
+ if(!driving)for(let i=0;i<2;i++){
   const {hand,pole,side}=povHands[i],plant=AN.pole[i],swing=Math.sin(time*5+i*PI)*speed;
   const jog=gear.board===3?(AN.stride||0):0;
   hand.visible=!gear.board||gear.board===1||gear.board===3;pole.visible=!gear.board;

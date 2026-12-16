@@ -1,9 +1,24 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.6','version');
+test(VERSION==='1.8.7','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
-setLang('de',true);press('KeyE');test(LANG==='en','language toggle');press('KeyE');
+setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
+press('Digit5');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
+{ // Every former hotkey lives in the settings now and does nothing on its own.
+ const at=()=>JSON.stringify([camDist,vol,snowing,tod,LANG,touchOn,buildOpen,picker,naming]);
+ press('Digit1');press('KeyD');test(camDist===6&&camFar()>1,'camera distance slider');for(let i=0;i<9;i++)press('KeyD');test(camDist===10,'slider stops at the end');setCamDist(5);
+ const v=vol;press('Digit2');press('KeyA');test(vol===Math.max(0,v-1),'volume slider');setVol(v);
+ press('Digit3');press('KeyF');test(snowing,'snowfall switch');press('KeyF');
+ const t=tod;press('Digit4');press('KeyD');test(tod===(t+1)%TOD.length,'time of day');press('KeyA');test(tod===t,'time of day back');
+ const on=touchOn;press('Digit6');if(!on){press('KeyF');test(touchOn,'touch switch');setTouch(false)}
+ press('Digit7');press('KeyF');test(buildOpen&&!picker,'build from settings');press('KeyX');test(!buildOpen,'X ends building');
+ if(!OFFLINE){press('KeyN');press('Digit8');press('KeyF');test(naming&&pwMode==='add','add a password');pwClose();
+  const keep=[ACCT,acctOn];ACCT={name:'Tester',token:'x'};acctOn=true;press('KeyN');press('Digit8');press('KeyF');test(pwMode==='change','change the password');pwClose();[ACCT,acctOn]=keep}
+ press('KeyN');press('KeyN');test(!picker&&!naming,'N closes the settings');
+ const before=at();for(const k of ['KeyB','KeyU','KeyC','KeyK','KeyE','Digit9'])press(k);test(at()===before,'old hotkeys are free')
+}
+test(!PISTES.some(p=>p.name==='Adlerkante')&&!LIFTDATA.some(l=>l.name==='Adlerkantenbahn'),'Adlerkante and its lift are gone');
 test(OUTFITS.length===12&&OUTFITS.filter(o=>!o.need).length===6&&OUTFITS.slice(6,9).map(o=>o.need).join()==='10000,50000,100000','outfit levels')
 {
  const prior=sel;
@@ -14,7 +29,7 @@ test(OUTFITS.length===12&&OUTFITS.filter(o=>!o.need).length===6&&OUTFITS.slice(6
  test(feature.f.mesh&&FEATS.length===before+1&&store.get('fs3d_build',null)===keys,'build only kept in memory');
  build('z');test(FEATS.length===before&&BUILT.length===0,'undo restores surface');
  const validGates=PISTES.every(p=>[0,1].every(k=>GATES.filter(g=>g.k===k&&g.p===p).length===1)&&p._start<finS(p));
- test(validGates&&GATES.length===2*PISTES.length,'53 runs have 106 distinct start/finish gates');
+ test(validGates&&GATES.length===2*PISTES.length,'52 runs have 104 distinct start/finish gates');
  test(GATES.every((g,i)=>GATES.slice(0,i).every(a=>Math.hypot(a.x-g.x,a.z-g.z)>=a.span+g.span+2.99)),'gate separation');
  const lines=LIFTDATA;
  test(lines.every((l,i)=>lines.slice(0,i).every(b=>{
@@ -34,7 +49,7 @@ test(OUTFITS.length===12&&OUTFITS.filter(o=>!o.need).length===6&&OUTFITS.slice(6
   if(!Number.isFinite(P.p.lengthSq()+cam.position.lengthSq()+cam.quaternion.lengthSq()+cam.fov))throw Error('spawn '+i)
  }
  sel=prior;camMode=0;go();waiting=false;
- test(true,'all 53 spawns and camera modes');
+ test(true,'all 52 spawns and camera modes');
  cam.position.x=NaN;P.v.x=NaN;frame(performance.now());
  test(Number.isFinite(cam.position.length()+P.p.length()+P.v.length()),'invalid rider and camera recovery');
  lostView({preventDefault(){}});test(gpuLost,'suspend on WebGL loss');restoredView();
@@ -127,10 +142,10 @@ for(const L of LIFTDATA){
  pt(-28,0,Math.atan2(L.dx,L.dz));run(300);if(P.mode==='lift'){liftFailures.push([L.name,'back']);disembark(L)}
 }
 console.log(LIFTDATA.length,'lifts',liftFailures);
-test(LIFTDATA.length===20&&!liftFailures.length,'20 lines: open side, closed side and back');
+test(LIFTDATA.length===19&&!liftFailures.length,'19 lines: open side, closed side and back');
 { // Stations since 1.8.6: every one its own building, flat ground right below, none in the air.
  const built=Stations.list.filter(s=>s.hub||s.L.kind!=='tow'),own=new Set(built.map(s=>s.hub?s:Stations.designs[s.L.key||s.L.name][s.top?1:0]));
- test(own.size===built.length&&built.length===33,'33 individual stations');
+ test(own.size===built.length&&built.length===31,'31 individual stations');
  let worst=0;for(const s of Stations.list){const [v0,v1,u0,u1]=s.pad;for(let v=v0;v<=v1;v+=1.5)for(let u=u0;u<=u1;u+=1.5){const [x,z]=Stations.toWorld(s,v,u);worst=Math.max(worst,Math.abs(hAt(x,z)-s.y))}}
  console.log('station ground',worst.toFixed(2));test(worst<.7,'stations stand on the ground');
  // Ostgrat, through the shared valley station without getting off, Ostwand, and back to the valley.

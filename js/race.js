@@ -14,7 +14,7 @@ function clearRace(){
  race=null;$('timer').style.display='none'
 }
 let waiting=true;
-const STANDBAR='M map · G mode · I gear · 0 Après-Ski · H help';
+const STANDBAR='M map · G mode · I gear · N settings · 0 Après-Ski · H help';
 function stand(name){hill.active=false;
  releaseAll();launch(0);waiting=true;P.idleT=1;P.v.set(0,0,0);
  $('trail').textContent=(name||current().name)+'  ·  '+modes[mode][0];

@@ -9,20 +9,52 @@ function emit(x,y,z,vx,vy,vz,spr,size,ttl){const i=pHead++%PMAX;ppos[i*3]=x;ppos
 function burst(n,p,v,spr,size){for(let i=0;i<n;i++)emit(p.x+(rnd()-.5)*.8,p.y+.15,p.z+(rnd()-.5)*.8,v.x*.25,1.5+v.y*.1,v.z*.25,spr,size,1.2)}
 function updateParticles(dt){const dr=Math.exp(-1.6*dt);for(let i=0;i<PMAX;i++){if(plife[i]<=0){palp[i]=0;continue}plife[i]-=dt;const k=i*3;pvel[k+1]-=5.5*dt;pvel[k]*=dr;pvel[k+2]*=dr;ppos[k]+=pvel[k]*dt;ppos[k+1]+=pvel[k+1]*dt;ppos[k+2]+=pvel[k+2]*dt;const t=plife[i]/pttl[i];palp[i]=Math.max(0,t)*.7;psz[i]*=1+dt*.7}
  pgeo.attributes.position.needsUpdate=pgeo.attributes.aSize.needsUpdate=pgeo.attributes.aAlpha.needsUpdate=true}
-const SNF=MOBILE?2500:6000,sfp=new Float32Array(SNF*3),sfs=new Float32Array(SNF).fill(.07),sfa=new Float32Array(SNF).fill(.8);for(let i=0;i<SNF;i++){sfp[i*3]=(rnd()-.5)*140;sfp[i*3+1]=rnd()*70;sfp[i*3+2]=(rnd()-.5)*140}
-const sfg=new T.BufferGeometry();sfg.setAttribute('position',new T.BufferAttribute(sfp,3));sfg.setAttribute('aSize',new T.BufferAttribute(sfs,1));sfg.setAttribute('aAlpha',new T.BufferAttribute(sfa,1));
-const snowfall=new T.Points(sfg,new T.ShaderMaterial({uniforms:{uScale:partU.uScale,uCol:{value:lin('#ffffff')}},...PSHADER,transparent:true,depthWrite:false}));snowfall.frustumCulled=false;snowfall.visible=false;scene.add(snowfall);
-let sfOrigin=new V3();
-function updateSnowfall(dt){if(!snowfall.visible)return;const c=cam.position;for(let i=0;i<SNF;i++){const k=i*3;sfp[k+1]-=(1.3+(i%7)*.12)*dt;sfp[k]+=Math.sin(time*.7+i)*.35*dt+.6*dt;let x=sfp[k]-c.x,y=sfp[k+1]-c.y,z=sfp[k+2]-c.z;
- if(x>70)sfp[k]-=140;if(x<-70)sfp[k]+=140;if(z>70)sfp[k+2]-=140;if(z<-70)sfp[k+2]+=140;if(y<-25)sfp[k+1]+=60;if(y>35)sfp[k+1]-=60}sfg.attributes.position.needsUpdate=true}
+// Snowfall (since 1.8.7): flakes fall from the sky all around the camera. Three depths: big soft flakes close by, a dense
+// curtain in the middle and fine specks far out. All of it moves in the vertex shader, wrapped around the camera.
+const SNF=MOBILE?8000:24000,snowU={uScale:partU.uScale,uPx:{value:1},uOff:{value:new V3()},uT:{value:0},uCam:{value:new V3()},uCol:{value:lin('#ffffff')},uNear:{value:.9}};
+const snowfall=(()=>{
+ const p=new Float32Array(SNF*3),k=new Float32Array(SNF*4),r=n=>{const x=Math.sin(n*12.9898)*43758.5453;return x-Math.floor(x)};
+ for(let i=0;i<SNF;i++){
+  const layer=i%10<3?0:i%10<7?1:2,R=[16,40,115][layer];
+  for(let j=0;j<3;j++)p[i*3+j]=r(i*3+j+1)*R;
+  k[i*4]=R;k[i*4+1]=[.046,.1,.24][layer]*(.65+.9*r(i+.31)**2);k[i*4+2]=.75+.6*r(i+.57);k[i*4+3]=r(i+.83)*TAU
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('aFl',new T.BufferAttribute(k,4));
+ const m=new T.Points(g,new T.ShaderMaterial({uniforms:snowU,transparent:true,depthWrite:false,toneMapped:false,
+  vertexShader:`attribute vec4 aFl;uniform float uScale,uPx,uT,uNear;uniform vec3 uOff,uCam;varying float vA;varying float vR;
+  void main(){
+   float R=aFl.x;vec3 q=position+uOff*aFl.z;
+   // Every flake sways in its own little circles on the way down.
+   q.xz+=vec2(sin(uT*1.3*aFl.z+aFl.w),cos(uT*1.1*aFl.z+aFl.w*1.7))*(.22+R*.006);
+   vec3 d=mod(q-uCam+R*.5,R)-R*.5;
+   vec4 mv=viewMatrix*vec4(uCam+d,1.);gl_Position=projectionMatrix*mv;
+   float z=max(.1,-mv.z),px=aFl.y*uScale*uPx/z;gl_PointSize=clamp(px,1.9*uPx,30.*uPx);
+   vA=min(1.,.45+px/(1.9*uPx))*smoothstep(uNear*.5,uNear*1.6,z)*(1.-smoothstep(.36*R,.5*R,length(d)))*.95;vR=step(6.*uPx,px);
+  }`,
+  fragmentShader:`uniform vec3 uCol;varying float vA;varying float vR;
+  void main(){vec2 c=gl_PointCoord-.5;float r=length(c)*(1.+vR*.1*sin(atan(c.y,c.x)*6.)),a=(1.-smoothstep(.2,.5,r))*vA;if(a<.02)discard;gl_FragColor=vec4(uCol,a);
+  #include <tonemapping_fragment>
+  #include <encodings_fragment>
+  }`}));
+ m.frustumCulled=false;m.visible=false;m.renderOrder=3;scene.add(m);return m
+})();
+function setSnowing(on){snowing=!!on;snowfall.visible=snowing;applyTOD()}
+function updateSnowfall(dt){
+ // No flakes inside the ice and rock tunnels.
+ snowfall.visible=snowing&&!P.tun?.inside;if(!snowfall.visible)return;
+ const gust=1+.7*noise(time*.21,17);snowU.uT.value=time%6000;
+ snowU.uOff.value.x+=dt*(1.1*gust+.4*noise(time*.5,5));snowU.uOff.value.y-=dt*(1.75+.25*noise(time*.4,9));snowU.uOff.value.z+=dt*.55*gust;
+ snowU.uNear.value=P.mode==='lift'&&P.lift?.kind==='cabin'?2.2:.9
+}
+snowfall.onBeforeRender=(r,_s,c)=>{snowU.uPx.value=r.getPixelRatio();snowU.uCam.value.setFromMatrixPosition(c.matrixWorld)};
 // Snow tracks (since 1.7.36). Every kind of track has its own drawn groove: two crisp ski grooves, a smooth
 // snowboard carve, the lug pattern of a snowmobile track between its two runners, and deep, crumbly trenches
 // in powder. A normal map lets low sun catch the edges. Old tracks fade out at the end of their buffer, they
 // slowly fill in while it snows, and other riders leave tracks too.
 const TRK_DEF={ski:{n:3200,len:2.4,k:5},board:{n:1800,len:3,k:5},sled:{n:1400,len:1.05,k:6},deepski:{n:2500,len:1.75,k:6.5},deep:{n:2000,len:1.7,k:5},deepsled:{n:1000,len:1.2,k:5.5},scrape:{n:1500,len:1.6,k:3.4},foot:{n:900,len:.46,k:4.2}};
 let trkSnowClock=0;const trPrev={},trAcc={},trDeep={},trWay={};
-// Overall strength of all tracks (1 = as before 1.8.2).
-const TRK_ALPHA=.48;
+// Overall strength of all tracks (1 = as before 1.8.2, .48 up to 1.8.6).
+const TRK_ALPHA=.74;
 function trkProfile(kind,x,v){
  const ax=Math.abs(x),bump=(a,b,t)=>t<a||t>b?0:Math.sin((t-a)/(b-a)*PI),
   loop=(f,r,o)=>noise(x*f+o+Math.cos(v*TAU)*r,Math.sin(v*TAU)*r+o*1.7);
@@ -57,7 +89,7 @@ function trkTextures(kind,k){
  const edge=kind.startsWith('deep')?.9:.84;
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const o=(j*W+i)*4,v=at(i,j),ax=Math.abs((i+.5)/W*2-1),d=Math.max(0,-v),lip=Math.max(0,v);
   // Albedo: slightly blue and darker deep in the groove, a little brighter on the thrown-up lips; alpha fades at the rim.
-  const sh=Math.min(1,d);im.data[o]=255*Math.min(1,1-.3*sh+.05*lip);im.data[o+1]=255*Math.min(1,1-.22*sh+.05*lip);im.data[o+2]=255*Math.min(1,1-.08*sh+.03*lip);im.data[o+3]=255*(1-sstep(edge,1,ax))*(kind==='foot'?sstep(.02,.22,Math.abs(v)):1);
+  const sh=Math.min(1,d);im.data[o]=255*Math.min(1,1-.38*sh+.05*lip);im.data[o+1]=255*Math.min(1,1-.28*sh+.05*lip);im.data[o+2]=255*Math.min(1,1-.11*sh+.03*lip);im.data[o+3]=255*(1-sstep(edge,1,ax))*(kind==='foot'?sstep(.02,.22,Math.abs(v)):1);
   let nx=-(at(i+1,j)-at(i-1,j))*k,ny=(at(i,j+1)-at(i,j-1))*k*.5,nz=1;const l=Math.hypot(nx,ny,nz);
   inn.data[o]=(nx/l*.5+.5)*255;inn.data[o+1]=(ny/l*.5+.5)*255;inn.data[o+2]=(nz/l*.5+.5)*255;inn.data[o+3]=255}
  xm.putImageData(im,0,0);xn.putImageData(inn,0,0);
@@ -68,7 +100,7 @@ for(const [kind,d] of Object.entries(TRK_DEF)){
  const n=MOBILE?d.n>>1:d.n,g=new T.BufferGeometry(),idx=new Uint32Array(n*6);for(let i=0;i<n;i++){const a=i*4;idx.set([a,a+1,a+2,a+1,a+3,a+2],i*6)}
  const A=(s,k)=>{const b=new T.BufferAttribute(new Float32Array(n*4*s),s);b.setUsage(T.DynamicDrawUsage);g.setAttribute(k,b);return b};
  const pos=A(3,'position'),nor=A(3,'normal'),uv=A(2,'uv'),seq=A(1,'aSeq'),snw=A(1,'aSnow');g.setIndex(new T.BufferAttribute(idx,1));g.setDrawRange(0,0);
- const {map,nm}=trkTextures(kind,d.k*(kind.startsWith('deep')||kind==='foot'?.83:.44)),u={uHead:{value:0},uN:{value:n},uSnow:{value:0}},str=A(1,'aStr');
+ const {map,nm}=trkTextures(kind,d.k*(kind.startsWith('deep')||kind==='foot'?1.02:.78)),u={uHead:{value:0},uN:{value:n},uSnow:{value:0}},str=A(1,'aStr');
  const m=new T.MeshStandardMaterial({map,normalMap:nm,color:0xf3f7ff,roughness:.92,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aSeq;attribute float aSnow;attribute float aStr;uniform float uHead,uN,uSnow;varying float vTrkA;')
@@ -120,7 +152,7 @@ function trackStep(key,dist,x,z,yaw,board,skid,brakeYaw,lean=0){
  const gr=clamp(groomAt(x,z),0,1),powder=sstep(.04,.96,1-gr);
  const deep=trDeep[key]=trDeep[key]?gr<.6:gr<.4,soft=.78+.22*powder;
  const fade=Math.min(1,(trWay[key]?.fade||0)+a/1.6);
- const alpha=(.27+.68*powder)*fade*clamp(.83+Math.abs(lean)*.26+Math.abs(skid)*.28+.09*Math.min(1,a),.7,1.35);
+ const alpha=(board===2?.42+.6*powder:.6+.48*powder)*fade*clamp(.83+Math.abs(lean)*.26+Math.abs(skid)*.28+.09*Math.min(1,a),.7,1.35);
  const way=trWay[key],mx=way?x-way.x:0,mz=way?z-way.z:0,ml=Math.hypot(mx,mz),head=yaw+(board===2?0:brakeYaw);
  let turn=way&&ml>.05&&ml<6?wrapA(head-Math.atan2(mx,mz)):way?.turn||0;
  // Skis leave the same track forwards and backwards.

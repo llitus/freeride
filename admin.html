@@ -312,7 +312,7 @@ setInterval(()=>{if(loggedIn){renderPlayers();drawMap()}},1000);
 // ---- map: the game's trail map (img/adminmap.jpg, made from the piste map in the game), north (−z) up.
 // MB = world area of the picture [x0,x1,z0,z1]. Wheel zooms, drag pans.
 const MB=[-2520,2824,-2843,2340],cv=$('map'),cx=cv.getContext('2d'),mapImg=new Image();
-mapImg.onload=()=>drawMap();mapImg.src='img/adminmap.jpg?v=3';
+mapImg.onload=()=>drawMap();mapImg.src='img/adminmap.jpg?v=4';
 const view={s:1,ox:0,oz:0};
 const baseS=()=>cv.width/(MB[1]-MB[0]);
 const toPx=(x,z)=>{const s=baseS()*view.s;return [(x-MB[0])*s-view.ox,(z-MB[2])*s-view.oz]};

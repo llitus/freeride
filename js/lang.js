@@ -3,7 +3,7 @@
 // follows the browser language. Place, run and lift names stay as they are.
 const DE_WORDS={
  'Break':'Pause','Snow break · 100,000 Steez fine':'Pinkelpause · 100.000 Steez Strafe',
- 'M map · G mode · I gear · 0 Après-Ski · H help':'M Karte · G Modus · I Ausrüstung · 0 Après-Ski · H Hilfe',
+ 'M map · G mode · I gear · N settings · 0 Après-Ski · H help':'M Karte · G Modus · I Ausrüstung · N Einstellungen · 0 Après-Ski · H Hilfe',
  'Offline demo · 100,000 Steez per new name':'Offline-Demo · 100.000 Steez pro neuem Namen',
  '0 takes you to the lodge. Ride through the door with W, then walk to the bar with W. Order with F and leave with X.':'Mit 0 kommst du zur Hütte. Fahr mit W durch die Tür und geh drinnen mit W zur Theke. Mit F bestellst du, mit X gehst du raus.',
  'Mouse or WASD to look':'Maus oder WASD zum Umsehen','Swipe to look':'Wischen zum Umsehen','V camera':'V Kamera','Space fast-forward':'Leertaste spult vor','X top station':'X Bergstation','X valley station':'X Talstation','valley station':'Talstation','Hochkogelbahn → Valley':'Hochkogelbahn → Tal',
@@ -108,7 +108,17 @@ const DE_WORDS={
  'Everything stays exactly as it is: Steez, outfits, gear, best times and records. From now on this name only opens with your password, on every device.':'Alles bleibt genau, wie es ist: Steez, Outfits, Ausrüstung, Bestzeiten und Rekorde. Ab jetzt öffnet sich dieser Name nur noch mit deinem Passwort, auf jedem Gerät.',
  'The two passwords are different.':'Die beiden Passwörter sind verschieden.','Saving …':'Speichere …','Password saved · everything is kept':'Passwort gespeichert · alles ist noch da','Accounts need a connection':'Accounts brauchen eine Verbindung','P add a password':'P Passwort hinzufügen',
  'This name already belongs to an account with another password.':'Dieser Name gehört schon zu einem Account mit einem anderen Passwort.','Account server unreachable. Your progress is safe on this device, try again later.':'Account-Server nicht erreichbar. Dein Fortschritt ist auf diesem Gerät sicher, versuch es später nochmal.',
- 'Progress only on this device · 9 adds a password':'Fortschritt nur auf diesem Gerät · 9 fügt ein Passwort hinzu','Planting forests':'Wälder pflanzen',
+ 'Progress only on this device · add a password in the settings (N)':'Fortschritt nur auf diesem Gerät · Passwort in den Einstellungen (N) hinzufügen',
+ 'Settings':'Einstellungen','Touch controls':'Touch-Steuerung','Camera distance':'Kameraabstand','Muted':'Stumm','On':'An','Off':'Aus','Open':'Öffnen','Change':'Ändern','Add':'Hinzufügen','W S select':'W S wählen','A D change':'A D ändern','F open':'F öffnen','N close':'N schließen',
+ 'How far the camera stays behind your rider. 100 % is the standard.':'Wie weit die Kamera hinter dir bleibt. 100 % ist der Standard.','You are in first person. Here it makes the field of view wider or narrower.':'Du bist in der Ich-Perspektive. Hier wird das Sichtfeld breiter oder schmaler.',
+ 'Panorama keeps its own distance. Press V after closing to switch the camera.':'Das Panorama hat seinen eigenen Abstand. Mit V wechselst du nach dem Schließen die Kamera.','Wind, skis, engine and the music in the Gipfelstube.':'Wind, Ski, Motor und die Musik in der Gipfelstube.',
+ 'Flakes fall from the sky and the light turns grey.':'Flocken fallen vom Himmel und das Licht wird grau.','Day, golden hour or a night under the moon.':'Tag, goldene Stunde oder Mondnacht.','Names of places, runs and lifts stay German.':'Orts-, Pisten- und Liftnamen bleiben gleich.',
+ 'Joystick and buttons on the screen.':'Joystick und Tasten auf dem Bildschirm.','Put kickers, boxes, rails and trees in front of you.':'Stell Kicker, Boxen, Rails und Bäume vor dich hin.','Set a new password for your account. Your progress stays.':'Setze ein neues Passwort für deinen Account. Dein Fortschritt bleibt.',
+ 'Protect your name and take your progress to every device.':'Schütze deinen Namen und nimm deinen Fortschritt auf jedes Gerät mit.','This works out on the slopes':'Das geht nur draußen auf der Piste','Phones and tablets always use touch':'Handys und Tablets nutzen immer die Touch-Steuerung',
+ 'Camera distance, volume, snowfall, time of day, language, touch controls, building and your password.':'Kameraabstand, Lautstärke, Schneefall, Tageszeit, Sprache, Touch-Steuerung, Bauen und dein Passwort.',
+ 'Set a new password':'Neues Passwort festlegen','New password saved':'Neues Passwort gespeichert','Your progress stays as it is. Other devices have to sign in again with the new password.':'Dein Fortschritt bleibt, wie er ist. Andere Geräte müssen sich mit dem neuen Passwort neu anmelden.',
+ 'Session expired. Reload the game and sign in again.':'Sitzung abgelaufen. Lade das Spiel neu und melde dich wieder an.','Account server unreachable. Your old password still works, try again later.':'Account-Server nicht erreichbar. Dein altes Passwort gilt weiter, versuch es später noch einmal.',
+ 'Planting forests':'Wälder pflanzen',
  'Logged out on this device.':'Auf diesem Gerät abgemeldet.','The password needs at least 6 characters.':'Das Passwort braucht mindestens 6 Zeichen.','Checking …':'Prüfe …',
  'Loading your account …':'Lade deinen Account …','Session expired. Enter your password.':'Sitzung abgelaufen. Gib dein Passwort ein.','Wrong password.':'Falsches Passwort.',
  'Too many tries. Wait a few minutes.':'Zu viele Versuche. Warte ein paar Minuten.','This name was just taken.':'Dieser Name wurde gerade vergeben.',
@@ -154,6 +164,6 @@ function setLang(l,quiet){
  LANG=l==='de'?'de':'en';store.set('fs3d_lang',LANG);document.documentElement.lang=LANG;
  langObs.disconnect();langNode(document.body);langWatch();
  if(typeof liveLabel==='function')liveLabel();
- if(!quiet&&typeof toast==='function')toast(LANG==='de'?'Sprache: Deutsch · E':'Language: English · E')
+ if(!quiet&&typeof toast==='function')toast(LANG==='de'?'Sprache: Deutsch':'Language: English')
 }
 document.documentElement.lang=LANG;if(LANG==='de'){langNode(document.body);langWatch()}

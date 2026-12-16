@@ -38,7 +38,6 @@ let draft=4,zoom=1,mapCenter=null,mapView=null;
 let picker='',row=0,kitDraft=null;
 const choices=[4,0,1,2,3];
 function drawPicker(){
- if(picker==='sound'){drawSound();return}
  const isMode=picker==='mode';
  const page=isMode?'Game mode':'Gear',details=isMode?modes[choices[row]][1]:gearHint();
  const body=isMode?choices.map((m,i)=>'<div class="pickrow '+(row===i?'on':'')+'"><strong>'+(i+1)+'</strong><b>'+modes[m][0]+'</b><em>'+(m===mode?'Active':'')+'</em></div>').join(''):gearPreview();
@@ -46,17 +45,17 @@ function drawPicker(){
 }
 function openPicker(which){
  releaseAll();$('help').classList.remove('on');picker=which;row=which==='mode'?choices.indexOf(mode):0;
- kitDraft={...gear,outfit:OUTFITS.indexOf(OUT)};$('picker').hidden=false;drawPicker()
+ kitDraft={...gear,outfit:OUTFITS.indexOf(OUT)};$('picker').hidden=false;$('picker').classList.toggle('side',which==='settings');if(which==='settings')Settings.open();else drawPicker()
 }
-function closePicker(){picker='';$('picker').hidden=true;releaseAll()}
+function closePicker(){picker='';$('picker').hidden=true;$('picker').classList.remove('side');releaseAll()}
 function pickKey(c){
  if(picker==='crew'){crewKey(c);return}
- if(picker==='sound'){soundKey(c);return}
+ if(picker==='settings'){Settings.key(c);return}
  const m=picker==='mode',n=m?choices.length:5;
  if(c==='Escape'||c===(m?'KeyG':'KeyI')){closePicker();return}
  if(c==='KeyM'){closePicker();openMap();return}
  if(c==='KeyG'||c==='KeyI'){openPicker(c==='KeyG'?'mode':'gear');return}
- if(c==='KeyU'){openPicker('sound');return}
+ if(c==='KeyN'){openPicker('settings');return}
  if(!m&&c==='KeyO'&&!done){closePicker();dress(true,false);return}
  if(c==='KeyF'||c==='Enter'||c==='Space'){
   closePicker();
@@ -191,7 +190,7 @@ function enterAs(name){
  }
  if(kitLocked(OUT))wearKit(0);
  field.blur?.();$('identity').hidden=true;$('riderPass').blur?.();releaseAll();nextSync=0;if(!room)retryAt=0;liveLabel();
- clearTimeout(guestHint);if(!OFFLINE)guestHint=setTimeout(()=>{if(!acctOn&&!naming&&!race&&steez>0)toast('Progress only on this device · 9 adds a password')},9000)
+ clearTimeout(guestHint);if(!OFFLINE)guestHint=setTimeout(()=>{if(!acctOn&&!naming&&!race&&steez>0)toast('Progress only on this device · add a password in the settings (N)')},9000)
 }
 function roster(){
  const sorted=Array.from(peers.values()).sort((a,b)=>a.name.localeCompare(b.name,'de'));

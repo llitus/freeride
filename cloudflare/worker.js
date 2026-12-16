@@ -322,7 +322,7 @@ function safeEqual(a,b){
 // ---------------------------------------------------------------------------------------------
 // Menu of the Gipfelstube (same prices as MENU in js/lodge.js).
 const ITEMS={beer:10000,cocoa:5000,round:10000,fine:100000};
-const HEX64=/^[0-9a-f]{64}$/,HEXTOK=/^[0-9a-f]{48}$/,ACCT_OPS=new Set(['check','register','login','load','save','logout','order']);
+const HEX64=/^[0-9a-f]{64}$/,HEXTOK=/^[0-9a-f]{48}$/,ACCT_OPS=new Set(['check','register','login','load','save','logout','order','passwd']);
 async function acctRoute(req,env,op){
  const origin=req.headers.get('Origin')||'',okOrigin=ORIGINS.some(r=>r.test(origin));
  const cors={'Access-Control-Allow-Origin':okOrigin?origin:'null','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'86400','Vary':'Origin'};
@@ -398,6 +398,12 @@ export class Accounts extends DurableObject{
   if(!acc||!HEXTOK.test(String(b.token)))return J({ok:false,err:'token'});
   const th=await sha(b.token);if(!acc.toks.includes(th))return J({ok:false,err:'token'});
   if(op==='logout'){acc.toks=acc.toks.filter(t=>t!==th);await st.put(key,acc);return J({ok:true})}
+  // New password: only a signed-in device may set it, every other device has to sign in again.
+  if(op==='passwd'){
+   if(!HEX64.test(String(b.newKey)))return J({ok:false,err:'bad'});
+   if(!this.limit('p'+low,6,3600e3))return J({ok:false,err:'slow'});
+   acc.salt=rndHex(16);acc.h=await sha(acc.salt+b.newKey);acc.toks=[th];acc.seen=Date.now();await st.put(key,acc);return J({ok:true,name:acc.name})
+  }
   // 'steez' is lifetime earnings. Only this operation can increase spending after registration.
   if(op==='order'){
    const price=Object.hasOwn(ITEMS,b.item||'beer')?ITEMS[b.item||'beer']:0;if(!price)return J({ok:false,err:'bad'});

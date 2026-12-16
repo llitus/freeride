@@ -39,6 +39,15 @@ assert.ok((await order(a,10000,'5')).ok);assert.ok((await order(a,15000,'6')).ok
 assert.equal((await order(a,20000,'4')).err,'funds');
 await call('logout',{token:b.token});assert.equal((await call('load',{token:b.token})).err,'token');
 assert.ok(await load(a));
+{ // New password: a signed-in device keeps its session, every other one and the old password are out.
+ const other=await call('login',{key}),fresh='d'.repeat(64);
+ assert.equal((await call('passwd',{token:'0'.repeat(48),newKey:fresh})).err,'token');
+ assert.equal((await call('passwd',{token:a.token,newKey:'short'})).err,'bad');
+ const held=await load(a);assert.ok((await call('passwd',{token:a.token,newKey:fresh})).ok);
+ assert.deepEqual(await load(a),held);assert.equal((await call('load',{token:other.token})).err,'token');
+ assert.equal((await call('login',{key})).err,'wrong');assert.ok((await call('login',{key:fresh})).ok);
+ assert.ok((await call('passwd',{token:a.token,newKey:key})).ok)
+}
 console.log('PASS  Registration, login, two devices, records, concurrent purchases, retry, balance and logout');
 
 // Exercise the browser's real polling and debit logic against the same Worker.

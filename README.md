@@ -1,17 +1,17 @@
-# Freeride Summit 1.8.6
+# Freeride Summit 1.8.7
 
 Diese Version enthält das Spiel, die drei MP3s der Gipfelstube und den Cloudflare-Worker. Bei einem Update zuerst den Worker und anschließend die Website veröffentlichen. Die vorhandenen Konten und der Raum bleiben erhalten.
 
 [Anleitung zur Veröffentlichung](#webversion-veröffentlichen)
 
-## Zusammen spielen in 1.8.6
+## Zusammen spielen in 1.8.7
 
 1. Öffnet beide [Freeride](https://llitus.github.io/freeride/) und wählt unterschiedliche Namen. Ladet die Seite nach dem Update neu.
-2. Drückt **Z**. Vergleicht Version **1.8.6** und Raum **Live / berg v15**. Mit **1** springt ihr zum ersten Mitspieler. **T** öffnet den Chat.
+2. Drückt **Z**. Vergleicht Version **1.8.7** und Raum **Live / berg v15**. Mit **1** springt ihr zum ersten Mitspieler. **T** öffnet den Chat.
 3. **WebSocket** und **HTTPS** erreichen denselben Raum. Bei einem Abbruch verbindet euch das Spiel automatisch neu. Mit **Z**, dann **R** oder per Tipp auf den Button startet ihr den Verbindungsaufbau sofort neu. **Direktverbindung** bedeutet, dass ihr mindestens einen Spieler direkt erreicht, aber der Server gerade keine Verbindung bestätigt hat.
 4. Bei Problemen öffnet auf jedem Gerät [den Verbindungstest](./verbindung.html) im Browser auf der veröffentlichten Website. Er prüft beide Richtungen mit drei Testspielern in einem separaten Raum. Er funktioniert ohne WebGL. Für den eigentlichen Spieltest verwendet zwei Geräte in unterschiedlichen Netzen, z. B. WLAN und Mobilfunk. Fahrt mindestens 30 Sekunden, schreibt in beide Richtungen und prüft nach einem Netzwechsel erneut die Spielerliste.
 
-Der Browser wartet auf die Bestätigung des Beitritts, erkennt unterbrochene Verbindungen und gleicht die Spielerliste regelmäßig ab. Ältere, doppelt codierte Nachrichten bleiben lesbar. Für dieselben Liftpositionen, Preise und die gemeinsame Musik sollten alle 1.8.6 verwenden.
+Der Browser wartet auf die Bestätigung des Beitritts, erkennt unterbrochene Verbindungen und gleicht die Spielerliste regelmäßig ab. Ältere, doppelt codierte Nachrichten bleiben lesbar. Für dieselben Liftpositionen, Preise und die gemeinsame Musik sollten alle 1.8.7 verwenden.
 
 ## Direkt zur Gipfelstube
 
@@ -20,10 +20,10 @@ Der Browser wartet auf die Bestätigung des Beitritts, erkennt unterbrochene Ver
 3. Fahr mit **W** auf die Tür zu. Auch der Skiabsteller links neben dem Eingang bringt dich hinein. Drinnen legst du die Ausrüstung automatisch ab.
 4. Drücke erneut **W** und geh zur Theke. Mit **WASD** oder dem Joystick bewegst du dich im Raum. Andere Gäste im selben Online-Raum tragen ihren Spielernamen. **T** öffnet den Chat.
 5. An der Theke gibt es Bier (**F**, 10.000 Steez), heiße Schokolade (**C**, 5.000 Steez, macht drei Stufen nüchterner) und die Lokalrunde (**R**, 10.000 Steez, jeder im Raum bekommt sofort ein Bier).
-6. Mit der **Leertaste** tanzt du zur Musik, mit **N** wechselst du für alle zum nächsten Lied. Der Raum erlaubt einen Wechsel alle 15 Sekunden. An der Dartscheibe rechts zielst du mit **WASD** und wirfst mit **F**. Ein neuer eigener Rekord bringt Steez. Links am Kamin wirst du dreimal so schnell nüchtern.
+6. Mit der **Leertaste** tanzt du zur Musik, mit **J** wechselst du für alle zum nächsten Lied. Der Raum erlaubt einen Wechsel alle 15 Sekunden. An der Dartscheibe rechts zielst du mit **WASD** und wirfst mit **F**. Ein neuer eigener Rekord bringt Steez. Links am Kamin wirst du dreimal so schnell nüchtern.
 7. Mit **X**, **Esc** oder auf dem Teppich zurück durch den Eingang geht es ins Freie.
 
-Die Musik läuft für alle Gäste im selben Raum weiter. Wer später eintritt, hört die laufende Stelle. Ein kurzer Hinweis nennt den Titel. Die Audiodateien laden erst in Hüttennähe. Falls der Browser den Ton bei der ersten Wiedergabe blockiert, tippe ins Spiel oder drücke eine Taste. **U** öffnet die Lautstärke.
+Die Musik läuft für alle Gäste im selben Raum weiter. Wer später eintritt, hört die laufende Stelle. Ein kurzer Hinweis nennt den Titel. Die Audiodateien laden erst in Hüttennähe. Falls der Browser den Ton bei der ersten Wiedergabe blockiert, tippe ins Spiel oder drücke eine Taste. Die Lautstärke stellst du in den Einstellungen (**N**) ein.
 
 Jedes Bier erhöht den Effekt um eine Stufe bis maximal **10**. Die Lenkung reagiert langsamer, der Kantengriff nimmt ab und du musst beim Fahren gegensteuern. Die Kamera schwankt leicht. In der Egoansicht und bei aktivierter Betriebssystemoption für reduzierte Bewegung bleibt der Horizont ruhig. Alle **75 Sekunden aktiver Spielzeit** sinkt der Effekt um eine Stufe. Die nächste Bestellung setzt den Timer zurück. Der Effekt gilt für die aktuelle Spielsitzung. Es gibt keinen Punktebonus.
 
@@ -35,7 +35,7 @@ Die Bilder in dieser Anleitung stammen aus dem 3D-Renderer des Spiels ohne die d
 
 Die Website startet mit `index.html`. Für den [lokalen Test](#lokal-starten-und-testen) genügt ein kleiner Webserver. Steez verdienst du mit Tricks, unter einem Lift doppelt.
 
-Auf Handys und Tablets ohne Maus ist die Touch-Steuerung standardmäßig aktiv. Mit **B** schaltest du sie um. Links lenkst du mit dem Joystick, rechts springst du. Das Menü **☰** enthält die weiteren Funktionen.
+Auf Handys und Tablets ohne Maus ist die Touch-Steuerung standardmäßig aktiv. In den Einstellungen (**N**) schaltest du sie um. Links lenkst du mit dem Joystick, rechts springst du. Das Menü **☰** enthält die weiteren Funktionen.
 
 ## Tasten
 
@@ -51,9 +51,8 @@ Mit **H** öffnest du die Tastenübersicht im Spiel.
 | M | Karte mit Pisten und Liften |
 | G | Spielmodus (Abfahrt, Slalom, Trick-Session, Lawinenflucht, Freies Fahren) |
 | I | Ausrüstung mit Vorschau für Ski, Board, Schneemobil und der Option „Zu Fuß“ |
-| E | Deutsch oder Englisch, auch im Startfenster über DE / EN |
 | 0 | Vor der Gipfelstube starten |
-| WASD / F / C / R / Leertaste / X | In der Hütte laufen, bestellen, Lokalrunde, tanzen, hinausgehen |
+| WASD / F / C / R / J / Leertaste / X | In der Hütte laufen, bestellen, Lokalrunde, nächstes Lied, tanzen, hinausgehen |
 | Z, dann N | Namen wechseln oder Konto öffnen, dort mit F2 abmelden |
 | O | Outfit wechseln |
 | L | Weltweite Bestenlisten |
@@ -61,13 +60,10 @@ Mit **H** öffnest du die Tastenübersicht im Spiel.
 | Z | Spielerliste, Verbindung, Raum und Version. 1–9 beamt zu einem Fahrer. R verbindet neu |
 | Y | Zuschauen (im freien Fahren), nochmal Y wechselt den Fahrer |
 | V | Kamera |
-| K | Tageszeit |
-| N | Schneefall |
-| U | Lautstärke |
-| C | Bauen (Kicker, Box, Rail, Baum). Neuladen mit F5 entfernt eigene Bauten. |
+| N | Einstellungen: Kameraabstand, Lautstärke, Schneefall, Tageszeit, Sprache, Touch-Steuerung, Bauen und Passwort |
+| 1–5 / Z / X beim Bauen | Kicker, Box, Rail oder Baum setzen / zurücknehmen / fertig. Neuladen mit F5 entfernt eigene Bauten. |
 | W / Shift + W | Zu Fuß joggen / schneller laufen |
 | 8, dann erneut 8 | Draußen zu Fuß im Schnee stillstehen. Die Bestätigung innerhalb von vier Sekunden kostet 100.000 Steez Strafe. |
-| B | Touch-Steuerung an/aus |
 | X | Zurück zur Piste |
 | R / P | Neustart / Pause |
 | H | Hilfe mit allen Tasten |
@@ -182,7 +178,8 @@ GitHub Pages liefert die Projektdateien direkt aus dem Repository aus.
 | `js/relay.js` | Gemeinsamer Raum, WebSocket, HTTPS und Wiederverbindung |
 | `js/net.js` | Live-Mehrspieler, Chat, Beamen und optionale Direktverbindungen |
 | `verbindung.html` | Test für WebSocket und HTTPS ohne 3D-Grafik |
-| `js/input.js` | Tastenbelegung, Hilfe, Lautstärke, Zuschauen, Tastatur und Touch |
+| `js/input.js` | Tastenbelegung, Hilfe, Zuschauen, Tastatur und Touch |
+| `js/settings.js` | Einstellungsmenü (Taste N) |
 | `js/wardrobe.js` | Kleiderschrank |
 | `js/race.js` | Spielablauf: Modi, Start, Rennen, Ziel |
 | `js/leaderboards.js` | Weltweite Bestenlisten |
@@ -251,7 +248,7 @@ Entpacke die ZIP und übernimm den Inhalt direkt in das bisherige Hauptverzeichn
 
 Öffne nach beiden Veröffentlichungen [den Test auf GitHub Pages](https://llitus.github.io/freeride/verbindung.html). Auf einem unbeschränkten Netzwerk sollten beide Zeilen **In beide Richtungen** anzeigen. Bei blockierten WebSockets genügt ein erfolgreicher HTTPS-Test für das gemeinsame Spielen. Dieser Weg erhöht die Verzögerung und die Zahl der Anfragen an Cloudflare. Wenn die Worker-Domain komplett gesperrt ist, kann auch der HTTPS-Ersatzweg sie nicht erreichen.
 
-Melde zwei verschiedene Spieler an, zum Beispiel über WLAN und Mobilfunk. Rufe mit **0** die Hütte auf. Betritt sie auf dem zweiten Gerät mit zehn Sekunden Abstand. Beide sollten denselben Song an derselben Stelle hören. Teste **N** und prüfe auf beiden Geräten den Wechsel. Vergleiche bei Abweichungen die Versionsnummer und den Raum mit **Z**.
+Melde zwei verschiedene Spieler an, zum Beispiel über WLAN und Mobilfunk. Rufe mit **0** die Hütte auf. Betritt sie auf dem zweiten Gerät mit zehn Sekunden Abstand. Beide sollten denselben Song an derselben Stelle hören. Teste **J** und prüfe auf beiden Geräten den Wechsel. Vergleiche bei Abweichungen die Versionsnummer und den Raum mit **Z**.
 
 ## Update-Hinweis
 
