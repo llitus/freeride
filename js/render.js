@@ -117,6 +117,23 @@ vec4 rockSide(vec3 p,vec3 dx,vec3 dy,vec3 w,float f,inout vec3 n){
  return a/s;
 }
 #endif`;
+// The outline of bare rock as the ground shader draws it (see snowMat), for everything lying on the snow. blue: grid colour.
+const GLSL_STONE=`float stoneMask(vec3 wq,vec3 gn,float blue,float gr){
+ float bare=(1.-smoothstep(.2,.78,blue))*(1.-gr);
+#if __VERSION__ >= 300
+ if(texOn>.5){
+  float form=vn2(wq.xz*.013+wq.y*.021)*.6+vn2(wq.xz*.047-wq.y*.03)*.4,rocky=max(bare,smoothstep(.17,.4,1.-gn.y+(form-.5)*.34)*.66*(1.-gr));
+  if(rocky<.03)return 0.;
+  float nearR=1.-smoothstep(50.,190.,length(wq-cameraPosition)),b1=vn2(wq.xz*.021+wq.y*.013),b2=vn2(wq.zx*.017-wq.y*.019+40.);
+  vec3 wp=wq+vec3(b2-.5,(b1-.5)*1.6,b1-.5)*17.,pw=gn*gn,nA=vec3(0.),nB=vec3(0.),dx=dFdx(wq),dy=dFdy(wq);pw*=pw;pw/=pw.x+pw.y+pw.z;
+  vec4 mB=rockSide(wp,dx,dy,pw,.027,nB),mA=rockSide(wp+7.3,dx,dy,pw,.137,nA);
+  float hi=mB.a*.55+form*.3+mix(.5,mA.a,nearR)*.15,ledge=smoothstep(.62,.95,gn.y+(nB.y+nA.y*nearR)*.5);
+  float gully=smoothstep(.56,.78,vn2(wp.xz*.052)*.65+vn2(wq.xz*.15)*.35),shelf=smoothstep(.55,.76,vn2(vec2(wp.y*.085+b2*2.,dot(wp.xz,vec2(.008,.011))))*.7+hi*.3);
+  return smoothstep(.3,.44,rocky*.9+(hi-.5)*1.25-.22*ledge-(.5*gully+.46*shelf)*smoothstep(.12,.5,gn.y));
+ }
+#endif
+ return smoothstep(.24,.5,bare);
+}`;
 function snowMat(offset,edge){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0});
  if(offset){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-6}
  if(edge)m.defines={USE_EDGE:''};
@@ -184,7 +201,7 @@ if(photo){
  // Wind-packed snow: fine crust close by, drifts further out. The second layer is turned, so nothing repeats in rows.
  float s1=1.-smoothstep(9.,48.,cdist),s2=1.-smoothstep(90.,420.,cdist),soft=1.-.8*gr;
  if(s2>0.){const mat2 R=mat2(.79,.61,-.61,.79);vec4 q=texture2D(snowTex,R*vWp.xz*.052);snowNor+=((q.gb-.5)*R)*1.15*s2*soft;snowHi=mix(.5,q.a,s2);
-  if(s1>0.){q=texture2D(snowTex,vWp.xz*.37);snowNor+=(q.gb-.5)*.8*s1*(1.-.55*gr);snowHi=mix(snowHi,q.a,.35*s1);}}
+  if(s1>0.){q=texture2D(snowTex,vWp.xz*.37);snowNor+=(q.gb-.5)*mix(.5,.36,gr)*s1;snowHi=mix(snowHi,q.a,.35*s1);}}
 }
 #endif
 if(!photo&&bare>.02){
@@ -257,7 +274,11 @@ if(closeSnow>.001){
  bump+=heap*.16*vec2(vn2(vWp.xz*3.1)-.5,vn2(vWp.xz*3.1+19.)-.5);
 #endif
  normal=normalize(normal+mat3(viewMatrix)*vec3(bump.x,0.,bump.y)*closeSnow);
-}`)
+}
+// Deep snow lies in soft, rounded pillows.
+if(powder>.05&&cdist<110.){vec2 pq=vWp.xz*.46+vn2(vWp.xz*.13)*1.6;
+ vec2 pl=vec2(vn2(pq+vec2(.22,0.))-vn2(pq-vec2(.22,0.)),vn2(pq+vec2(0.,.22))-vn2(pq-vec2(0.,.22)));
+ normal=normalize(normal-mat3(viewMatrix)*vec3(pl.x,0.,pl.y)*.3*powder*(1.-rockA)*(1.-smoothstep(50.,110.,cdist)));}`)
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 vec2 sc=mod(floor(vWp.xz*22.),997.)+vec2(17.,31.);
 float spk=fract(sin(dot(sc,vec2(12.9898,78.233)))*43758.5453);

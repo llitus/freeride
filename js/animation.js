@@ -203,9 +203,12 @@ function placeRig(dt){
   }else if(L.kind==='chair')rig.position.add(tv1.set(L.dx*.1,.06,L.dz*.1));
   spinner.quaternion.identity();AN.spinPitch=0;return
  }
- rig.position.copy(P.p);
+ rig.position.copy(P.p);rig.position.y+=(P.rise||0)-(P.sink||0);
  if(m==='ski'&&isFoot()){AN.nrm.copy(P.n);footSlope(AN,P.n,P.yaw,dt);P.back=P.v.x*Math.sin(P.yaw)+P.v.z*Math.cos(P.yaw)<-.2;qT.setFromAxisAngle(UPV,P.yaw);rig.quaternion.slerp(qT,1-Math.exp(-25*dt));AN.spinPitch=0;spinner.quaternion.identity()}
- else if(m==='ski'){AN.nrm.lerp(P.n,1-Math.exp(-14*dt)).normalize();groundQuat(P.yaw+(P.sw&&!gear.board?PI:0)+(gear.board?0:AN.brakeYaw),AN.nrm,qT);if(gear.board===1)qT.multiply(tq1.setFromAxisAngle(UPV,AN.brakeYaw));rig.quaternion.slerp(qT,1-Math.exp(-20*dt));AN.spinPitch=damp(AN.spinPitch,0,11,dt);spinner.quaternion.setFromAxisAngle(XAX,AN.spinPitch)}
+ else if(m==='ski'){AN.nrm.lerp(P.n,1-Math.exp(-14*dt)).normalize();groundQuat(P.yaw+(P.sw&&!gear.board?PI:0)+(gear.board?0:AN.brakeYaw),AN.nrm,qT);if(gear.board===1)qT.multiply(tq1.setFromAxisAngle(UPV,AN.brakeYaw));
+  // Powder: weight back, the tips come up out of the snow.
+  if(P.sink>.01&&gear.board!==2)qT.multiply(tq1.setFromAxisAngle(XAX,-Math.min(.15,P.sink*.7)*Math.cos(AN.brakeYaw)));
+  rig.quaternion.slerp(qT,1-Math.exp(-20*dt));AN.spinPitch=damp(AN.spinPitch,0,11,dt);spinner.quaternion.setFromAxisAngle(XAX,AN.spinPitch)}
  else if(m==='air'){qT.setFromAxisAngle(UPV,P.yaw+P.spin+(P.sw&&!gear.board?PI:0));rig.quaternion.slerp(qT,1-Math.exp(-30*dt));AN.spinPitch=P.flip+P.pitch;spinner.quaternion.setFromAxisAngle(XAX,AN.spinPitch)}
  else if(m==='grind'){const r=P.grind;tv1.copy(r.dir);tv2.crossVectors(UPV,tv1).normalize();tv3.crossVectors(tv1,tv2).normalize();tm4.makeBasis(tv2,tv3,tv1);qT.setFromRotationMatrix(tm4);tq1.setFromAxisAngle(UPV,AN.slide+(P.sw?PI:0));qT.multiply(tq1);rig.quaternion.slerp(qT,1-Math.exp(-25*dt));spinner.quaternion.identity();AN.spinPitch=0}
  else if(m==='crash'){qT.setFromAxisAngle(UPV,P.yaw);rig.quaternion.slerp(qT,1-Math.exp(-6*dt));
@@ -243,7 +246,7 @@ function updateCam(dt){
  const facing=riding&&!gear.board?P.yaw+(P.sw?PI:0):riding&&isSled()?P.yaw+P.steer*.05:travel;
  const slope=P.mode==='air'?Math.atan2(v.y*Math.cos(facing-travel),Math.max(12,hs)):Math.atan2(hAt(p.x+Math.sin(facing)*9,p.z+Math.cos(facing)*9)-p.y,9);
  cs.pitch=camSnap||!Number.isFinite(cs.pitch)?clamp(slope,-.93,.58):damp(cs.pitch,clamp(slope,-.93,.58),6,dt);
- cam.position.set(p.x,p.y+1.53-.23*P.tuck,p.z);const trick=P.mode==='air';
+ cam.position.set(p.x,p.y+1.53-.23*P.tuck+(P.rise||0)-.75*(P.sink||0),p.z);const trick=P.mode==='air';
  // Compose the skier's yaw and somersault in local axes, keeping the horizon unlocked.
  const spin=trick?P.spin:0,flip=trick?P.flip:0;
  fpQ.setFromEuler(te.set(cs.pitch-.13-flip,facing+PI+spin,-P.edge*(isSled()?.1:.055),'YXZ'));
@@ -261,7 +264,7 @@ fpSnap=true;let ty=hs>1.5&&!isFoot()?Math.atan2(v.x,v.z):P.yaw+(P.mode==='ski'&&
  else{tp.set(0,.105,.1).applyMatrix4(SK.head.matrixWorld);SK.head.getWorldQuaternion(fpQ).multiply(FPOFF);la.set(tp.x+fx*10,tp.y-1.6,tp.z+fz*10);fov=80;k=70}
  if(camSnap){cam.position.copy(tp);cs.look.copy(la);camSnap=false}else{cam.position.lerp(tp,1-Math.exp(-k*dt));cs.look.lerp(la,1-Math.exp(-(camMode===3?40:12)*dt))}
  const gy=hAt(cam.position.x,cam.position.z)+(camMode===3?.2:.7);if(cam.position.y<gy)cam.position.y=gy;
- const sh=camShake+(P.mode==='ski'&&!isFoot()?P.road*Math.min(.05,hs*.0045):0)+(P.mode==='ski'?Math.max(0,hs-16)*.002+(1-P.snowG)*hs*.0012:0);camShake*=Math.exp(-5*dt);
+ const sh=camShake+(P.mode==='ski'&&!isFoot()?P.road*Math.min(.05,hs*.0045):0)+(P.mode==='ski'?Math.max(0,hs-16)*.002+P.deep*hs*.0007+(P.stone||0)*Math.min(.06,hs*.006):0);camShake*=Math.exp(-5*dt);
  if(camMode===3){if(fpSnap){cam.quaternion.copy(fpQ);fpSnap=false}else cam.quaternion.slerp(fpQ,1-Math.exp(-(P.mode==='crash'?5:17)*dt))}else{cam.lookAt(cs.look);fpSnap=true}if(sh>0&&camMode!==2){cam.rotateX((noise(time*23,1)*sh)*.12);cam.rotateY(noise(time*19,7)*sh*.12)}
  cam.fov=damp(cam.fov,clamp(fov*.87,20,66),camMode===2?20:4,dt);cam.updateProjectionMatrix();partU.uScale.value=innerHeight*.5/Math.tan(cam.fov*PI/360)}
 

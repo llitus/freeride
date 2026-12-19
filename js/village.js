@@ -46,7 +46,7 @@ function roadInfo(x,z){
 }
 const streetAt=(x,z)=>roadInfo(x,z).e<.02;
 function vilSurface(){
- const c=MOBILE?1:.72,TILE=96,tiles=new Map(),seen=new Set();
+ const H=Powder.streets,c=H.c=MOBILE?1:.72,TILE=96,tiles=new Map(),seen=new Set();
  for(const s of streetLines){const r=s.w/2+2.2;
   for(let i=Math.floor((Math.min(s.a[0],s.b[0])-r)/c);i<=(Math.max(s.a[0],s.b[0])+r)/c;i++)for(let j=Math.floor((Math.min(s.a[1],s.b[1])-r)/c);j<=(Math.max(s.a[1],s.b[1])+r)/c;j++)seen.add(i*8192+j)}
  {const [x,z]=VIL.sq,r=21;for(let i=Math.floor((x-r)/c);i<=(x+r)/c;i++)for(let j=Math.floor((z-r)/c);j<=(z+r)/c;j++)seen.add(i*8192+j)}
@@ -57,7 +57,7 @@ function vilSurface(){
   const tk=Math.floor(i*c/TILE)+','+Math.floor(j*c/TILE);let t=tiles.get(tk);if(!t)tiles.set(tk,t={P:[],A:[],I:[],M:new Map()});
   const id=q.map((v,n)=>{const key=(i+(n>>1))*8192+j+(n&1);let m=t.M.get(key);
    if(m==null){m=t.P.length/3;t.M.set(key,m);const [x,z,e]=v,soft=noise(x*.31,z*.31),bank=(.2+.13*soft)*sstep(.05,.62,e)*(1-sstep(.7,1.5,e));
-    t.P.push(x,hAt(x,z)+.05-.02*sstep(0,1.4,e)+bank,z);t.A.push(v[2],v[3],v[4],v[5])}return m});
+    const y=hAt(x,z)+.05-.02*sstep(0,1.4,e)+bank;t.P.push(x,y,z);H.y.set((i+(n>>1))*8192+j+(n&1),y);t.A.push(v[2],v[3],v[4],v[5])}return m});
   t.I.push(id[0],id[1],id[2],id[2],id[1],id[3])
  }
  let tris=0;

@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.18','version');
+test(VERSION==='1.8.19','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -52,6 +52,19 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  test(SK.ski.every(s=>s.children.some(m=>m.userData.boot)&&s.children.some(m=>!m.userData.boot)),'boots stay when the skis are off');
  test(Gloss.copy(sledModel.body).onBeforeCompile===sledModel.body.onBeforeCompile,'paint keeps its finish on other riders');
  test(sledModel.skids.length===2&&[sledModel.bars,sledModel.tread,sledModel.screen,sledModel.glow].every(Boolean),'snowmobile parts');
+}
+{ // Under the skis (1.8.19): powder gives way, runs and streets do not; two skis always leave two separate tracks.
+ const spot=PISTES.filter(p=>!p.natural).flatMap(p=>[40,80,120].map(s=>pisteAt(p,Math.min(s,p.L*.5)))).filter(a=>groomAt(a.x,a.z)>.9);
+ test(spot.length>40&&spot.every(a=>Powder.depth(a.x,a.z)<.1&&Powder.stone(a.x,a.z)<.1),'runs are firm and free of rock');
+ const s=streetLines.filter(q=>q.w>5),on=s.filter(q=>Powder.road((q.a[0]+q.b[0])/2,(q.a[1]+q.b[1])/2,0)>.03).length;test(on/s.length>.97,'skis and boots stand on the street');
+ const keepG=gear.board,ride=(x,z,yaw,v,keys,t)=>{teleport(x,z,yaw);P.v.set(Math.sin(yaw)*v,0,Math.cos(yaw)*v);for(const k of keys)K[k]=1;let lo=9,hi=0,merged=0;for(let i=0;i<t*60;i++){simulate(1/60);placeRig(1/60);poseSkier(1/60);if(P.mode==='ski'){lo=Math.min(lo,P.sink);hi=Math.max(hi,P.sink)}
+   const l=trPrev.meL,r=trPrev.meR;if(trPrev.meC)merged++;if(l&&r&&l.w&&r.w&&Math.hypot(l.x-r.x,l.z-r.z)<(l.w+r.w)/2+.01)merged++}for(const k of keys)K[k]=0;return {lo,hi,merged}};
+ let field;for(let i=0;i<60000&&!field;i++){const x=((i*73.31)%4400)-2200,z=((i*191.7)%4400)-2200;if(groomAt(x,z)>.01)continue;const n=normalAt(x,z,new V3(),3);if(n.y<.9||n.y>.95)continue;const l=Math.hypot(n.x,n.z);let ok=true;for(let d=0;d<70&&ok;d+=3)for(const o of [-9,0,9]){const X=x+n.x/l*d-n.z/l*o,Z=z+n.z/l*d+n.x/l*o;if(solidNear(X,Z,1.5)||Powder.depth(X,Z)<.45)ok=false}if(ok)field=[x,z,Math.atan2(n.x,n.z)]}
+ test(!!field,'open powder field');gear.board=0;
+ const still=ride(...field,0,[],1.2),fast=ride(...field,15,['KeyW'],2);test(still.hi>.2&&still.hi<.7&&fast.hi<.6,'standing sinks in deep, speed carries');
+ const turn=ride(...field,14,['KeyA'],1.4),stop=ride(...field,14,['KeyS'],1);test(!turn.merged&&!stop.merged,'two ski tracks in powder');
+ const a=pisteAt(PISTES[0],60),y=Math.atan2(a.dx,a.dz),firm=ride(a.x,a.z,y,14,['KeyD'],1.2),brake=ride(a.x,a.z,y,14,['KeyS'],1);test(firm.hi<.08&&!firm.merged&&!brake.merged,'two ski tracks on the run, no sinking in');
+ gear.board=keepG;trackReset('me');teleport(a.x,a.z,y)
 }
 { // Houses: every pane knows its place on the glass, lamps light the snow only in the dark, nothing new stands on a run.
  let glass=0,bad=0;scene.traverse(o=>{if(o.isMesh&&o.material===WINMAT){glass++;const w=o.geometry.attributes.aWin;if(!w||w.count!==o.geometry.attributes.position.count||!w.array.every(Number.isFinite))bad++}});
@@ -135,7 +148,7 @@ for(const key of ['ski','board','sled','deepski','deep','deepsled']){
  for(let x=-700;x<700&&!found;x+=7)for(let z=-700;z<700;z+=7){
   if([0,1].every(d=>deep?groomAt(x,z+d)<.1:groomAt(x,z+d)>.9)){
    const count=trLayers[key].head;trackReset('test');
-   for(let d=0;d<2;d++)trackStep('test',1,x,z+d,0,equipment,0,0);
+   for(let d=0;d<2;d++)trackStep('test',1,x,z+d*.8,0,equipment,0,0);
    test(trLayers[key].head-count===(equipment===0?2:1),'tracks '+key);found=true;break
   }
  }

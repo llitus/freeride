@@ -45,18 +45,23 @@ const AC={ctx:null,on:store.get('fs3d_snd',true)};const sfx={pop(){},land(){},ch
 function audioInit(){if(AC.ctx)return;try{const C=window.AudioContext||window.webkitAudioContext,ctx=new C();AC.ctx=ctx;const len=ctx.sampleRate*2,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);let b=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;b=(b+.02*w)/1.02;d[i]=w*.5+b*3}AC.noise=buf;
  const master=ctx.createGain();master.gain.value=volGain();master.connect(ctx.destination);AC.master=master;
  const mk=(type,f,q)=>{const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;const fl=ctx.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=ctx.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(master);s.start(0,Math.random()*1.9);return{f:fl,g}};
- AC.wind=mk('lowpass',400,.6);AC.carve=mk('bandpass',2400,.9);AC.pow=mk('lowpass',700,.5);AC.grind=mk('bandpass',3600,7);AC.road=mk('bandpass',2900,.8);AC.rumble=mk('lowpass',170,.8);
+ AC.wind=mk('lowpass',400,.6);AC.carve=mk('bandpass',2400,.9);AC.pow=mk('lowpass',700,.5);AC.grind=mk('bandpass',3600,7);AC.road=mk('bandpass',2900,.8);AC.rumble=mk('lowpass',170,.8);AC.stone=mk('bandpass',3100,2.4);AC.hiss=mk('highpass',5200,.7);
  sfx.land=v=>{const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(38,t+.25);g.gain.setValueAtTime(Math.min(.9,.08+v*.05),t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g);g.connect(master);o.start(t);o.stop(t+.4);
   const s=ctx.createBufferSource();s.buffer=buf;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const g2=ctx.createGain();g2.gain.setValueAtTime(Math.min(.8,.05+v*.04),t);g2.gain.exponentialRampToValueAtTime(.001,t+.3);s.connect(f);f.connect(g2);g2.connect(master);s.start(t,Math.random());s.stop(t+.35)};
  sfx.pop=()=>{const t=ctx.currentTime,s=ctx.createBufferSource();s.buffer=buf;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;const g=ctx.createGain();g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);s.connect(f);f.connect(g);g.connect(master);s.start(t,Math.random());s.stop(t+.2)};
  sfx.chime=c=>{const t=ctx.currentTime;[0,4,7].forEach((st,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=523*Math.pow(2,(st+Math.min(c,8))/12);g.gain.setValueAtTime(0,t+i*.06);g.gain.linearRampToValueAtTime(.12,t+i*.06+.01);g.gain.exponentialRampToValueAtTime(.001,t+i*.06+.35);o.connect(g);g.connect(master);o.start(t+i*.06);o.stop(t+i*.06+.4)})};
  sfx.grind=on=>{AC.grindOn=on}}catch(e){AC.ctx=null}}
-function audioUpdate(){const c=AC.ctx;if(!c)return;Apres.audio();const t=c.currentTime,sp=P.v.length(),gnd=P.mode==='ski',pw=1-P.snowG,on=started&&!Lodge.inside()&&!picker&&!paused&&!wardrobe&&!mapOn()&&P.mode!=='lift';
+function audioUpdate(){const c=AC.ctx;if(!c)return;Apres.audio();const t=c.currentTime,sp=P.v.length(),gnd=P.mode==='ski',stone=gnd?P.stone||0:0,pw=(1-P.snowG)*(1-stone),on=started&&!Lodge.inside()&&!picker&&!paused&&!wardrobe&&!mapOn()&&P.mode!=='lift';
  const howl=WX.storm*.2*WX.gust;AC.wind.g.gain.setTargetAtTime(on?Math.min(.5,sp*sp*.0007+(P.mode==='air'?.05:0)+howl):(P.mode==='lift'?.05+howl*.7:0),t,.15);AC.wind.f.frequency.setTargetAtTime(300+sp*30+WX.storm*260*WX.gust,t,.2);
- AC.carve.g.gain.setTargetAtTime(on&&gnd?Math.min(.45,sp*.012*(.4+Math.abs(AN.phi)+P.skid*1.6+P.brake))*(1-pw*.7)*(1-.85*P.road):0,t,.06);AC.carve.f.frequency.setTargetAtTime(1600+sp*45+P.skid*900,t,.1);
- AC.pow.g.gain.setTargetAtTime(on&&gnd?Math.min(.5,sp*.03*pw):0,t,.1);AC.grind.g.gain.setTargetAtTime(on&&P.mode==='grind'?.18:0,t,.04);
+ AC.carve.g.gain.setTargetAtTime(on&&gnd?Math.min(.45,sp*.012*(.4+Math.abs(AN.phi)+P.skid*1.6+P.brake))*(1-pw*.82)*(1-.85*P.road)*(1-.7*stone):0,t,.06);AC.carve.f.frequency.setTargetAtTime(1600+sp*45+P.skid*900,t,.1);
+ // Powder: a deep, soft rush that swells when the skis press in; no hard edges in it.
+ AC.pow.g.gain.setTargetAtTime(on&&gnd?Math.min(.6,sp*.028*pw*(.65+1.6*(P.sink||0)+.5*Math.abs(AN.phi))):0,t,.1);AC.pow.f.frequency.setTargetAtTime(lerp(700,430,P.deep||0)+sp*16,t,.12);
+ // Bare rock: steel edges grate and chatter over the stone, with a hard rattle below.
+ const sn=on&&!isFoot()&&sp>.4?stone*Math.min(1,.25+sp/10):0,chat=Math.max(.12,.5+1.1*noise(time*31,21)+.7*noise(time*73,5));
+ AC.stone.g.gain.setTargetAtTime(sn*(.5+.2*P.skid+.16*P.brake)*chat,t,.014);AC.stone.f.frequency.setTargetAtTime(2500+1500*noise(time*23,14)+sp*34,t,.02);AC.hiss.g.gain.setTargetAtTime(sn*.1*chat,t,.02);
+ AC.grind.g.gain.setTargetAtTime(on&&P.mode==='grind'?.18:0,t,.04);
  // Asphalt: a dry, gritty scrape over a low rumble; louder with speed, sharper when the skis stand sideways.
  const rd=on&&gnd&&!isFoot()&&sp>.4?P.road*Math.min(1,sp/13):0,grit=.75+.35*noise(time*17,3)+.2*noise(time*41,9);
  AC.road.g.gain.setTargetAtTime(rd*(.2+.16*P.skid+.1*P.brake)*grit*(isSled()?.7:1),t,.03);AC.road.f.frequency.setTargetAtTime((isSled()?1500:2300)+sp*42+P.skid*700,t,.08);
- AC.rumble.g.gain.setTargetAtTime(rd*.34,t,.06);AC.rumble.f.frequency.setTargetAtTime(120+sp*6,t,.1)}
+ AC.rumble.g.gain.setTargetAtTime(Math.max(rd*.34,sn*.5*chat),t,.05);AC.rumble.f.frequency.setTargetAtTime(120+sp*6,t,.1)}
 

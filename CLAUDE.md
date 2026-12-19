@@ -7,7 +7,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 - Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
 - Das Spiel heißt „Freeride“. Alle Texte im Spiel sind Englisch (seit 1.7.29); Orts-, Pisten- und Liftnamen bleiben deutsche Eigennamen.
 - **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
-  in `index.html`, 48-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
+  in `index.html`, 49-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
   Dazu in `verbindung.html`, `README.md` und den Tests in `tools/` (game-test.cjs, multiplayer-test.cjs, scenarios.js).
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
 - Bei jedem Update auch das Update-Log pflegen: neuer Eintrag vorn in `News.LOG` (`js/news.js`, Version muss stimmen), dieselben Zeilen auf Deutsch in `js/lang.js`
@@ -19,7 +19,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 
 ## Aufbau
 Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
-core → lang → terrain → render → look → surface → trees → world → lifts → houses → stations → village → park → effects → forms → sponsors → tunnels → cloth → rider → physics → animation → atmosphere → sled → foot → ui → relay → net →
+core → lang → terrain → render → look → surface → trees → world → lifts → houses → stations → village → park → powder → effects → forms → sponsors → tunnels → cloth → rider → physics → animation → atmosphere → sled → foot → ui → relay → net →
 input → news → settings → pistemap → maps → wardrobe → race → leaderboards → account → band → apres → lodge → snowbreak → main (+ `dev.js` nur auf localhost).
 
 **Achtung, Namenskonflikte:** Alle Skripte teilen sich einen globalen Namensraum. Ein doppeltes `const` oder `let`
@@ -63,6 +63,7 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | lodge.js | Gipfelstube ab 1.8.0 mit separater 3D-Szene. `Lodge` steuert Bewegung zu Fuß, Bestellungen (`MENU`, Preise auch in `ITEMS` im Worker), Tanzen, Darts, Lokalrunde und temporäre Fahreffekte (`Lodge.effect` 0–1, `reel` = Kamera, `haze` = Unschärfe und Doppelbild auf `#ghost`). Online-Zustand 8, dabei steht in `s[20]` die Geste: 1 trinken, 2 tanzen, 3 Lokalrunde |
 | band.js | MP3-Playlist in music/ mit gemeinsamer Zeitbasis vom Worker, Titelhinweis, keine Liedtexte. Titellängen und Reihenfolge im Worker und in band.js gemeinsam pflegen. |
 | snowbreak.js | Gelber Schnee, zweimal Taste 8, Strafe über acctOrder oder das lokale Profil |
+| powder.js | Untergrund ab 1.8.19 (`Powder`): `depth` (Pulver 0–1), `stone` (blanker Fels, dasselbe Muster wie im Schneeshader, im Shader `GLSL_STONE`), `road` (Höhe der gezeichneten Straße über dem Gelände), `ride` (Einsinken als Feder). Werte am Spieler: `P.deep`, `P.stone`, `P.sink`, `P.rise`. Die Physik rechnet weiter mit `hAt`, nur die Figur wird um `rise - sink` verschoben |
 | effects.js | Schneestaub seit 1.8.11 aus zwei Arten (`emit(…,soft,thick)`: Körner und Pulverwolken), `rideSpray` (Fahrer und Freunde bis 70 m), `landPuff` (Landung), Licht über `partU`; Schneefall (`setSnowing`, `updateSnowfall`, drei Flockenschichten im Shader), Spuren: `trackStep` wählt die Form nach Skistellung gegen Fahrtrichtung (Rillen, Kante, breites Bremsband `scrape`), `TRK_ALPHA` ist die Gesamtstärke, `TRK_DEPTH` die Tiefe in Metern. Ab Stufe Medium zeichnet `TRK_GLSL` die Rillen als echtes Relief mit Schatten (Höhe im Alpha der Normal-Map, Richtung in `aDir`) |
 | apres.js | Innenleben der Gipfelstube: Musik (spielt `Band` ab, J = nächstes Lied, draußen je nach Abstand gedämpft), Wirt, Stammgäste, Kamin, Dartscheibe, Discokugel, Schornsteinrauch. `Apres.beat()` ist der Takt für Tänzer |
 | account.js | Accounts ab 1.7.39: Name + Passwort im Startfenster (`acctSubmit`, `enterAs` in ui.js). Passwort nachträglich oder neu über die Einstellungen (`acctProtect`, `pwSave`, `pwMode` add/change), der Spielstand bleibt dabei unberührt. Passwort → PBKDF2 im Browser, Server speichert nur Hash. `acctCollect`/`acctApply` (Steez, Ausrüstung, Outfit, Bestzeiten, Rekorde, Schanze, Bestenlisten-Schlüssel, Sprache), Abgleich alle 20 s. Server: Klasse `Accounts` in cloudflare/worker.js, Wege `/acct/check|register|login|load|save|logout|passwd` |

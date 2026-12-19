@@ -355,7 +355,9 @@ function liveFrame(now,dt){
   const w=clamp(range*2*Math.tan(cam.fov*PI/360)*158/innerHeight,.72,68);
   marker.scale.set(w,w*.203,1);marker.position.y=2.15+w*.115;root.position.copy(p.pos);
   if(!s[11]||s[11]===6){
-   root.position.y=hAt(p.pos.x,p.pos.z);
+   // Friends stand on the street and sink into powder just like the player.
+   if(near<140){const px=p.pos.x,pz=p.pos.z,k=1-Math.exp(-8*dt);p.deep=lerp(p.deep||0,s[11]?0:Powder.depth(px,pz),k);p.sink=lerp(p.sink||0,Powder.goal(s[10],p.deep,Math.hypot(s[3],s[5]),.5*Math.abs(p.lean||0)),k);p.rise=lerp(p.rise||0,Powder.road(px,pz,p.yaw,s[10]===3?0:.75),1-Math.exp(-30*dt))}else p.deep=p.sink=p.rise=0;
+   root.position.y=hAt(p.pos.x,p.pos.z)+p.rise-p.sink;
    normalAt(p.pos.x,p.pos.z,tv4);if(s[10]===3){root.quaternion.setFromAxisAngle(UPV,p.yaw);footSlope(p.model.actor.AN,tv4,p.yaw,dt)}else groundQuat(p.yaw,tv4,root.quaternion);if(s[10]&&s[10]!==3)root.quaternion.multiply(tq1.setFromAxisAngle(UPV,p.model.actor.AN.brakeYaw))
   }else root.quaternion.setFromAxisAngle(UPV,p.yaw);
   body.rotation.set(p.pitch,0,0,'YXZ');
@@ -392,7 +394,7 @@ function liveFrame(now,dt){
   }else p.model.poseDebt=(p.model.poseDebt||0)+dt;
   if((!s[11]||s[11]===6)&&near<160)trackStep('p'+id,Math.hypot(s[3],s[5])*dt,p.pos.x,p.pos.z,p.yaw,s[10],s[19]/100,a.AN.brakeYaw,a.AN.phi);else trackReset('p'+id);
   // Friends close by throw up snow as well.
-  if(!s[11]&&near<70&&s[10]!==3)rideSpray('p'+id,p.pos,a.P.v,p.yaw,a.AN.phi,s[19]/100,0,a.P.brakeSide,1-clamp(groomAt(p.pos.x,p.pos.z),0,1),s[10],dt,near<30?.7:.35)
+  if(!s[11]&&near<70&&s[10]!==3)rideSpray('p'+id,p.pos,a.P.v,p.yaw,a.AN.phi,s[19]/100,0,a.P.brakeSide,p.deep||0,s[10],dt,near<30?.7:.35)
  }catch(err){console.warn('Live rider removed',err);removePeer(id,p);liveLabel()}
  if(mapOn()&&now-mapTick>90){drawMap();mapTick=now}
 }

@@ -568,7 +568,7 @@ function contactShade(){
  const x=P.p.x,z=P.p.z,y=hAt(x,z),above=Math.max(0,P.p.y-y);
  footprint.visible=above<3&&P.mode!=='lift'&&camMode!==3;
  if(!footprint.visible)return;
- footprint.position.set(x,y+.045,z);groundQuat(P.yaw,normalAt(x,z,tv4),footprint.quaternion);
+ footprint.position.set(x,y+.045+(P.rise||0),z);groundQuat(P.yaw,normalAt(x,z,tv4),footprint.quaternion);
  footprint.material.uniforms.power.value=(Look.level>1?.13:.33)*(1-sstep(.04,3,above));footprint.scale.setScalar(1+above*.3)
 }
 // Side view of the snowmobile for the gear picker, in the chosen base and accent colours.

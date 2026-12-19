@@ -12,7 +12,7 @@ function switchFeet(){
  applyGear({...gear,board});sfx.land?.(1.2);burst(10,P.p,P.v,.8,.16)
 }
 function stepFoot(h,jump){
- const p=P.p,v=P.v,n=normalAt(p.x,p.z,P.n,.55),deep=(1-groomAt(p.x,p.z))*(1-P.road),hs0=Math.hypot(v.x,v.z),buzz=Lodge.effect;P.snowG=1-deep;
+ const p=P.p,v=P.v,n=normalAt(p.x,p.z,P.n,.55),deep=P.deep*(1-P.road),hs0=Math.hypot(v.x,v.z),buzz=Lodge.effect;P.snowG=1-deep;
  P.edge=P.tuck=P.brake=P.charge=P.skid=P.skidT=P.latA=0;P.sw=false;
  const st=(inL()?1:0)-(inR()?1:0),way=(inU()?1:0)-(inD()?1:0),run=way>0&&(K.ShiftLeft||K.ShiftRight||touchOn);
  P.steer=damp(P.steer,st,st?9:14,h);P.yaw+=(P.steer*2.7+(hs0>.5?buzz*1.1*Math.sin(time*1.7):0))*h;
@@ -64,9 +64,9 @@ function footSteps(actor,local){
  boot.updateWorldMatrix(true,false);
  solePos.set(0,.028,-.005).applyMatrix4(boot.matrixWorld);
  soleDir.set(0,0,1).transformDirection(boot.matrixWorld);soleDir.y=0;soleDir.normalize();
- const {x,z}=solePos,y=hAt(x,z),deep=1-groomAt(x,z);
- if(Math.abs(solePos.y-y)>.27)return;
- if(streetAt(x,z)){if(local)hardStep(sp,half);return}
+ const {x,z}=solePos,y=hAt(x,z),rock=Powder.stone(x,z),deep=Powder.depth(x,z,rock);
+ if(Math.abs(solePos.y-y)>.42)return;
+ if(streetAt(x,z)||rock>.5){if(local)hardStep(sp,half);return}
  if(!snowHere(x,z))return;
  const mark=(side)=>trkSeg('sole','foot',x+side*.23*soleDir.x,z+side*.23*soleDir.z,.212,.87+.58*deep,0,!!half);
  mark(-1);mark(1);delete trPrev.sole;
