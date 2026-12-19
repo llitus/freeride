@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.7','version');
+test(VERSION==='1.8.8','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -153,6 +153,7 @@ test(LIFTDATA.length===19&&!liftFailures.length,'19 lines: open side, closed sid
  const [s1,f1]=ride(b.down);test(s1.size===3&&s1.has(a)&&f1<1&&Math.hypot(P.p.x-a.bx,P.p.z-a.bz)<30,'Ostgrat to Ostwand in one ride');
  const [s2,f2]=ride(a.down);test(s2.size===1&&f2<1&&Math.hypot(P.p.x-a.ax,P.p.z-a.az)<45,'back to the shared valley station');
  test(PINS[PISTES.length+LIFTDATA.indexOf(a)].number===PINS[PISTES.length+LIFTDATA.indexOf(b)].number,'one number for the Hochkogelbahn');
+ test(PINS.every((p,i)=>PIN_ORDER.includes(listPin(i))&&PINS[listPin(i)].number===p.number),'every pin has a row in the trail map list');
 }
 applyGear({...gear,board:2,outfit:0});
 for(const kind of ['chair','cabin','tow']){

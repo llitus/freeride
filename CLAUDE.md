@@ -44,7 +44,7 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | relay.js | `NET_SERVER` und `mountainLink` verbinden per WebSocket oder HTTPS mit demselben Raum. Auch in `verbindung.html` für Tests ohne WebGL verwendet |
 | net.js | Multiplayer über `mountainLink`, dazu Trystero 0.27 mit Nostr und MQTT als Ausweichwege (`NET_WAYS`), Peers nach Sitzungs-ID `u` zusammengeführt, Zeitstempel-Puffer für flüssige Wiedergabe. Ohne TURN-Server |
 | settings.js | Einstellungen (Taste N, seit 1.8.7): `Settings.ROWS` mit Regler (`bar`/`set`), Schalter (`step`) oder Aktion (`go`). Kameraabstand, Lautstärke, Schneefall, Tageszeit, Sprache, Touch, Bauen, Passwort. Neue Einstellungen hier eintragen, keine neuen Hotkeys |
-| pistemap.js | Pistenplan (Taste M): Relief, Zoom, Legende, Liste |
+| pistemap.js | Pistenplan (Taste M): Relief, Zoom, Legende, Liste. `PINS` hat mehr Einträge als die Liste Zeilen: beide Linien der Hochkogelbahn teilen sich eine, Zeile immer über `listPin(i)` (ui.js) suchen, nie über den Index |
 | maps.js | Kartenauswahl im Pistenplan (Taste B): `MAPS`, `curMap` (aktuell nur Rißer-Tal, weitere als „Coming soon“) |
 | css/theme.css | Design seit 1.7.30, lädt nach style.css und überschreibt nur Optik. Hinweis: style.css sperrt mit `*{pointer-events:none}` alle Mausklicks am Desktop, bedient wird per Tastatur; auf Touch sind Pistenplan und Menüs antippbar |
 | park.js: Tore | Seit 1.8.5 setzt `siteGate` je Piste ein Start- und ein Zieltor: so breit wie die Piste, schmaler oder verschoben nur bei Platzmangel (`p._start`, `p._fin`). Schilder, Torpfosten und Fangnetze sind fest. `solidNear(x,z,m)` sagt, ob etwas im Weg steht |

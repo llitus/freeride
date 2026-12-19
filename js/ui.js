@@ -28,6 +28,8 @@ function updateHUD(dt){
 // Map coordinates stay 800 units wide; the base images are drawn sharper (MR pixels) because the world grew.
 const MW=800,MR=MOBILE?1280:2048,mapBase=document.createElement('canvas'),miniBase=document.createElement('canvas');mapBase.width=mapBase.height=miniBase.width=miniBase.height=MR;const MS=2*WORLD/MW,mp=(x,z)=>[(x+WORLD)/MS,(z+WORLD)/MS];let PINS=[];
 let PIN_ORDER=[];
+// Pin whose row in the trail map list stands for pin i: both lines of the Hochkogelbahn share one row.
+const listPin=i=>{const L=LIFTDATA[i-PISTES.length];return L&&L.twin?PISTES.length+LIFTDATA.indexOf(L.mate):i};
 const mmc=$('mm').getContext('2d');
 function drawMini(){const k=2.64*WORLD/1720,[px,py]=mp(P.p.x,P.p.z),W=312;mmc.save();mmc.clearRect(0,0,W,W);mmc.beginPath();mmc.arc(W/2,W/2,W/2,0,TAU);mmc.clip();mmc.fillStyle='#dfe8f3';mmc.fillRect(0,0,W,W);mmc.translate(W/2,W/2);mmc.rotate(PI+cs.yaw);mmc.translate(-px*k,-py*k);mmc.drawImage(miniBase,0,0,MW*k,MW*k);paintPeers(mmc,k,1);mmc.restore();edgePeers(px,py,k,W);
  mmc.fillStyle='#ff3b30';mmc.strokeStyle='#fff';mmc.lineWidth=3;mmc.beginPath();mmc.moveTo(W/2,W/2-16);mmc.lineTo(W/2+11,W/2+13);mmc.lineTo(W/2,W/2+6);mmc.lineTo(W/2-11,W/2+13);mmc.closePath();mmc.fill();mmc.stroke()}
@@ -73,9 +75,9 @@ function pickKey(c){
 }
 function markPin(scroll=true){
  const a=cursor||PINS[pin];
- const all=Array.from($('pins').querySelectorAll('button')).sort((a,b)=>+a.dataset.i-b.dataset.i);
- all.forEach((b,i)=>b.classList.toggle('active',!cursor&&i===pin));
- if(scroll&&!cursor){const b=all[pin],box=$('maplist'),rect=b.getBoundingClientRect(),outer=box.getBoundingClientRect();if(rect.bottom>outer.bottom)box.scrollTop+=rect.bottom-outer.bottom+3;else if(rect.top<outer.top)box.scrollTop-=outer.top-rect.top+3}
+ const at=cursor?-1:listPin(pin);let b=null;
+ for(const r of $('pins').querySelectorAll('button')){const on=+r.dataset.i===at;r.classList.toggle('active',on);if(on)b=r}
+ if(scroll&&b){const box=$('maplist'),rect=b.getBoundingClientRect(),outer=box.getBoundingClientRect();if(rect.bottom+40>outer.bottom)box.scrollTop+=rect.bottom+40-outer.bottom;else if(rect.top-40<outer.top)box.scrollTop-=outer.top-rect.top+40}
  drawMapHint();drawMap([a.x,a.z]);
  const p=cursor?null:PISTES[pin],rec=p?records[p.key+'_'+draft]:null;
  $('mi').textContent=(a.n||'Free spot')+'  ·  '+(p?(p.L/1000).toFixed(2)+' km  ·  ↓ '+Math.round(p.G[0]-p.G[p.n])+' m':'Altitude '+Math.round(hAt(a.x,a.z)+1460)+' m')+(p?' · '+diffName(p)+' · '+p.label:'');
@@ -108,7 +110,7 @@ function mapKey(c){
  if(['Equal','NumpadAdd','BracketRight'].includes(c)){zoomMap(1.4);return}if(['Minus','NumpadSubtract','Slash'].includes(c)){zoomMap(1/1.4);return}
  const delta={KeyI:[0,-1],KeyK:[0,1],KeyJ:[-1,0],KeyL:[1,0]}[c];
  if(delta){const a=cursor||PINS[pin];cursor={x:clamp(a.x+delta[0]*24,-WORLD+20,WORLD-20),z:clamp(a.z+delta[1]*24,-WORLD+20,WORLD-20)};markPin();return}
- if(['KeyW','KeyS','ArrowUp','ArrowDown'].includes(c)){const n=PIN_ORDER.length,at=Math.max(0,PIN_ORDER.indexOf(pin));focusPin(PIN_ORDER[(at+(['ArrowDown','KeyS'].includes(c)?1:-1)+n)%n])}
+ if(['KeyW','KeyS','ArrowUp','ArrowDown'].includes(c)){const n=PIN_ORDER.length,at=Math.max(0,PIN_ORDER.indexOf(listPin(pin)));focusPin(PIN_ORDER[(at+(['ArrowDown','KeyS'].includes(c)?1:-1)+n)%n])}
 }
 const BUILT=[];
 function buildObj(t,x,z,dx,dz){let o={t,x,z,dx,dz};

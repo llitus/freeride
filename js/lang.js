@@ -128,6 +128,7 @@ const DE_WORDS={
  'X back to the last line (+2 s)':'X zurück zur letzten Linie (+2 s)','Space':'Leertaste','Trail map ·':'Pistenplan ·','Admin controls':'Admin-Steuerung'
 };
 const DE_RULES=[
+ [/^Altitude (.+ m)$/,'Höhe $1'],
  [/^Watching (.+)$/,'Du schaust $1 zu'],[/^Beamed to (.+)$/,'Zu $1 gebeamt'],[/^New version (.+)$/,'Neue Version $1'],[/^Best time on (.+)!$/,'Bestzeit auf $1!'],
  [/^best (.+)$/,'Bestzeit $1'],[/^Best (.+ m)$/,'Bestweite $1'],[/^Gate (\d+)  ✓$/,'Tor $1  ✓'],[/^(.+) placed$/,(m,a)=>trS(a)+' platziert'],
  [/^unlocks at (.+) Steez$/,'frei ab $1 Steez'],[/^(.+) joined the mountain$/,'$1 ist jetzt am Berg'],[/^(.+) left the mountain$/,'$1 hat den Berg verlassen'],

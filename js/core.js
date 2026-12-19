@@ -1,5 +1,7 @@
 // Freeride · Shared helpers, random numbers and noise
-window.onerror=(m,u,l)=>{const d=document.createElement('div');d.className='err';d.textContent='Error: '+m+' (line '+l+')';document.body.appendChild(d)};
+// One small notice per problem: an error inside the frame loop must not fill the page. It names the file and leaves by itself.
+window.onerror=(m,u,l)=>{const s='Error: '+m+' ('+(String(u||'').split('/').pop().split('?')[0]||'?')+':'+l+')';let d=document.querySelector('.err');
+ if(!d){d=document.createElement('div');d.className='err';document.body.appendChild(d)}d.textContent=s;clearTimeout(window.onerror.t);window.onerror.t=setTimeout(()=>d.remove(),12000)};
 const T=THREE,PI=Math.PI,TAU=PI*2,$=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt)),wrapA=a=>a-TAU*Math.floor((a+PI)/TAU);

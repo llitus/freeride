@@ -156,7 +156,7 @@ body.touch #pause .pcard{pointer-events:auto!important}
 #picker.side{place-items:center start;background:linear-gradient(90deg,#061428c4,#06142800 72%);backdrop-filter:none;-webkit-backdrop-filter:none;padding-left:clamp(12px,4vw,64px)}
 #picker.side #pickcard{width:min(94vw,500px);overflow-y:auto}
 #pickcard .sets{display:grid;gap:5px}
-#pickcard .set{display:grid;grid-template-columns:28px 142px 1fr minmax(84px,auto);align-items:center;gap:12px;min-height:44px;padding:4px 14px 4px 8px;border:1px solid var(--frost);border-radius:10px;background:rgba(255,255,255,.04)}
+#pickcard .set{display:grid;grid-template-columns:28px 158px 1fr minmax(84px,auto);align-items:center;gap:12px;min-height:44px;padding:4px 14px 4px 8px;border:1px solid var(--frost);border-radius:10px;background:rgba(255,255,255,.04)}
 #pickcard .set strong{font:700 15px 'Barlow Condensed',sans-serif;color:var(--mute);text-align:center}
 #pickcard .set b{font:italic 800 21px/1 'Barlow Condensed',sans-serif;white-space:nowrap}
 #pickcard .set em{grid-column:4;font:700 15px Barlow,sans-serif;text-align:right;white-space:nowrap}
