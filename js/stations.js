@@ -84,9 +84,8 @@ S.oldGround=v=>{const h=q=>S.before.get(q)??HG[q];
  const i=v%NV,j=(v/NV)|0;return {h:h(v),sl:Math.hypot((h(v+1)-h(v-1))/(axis[i+1]-axis[i-1]),(h(v+NV)-h(v-NV))/(axis[j+1]-axis[j-1]))}};
 
 // ---------- building kit ----------
-const metalMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.38}),
- glassMat=new T.MeshStandardMaterial({color:lin('#9fc6d6'),roughness:.07,metalness:.55,transparent:true,opacity:.36,depthWrite:false,side:T.DoubleSide}),
- paneMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.14,metalness:.62});
+const metalMat=Houses.surface(new T.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.38}),{station:true,wood:false}),
+ glassMat=new T.MeshStandardMaterial({color:lin('#9fc6d6'),roughness:.07,metalness:.55,transparent:true,opacity:.36,depthWrite:false,side:T.DoubleSide});
 function kit(st){
  const bins={solid:[],metal:[],glass:[],pane:[],warm:[],glow:[]};
  const k={st,bins,
@@ -139,17 +138,22 @@ S.sign=(k,lines,v,y,u,w,h,face,bg,fg)=>{
 };
 // Everything of one kit becomes a handful of meshes. Frames of the other hand are mirrored.
 function finish(k,range){
+ for(const [v,u,r,q] of k.lit||[])Houses.spots.push([...toWorld(k.st,v,u),r,q]);
  const st=k.st,g=new T.Group(),flip=st.hand<0;
- const mats={solid:timberMat,metal:metalMat,glass:glassMat,pane:paneMat,warm:WINMAT,glow:VIL.glow};
- for(const [bin,list] of Object.entries(k.bins)){
+ const mats={solid:Houses.matStation,metal:metalMat,glass:glassMat,win:WINMAT,glow:VIL.glow},{pane,warm,...bins}=k.bins;
+ // All windows in one mesh: lit rooms and dark ones.
+ bins.win=[...warm.map(p=>[p[0],p[1],p[2],2]),...pane.map(p=>[p[0],p[1],p[2],3])];
+ for(const [bin,list] of Object.entries(bins)){
   if(!list.length)continue;
-  const geo=mergeGeos(list);
-  if(flip){const p=geo.attributes.position.array,n=geo.attributes.normal.array,c=geo.attributes.color.array;
+  const geo=bin==='win'?Houses.panes(list,st.x*.017).geometry:mergeGeos(list);
+  if(flip){const p=geo.attributes.position.array,n=geo.attributes.normal.array,c=geo.attributes.color.array,w=geo.attributes.aWin?.array;
    for(let i=0;i<p.length;i+=3){p[i]*=-1;n[i]*=-1}
    for(let t=0;t<p.length;t+=9)for(const a of [p,n,c])for(let q=0;q<3;q++){const s=a[t+3+q];a[t+3+q]=a[t+6+q];a[t+6+q]=s}
+   if(w)for(let i=0;i<w.length;i+=12)for(let q=0;q<4;q++){const s=w[i+4+q];w[i+4+q]=w[i+8+q];w[i+8+q]=s}
    geo.computeBoundingSphere()}
   const m=new T.Mesh(geo,mats[bin]);m.castShadow=bin==='solid'||bin==='metal';m.receiveShadow=bin!=='glow'&&bin!=='glass';if(bin==='glass')m.renderOrder=2;g.add(m)
  }
+ for(const b of k.boards||[]){const m=new T.Mesh(new T.PlaneGeometry(b.w,b.h),trailBoard());m.position.set(flip?-b.v:b.v,b.y,b.u);m.rotation.y=flip?-b.a:b.a;m.receiveShadow=true;g.add(m)}
  for(const s of k.signs||[]){
   const m=new T.Mesh(new T.PlaneGeometry(s.w,s.h),new T.MeshBasicMaterial({map:textTex(s.lines,s.bg,s.fg,512,Math.round(512*s.h/s.w)),toneMapped:false}));
   m.position.set(flip?-s.v:s.v,s.y,s.u);m.rotation.y=flip?-s.a:s.a;g.add(m)
@@ -157,6 +161,47 @@ function finish(k,range){
  g.position.set(st.x,st.y,st.z);g.rotation.y=st.yaw;g.userData.station=st;scene.add(g);detailRanges.push([g,range||(MOBILE?1250:2100)]);st.group=g;return g
 }
 
+// ---------- what stands around a station ----------
+// The trail map every valley station shows: the real runs and lifts, painted once.
+let boardMat=null;
+function trailBoard(){
+ if(boardMat)return boardMat;
+ const W=1024,H=720,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ const runs=PISTES.filter(p=>p.X),x0=Math.min(...runs.map(p=>Math.min(...p.X)))-90,x1=Math.max(...runs.map(p=>Math.max(...p.X)))+90,z0=Math.min(...runs.map(p=>Math.min(...p.Z)))-90,z1=Math.max(...runs.map(p=>Math.max(...p.Z)))+90;
+ const at=(x,z)=>[20+(x-x0)/(x1-x0)*(W-40),104+(z-z0)/(z1-z0)*(H-124)],n=96,m=64;
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++){const x=lerp(x0,x1,i/n),z=lerp(z0,z1,j/m),s=clamp(.5+(hAt(x+22,z+22)-hAt(x-22,z-22))/60,0,1),h=clamp(hAt(x,z)/900,0,1),[a,b]=at(x,z);
+  g.fillStyle='rgb('+[lerp(150,238,s)+h*14,lerp(178,244,s)+h*10,lerp(214,252,s)].map(q=>Math.min(255,Math.round(q))).join()+')';g.fillRect(a,b,(W-40)/n+1.5,(H-124)/m+1.5)}
+ g.lineCap=g.lineJoin='round';
+ for(const wide of [1,0])for(const p of runs){g.beginPath();for(let i=0;i<p.X.length;i+=6){const [a,b]=at(p.X[i],p.Z[i]);i?g.lineTo(a,b):g.moveTo(a,b)}g.strokeStyle=wide?'#ffffff':DIFF[p.diff]?.[0]||'#2a78ff';g.lineWidth=wide?9:5;g.stroke()}
+ for(const L of LIFTDATA){const [a,b]=at(L.ax,L.az),[q,r]=at(L.bx,L.bz);g.strokeStyle='#20272c';g.lineWidth=3;g.beginPath();g.moveTo(a,b);g.lineTo(q,r);g.stroke();g.fillStyle='#20272c';for(const [u,v] of [[a,b],[q,r]]){g.beginPath();g.arc(u,v,6,0,TAU);g.fill()}}
+ g.fillStyle='#13233a';g.fillRect(0,0,W,84);g.fillStyle='#fff';g.font='800 italic 58px "Barlow Condensed",Barlow,Arial,sans-serif';g.textBaseline='middle';g.textAlign='left';g.fillText('FREERIDE',30,44);g.textAlign='right';g.font='600 38px "Barlow Condensed",Barlow,Arial,sans-serif';g.fillText('TRAIL MAP',W-30,44);
+ g.strokeStyle='#13233a';g.lineWidth=14;g.strokeRect(7,7,W-14,H-14);
+ const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;
+ return boardMat=new T.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.1,roughness:.5})
+}
+// Puts something beside the entrance: the first place free of posts and trees and off the groomed runs.
+function beside(k,size,list,draw){
+ for(const [v,u] of list){let ok=true;for(let i=-2;i<=2&&ok;i++){const [x,z]=toWorld(k.st,v,u+i*size/4);ok=!solidNear(x,z,.75)&&groomAt(x,z)<.25&&Math.abs(hAt(x,z)-k.st.y)<.7}if(ok){draw(k,v,u);(S.extras??=[]).push([draw.name,k.st,v,u]);return true}}
+ return false
+}
+// Big map on two posts under a small snowy roof, with a lamp. Faces the open side.
+function mapBoard(k,v,u){
+ const w=3.3,h=2.32,y=1.95;
+ for(const s of [-1,1]){k.box(v-.1,.9,u+s*(w/2+.12),.16,5,.16,'#6b4327');k.solid(v-.1,u+s*(w/2+.12),.16,3.2)}
+ k.box(v-.08,y,u,.1,h+.16,w+.16,'#4b2d1c');(k.boards??=[]).push({v:v+.0,y,u,w,h,a:PI/2});
+ k.box(v+.12,y+h/2+.22,u,.8,.1,w+.7,'#6b4327');k.box(v+.12,y+h/2+.34,u,.76,.16,w+.62,SNOW);k.box(v+.4,y+h/2+.13,u,.1,.06,w*.7,'#ffe6b0',{bin:'glow'});
+ (k.lit??=[]).push([v+1.6,u,3.4,.7])
+}
+// Rack with skis and boards leaning in it, and a bench with snow on the backrest.
+function skiRack(k,v,u){
+ const c=['#e8542c','#2f80d0','#f2c530','#31b27a','#e9edf0','#8e44ad'];
+ for(const s of [-1,1])k.box(v,.5,u+s*1.5,.5,1.4,.1,'#6b4327');k.box(v-.12,1.02,u,.1,.1,3.1,'#6b4327');k.box(v+.14,.35,u,.1,.1,3.1,'#6b4327');k.box(v-.12,1.1,u,.12,.07,3,SNOW);
+ for(let i=0;i<9;i++){if((i*7+Math.round(k.st.x))%5===0)continue;const z=u-1.3+i*.325,b=i%4===3;k.box(v-.02,.92,z,b?.05:.04,b?1.5:1.78,b?.27:.085,c[(i*5+Math.round(k.st.z))%6*1||0]||c[0],{rz:.12});if(!b)k.box(v+.03,.92,z+.1,.04,1.78,.085,c[(i*5+Math.round(Math.abs(k.st.z)))%6],{rz:.12})}
+ k.wall(v,u,.6,3.2,1.5)
+}
+function bench(k,v,u){
+ for(const s of [-1,1])k.box(v,.1,u+s*.75,.5,.85,.1,'#39434b');for(let i=0;i<3;i++)k.box(v-.17+i*.17,.52,u,.14,.06,2,'#a86d3a');for(const y of [.78,.95])k.box(v-.27,y,u,.05,.12,2,'#a86d3a');k.box(v-.27,1.04,u,.09,.07,1.96,SNOW);k.wall(v,u,.6,2,.9)
+}
 // ---------- the lift machine ----------
 // Level rail with tyres above both lanes, turning wheel at the end, drive unit, columns in the middle.
 function machine(k,{post='twin',body='#39505c',rail='#8d979e',cap=null,wheel=true}={}){
@@ -222,7 +267,7 @@ function annex(k,{v0,v1,u0,u1,h=4,y0=0,walls='corr',c='#4a5258',c2,win='ribbon',
   if(door&&!y0&&fi===2&&L>2.6&&win!=='full'&&walls!=='glass'){put(L*.2+.4,1.05,1.1,2.2,.1,'#222b31','solid',.04);put(L*.2+.8,1.05,.06,.3,.06,'#c9d0d5','metal',.13)}
  });
  const R=k.rect(v0-over,v1+over,u0-over,u1+over),top=y0+h;
- if(roof==='flat'){k.sheet({map:R,fn:()=>top,th:.32,top:rc,under:DARK,edge:rc});if(snow)k.sheet({map:k.rect(v0-over+.25,v1+over-.25,u0-over+.25,u1+over-.25),fn:()=>top+.32,th:.24,top:SNOW,under:SNOW})}
+ if(roof==='flat'){k.sheet({map:R,fn:()=>top,th:.32,top:rc,under:DARK,edge:rc});if(snow)k.sheet({map:k.rect(v0-over+.12,v1+over-.12,u0-over+.12,u1+over-.12),fn:()=>top+.32,th:.34,top:SNOW,under:SNOW});const e=v1+over-.03;Houses.icicles(k.bins.solid,[e,top+.02,u0-over+.2],[e,top+.02,u1+over-.2],u0+v0*.3,.3)}
  if(roof==='mono'){const fn=v=>top+.1+(v-v0+over)*.16;k.sheet({map:R,fn,th:.28,top:rc,under:DARK,edge:rc});for(const u of [u0+.1,u1-.1])k.beam([v0,top+.05,u],[v1,top+(v1-v0)*.08,u],.16,(v1-v0)*.16,c2);if(snow)k.sheet({map:k.rect(v0-over+.2,v1+over-.2,u0-over+.2,u1+over-.2),fn:v=>fn(v)+.28,th:.2,top:SNOW,under:SNOW})}
  if(roof==='curve'){const fn=(v)=>top+(w*.2)*Math.sin(PI*clamp((v-v0+over)/(w+2*over),0,1));k.sheet({map:R,fn,np:12,th:.24,top:rc,under:DARK,edge:rc});for(const u of [u0+.06,u1-.06])for(let i=0;i<10;i++){const v=lerp(v0,v1,(i+.5)/10);k.box(v,top+(fn(v)-top)/2,u,w/10,fn(v)-top,.12,c2)}if(snow)k.sheet({map:k.rect(v0+w*.12,v1-w*.12,u0-over+.2,u1+over-.2),fn:v=>fn(v)+.24,np:8,th:.16,top:SNOW,under:SNOW})}
  if(roof==='deck'){k.sheet({map:R,fn:()=>top,th:.3,top:'#8a5a36',under:DARK,edge:rc});const r=[[v0-.2,u0-.2],[v1+.2,u0-.2],[v1+.2,u1+.2],[v0-.2,u1+.2]];r.forEach((p,i)=>{const q=r[(i+1)%4];for(const y of [.55,1.05])k.rod([p[0],top+.3+y,p[1]],[q[0],top+.3+y,q[1]],.035,'#c9d0d5','metal',6);k.box((p[0]+q[0])/2,top+.82,(p[1]+q[1])/2,Math.abs(p[0]-q[0])||.04,.8,Math.abs(p[1]-q[1])||.04,'#fff',{bin:'glass'})})}
@@ -541,6 +586,9 @@ function dress(k){
  else railing(k,-4.7,-3.6,S.REACH);
  // Entrance of a valley station: lit pillars and lane lines that lead in from the side.
  if(!top||spec.both){const s=top?-1:1;for(const u of [-1.2,8.2]){k.box(s*7.2,.014,u,6.2,.03,.18,'#f2c230')}if(!top){totem(k,10.6,-1.9,'',c[0]);totem(k,10.6,9,'',c[0])}}
+ // Light on the snow below the lamps, and around the valley stations map, skis and a bench.
+ (k.lit??=[]).push([3.4,2.4,6.2,.75],[3.4,7.4,6.2,.75],[-3.4,5,5.5,.5]);
+ if(!top){beside(k,3.8,[[11.9,12.3],[12.4,13.5],[11.9,-5],[9.4,13]],mapBoard);beside(k,3.4,[[11.9,-5.4],[8.4,-5.2],[12.2,16.6],[8,14.6]],skiRack);beside(k,2.4,[[8.3,-8.6],[12,-8.8],[11.8,16.4],[7.6,17.4]],bench)}
  // Lamps above both lanes.
  for(const s of [-1,1])for(const u of [1.5,5,8.5])k.box(s*3.9,H+.5,u,.16,.1,1.1,'#fff2cf',{bin:'glow'})
 }
@@ -597,7 +645,7 @@ function buildHub(k,st){
   for(const u of [-1.2,8.2])q.box(6.6,.014,u,5,.03,.18,'#f2c230');
   for(const u of [1.5,5,8.5])q.box(3.9,H+.5,u,.16,.1,1.1,'#fff2cf',{bin:'glow'});
   if(L===b){totem(q,10.6,-1.9,'',col);railing(q,-4.7,2.5,S.REACH)}else railing(q,-4.7,-1,S.REACH);
-  finish(q);gate(L,d,-1.5,S.REACH);lead(d,3.6,L===a?11:15.5,L===a?1.5:2.3)
+  (q.lit??=[]).push([3.4,2.4,6.2,.75],[3.4,7.4,6.2,.75]);finish(q);gate(L,d,-1.5,S.REACH);lead(d,3.6,L===a?11:15.5,L===a?1.5:2.3)
  }
 }
 // Number of a run on the trail map (same order as PIN_ORDER).

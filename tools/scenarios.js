@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.13','version');
+test(VERSION==='1.8.14','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -24,6 +24,14 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  press('KeyN');press('Digit2');press('KeyD');test(Look.level===0&&picker==='settings','graphics stay Low without support');test(TEXU.texOn.value===0&&!Surface.ready,'no photo surfaces on Low');press('KeyN');
  setLang('de',true);test(News.LOG[0].l.every(x=>trS(x)!==x)&&trS(News.LOG[0].t)!==News.LOG[0].t,'update log in German');setLang('en',true);
  const before=at();for(const k of ['KeyB','KeyU','KeyC','KeyK','KeyE','Digit9'])press(k);test(at()===before,'old hotkeys are free')
+}
+{ // Houses: every pane knows its place on the glass, lamps light the snow only in the dark, nothing new stands on a run.
+ let glass=0,bad=0;scene.traverse(o=>{if(o.isMesh&&o.material===WINMAT){glass++;const w=o.geometry.attributes.aWin;if(!w||w.count!==o.geometry.attributes.position.count||!w.array.every(Number.isFinite))bad++}});
+ test(glass>50&&!bad,'windows of all houses and stations');
+ test(Houses.spots.length>100&&Houses.spots.flat().every(Number.isFinite),'lamps light the snow');
+ const keep=tod,shine=()=>{let n=0;scene.traverse(o=>{if(o.isMesh&&o.visible&&o.material.blending===T.AdditiveBlending&&o.renderOrder===1&&o.geometry.attributes.color)n++});return n};
+ tod=0;applyTOD();const day=shine();tod=2;applyTOD();const night=shine();tod=keep;applyTOD();test(night>day,'pools of light at night, none by day');
+ const X=Stations.extras||[];test(X.length>15&&X.every(([,s,v,u])=>{const [x,z]=Stations.toWorld(s,v,u);return groomAt(x,z)<.25}),'maps, racks and benches stand beside the runs');
 }
 { // Flying snow: none while standing, grains and powder while braking in deep snow, and everything settles again.
  const alive=()=>plife.reduce((n,x)=>n+(x>0),0),w=PISTES.find(p=>p.name==='West Face'),a=pisteAt(w,120),at={x:a.x,y:hAt(a.x,a.z),z:a.z},v=new V3(a.dx*15,0,a.dz*15),yaw=Math.atan2(a.dx,a.dz);

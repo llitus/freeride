@@ -42,72 +42,6 @@ function decorLOD(p){
   object.visible=(pos.x-p.x)**2+(pos.z-p.z)**2<(max+(object.visible?25:0))**2
  }
 }
-function chalet(x,z,w,d,hh,rot,big){const g=new T.Group(),[lo,hi]=vilGround(x,z,w+.4,d+.4,rot),gh=hi-.78;
- const base=new T.Mesh(new T.BoxGeometry(w+.4,hi-lo+.85,d+.4),MAT_STONE);base.position.y=1-(hi-lo+.85)/2;g.add(base);
- const walls=new T.Mesh(new T.BoxGeometry(w,hh,d),MAT_WOOD);walls.position.y=1+hh/2;g.add(walls);
- const roof=new T.Mesh(roofGeo(w+1.6,d+1.4,w*.42),MAT_WOOD2);
- for(const s of [-1,1]){
-  const run=w*.5+.85,rise=w*.42;
-  const cap=new T.Mesh(new T.BoxGeometry(Math.hypot(run,rise)+.15,.24,d+1.82),MAT_ROOF);
-  cap.rotation.z=-s*Math.atan2(rise,run);cap.position.set(s*run*.5,1.14+hh+rise*.5,0);g.add(cap)
- }
- roof.position.y=1+hh;g.add(roof);
- const ch=new T.Mesh(new T.BoxGeometry(.8,2.2,.8),MAT_STONE);ch.position.set(w*.22,1+hh+w*.3,d*.2);g.add(ch);
- const box=new T.BoxGeometry(1,1,1),details=[],lamps=[],wood='#4b2b21',honey='#a25c32',snow='#f5fbff';
- const beam=(x,y,z,a,b,c,color=wood)=>details.push([box,color,M4(x,y,z,a,b,c)]);
- // Timber courses, guttering and corner joinery follow the actual plinth.
- for(const s of [-1,1]){
-  const face=s*(d*.5+.035);
-  for(const a of [-1,1]){
-   const u=a*(w*.5-.09);
-   beam(u,1+hh/2,face,.2,hh,.19);
-   beam(u,1.05,face,.27,.15,.25,honey)
-  }
-  for(let y=1.3;y<hh+1;y+=.32)beam(0,y,face,w,.025,.024,'#693a25');
-  beam(s*(w/2+.78),hh+.95,0,.15,.14,d+1.68,'#454e52');
-  beam(s*(w/2+.15),hh*.5+.56,d*.4,.11,hh+.91,.11,'#545963')
- }
- // Structural truss and a recessed loft window below the snowy gable.
- for(const side of [-1,1]){
-  const face=side*(d/2+.73),y=1+hh;
-  beam(0,y+w*.16,face,w*.27,w*.22,.12);
-  lamps.push([box,'#fff2dc',M4(0,y+w*.16,face+side*.07,w*.23,w*.175,.032)]);
-  beam(0,y+w*.16,face+side*.1,.093,w*.2,.04);
-  beam(0,y+w*.16,face+side*.1,w*.24,.08,.04);
-  for(const s of [-1,1])details.push([box,wood,M4(w*.273*s,y+w*.21,face,w*.714,.23,.21,0,0,-s*.64)])
- }
- const nw=Math.max(2,Math.floor(w/2.4));
- for(const side of [-1,1]){
-  const face=side*d*.5,mid=1+hh*.55;
-  for(let i=0;i<nw;i++){
-   const a=-w/2+(i+.5)*w/nw;
-   beam(a,mid,face+side*.04,1.31,1.5,.12);
-   lamps.push([box,'#fff2dc',M4(a,mid,face+side*.115,1.05,1.24,.035)]);
-   beam(a,mid,face+side*.15,.055,1.32,.05);
-   beam(a,mid+.08,face+side*.15,1.12,.06,.05);
-   beam(a,mid-.75,face+side*.13,1.56,.14,.36,honey);
-   beam(a,mid-.65,face+side*.21,1.49,.07,.22,snow);
-   for(const v of [-1,1])beam(a+v*.85,mid,face+side*.075,.32,1.38,.13,'#295051')
-  }
-  for(const a of [-1,1])beam(a*(w*.5-.08),1+hh/2,face,.24,hh,.28);
-  beam(0,hh+.89,face,w+.45,.24,.34);
-  beam(side*(w*.5+.58),hh+1,0,.24,.33,d+1.3);
-  beam(side*(w*.5+.58),hh+1.19,0,.42,.14,d+1.44,snow);
-  if(big)for(let i=0;i<24;i++){
-   const t=i/23;lamps.push([box,'#ffb642',M4((t-.5)*w,hh+.86-.33*Math.sin(t*PI*3),face+side*.26,.12,.145,.12)])
-  }
- }
- if(big){
-  const y=1+hh*.45;
-  beam(0,y,d/2+1,w+.6,.3,2);
-  beam(0,y+1.06,d/2+1.93,w+.65,.12,.19,honey);
-  beam(0,y+1.17,d/2+1.93,w+.64,.115,.22,snow);
-  for(let a=-w/2;a<=w/2;a+=.39)beam(a,y+.57,d/2+1.93,.15,.93,.12)
- }
- beam(w*.22,2.1+hh+w*.3,d*.2,1.02,.16,1.02,snow);
- g.add(new T.Mesh(mergeGeos(details),timberMat),new T.Mesh(mergeGeos(lamps),WINMAT));
- g.position.set(x,gh,z);g.rotation.y=rot;detailRanges.push([g,MOBILE?1160:1820]);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);addRect(x,z,(w+.4)/2,(d+.4)/2,rot,gh+1+hh+w*.42,.2);return g}// collider = stone base under the walls (since 1.7.26)
-
 const fleet={};
 const liftType=L=>L.kind==='tow'?'T-bar':L.kind==='cabin'?'Gondola':'Chairlift';
 // Vehicles since 1.8.3. Everything hangs from the cable: the origin is where the rider sits (chair, cabin) or stands (T-bar).
@@ -201,7 +135,7 @@ function towParts(){
 const reelParts=()=>[...gripParts(0),[new T.CylinderGeometry(.27,.27,.2,18),'#14635d',M4(0,-.42,0,1,1,1,0,0,PI/2)],[new T.CylinderGeometry(.3,.3,.035,18),'#0f4a46',M4(.11,-.42,0,1,1,1,0,0,PI/2)],[new T.CylinderGeometry(.3,.3,.035,18),'#0f4a46',M4(-.11,-.42,0,1,1,1,0,0,PI/2)],[new T.CylinderGeometry(.07,.07,.28,10),'#c9d0d5',M4(0,-.42,0,1,1,1,0,0,PI/2)],[new T.BoxGeometry(.1,.34,.1),'#59646c',M4(0,-.17,0)]];
 function makeFleet(){
  const glass=new T.MeshStandardMaterial({color:0x8fb6c6,roughness:.12,metalness:.55,transparent:true,opacity:.3,depthWrite:false,side:T.DoubleSide});
- const enamel=new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.2});
+ const enamel=Houses.surface(new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.2}),{wood:false});
  const rope=new T.CylinderGeometry(.021,.017,1,6).translate(0,.5,0);
  // far: cheaper shapes beyond FLEET_NEAR.
  const parts={chair:[[mergeGeos(chairParts()),enamel]],cabin:[[mergeGeos(cabinParts()),enamel],[shellGeo([[.84,1.285,1.205,5],[1.5,1.25,1.17,5],[2,1.19,1.11,5]],28,false),glass]],tow:[[mergeGeos(towParts()),enamel],[rope,MAT_STEEL],[mergeGeos(reelParts()),enamel]]},

@@ -23,7 +23,7 @@ function applyTOD(){const d=TOD[tod],e=d.el*PI/180,a=d.az*PI/180,w=WX.snow,st=WX
  scene.fog.color.copy(hor).lerp(lin('#adcaec'),dark?0:d.night?.16:.12);WX.fog=d.fog*lerp(1,3.2,w)*lerp(1,6.5,st);scene.fog.density=WX.fog;
  renderer.toneMappingExposure=d.exp;WINMAT.emissiveIntensity=d.win;SK.lamp.intensity=d.lamp;SPARK.value=(d.night?.4:1)*(1-.6*w);
  // Flying snow gets the light of the snow below it: sun and sky on the bright side, only the sky on the other.
- partU.uCol.value.setRGB(.94,.96,1);partU.uShade.value.copy(hemi.color).multiplyScalar(hemi.intensity*1.05);partU.uLit.value.copy(sun.color).multiplyScalar(sun.intensity*.5).add(partU.uShade.value)}
+ partU.uCol.value.setRGB(.94,.96,1);partU.uShade.value.copy(hemi.color).multiplyScalar(hemi.intensity*1.05);partU.uLit.value.copy(sun.color).multiplyScalar(sun.intensity*.5).add(partU.uShade.value);Houses.light()}
 let driftAcc=0;
 function updateWeather(dt){
  skyU.uT.value=(skyU.uT.value+dt*(1+3*WX.storm))%36000;

@@ -73,13 +73,12 @@ function vilGround(x,z,w,d,ry){let lo=1e9,hi=-1e9;const c=Math.cos(ry),s=Math.si
 
 // A building is drawn in local space: parts (timber colours), lamps (window glow) and lights (coloured, always lit).
 function vilBuild(x,z,w,d,ry,draw,top){
- const [lo,hi]=vilGround(x,z,w,d,ry),parts=[],lamps=[],lights=[],B=new T.BoxGeometry(1,1,1);
+ const [lo,hi]=vilGround(x,z,w,d,ry),out={parts:[],fine:[],glass:[],lights:[]},{parts,lights}=out,lamps=out.glass,B=Houses.B;
  const box=(px,py,pz,sx,sy,sz,col,r=0)=>parts.push([B,col,M4(px,py,pz,sx,sy,sz,r)]);
- const win=(px,py,pz,sx,sy,sz,r=0)=>lamps.push([B,'#fff2dc',M4(px,py,pz,sx,sy,sz,r)]);
+ const win=(px,py,pz,sx,sy,sz,r=0)=>lamps.push([B,'#fff2dc',M4(px,py,pz,sx,sy,sz,r),2]);
  const lit=(px,py,pz,s,col)=>lights.push([B,col,M4(px,py,pz,s,s,s)]);
- const h0=hi-lo+1.2;box(0,(h0-1)/2,0,w+.5,h0+1,d+.5,'#8f8a84');draw({box,win,lit,parts,h0,B});
- const g=new T.Group();g.add(new T.Mesh(mergeGeos(parts),timberMat));if(lamps.length)g.add(new T.Mesh(mergeGeos(lamps),WINMAT));if(lights.length)g.add(new T.Mesh(mergeGeos(lights),VIL.glow));
- g.position.set(x,lo,z);g.rotation.y=ry;g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);
+ const h0=hi-lo+1.2;box(0,(h0-1)/2,0,w+.5,h0+1,d+.5,'#8f8a84');draw({box,win,lit,parts,h0,B,out,wall:(side,half)=>Houses.facade(out,side,half)});
+ const g=Houses.raise(out,x,lo,z,ry,x*.013+z*.007);
  addRect(x,z,(w+.5)/2,(d+.5)/2,ry,lo+h0+top,.2);return g}
 
 // Snowy gable roof, ridge along local z; a dark eave board underneath shows the edge.
@@ -97,77 +96,134 @@ function vilSign(text,w,h,bg,fg){
  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.15,roughness:.6}));VIL.signs.push(m.material);return m}
 
 // ── Buildings ────────────────────────────────────────────────────────────────
+const spin=(x,z,ry,u,v)=>[x+u*Math.cos(ry)+v*Math.sin(ry),z-u*Math.sin(ry)+v*Math.cos(ry)];
+// Snow lies on everything that faces up, except where the wind took it.
+const snowOn=(col,k=.55)=>(x,y,z,ny)=>ny>k+.25*noise(x*1.7+y,z*1.7)?'#eef5fc':col;
 function vilChurch(x,z,ry){
- return vilBuild(x,z,10,18,ry,({box,win,lit,parts,h0})=>{
-  const H=8;box(0,h0+H/2,0,10,H,18,'#efe9de');vilRoof(parts,h0+H,11.4,19,5,0,'#f4f8fc');
-  for(const s of [-1,1])for(let i=0;i<4;i++){win(s*5.04,h0+4.4,-6+i*4,.1,3.2,1.2);box(s*5.06,h0+6.1,-6+i*4,.12,.5,1.5,'#c9b28a')}
-  // tower at the front (local -z): white shaft, clock, green onion dome with a golden cross
-  const tz=-11.3;box(0,h0+11,tz,4.6,22,4.6,'#f3ede2');box(0,h0+22.2,tz,5,.5,5,'#4b2b21');
-  for(const [a,b,r] of [[0,-2.33,0],[0,2.33,0],[-2.33,0,PI/2],[2.33,0,PI/2]]){box(a,h0+17,tz+b,2.2,2.2,.12,'#fbfbf7',r);box(a*1.03,h0+17.35,tz+b*1.03,.12,.9,.05,'#202020',r);box(a*1.03,h0+17,tz+b*1.03,.7,.12,.05,'#202020',r);
-   win(a*1.01,h0+20.4,tz+b*1.01,r?.1:1,1.6,r?1:.1)}
-  parts.push([new T.SphereGeometry(2.4,18,12),'#3f6b56',M4(0,h0+24.6,tz,1,1.25,1)]);
-  parts.push([new T.ConeGeometry(.9,3.4,12),'#3f6b56',M4(0,h0+28.2,tz)]);
-  box(0,h0+31,tz,.18,2.2,.18,'#d9b44a');box(0,h0+31.4,tz,1.1,.18,.18,'#d9b44a');
-  box(0,h0+1.7,tz-2.35,1.8,3.4,.2,'#4b2b21');lit(0,h0+3.8,tz-2.45,.25,'#ffd27a')
- },20)}
+ const g=vilBuild(x,z,10,18,ry,({box,lit,parts,h0,out,wall})=>{
+  const H=8,white='#efe8db',stone='#b9ad98',tz=-11.3,fine=out.fine,bit=(a,b,c,p,q,r,col)=>fine.push([Houses.B,col,M4(a,b,c,p,q,r)]);
+  box(0,h0+H/2,0,10,H,18,white);box(0,h0+.45,0,10.2,.9,18.2,'#a59c8e');box(0,h0+H-.15,0,10.3,.35,18.3,stone);
+  Houses.roof(parts,fine,h0+H,11.6,19.4,5.2,{wall:10,deep:18,col:white,seed:3,th:.46});
+  for(const side of [2,3]){const F=wall(side,5);for(let i=0;i<4;i++)F.arch(-6+i*4,h0+4.5,1.2,3.6,{frame:stone});
+   for(let i=0;i<5;i++){F.box(-8+i*4,h0+1.2,.25,.8,9.6,.5,white);F.box(-8+i*4,h0+6.1,.22,.84,.16,.5,'#f5fbff')}}
+  {const F=wall(0,9);F.arch(0,h0+5,1.6,4,{frame:stone});F.arch(0,h0+10,.9,1.6,{frame:stone,bars:1})}
+  // Tower at the front (local -z): plinth, cornices, corner stones, clocks, bell windows and a copper onion with a golden cross.
+  box(0,h0+11,tz,4.6,22,4.6,'#f3ede2');box(0,h0+.6,tz,4.9,1.2,4.9,'#a59c8e');
+  for(const y of [8.6,14.6,22.1]){box(0,h0+y,tz,5,.3,5,stone);box(0,h0+y+.2,tz,4.9,.1,4.9,'#f5fbff')}
+  for(const a of [-1,1])for(const b of [-1,1])for(let i=0;i<30;i++)bit(a*(2.32-(i%2)*.1),h0+1.6+i*.7,tz+b*(2.32-(1-i%2)*.1),.5+(i%2)*.2,.6,.5+(1-i%2)*.2,'#d5cab6');
+  const T4=[[0,0],[1,PI],[2,PI/2],[3,-PI/2]];
+  for(const [side,a] of T4){
+   const at=(u,y,n,m)=>M4(u*Math.cos(a)+(2.3+n)*Math.sin(a),h0+y,tz-u*Math.sin(a)+(2.3+n)*Math.cos(a),1,1,1,a).multiply(m),put=(geo,col,u,y,n,m,list=parts)=>list.push([geo,col,at(u,y,n,m)]);
+   const disc=(r,h)=>new T.CylinderGeometry(r,r,h,MOBILE?16:28),face=M4(0,0,0,1,1,1,0,PI/2);
+   put(disc(1.32,.12),'#2d3338',0,17.2,.04,face);put(disc(1.18,.14),'#fbf8ee',0,17.2,.06,face);
+   for(let i=0;i<12;i++){const t=i/12*TAU;put(Houses.B,'#23282c',Math.sin(t)*.98,17.2+Math.cos(t)*.98,.14,M4(0,0,0,.07,i%3?.16:.26,.03,0,0,-t),fine)}
+   put(Houses.B,'#23282c',.24,17.42,.16,M4(0,0,0,.1,.72,.04,0,0,-.85));put(Houses.B,'#23282c',-.12,17.7,.17,M4(0,0,0,.07,1.05,.04,0,0,.24));
+   const F=wall(side,2.3),q=F.m;// bell window: a dark round arch with slats
+   out.glass.push([new T.BoxGeometry(),'#fff2dc',at(0,20.2,.02,M4(0,0,0,1.2,1.9,.04)),2]);for(let i=0;i<6;i++)put(Houses.B,'#4d3524',0,19.45+i*.31,.09,M4(0,0,0,1.24,.06,.2,0,.5),fine);
+   for(const s of [-1,1])put(Houses.B,stone,s*.72,20.2,.05,M4(0,0,0,.22,2.2,.16));put(Houses.B,stone,0,21.35,.05,M4(0,0,0,1.8,.24,.18))
+  }
+  const onion=new T.LatheGeometry([[2.75,0],[2.6,.25],[2.2,.5],[2.25,.9],[2.55,1.6],[2.6,2.3],[2.3,3.2],[1.6,4.1],[.9,4.8],[.45,5.6],[.2,6.8],[.1,8]].map(p=>new T.Vector2(p[0],p[1])),MOBILE?12:22);
+  parts.push([onion,snowOn('#4c8069',.6),M4(0,h0+22.3,tz)],[new T.SphereGeometry(.26,10,8),'#d9b44a',M4(0,h0+30.4,tz)]);
+  box(0,h0+31.6,tz,.14,2.2,.14,'#d9b44a');box(0,h0+32,tz,1.1,.14,.14,'#d9b44a');
+  // Portal with steps and two lanterns.
+  const F={box:(u,y,n,a,b,c,col)=>box(-u,h0+y,tz-2.3-n,a,b,c,col)};
+  F.box(0,1.75,.06,2.5,3.5,.2,stone);F.box(0,3.6,.25,2.9,.22,.7,'#5b3a24');F.box(0,3.78,.25,2.8,.16,.66,'#f5fbff');for(const s of [-1,1]){F.box(s*.5,1.5,.16,.96,3,.12,'#6b3f24');for(const y of [.8,1.6,2.4])F.box(s*.5,y,.24,.7,.5,.04,'#4b2b1b');F.box(s*1.75,2.5,.2,.2,.36,.2,'#23282c');lit(s*1.75,h0+2.5,tz-2.64,.16,'#ffd27a')}
+  for(let i=0;i<4;i++)F.box(0,-.15-i*.3,.5+i*.3,3.4+i*.3,.3,1+i*.6,'#a59c8e')
+ },20);
+ Houses.spots.push([...spin(x,z,ry,0,-15.2),5,.9]);return g}
 
 function vilHotel(x,z,ry){
- const w=26,d=13;const g=vilBuild(x,z,w,d,ry,({box,win,lit,parts,h0})=>{
-  box(0,h0+1.8,0,w,3.6,d,'#ece4d4');box(0,h0+3.6+3.4,0,w,6.8,d,'#8a5a35');
-  vilRoof(parts,h0+10.4,d+2.2,w+2.2,4.6,PI/2);
-  for(const s of [-1,1]){const f=s*d/2;
-   for(let i=0;i<9;i++){const a=-w/2+(i+.5)*w/9;win(a,h0+1.9,f+s*.05,1.3,1.6,.1);for(const y of [5.1,8.4]){win(a,h0+y,f+s*.05,1.2,1.6,.1);box(a-.8,h0+y,f+s*.08,.3,1.7,.08,'#2f5a4a');box(a+.8,h0+y,f+s*.08,.3,1.7,.08,'#2f5a4a')}}
-   for(const y of [3.9,7.2]){box(0,h0+y,f+s*.9,w-.6,.2,1.8,'#5c3a22');box(0,h0+y+.6,f+s*1.75,w-.6,.9,.1,'#a25c32');box(0,h0+y+1.08,f+s*1.75,w-.5,.12,.2,'#f5fbff')}}
-  for(const s of [-1,1])for(let j=0;j<3;j++)win(s*w/2+s*.05,h0+(j?2+j*3.3:1.9),0,.1,1.5,1.2);
-  box(0,h0+3.9,-d/2-1.6,6,.3,3.2,'#4b2b21');for(const s of [-1,1])box(s*2.8,h0+1.9,-d/2-3,.25,3.8,.25,'#4b2b21');
-  box(0,h0+1.5,-d/2-.05,2.4,3,.1,'#3a2416');for(let i=0;i<20;i++){const t=i/19;lit((t-.5)*(w-1),h0+3.45-.25*Math.sin(t*PI*4),-d/2-.25,.14,['#ffb642','#ff5a5a','#7ad1ff','#b6ff7a'][i%4])}
+ const w=26,d=13;const g=vilBuild(x,z,w,d,ry,({box,lit,parts,h0,out,wall})=>{
+  const plaster='#ece4d4',wood='#8f5a33',dark='#4b2d1c',shut='#2f5a4a',fr='#f6f0e4';
+  box(0,h0+1.8,0,w,3.6,d,plaster);box(0,h0+.35,0,w+.2,.7,d+.2,'#9a948b');box(0,h0+3.6+3.4,0,w,6.8,d,wood);
+  Houses.roof(parts,out.fine,h0+10.4,d+2.8,w+2.4,4.8,{turn:PI/2,wall:d,deep:w,col:'#7d4c2a',seed:5,th:.5});
+  for(const side of [0,1]){const F=wall(side,d/2);
+   for(let i=0;i<9;i++){const a=-w/2+(i+.5)*w/9;if(side===0||i!==4)F.window(a,h0+1.95,1.35,1.6,{frame:fr,shut:null});for(const y of [5.2,8.5])F.window(a,h0+y,1.15,1.85,{frame:fr,shut:i%2?shut:null,snow:false})}
+   for(const y of [4,7.3])F.balcony(0,h0+y,w-.5,1.7,{wood:'#9a6238',dark});F.box(0,h0+3.6,.06,w+.1,.24,.16,dark);
+   for(let i=0;i<=9;i+=3)F.box(-w/2+i*w/9+(i?-.12:.12)*(i===9||!i),h0+7,.06,.26,6.8,.16,dark)}
+  for(const side of [2,3]){const F=wall(side,w/2);for(let j=0;j<3;j++)for(const u of [-4,0,4])F.window(u,h0+(j?2+j*3.3:1.95),1.15,1.6,{frame:fr,shut});
+   F.window(0,h0+12.1,1.6,1.5,{frame:fr,shut});F.box(0,h0+3.6,.06,d+.1,.24,.16,dark);for(const s of [-1,1])F.bit(s*2.9,h0+12,.06,.16,4.2,.1,dark,-s*.6)}
+  // Porch with posts, glazed double door, stairs, lanterns and a string of coloured lights.
+  const P=wall(1,d/2);P.box(0,h0+3.9,1.6,6.2,.3,3.4,dark);P.box(0,h0+4.16,1.6,6.1,.28,3.3,'#f3f8fd');for(const s of [-1,1]){P.box(s*2.8,h0+1.9,3,.28,3.8,.28,dark);P.bit(s*2.35,h0+3.35,3,.14,1.1,.14,dark,s*.8);P.lantern(s*1.95,h0+2.4);P.box(s*.62,h0+1.45,.08,1.18,2.9,.12,'#5b3520');P.glass(s*.62,h0+1.7,.16,.86,1.9,2);P.bit(s*.12,h0+1.4,.22,.06,.5,.08,'#d9b44a')}
+  for(let i=0;i<4;i++)P.box(0,h0-.15-i*.3,1+i*.3,5+i*.4,.3,2+i*.6,'#9a948b');
+  for(let i=0;i<40;i++){const t=i/39;lit((t-.5)*(w-1),h0+3.3-.25*Math.abs(Math.sin(t*PI*6)),-d/2-1.85,.11,['#ffb642','#ff5a5a','#7ad1ff','#b6ff7a'][i%4])}
+  for(const u of [-8,6])box(u,h0+13.6,2.4,1,3,1,'#8b857d'),box(u,h0+15.15,2.4,1.25,.1,1.25,'#50555a'),box(u,h0+15.3,2.4,1.16,.2,1.16,'#f5fbff')
  },8);
  const [lo,hi]=vilGround(x,z,w,d,ry),s=vilSign('HOTEL SUMMIT',9,1.6,'#13233a','#f5d58a'),hold=new T.Group();hold.add(s);
- hold.position.set(x,lo,z);hold.rotation.y=ry;s.position.set(0,hi-lo+1.2+4.65,-d/2-1.8);s.rotation.y=PI;scene.add(hold);return g}
+ hold.position.set(x,lo,z);hold.rotation.y=ry;s.position.set(0,hi-lo+1.2+5.2,-d/2-3.36);s.scale.setScalar(.72);s.rotation.y=PI;scene.add(hold);
+ Houses.spots.push([...spin(x,z,ry,0,-d/2-3),7,1],[...spin(x,z,ry,-8,-d/2-2),5,.45],[...spin(x,z,ry,8,-d/2-2),5,.45]);return g}
 
 function vilShop(x,z,ry){
- const w=13,d=9,g=vilBuild(x,z,w,d,ry,({box,win,lit,parts,h0})=>{
-  box(0,h0+2.4,0,w,4.8,d,'#d9cbb4');vilRoof(parts,h0+4.8,w+1.6,d+1.6,3.2);
-  win(-2.6,h0+1.9,-d/2-.05,5.4,2.6,.1);win(3.6,h0+1.9,-d/2-.05,3,2.6,.1);box(1.3,h0+1.5,-d/2-.06,1.6,3,.1,'#2a3a4a');
+ const w=13,d=9,g=vilBuild(x,z,w,d,ry,({box,parts,h0,out,wall})=>{
+  const dark='#4b2d1c';box(0,h0+2.4,0,w,4.8,d,'#d9cbb4');box(0,h0+.3,0,w+.2,.6,d+.2,'#9a948b');box(0,h0+4.1,0,w+.06,1.5,d+.06,'#8f5a33');
+  Houses.roof(parts,out.fine,h0+4.8,w+1.8,d+2.2,3.5,{wall:w,deep:d,col:'#7d4c2a',seed:8});
+  const F=wall(1,d/2);// shown from outside: u runs the other way round
+  F.window(2.6,h0+1.95,5.2,2.5,{frame:'#2a3a4a',mode:2,bars:0});F.window(-3.6,h0+1.95,2.9,2.5,{frame:'#2a3a4a',mode:2,bars:0});F.door(-1.2,h0+.05,1.25,2.6,{col:'#2a3a4a',frame:'#1d2a36'});
+  for(let i=0;i<5;i++){F.bit(.7+i*.95,h0+1.75,.1,.1,1.9,.05,['#ff6b1a','#2f80ff','#ffd23a','#e84393','#20c997'][i]);F.bit(.85+i*.95,h0+1.75,.1,.1,1.9,.05,['#ff6b1a','#2f80ff','#ffd23a','#e84393','#20c997'][i])}
+  F.box(0,h0+3.35,.75,w,.12,1.5,'#ff6b1a');F.box(0,h0+3.46,.75,w-.1,.14,1.45,'#f5fbff');F.lantern(-2.15,h0+2.4);
+  for(const s of [0,2,3]){const G=wall(s,s?w/2:d/2);for(const u of s?[-2.6,0,2.6]:[-4,0,4])G.window(u,h0+2.1,1.2,1.5,{frame:'#f3ede2',shut:'#3d5a73'})}
+  F.window(0,h0+6,1.5,1.2,{frame:'#f3ede2'});
   // ski rack outside, skis in bright colours
-  box(0,h0+.9,-d/2-1.6,8,.12,.12,'#3a2416');for(let i=0;i<14;i++)box(-3.6+i*.55,h0+1.1,-d/2-1.45,.12,2,.05,['#ff6b1a','#2f80ff','#ffd23a','#e84393','#20c997'][i%5],0);
-  for(const s of [-1,1])win(s*w/2+s*.05,h0+2.2,0,.1,1.6,2)
+  box(0,h0+.9,-d/2-1.9,8,.12,.12,dark);for(const s of [-1,1])box(s*3.9,h0+.3,-d/2-1.9,.14,1.6,.14,dark);for(let i=0;i<14;i++)box(-3.6+i*.55,h0+1.1,-d/2-1.75,.1,1.9,.04,['#ff6b1a','#2f80ff','#ffd23a','#e84393','#20c997'][i%5],0);
+  for(let i=0;i<3;i++)F.box(-1.2,h0-.15-i*.3,.5+i*.25,2.2,.3,1+i*.5,'#9a948b')
  },4);
  const [lo,hi]=vilGround(x,z,w,d,ry),s=vilSign('SKI RENTAL',7,1.3,'#ff6b1a','#ffffff'),hold=new T.Group();hold.add(s);
- hold.position.set(x,lo,z);hold.rotation.y=ry;s.position.set(0,hi-lo+1.2+4.2,-d/2-.12);s.rotation.y=PI;scene.add(hold);return g}
+ hold.position.set(x,lo,z);hold.rotation.y=ry;s.position.set(0,hi-lo+1.2+4.2,-d/2-.16);s.rotation.y=PI;scene.add(hold);
+ Houses.spots.push([...spin(x,z,ry,-2.6,-d/2-2),5.5,.9],[...spin(x,z,ry,3.4,-d/2-2),4.5,.8]);return g}
 
 // Market stall: wooden booth, glowing counter, striped roof in its own colour.
-function vilStall(parts,lamps,lights,x,y,z,ry,col){
- const B=new T.BoxGeometry(1,1,1),W=M4(x,y,z,1,1,1,ry),L=(u,h,v,sx=1,sy=1,sz=1,rx=0)=>W.clone().multiply(M4(u,h,v,sx,sy,sz,0,rx));
+function vilStall(parts,lamps,lights,x,y,z,ry,col,no=0){
+ const B=Houses.B,W=M4(x,y,z,1,1,1,ry),L=(u,h,v,sx=1,sy=1,sz=1,rx=0)=>W.clone().multiply(M4(u,h,v,sx,sy,sz,0,rx));
  const box=(u,h,v,sx,sy,sz,cl,rx=0)=>parts.push([B,cl,L(u,h,v,sx,sy,sz,rx)]);
- box(0,1,0,3.2,2,2.2,'#7a4e2d');box(0,1.15,-1.15,3.2,.12,.5,'#a25c32');
- for(const u of [-1.5,1.5])for(const v of [-1,1])box(u,1.9,v,.14,1.8,.14,'#5c3a22');
- for(let i=0;i<6;i++){box(-1.5+(i+.5)*.533,3.05,-.62,.533,.12,1.5,i%2?'#ffffff':col,.5);box(-1.5+(i+.5)*.533,3.05,.62,.533,.12,1.5,i%2?'#ffffff':col,-.5)}
- lamps.push([B,'#fff2dc',L(0,1.45,-1.12,2.6,.5,.06)]);
- for(let i=0;i<9;i++)lights.push([B,['#ffb642','#ff5a5a','#7ad1ff'][i%3],L(-1.6+i*.4,2.75-.15*Math.sin(i/8*PI*2),-1.4,.11,.11,.11)]);
+ box(0,.5,0,3.2,1,2.2,'#8f5a33');box(0,1.7,.95,3.2,1.6,.14,'#7a4b2b');for(const u of [-1.55,1.55])box(u,1.7,.35,.1,1.6,1.2,'#7a4b2b');box(0,1.06,-1.1,3.4,.1,.6,'#b57a45');
+ for(const u of [-1.5,1.5])for(const v of [-1,1])box(u,1.4,v,.14,2.8,.14,'#5c3a22');
+ for(let i=0;i<8;i++)for(const s of [-1,1]){box(-1.6+(i+.5)*.4,3.05,s*.66,.4,.07,1.6,i%2?'#f6f1e6':col,-s*.5);box(-1.6+(i+.5)*.4,2.6,s*1.38,.4,.26,.05,i%2?'#f6f1e6':col)}
+ for(const s of [-1,1])box(0,3.2,s*.5,3.1,.16,1.15,'#f3f8fd',-s*.5);
+ // Goods on the counter: mugs, gingerbread, baubles, candles.
+ for(let i=0;i<9;i++){const c=[['#c43b2e','#f2e6cf','#2f5a4a'],['#a5622d','#8a4a20','#f2e6cf'],['#d9b44a','#c43b2e','#2f80d0']][no%3][i%3],u=-1.3+i*.325;no%3===2?parts.push([new T.SphereGeometry(.11,8,6),c,L(u,1.23,-1.1)]):box(u,1.2,-1.1,.16,.2,.16,c);box(u,1.75+(i%2)*.1,.8,.2,.3,.12,c)}
+ lamps.push([B,'#fff2dc',L(0,2.5,0,1.8,.08,.5),0]);
+ for(let i=0;i<13;i++)lights.push([B,['#ffb642','#ff5a5a','#7ad1ff'][i%3],L(-1.6+i*.267,2.42-.1*Math.abs(Math.sin(i/12*PI*3)),-1.44,.08,.08,.08)]);
+ Houses.spots.push([x-Math.sin(ry)*1.9,z-Math.cos(ry)*1.9,3.8,1]);
  addRect(x,z,1.7,1.25,ry,y+3.4,.2)}
+
+// Christmas fir: tiers of drooping branches with snow on their tips.
+function vilFir(parts,x,y,z,h,r0){
+ const N=MOBILE?9:14,n=MOBILE?18:30,dark=['#1d4630','#23523a','#1a3f2b'];
+ for(let t=0;t<N;t++){const f=t/(N-1),r=r0*(1-f*.93)+.12,top=y+h*(.17+.83*f)+.5*(1-f),P=[];
+  for(let j=0;j<n;j++){const a=(j+t*.5)/n*TAU,b=(j+1+t*.5)/n*TAU,len=q=>r*(.86+.2*Math.abs(Math.sin(q*7.7+t*3.1))+.1*Math.sin(q*3+t)),m=(a+b)/2,ra=len(a)*.8,rb=len(b)*.8,rm=len(m)*1.06,dr=.42*r+.18;
+   const p=(q,d,k)=>[x+Math.cos(q)*d,top-dr*k,z+Math.sin(q)*d],c=[x,top+.25,z],A=p(a,ra,.8),Bq=p(b,rb,.8),M=p(m,rm,1.12);P.push(...c,...M,...A,...c,...Bq,...M,...c,...A,...M,...c,...M,...Bq)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.computeVertexNormals();
+  parts.push([g,(px,py,pz,ny)=>{const d=Math.hypot(px-x,pz-z)/r;return ny>.1&&d>.55&&noise(px*2.3+t,pz*2.3)>-.12?'#e6eff7':dark[t%3]},null])}
+ parts.push([new T.CylinderGeometry(.22,.34,h*.3,9),'#4b2b21',M4(x,y+h*.12,z)])}
 
 // The square: Christmas tree in the middle, stalls in a ring, benches and lamps.
 function vilMarket(cx,cz){
  const parts=[],lamps=[],lights=[],B=new T.BoxGeometry(1,1,1),y0=hAt(cx,cz);
- for(let i=0;i<5;i++){const r=3.6-i*.62,h=2.6;parts.push([new T.ConeGeometry(r,h,14),'#1f4a32',M4(cx,y0+1.6+i*1.55+h/2,cz)])}
- parts.push([B,'#4b2b21',M4(cx,y0+.8,cz,.6,1.6,.6)]);parts.push([new T.OctahedronGeometry(.55),'#ffd23a',M4(cx,y0+10.5,cz)]);
- for(let i=0;i<70;i++){const t=i/70,a=i*2.4,r=3.4*(1-t*.9)+.05,h=1.9+t*7.6;lights.push([B,['#ffd23a','#ff5a5a','#7ad1ff','#ffffff','#ff9de2'][i%5],M4(cx+Math.cos(a)*r,y0+h,cz+Math.sin(a)*r,.16,.16,.16)])}
- lights.push([new T.OctahedronGeometry(.4),'#fff3a0',M4(cx,y0+10.5,cz)]);
+ vilFir(parts,cx,y0+.35,cz,10,3.7);parts.push([new T.CylinderGeometry(1.5,1.7,.55,12),'#8b867f',M4(cx,y0+.2,cz)],[new T.CylinderGeometry(1.4,1.48,.14,12),'#f3f8fd',M4(cx,y0+.53,cz)]);
+ for(let i=0;i<(MOBILE?80:150);i++){const t=i/(MOBILE?80:150),a=i*2.4,r=3.95*(1-t*.94)+.06,h=1.35+t*8.6;lights.push([B,['#ffd23a','#ff5a5a','#7ad1ff','#fff1c9','#ffb642'][i%5],M4(cx+Math.cos(a)*r,y0+h,cz+Math.sin(a)*r,.12,.12,.12)])}
+ {const s=new T.Shape();for(let i=0;i<10;i++){const a=i/10*TAU,r=i%2?.3:.72;s[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r)}lights.push([new T.ExtrudeGeometry(s,{depth:.14,bevelEnabled:false}),'#ffdf7a',M4(cx,y0+10.9,cz,1,1,1,.7)])}
+ // Strings of bulbs from the tree out to the lamps round the square, high above everybody's head.
+ for(const deg of [-110,-70,70,110,0,180]){const a=deg*PI/180,ex=cx+Math.cos(a)*19.5,ez=cz+Math.sin(a)*19.5,ey=hAt(ex,ez)+(deg%180?4.4:5.6),n=MOBILE?14:30;
+  if(!(deg%180)){parts.push([new T.CylinderGeometry(.06,.09,5.8,8),'#23282c',M4(ex,ey-2.8,ez)]);addCol(ex,ez,.2,ey)}
+  let last=null;for(let i=0;i<=n;i++){const t=i/n,p=[lerp(cx+Math.cos(a)*.7,ex,t),lerp(y0+8.6,ey,t)-2.1*Math.sin(t*PI)*(1-.3*t),lerp(cz+Math.sin(a)*.7,ez,t)];if(last)parts.push(rod(last,p,.012,'#23282c',3));last=p;if(i&&i<n)lights.push([B,'#ffcf7a',M4(p[0],p[1]-.08,p[2],.09,.13,.09)])}}
+ Houses.spots.push([cx,cz,9,.9]);
  addCol(cx,cz,2.4,y0+11);
  const cols=['#d63a3a','#2f80ff','#1f9d55','#d63a3a','#f0a020','#8e44ad'];
- [-30,10,50,130,170,210].forEach((deg,i)=>{const a=deg*PI/180,x=cx+Math.cos(a)*13.5,z=cz+Math.sin(a)*13.5;vilStall(parts,lamps,lights,x,hAt(x,z),z,Math.atan2(x-cx,z-cz),cols[i])});
+ [-30,10,50,130,170,210].forEach((deg,i)=>{const a=deg*PI/180,x=cx+Math.cos(a)*13.5,z=cz+Math.sin(a)*13.5;vilStall(parts,lamps,lights,x,hAt(x,z),z,Math.atan2(x-cx,z-cz),cols[i],i)});
  for(const deg of [-60,30,150,240]){const a=deg*PI/180,x=cx+Math.cos(a)*8,z=cz+Math.sin(a)*8,y=hAt(x,z),ry=Math.atan2(x-cx,z-cz);
   parts.push([B,'#5c3a22',M4(x,y+.45,z,1.8,.1,.5,ry)],[B,'#5c3a22',M4(x+Math.sin(ry)*.22,y+.75,z+Math.cos(ry)*.22,1.8,.45,.08,ry)],[B,'#2b2f33',M4(x,y+.2,z,1.6,.4,.3,ry)])}
- const m=new T.Group();m.add(new T.Mesh(mergeGeos(parts),timberMat),new T.Mesh(mergeGeos(lamps),WINMAT),new T.Mesh(mergeGeos(lights),VIL.glow));m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(m)}
+ const m=new T.Group();m.add(new T.Mesh(mergeGeos(parts),Houses.mat),Houses.panes(lamps),new T.Mesh(mergeGeos(lights),VIL.glow));m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(m)}
 
 // Street lamps: dark iron post, arm and a warm lantern; every lamp is also a slim collider.
 function vilLamps(list){
  const parts=[],lamps=[],B=new T.BoxGeometry(1,1,1);
  for(const [x,z,ry] of list){const y=hAt(x,z),c=Math.cos(ry),s=Math.sin(ry);
-  parts.push([B,'#2b2f33',M4(x,y+2.1,z,.16,4.2,.16)],[B,'#2b2f33',M4(x+s*.45,y+4.15,z+c*.45,.1,.1,.9,ry)],[B,'#2b2f33',M4(x+s*.85,y+3.95,z+c*.85,.42,.08,.42,ry)]);
-  lamps.push([B,'#fff2dc',M4(x+s*.85,y+3.7,z+c*.85,.32,.42,.32,ry)]);addCol(x,z,.22,y+4.3)}
- const g=new T.Group();g.add(new T.Mesh(mergeGeos(parts),timberMat),new T.Mesh(mergeGeos(lamps),WINMAT));g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g)}
+  const iron='#262b30',X=x+s*.9,Z=z+c*.9;
+  parts.push([new T.CylinderGeometry(.06,.09,4.2,8),iron,M4(x,y+2.1,z)],[new T.CylinderGeometry(.15,.19,.9,8),iron,M4(x,y+.4,z)],[new T.CylinderGeometry(.11,.11,.08,8),iron,M4(x,y+3.1,z)]);
+  let last=[x,y+3.9,z];for(const [o,h] of [[.12,4.2],[.36,4.4],[.66,4.4],[.9,4.22]]){const p=[x+s*o,y+h,z+c*o];parts.push(rod(last,p,.035,iron,5));last=p}
+  parts.push([new T.CylinderGeometry(.06,.3,.2,6),iron,M4(X,y+4.12,Z)],[new T.CylinderGeometry(.05,.27,.13,6),'#f3f8fd',M4(X,y+4.24,Z)],[new T.CylinderGeometry(.12,.08,.07,6),iron,M4(X,y+3.58,Z)]);
+  lamps.push([new T.CylinderGeometry(.21,.13,.4,6),'#fff2dc',M4(X,y+3.82,Z),0]);addCol(x,z,.22,y+4.3);Houses.spots.push([X,Z,7,1])}
+ const g=new T.Group();g.add(new T.Mesh(mergeGeos(parts),Houses.mat),Houses.panes(lamps));g.children[0].castShadow=true;scene.add(g)}
 
 // Lamps along a street every `step` metres, alternating sides, the lantern reaching over the road.
 function vilLampRow(S,w,step,out){let acc=0,side=1;

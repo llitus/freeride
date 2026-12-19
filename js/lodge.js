@@ -16,7 +16,8 @@ const Lodge=(()=>{
  const sayIn=(en,de)=>LANG==='de'?de:en;
  function outside(){
   floor=hAt(X,front);let stackY=8;
-  const g=vilBuild(X,Z,14,10,0,({box,win,lit,parts,h0,B})=>{
+  const g=vilBuild(X,Z,14,10,0,({box,win,lit,parts,h0,B,wall})=>{
+   {const F=wall(0,5);for(const u of [-4.8,-1.6,1.6,4.8])F.window(u,h0+2.3,1.3,1.6,{frame:'#efe6d6',shut:'#2f5a4a'});F.window(0,h0+6,1.5,1.3,{frame:'#efe6d6'});F.box(0,h0+.5,.05,14.1,.2,.14,'#3f231c');F.box(0,h0+4.1,.05,14.1,.2,.14,'#3f231c')}
    const base=floor-vilGround(X,Z,14,10,0)[0];
    box(0,h0+2.34,0,14,4.7,10,'#683a26');
    for(let j=0;j<20;j++)box(0,h0+.12+j*.23,-5.015,14,.212,.08,j%3?'#8f5030':'#a05f39');
