@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.20','version');
+test(VERSION==='1.8.21','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -53,7 +53,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  test(Gloss.copy(sledModel.body).onBeforeCompile===sledModel.body.onBeforeCompile,'paint keeps its finish on other riders');
  test(sledModel.skids.length===2&&[sledModel.bars,sledModel.tread,sledModel.screen,sledModel.glow].every(Boolean),'snowmobile parts');
 }
-{ // Land without seams, calm runs (1.8.20).
+{ // Land without seams, calm runs (1.8.21).
  test(HG.every(Number.isFinite),'ground is finite');
  // Places where older versions left a step of 4 to 7 m across a few metres.
  const jump=(x,z,dx,dz)=>{let m=0;for(let d=-12;d<12;d+=1.5){const s=[0,4,8].map(q=>gridH(x+dx*(d+q),z+dz*(d+q)));m=Math.max(m,Math.abs(s[0]+s[2]-2*s[1]))}return m};
@@ -64,7 +64,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  for(const p of runs)for(const s of p.swells){const c=pisteAt(p,s),f=FEATS.find(q=>q.kind==='roller'&&Math.hypot(q.cx-c.x,q.cz-c.z)<2),fn=f.fn,a=pass(p,s);f.fn=()=>0;const b=pass(p,s);f.fn=fn;if(a.fall>b.fall)falls++;high=Math.max(high,(a.air-b.air)/60)}
  gear.board=b0;test(!falls&&high<.7,'swells ride clean, extra flight '+high.toFixed(2)+' s')
 }
-{ // Under the skis (1.8.20): powder gives way, runs and streets do not; two skis always leave two separate tracks.
+{ // Under the skis (1.8.21): powder gives way, runs and streets do not; two skis always leave two separate tracks.
  const spot=PISTES.filter(p=>!p.natural).flatMap(p=>[40,80,120].map(s=>pisteAt(p,Math.min(s,p.L*.5)))).filter(a=>groomAt(a.x,a.z)>.9);
  test(spot.length>40&&spot.every(a=>Powder.depth(a.x,a.z)<.1&&Powder.stone(a.x,a.z)<.1),'runs are firm and free of rock');
  const s=streetLines.filter(q=>q.w>5),on=s.filter(q=>Powder.road((q.a[0]+q.b[0])/2,(q.a[1]+q.b[1])/2,0)>.03).length;test(on/s.length>.97,'skis and boots stand on the street');
@@ -76,6 +76,19 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  const turn=ride(...field,14,['KeyA'],1.4),stop=ride(...field,14,['KeyS'],1);test(!turn.merged&&!stop.merged,'two ski tracks in powder');
  const a=pisteAt(PISTES[0],60),y=Math.atan2(a.dx,a.dz),firm=ride(a.x,a.z,y,14,['KeyD'],1.2),brake=ride(a.x,a.z,y,14,['KeyS'],1);test(firm.hi<.08&&!firm.merged&&!brake.merged,'two ski tracks on the run, no sinking in');
  gear.board=keepG;trackReset('me');teleport(a.x,a.z,y)
+}
+{ // The village since 1.8.21: one closed place, every house level on the ground, nobody in anybody's way.
+ const H=vilPlan().homes,fall=H.map(h=>{const [lo,hi]=vilGround(h.x,h.z,h.w,h.d,h.rot);return hi-lo}),next=H.map(h=>Math.min(...H.filter(q=>q!==h).map(q=>Math.hypot(q.x-h.x,q.z-h.z))));
+ test(H.length>38&&Math.max(...fall)<1,'houses on level ground, worst '+Math.max(...fall).toFixed(2)+' m');
+ test(Math.max(...next)<34&&Math.min(...next)>16,'no lonely house, none too close: '+Math.min(...next).toFixed(0)+' to '+Math.max(...next).toFixed(0)+' m');
+ test(H.every(h=>roadInfo(h.x,h.z).e>h.d/2+1&&solidNear(h.x,h.z,0)&&EDGE[vIdx(h.x,h.z)]>20),'houses beside streets and runs');
+ const s=roadInfo(...VIL.sq).e;let slope=0;for(let a=0;a<12;a++)slope=Math.max(slope,Math.abs(hAt(VIL.sq[0]+13.5*Math.cos(a),VIL.sq[1]+13.5*Math.sin(a))-hAt(...VIL.sq)));test(s<0&&slope<1.2,'market on level ground '+slope.toFixed(2)+' m')
+}
+{ // Stairs reach the snow on any slope; the mountain huts stand on gentle ground.
+ let ok=true;for(const drop of [0,.15,.3,.5]){const g=(u,v)=>-.4-drop*v,b=[];Houses.stairs((x,y,z,w,h,d,c)=>{if(h>.1&&w>1)b.push([y-h/2,y+h/2,z-d/2,z+d/2])},g,0,1,0,2);
+  for(const q of b)ok=ok&&q[0]<g(0,q[3])-.2;const last=b[b.length-1];ok=ok&&last[1]-g(0,last[3])<.32}
+ test(ok,'stairs reach the ground on every slope');
+ const fall=HUTS.map(([x,z,w,d,h,r])=>{const [lo,hi]=vilGround(x,z,w,d,r);return hi-lo});test(HUTS.every(h=>solidNear(h[0],h[1],0))&&Math.max(...fall)<(MOBILE?4:3.2),'mountain huts on gentle ground '+fall.map(v=>v.toFixed(1)))
 }
 { // Houses: every pane knows its place on the glass, lamps light the snow only in the dark, nothing new stands on a run.
  let glass=0,bad=0;scene.traverse(o=>{if(o.isMesh&&o.material===WINMAT){glass++;const w=o.geometry.attributes.aWin;if(!w||w.count!==o.geometry.attributes.position.count||!w.array.every(Number.isFinite))bad++}});

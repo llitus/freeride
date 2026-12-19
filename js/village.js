@@ -1,5 +1,5 @@
 // Freeride · Village update (1.7.28): main street, side streets and a net of narrow paths, village square with Christmas market,
-// church, hotel, ski rental, inn and new chalets south of the old houses. The old houses stay where they were.
+// church, hotel, ski rental and chalets. Since 1.8.21 all houses follow one plan (vilPlan) and stand on level ground (levelVillage).
 // Everything coloured is merged into a few meshes; window glow uses WINMAT so it follows the time of day.
 const VIL={glow:new T.MeshBasicMaterial({vertexColors:true}),sq:[40,1000],signs:[],streets:[]};
 
@@ -8,20 +8,72 @@ function vilUp(g){g.computeVertexNormals();if(g.attributes.normal.getY(g.attribu
 // One street or path of the village net: bends are rounded with a spline. kind 0 = asphalt street, 1 = narrow path.
 // vilSurface() draws them all together as one surface, so snow banks only lie where no other street runs (since 1.8.7).
 const streetLines=[],streetBins=new Map(),SBIN=16,SREACH=7;
-function vilRoad(ctrl,w,kind=0){
- const S=[],at=i=>ctrl[clamp(i,0,ctrl.length-1)],id=VIL.streets.length;
+function vilLine(ctrl){
+ const S=[],at=i=>ctrl[clamp(i,0,ctrl.length-1)];
  for(let i=0;i<ctrl.length-1;i++){
   const [a,b,c,d]=[at(i-1),at(i),at(i+1),at(i+2)],n=Math.max(1,Math.round(Math.hypot(c[0]-b[0],c[1]-b[1])/1.8));
   for(let k=0;k<n+(i===ctrl.length-2);k++){const t=k/n;
    S.push([0,1].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t)))}}
- VIL.streets.push({S,w,kind});
+ return S
+}
+function vilRoad(S,w,kind=0){
+ const id=VIL.streets.length;VIL.streets.push({S,w,kind});
  for(let i=1;i<S.length;i++){
   const a=S[i-1],b=S[i],seg={a,b,w,id,kind},r=w/2+SREACH;streetLines.push(seg);
   for(let p=Math.floor((Math.min(a[0],b[0])-r)/SBIN);p<=Math.floor((Math.max(a[0],b[0])+r)/SBIN);p++)
    for(let q=Math.floor((Math.min(a[1],b[1])-r)/SBIN);q<=Math.floor((Math.max(a[1],b[1])+r)/SBIN);q++){
     const key=p*4096+q,l=streetBins.get(key);l?l.push(seg):streetBins.set(key,[seg])}
  }
- return S
+}
+// ── Plan ─────────────────────────────────────────────────────────────────────
+// The village as one closed place since 1.8.21: house beside house on both sides of the main street, a ring of lanes round
+// church, square and hotel. Streets come first, houses line up along them with their door to the street.
+const VDIM=[[8.6,7.4,5.4],[9.4,7.2,5.7],[8,8.4,5.2],[9.9,7.8,5.1],[8,7.8,4.7],[9.4,7.1,5.9],[7.8,6.6,4.7],[8.8,7,5.4],[9.6,6.9,5.8],[9.1,8.6,5.8],[7.4,7.4,5.6],[10.1,8.2,5.5],[8.7,7.2,4.4],[9.2,7.6,5.3]];
+// The two huts on the mountain stand on the flattest spot beside their old place, door towards the level side (since 1.8.21).
+const HUTS=[[-6,-256,16,11,6,PI*1.75,true],[-332,-68,12,9,5,PI*1.5,true]];
+function vilPlan(){
+ if(VIL.plan)return VIL.plan;
+ const roads=[],homes=[],road=(pts,w,lamp=0)=>{const r={S:vilLine(pts),w,lamp};roads.push(r);return r};
+ const main=road([[-174,962],[-150,962],[-90,966],[-20,964],[40,968],[110,964],[180,961],[250,964],[320,958],[358,954]],8,26);
+ // To the three lifts.
+ road([[-139,963],[-136,942],[-132,920],[-136,898],[-143,876],[-141,856]],5,30);
+ road([[110,964],[114,942],[113,920],[107,898],[109,874],[107,848]],5,30);
+ road([[344,956],[349,936],[347,914],[339,892],[342,868],[353,848]],5,30);
+ // South of the square, with a turning place at its end.
+ const south=road([[40,1014],[42,1034],[47,1056],[49,1078],[52,1099]],6.5,28);road([[40,967],[40,986]],7);road([[51.8,1098],[52.2,1100]],15);
+ // Lanes: round the church, round the hotel and round the southern houses.
+ const church=road([[24,1003],[7,1005],[-10,1010],[-23,1022],[-39,1030],[-57,1031],[-72,1025],[-79,1011],[-76,995],[-71,981],[-74,966]],3.4,32);road([[-38,966],[-41,977],[-42,989]],3);
+ const hotel=road([[56,1003],[74,1008],[92,1015],[110,1020],[128,1020],[145,1015],[153,1001],[152,983],[157,963]],3.4,32);
+ const west=road([[-23,1022],[-19,1038],[-8,1053],[10,1061],[30,1064],[47,1063]],3,34),east=road([[111,1020],[108,1036],[101,1051],[87,1060],[68,1063],[48,1063]],3,34);
+ // One house beside a street: near says where, side which side (+1: right hand of the drawing direction).
+ const put=(r,near,side,big)=>{
+  let i=0,b=1e9;r.S.forEach((p,k)=>{const d=Math.hypot(p[0]-near[0],p[1]-near[1]);if(d<b){b=d;i=k}});
+  const p=r.S[i],a=r.S[Math.max(0,i-4)],q=r.S[Math.min(r.S.length-1,i+4)],l=Math.hypot(q[0]-a[0],q[1]-a[1]),nx=-(q[1]-a[1])/l*side,nz=(q[0]-a[0])/l*side;
+  const k=homes.length,[w,d,h]=big?[14,10,6]:VDIM[(k*5)%VDIM.length],back=r.w/2+4.1+1.1*noise(k*1.7,3.1)+(big?1:0)+d/2;
+  homes.push({x:p[0]+nx*back,z:p[1]+nz*back,w,d,h,rot:Math.atan2(-nx,-nz)+.07*noise(k*2.3,8.8),big:!!big,street:p})};
+ for(const x of [-158,-118,-97.5,-77,-56.5,-35.5,-14.5,6.5,28,66,88,134,157,180,203,226,249,273,297,321])put(main,[x,964],-1);
+ for(const x of [-161,-138,-91,-12,74,96,174])put(main,[x,964],1);put(main,[198,962],1,true);for(const x of [223,247,272,297,322])put(main,[x,960],1);
+ for(const z of [1041,1084])for(const s of [-1,1])put(south,[46,z],s);
+ put(west,[-2,1057],-1);put(west,[8,1060],1);put(church,[-42,1031],-1);put(church,[-65,1029],-1);
+ put(hotel,[84,1012],1);put(hotel,[131,1020],1);put(east,[96,1055],-1);put(east,[106,1041],-1);
+ return VIL.plan={roads,homes}
+}
+// Level ground for square and houses: every building gets a flat bed between its slope and its street, softly joined to the hill.
+function levelVillage(){
+ const {roads,homes}=vilPlan(),[cx,cz]=VIL.sq,H=HG.slice(),old=(x,z)=>bil(H,x,z),y0=old(cx,cz),gx=(old(cx+14,cz)-old(cx-14,cz))/28,gz=(old(cx,cz+14)-old(cx,cz-14))/28;
+ const beds=[...homes.map(h=>({...h,w:h.w+1,d:h.d+1})),{x:-42,z:1005,w:11,d:25,rot:0,street:[-42,991]},{x:126,z:1001,w:27,d:14,rot:0,street:[126,964]},{x:-112,z:987,w:14,d:10,rot:0,street:[-112,965]}];
+ for(const b of beds){const c=Math.cos(b.rot),s=Math.sin(b.rot);let sum=0,n=0;for(const u of [-.5,-.25,0,.25,.5])for(const v of [-.5,-.25,0,.25,.5]){sum+=old(b.x+u*b.w*c+v*b.d*s,b.z-u*b.w*s+v*b.d*c);n++}
+  b.y=lerp(sum/n,old(...b.street),.3);b.c=c;b.s=s}
+ const way=(x,z)=>{let e=99;for(const r of roads)for(let i=0;i<r.S.length;i+=2){const d=Math.hypot(x-r.S[i][0],z-r.S[i][1])-r.w/2;if(d<e)e=d}return e};
+ for(let j=Math.floor(gxOf(860));j<=gxOf(1130);j++)for(let i=Math.floor(gxOf(-220));i<=gxOf(380);i++){
+  const v=j*NV+i,x=axis[i],z=axis[j],r=Math.hypot(x-cx,z-cz);let h=H[v];
+  const q=1-sstep(20.5,36,r);if(q>0)h=lerp(h,y0+.36*(gx*(x-cx)+gz*(z-cz)),q);
+  let W=0,Y=0,top=0;
+  for(const b of beds){const dx=x-b.x,dz=z-b.z;if(Math.abs(dx)>30||Math.abs(dz)>30)continue;
+   const u=Math.abs(dx*b.c-dz*b.s)-b.w/2,t=Math.abs(dx*b.s+dz*b.c)-b.d/2,d=Math.hypot(Math.max(0,u),Math.max(0,t))-2.2,w=1-sstep(0,7.5,d);if(w>0){W+=w*w;Y+=w*w*b.y;top=Math.max(top,w)}}
+  // The streets keep their slope; only close to a building they give a little.
+  if(W>0)h=lerp(h,Y/W,top*lerp(.25,1,sstep(0,3.2,way(x,z))));
+  HG[v]=h}
 }
 // Everything about the asphalt at one point: e = metres to its edge (negative on it), lat = place across the street (0 middle, 1 edge),
 // ruts = how clearly wheel tracks show (none at crossings), path = share of narrow path.
@@ -72,12 +124,14 @@ function vilGround(x,z,w,d,ry){let lo=1e9,hi=-1e9;const c=Math.cos(ry),s=Math.si
  for(const u of [-.5,-.25,0,.25,.5])for(const v of [-.5,-.25,0,.25,.5]){const px=x+u*w*c+v*d*s,pz=z-u*w*s+v*d*c,h=hAt(px,pz);lo=Math.min(lo,h);hi=Math.max(hi,h)}return[lo,hi]}
 
 // A building is drawn in local space: parts (timber colours), lamps (window glow) and lights (coloured, always lit).
+const VPLINTH=.8; // height of the ground floor above the highest ground
 function vilBuild(x,z,w,d,ry,draw,top){
- const [lo,hi]=vilGround(x,z,w,d,ry),out={parts:[],fine:[],glass:[],lights:[]},{parts,lights}=out,lamps=out.glass,B=Houses.B;
+ const [lo,hi]=vilGround(x,z,w,d,ry),out={parts:[],fine:[],glass:[],lights:[]},{parts,lights}=out,lamps=out.glass,B=Houses.B,
+  ground=(u,v)=>hAt(...spin(x,z,ry,u,v))-lo,stairs=(u,top,v0,w,o)=>Houses.stairs((a,b,c,p,q,r,col,rx=0)=>parts.push([B,col,M4(a,b,c,p,q,r,0,rx)]),ground,u,top,v0,w,{dir:-1,...o});
  const box=(px,py,pz,sx,sy,sz,col,r=0)=>parts.push([B,col,M4(px,py,pz,sx,sy,sz,r)]);
  const win=(px,py,pz,sx,sy,sz,r=0)=>lamps.push([B,'#fff2dc',M4(px,py,pz,sx,sy,sz,r),2]);
  const lit=(px,py,pz,s,col)=>lights.push([B,col,M4(px,py,pz,s,s,s)]);
- const h0=hi-lo+1.2;box(0,(h0-1)/2,0,w+.5,h0+1,d+.5,'#8f8a84');draw({box,win,lit,parts,h0,B,out,wall:(side,half)=>Houses.facade(out,side,half)});
+ const h0=hi-lo+VPLINTH;box(0,(h0-1)/2,0,w+.5,h0+1,d+.5,'#8f8a84');draw({box,win,lit,parts,h0,B,out,ground,stairs,wall:(side,half)=>Houses.facade(out,side,half)});
  const g=Houses.raise(out,x,lo,z,ry,x*.013+z*.007);
  addRect(x,z,(w+.5)/2,(d+.5)/2,ry,lo+h0+top,.2);return g}
 
@@ -100,7 +154,7 @@ const spin=(x,z,ry,u,v)=>[x+u*Math.cos(ry)+v*Math.sin(ry),z-u*Math.sin(ry)+v*Mat
 // Snow lies on everything that faces up, except where the wind took it.
 const snowOn=(col,k=.55)=>(x,y,z,ny)=>ny>k+.25*noise(x*1.7+y,z*1.7)?'#eef5fc':col;
 function vilChurch(x,z,ry){
- const g=vilBuild(x,z,10,18,ry,({box,lit,parts,h0,out,wall})=>{
+ const g=vilBuild(x,z,10,18,ry,({box,lit,parts,h0,out,wall,ground,stairs})=>{
   const H=8,white='#efe8db',stone='#b9ad98',tz=-11.3,fine=out.fine,bit=(a,b,c,p,q,r,col)=>fine.push([Houses.B,col,M4(a,b,c,p,q,r)]);
   box(0,h0+H/2,0,10,H,18,white);box(0,h0+.45,0,10.2,.9,18.2,'#a59c8e');box(0,h0+H-.15,0,10.3,.35,18.3,stone);
   Houses.roof(parts,fine,h0+H,11.6,19.4,5.2,{wall:10,deep:18,col:white,seed:3,th:.46});
@@ -108,6 +162,7 @@ function vilChurch(x,z,ry){
    for(let i=0;i<5;i++){F.box(-8+i*4,h0+1.2,.25,.8,9.6,.5,white);F.box(-8+i*4,h0+6.1,.22,.84,.16,.5,'#f5fbff')}}
   {const F=wall(0,9);F.arch(0,h0+5,1.6,4,{frame:stone});F.arch(0,h0+10,.9,1.6,{frame:stone,bars:1})}
   // Tower at the front (local -z): plinth, cornices, corner stones, clocks, bell windows and a copper onion with a golden cross.
+  {const b=Math.min(0,ground(-2.5,tz-2.5),ground(2.5,tz-2.5))-.6;box(0,(h0+b)/2,tz,5.1,h0-b,5.1,'#8f8a84')}
   box(0,h0+11,tz,4.6,22,4.6,'#f3ede2');box(0,h0+.6,tz,4.9,1.2,4.9,'#a59c8e');
   for(const y of [8.6,14.6,22.1]){box(0,h0+y,tz,5,.3,5,stone);box(0,h0+y+.2,tz,4.9,.1,4.9,'#f5fbff')}
   for(const a of [-1,1])for(const b of [-1,1])for(let i=0;i<30;i++)bit(a*(2.32-(i%2)*.1),h0+1.6+i*.7,tz+b*(2.32-(1-i%2)*.1),.5+(i%2)*.2,.6,.5+(1-i%2)*.2,'#d5cab6');
@@ -128,12 +183,12 @@ function vilChurch(x,z,ry){
   // Portal with steps and two lanterns.
   const F={box:(u,y,n,a,b,c,col)=>box(-u,h0+y,tz-2.3-n,a,b,c,col)};
   F.box(0,1.75,.06,2.5,3.5,.2,stone);F.box(0,3.6,.25,2.9,.22,.7,'#5b3a24');F.box(0,3.78,.25,2.8,.16,.66,'#f5fbff');for(const s of [-1,1]){F.box(s*.5,1.5,.16,.96,3,.12,'#6b3f24');for(const y of [.8,1.6,2.4])F.box(s*.5,y,.24,.7,.5,.04,'#4b2b1b');F.box(s*1.75,2.5,.2,.2,.36,.2,'#23282c');lit(s*1.75,h0+2.5,tz-2.64,.16,'#ffd27a')}
-  for(let i=0;i<4;i++)F.box(0,-.15-i*.3,.5+i*.3,3.4+i*.3,.3,1+i*.6,'#a59c8e')
- },20);
+  stairs(0,h0+.02,tz-2.3,3.6,{deep:1.7,col:'#a59c8e'})
+ },20);addRect(...spin(x,z,ry,0,-11.3),2.5,2.5,ry,hAt(x,z)+30,.2);
  Houses.spots.push([...spin(x,z,ry,0,-15.2),5,.9]);return g}
 
 function vilHotel(x,z,ry){
- const w=26,d=13;const g=vilBuild(x,z,w,d,ry,({box,lit,parts,h0,out,wall})=>{
+ const w=26,d=13;const g=vilBuild(x,z,w,d,ry,({box,lit,parts,h0,out,wall,stairs})=>{
   const plaster='#ece4d4',wood='#8f5a33',dark='#4b2d1c',shut='#2f5a4a',fr='#f6f0e4';
   box(0,h0+1.8,0,w,3.6,d,plaster);box(0,h0+.35,0,w+.2,.7,d+.2,'#9a948b');box(0,h0+3.6+3.4,0,w,6.8,d,wood);
   Houses.roof(parts,out.fine,h0+10.4,d+2.8,w+2.4,4.8,{turn:PI/2,wall:d,deep:w,col:'#7d4c2a',seed:5,th:.5});
@@ -145,16 +200,16 @@ function vilHotel(x,z,ry){
    F.window(0,h0+12.1,1.6,1.5,{frame:fr,shut});F.box(0,h0+3.6,.06,d+.1,.24,.16,dark);for(const s of [-1,1])F.bit(s*2.9,h0+12,.06,.16,4.2,.1,dark,-s*.6)}
   // Porch with posts, glazed double door, stairs, lanterns and a string of coloured lights.
   const P=wall(1,d/2);P.box(0,h0+3.9,1.6,6.2,.3,3.4,dark);P.box(0,h0+4.16,1.6,6.1,.28,3.3,'#f3f8fd');for(const s of [-1,1]){P.box(s*2.8,h0+1.9,3,.28,3.8,.28,dark);P.bit(s*2.35,h0+3.35,3,.14,1.1,.14,dark,s*.8);P.lantern(s*1.95,h0+2.4);P.box(s*.62,h0+1.45,.08,1.18,2.9,.12,'#5b3520');P.glass(s*.62,h0+1.7,.16,.86,1.9,2);P.bit(s*.12,h0+1.4,.22,.06,.5,.08,'#d9b44a')}
-  for(let i=0;i<4;i++)P.box(0,h0-.15-i*.3,1+i*.3,5+i*.4,.3,2+i*.6,'#9a948b');
+  stairs(0,h0+.02,-d/2,6.4,{deep:3.4,tread:.34});
   for(let i=0;i<40;i++){const t=i/39;lit((t-.5)*(w-1),h0+3.3-.25*Math.abs(Math.sin(t*PI*6)),-d/2-1.85,.11,['#ffb642','#ff5a5a','#7ad1ff','#b6ff7a'][i%4])}
   for(const u of [-8,6])box(u,h0+13.6,2.4,1,3,1,'#8b857d'),box(u,h0+15.15,2.4,1.25,.1,1.25,'#50555a'),box(u,h0+15.3,2.4,1.16,.2,1.16,'#f5fbff')
  },8);
  const [lo,hi]=vilGround(x,z,w,d,ry),s=vilSign('HOTEL SUMMIT',9,1.6,'#13233a','#f5d58a'),hold=new T.Group();hold.add(s);
- hold.position.set(x,lo,z);hold.rotation.y=ry;s.position.set(0,hi-lo+1.2+5.2,-d/2-3.36);s.scale.setScalar(.72);s.rotation.y=PI;scene.add(hold);
+ hold.position.set(x,lo,z);hold.rotation.y=ry;s.position.set(0,hi-lo+VPLINTH+5.2,-d/2-3.36);s.scale.setScalar(.72);s.rotation.y=PI;scene.add(hold);
  Houses.spots.push([...spin(x,z,ry,0,-d/2-3),7,1],[...spin(x,z,ry,-8,-d/2-2),5,.45],[...spin(x,z,ry,8,-d/2-2),5,.45]);return g}
 
 function vilShop(x,z,ry){
- const w=13,d=9,g=vilBuild(x,z,w,d,ry,({box,parts,h0,out,wall})=>{
+ const w=13,d=9,g=vilBuild(x,z,w,d,ry,({box,parts,h0,out,wall,ground,stairs})=>{
   const dark='#4b2d1c';box(0,h0+2.4,0,w,4.8,d,'#d9cbb4');box(0,h0+.3,0,w+.2,.6,d+.2,'#9a948b');box(0,h0+4.1,0,w+.06,1.5,d+.06,'#8f5a33');
   Houses.roof(parts,out.fine,h0+4.8,w+1.8,d+2.2,3.5,{wall:w,deep:d,col:'#7d4c2a',seed:8});
   const F=wall(1,d/2);// shown from outside: u runs the other way round
@@ -163,55 +218,76 @@ function vilShop(x,z,ry){
   F.box(0,h0+3.35,.75,w,.12,1.5,'#ff6b1a');F.box(0,h0+3.46,.75,w-.1,.14,1.45,'#f5fbff');F.lantern(-2.15,h0+2.4);
   for(const s of [0,2,3]){const G=wall(s,s?w/2:d/2);for(const u of s?[-2.6,0,2.6]:[-4,0,4])G.window(u,h0+2.1,1.2,1.5,{frame:'#f3ede2',shut:'#3d5a73'})}
   F.window(0,h0+6,1.5,1.2,{frame:'#f3ede2'});
-  // ski rack outside, skis in bright colours
-  box(0,h0+.9,-d/2-1.9,8,.12,.12,dark);for(const s of [-1,1])box(s*3.9,h0+.3,-d/2-1.9,.14,1.6,.14,dark);for(let i=0;i<14;i++)box(-3.6+i*.55,h0+1.1,-d/2-1.75,.1,1.9,.04,['#ff6b1a','#2f80ff','#ffd23a','#e84393','#20c997'][i%5],0);
-  for(let i=0;i<3;i++)F.box(-1.2,h0-.15-i*.3,.5+i*.25,2.2,.3,1+i*.5,'#9a948b')
+  // Ski rack on the snow beside the stairs, skis in bright colours.
+  const rz=-d/2-2.3,ry0=x=>Math.min(ground(x,rz-.3),ground(x,rz+.3));
+  for(const x of [-5.4,-3,-.6]){const y=ry0(x);box(x,y+.55,rz,.12,1.7,.12,dark);box(x,y+.06,rz,.14,.14,1.1,dark)}
+  {const a=ry0(-5.4),b=ry0(-.6),l=Math.hypot(4.8,b-a);for(const h of [.55,1.28])parts.push([Houses.B,dark,M4(-3,(a+b)/2+h,rz,l+.2,.1,.1,0,0,Math.atan2(b-a,4.8))])}
+  for(let i=0;i<9;i++){const x=-5.1+i*.52;for(const e of [0,.11])parts.push([Houses.B,['#ff6b1a','#2f80ff','#ffd23a','#e84393','#20c997'][i%5],M4(x+e,ry0(x)+.9,rz-.16,.085,1.85,.035,0,.08)])}
+  stairs(1.2,h0+.05,-d/2,2.4)
  },4);
  const [lo,hi]=vilGround(x,z,w,d,ry),s=vilSign('SKI RENTAL',7,1.3,'#ff6b1a','#ffffff'),hold=new T.Group();hold.add(s);
- hold.position.set(x,lo,z);hold.rotation.y=ry;s.position.set(0,hi-lo+1.2+4.2,-d/2-.16);s.rotation.y=PI;scene.add(hold);
+ hold.position.set(x,lo,z);hold.rotation.y=ry;s.position.set(0,hi-lo+VPLINTH+4.2,-d/2-.16);s.rotation.y=PI;scene.add(hold);
  Houses.spots.push([...spin(x,z,ry,-2.6,-d/2-2),5.5,.9],[...spin(x,z,ry,3.4,-d/2-2),4.5,.8]);return g}
 
 // Market stall: wooden booth, glowing counter, striped roof in its own colour.
 function vilStall(parts,lamps,lights,x,y,z,ry,col,no=0){
  const B=Houses.B,W=M4(x,y,z,1,1,1,ry),L=(u,h,v,sx=1,sy=1,sz=1,rx=0)=>W.clone().multiply(M4(u,h,v,sx,sy,sz,0,rx));
  const box=(u,h,v,sx,sy,sz,cl,rx=0)=>parts.push([B,cl,L(u,h,v,sx,sy,sz,rx)]);
- box(0,.5,0,3.2,1,2.2,'#8f5a33');box(0,1.7,.95,3.2,1.6,.14,'#7a4b2b');for(const u of [-1.55,1.55])box(u,1.7,.35,.1,1.6,1.2,'#7a4b2b');box(0,1.06,-1.1,3.4,.1,.6,'#b57a45');
- for(const u of [-1.5,1.5])for(const v of [-1,1])box(u,1.4,v,.14,2.8,.14,'#5c3a22');
- for(let i=0;i<8;i++)for(const s of [-1,1]){box(-1.6+(i+.5)*.4,3.05,s*.66,.4,.07,1.6,i%2?'#f6f1e6':col,-s*.5);box(-1.6+(i+.5)*.4,2.6,s*1.38,.4,.26,.05,i%2?'#f6f1e6':col)}
- for(const s of [-1,1])box(0,3.2,s*.5,3.1,.16,1.15,'#f3f8fd',-s*.5);
- // Goods on the counter: mugs, gingerbread, baubles, candles.
- for(let i=0;i<9;i++){const c=[['#c43b2e','#f2e6cf','#2f5a4a'],['#a5622d','#8a4a20','#f2e6cf'],['#d9b44a','#c43b2e','#2f80d0']][no%3][i%3],u=-1.3+i*.325;no%3===2?parts.push([new T.SphereGeometry(.11,8,6),c,L(u,1.23,-1.1)]):box(u,1.2,-1.1,.16,.2,.16,c);box(u,1.75+(i%2)*.1,.8,.2,.3,.12,c)}
+ box(0,.2,0,3.2,1.6,2.2,'#8f5a33');box(0,1.7,.95,3.2,1.6,.14,'#7a4b2b');for(const u of [-1.55,1.55])box(u,1.7,.35,.1,1.6,1.2,'#7a4b2b');box(0,1.06,-1.1,3.4,.1,.6,'#b57a45');
+ for(const u of [-1.5,1.5])for(const v of [-1,1])box(u,1.2,v,.14,3,.14,'#5c3a22');
+ // Gable roof since 1.8.21: ridge along the counter, striped cloth falling to the front and the back, so snow and water run off outside.
+ const tilt=.5,half=1.62,eave=half*Math.cos(tilt),drop=half*Math.sin(tilt),top=3.48,turned=(h,s=1)=>L(0,h,0).multiply(M4(0,0,0,s,1,s,PI/2));
+ for(const u of [-1.5,1.5])parts.push([roofGeo(2.4,.1,1.2*Math.tan(tilt)),'#6b4327',L(u,2.75,0).multiply(M4(0,0,0,1,1,1,PI/2))]);
+ box(0,top-.14,0,3.2,.1,.1,'#5c3a22');for(const s of [-1,1])box(0,2.72,s*1.02,3.2,.1,.1,'#5c3a22');
+ for(let i=0;i<8;i++)for(const s of [-1,1]){const u=-1.75+(i+.5)*.4375,cl=i%2?'#f6f1e6':col;box(u,top-drop/2,s*eave/2,.4375,.05,half,cl,s*tilt);box(u,top-drop-.12,s*(eave-.02),.4375,.26,.04,cl)}
+ parts.push([Houses.snowCap(2*eave-.5,3.3,(eave-.25)*Math.tan(tilt),.17,no),'#f5fafe',turned(top-(eave-.25)*Math.tan(tilt)+.02)]);
+ // Goods: mugs and gingerbread stand on the counter; the bauble stalls have trays of glass balls and more of them hanging from the beam.
+ const balls=VIL.balls,ball=(u,h,w,r,c)=>{balls.push([new T.SphereGeometry(r,MOBILE?8:14,MOBILE?6:10),c,L(u,h,w)],[new T.CylinderGeometry(r*.3,r*.34,r*.36,8),'#d9b44a',L(u,h+r*1.08,w)])},tint=['#c8202c','#d9a520','#1f6fd0','#1f8f4d','#e9edf2','#8e2f9c'];
+ if(no%3===2){
+  for(const u of [-1,0,1]){box(u,1.14,-1.1,.94,.07,.54,'#7a4b2b');for(const s of [-1,1])box(u,1.2,-1.1+s*.26,.94,.1,.03,'#5c3a22');for(let i=0;i<4;i++)for(let j=0;j<2;j++)ball(u-.33+i*.22,1.28,-1.22+j*.23,.1,tint[(i+j*2+u+7)%6])}
+  for(let i=0;i<8;i++){const u=-1.3+i*.371,h=2.12-(i%3)*.12;parts.push(rodL(L,u,h+.12,2.68,-.98));ball(u,h,-.98,.115,tint[(i*5+1)%6])}
+ }else for(let i=0;i<9;i++){const c=[['#c43b2e','#f2e6cf','#2f5a4a'],['#a5622d','#8a4a20','#f2e6cf']][no%3][i%3],u=-1.3+i*.325;
+  if(no%3===0){parts.push([new T.CylinderGeometry(.075,.065,.17,10),c,L(u,1.195,-1.1)]);box(u+.09,1.2,-1.1,.04,.1,.025,c)}else{parts.push([new T.CylinderGeometry(.13,.13,.04,12),c,L(u,1.13,-1.1)],[new T.CylinderGeometry(.1,.1,.035,12),'#f2e6cf',L(u,1.165,-1.1)])}}
+ // Shelf along the back wall.
+ box(0,1.62,.76,3,.05,.3,'#5c3a22');for(let i=0;i<9;i++)box(-1.3+i*.325,1.76+(i%2)*.04,.76,.2,.23+(i%2)*.08,.14,[['#c43b2e','#f2e6cf','#2f5a4a'],['#a5622d','#8a4a20','#f2e6cf'],['#d9b44a','#c43b2e','#2f80d0']][no%3][i%3]);
  lamps.push([B,'#fff2dc',L(0,2.5,0,1.8,.08,.5),0]);
- for(let i=0;i<13;i++)lights.push([B,['#ffb642','#ff5a5a','#7ad1ff'][i%3],L(-1.6+i*.267,2.42-.1*Math.abs(Math.sin(i/12*PI*3)),-1.44,.08,.08,.08)]);
+ for(let i=0;i<13;i++)lights.push([VIL.bulb,['#ffb642','#ff5a5a','#7ad1ff'][i%3],L(-1.6+i*.267,2.5-.1*Math.abs(Math.sin(i/12*PI*3)),-1.46,.1,.12,.1)]);
  Houses.spots.push([x-Math.sin(ry)*1.9,z-Math.cos(ry)*1.9,3.8,1]);
- addRect(x,z,1.7,1.25,ry,y+3.4,.2)}
+ addRect(x,z,1.7,1.25,ry,y+3.5,.2)}
+const rodL=(L,u,a,b,w)=>[Houses.B,'#2b2f33',L(u,(a+b)/2,w,.012,b-a,.012)];
 
 // Christmas fir: tiers of drooping branches with snow on their tips.
 function vilFir(parts,x,y,z,h,r0){
- const N=MOBILE?9:14,n=MOBILE?18:30,dark=['#1d4630','#23523a','#1a3f2b'];
+ const N=MOBILE?9:14,n=MOBILE?18:30,tips=[],dark=['#1d4630','#23523a','#1a3f2b'];
  for(let t=0;t<N;t++){const f=t/(N-1),r=r0*(1-f*.93)+.12,top=y+h*(.17+.83*f)+.5*(1-f),P=[];
   for(let j=0;j<n;j++){const a=(j+t*.5)/n*TAU,b=(j+1+t*.5)/n*TAU,len=q=>r*(.86+.2*Math.abs(Math.sin(q*7.7+t*3.1))+.1*Math.sin(q*3+t)),m=(a+b)/2,ra=len(a)*.8,rb=len(b)*.8,rm=len(m)*1.06,dr=.42*r+.18;
-   const p=(q,d,k)=>[x+Math.cos(q)*d,top-dr*k,z+Math.sin(q)*d],c=[x,top+.25,z],A=p(a,ra,.8),Bq=p(b,rb,.8),M=p(m,rm,1.12);P.push(...c,...M,...A,...c,...Bq,...M,...c,...A,...M,...c,...M,...Bq)}
+   const p=(q,d,k)=>[x+Math.cos(q)*d,top-dr*k,z+Math.sin(q)*d],c=[x,top+.25,z],A=p(a,ra,.8),Bq=p(b,rb,.8),M=p(m,rm,1.12);tips.push([M,t,j]);P.push(...c,...M,...A,...c,...Bq,...M,...c,...A,...M,...c,...M,...Bq)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.computeVertexNormals();
   parts.push([g,(px,py,pz,ny)=>{const d=Math.hypot(px-x,pz-z)/r;return ny>.1&&d>.55&&noise(px*2.3+t,pz*2.3)>-.12?'#e6eff7':dark[t%3]},null])}
- parts.push([new T.CylinderGeometry(.22,.34,h*.3,9),'#4b2b21',M4(x,y+h*.12,z)])}
+ parts.push([new T.CylinderGeometry(.22,.34,h*.3,9),'#4b2b21',M4(x,y+h*.12,z)]);return tips}
 
 // The square: Christmas tree in the middle, stalls in a ring, benches and lamps.
 function vilMarket(cx,cz){
  const parts=[],lamps=[],lights=[],B=new T.BoxGeometry(1,1,1),y0=hAt(cx,cz);
- vilFir(parts,cx,y0+.35,cz,10,3.7);parts.push([new T.CylinderGeometry(1.5,1.7,.55,12),'#8b867f',M4(cx,y0+.2,cz)],[new T.CylinderGeometry(1.4,1.48,.14,12),'#f3f8fd',M4(cx,y0+.53,cz)]);
- for(let i=0;i<(MOBILE?80:150);i++){const t=i/(MOBILE?80:150),a=i*2.4,r=3.95*(1-t*.94)+.06,h=1.35+t*8.6;lights.push([B,['#ffd23a','#ff5a5a','#7ad1ff','#fff1c9','#ffb642'][i%5],M4(cx+Math.cos(a)*r,y0+h,cz+Math.sin(a)*r,.12,.12,.12)])}
+ VIL.balls=[];const bulb=VIL.bulb=new T.IcosahedronGeometry(.5,1);
+ const tips=vilFir(parts,cx,y0+.35,cz,10,3.7);parts.push([new T.CylinderGeometry(1.5,1.75,1,14),'#8b867f',M4(cx,y0-.03,cz)],[new T.CylinderGeometry(1.4,1.48,.14,14),'#f3f8fd',M4(cx,y0+.53,cz)]);
+ // Glass baubles hang from the tips of the branches on a little golden cap, warm candles sit on other tips (since 1.8.21).
+ const tint=['#c8202c','#d9a520','#c8202c','#e9edf2','#1f6fd0','#d9a520'];
+ tips.forEach(([p,t,j],i)=>{const k=(j*7+t*4)%(MOBILE?5:6);
+  if(k===0||k===3){const r=.2-.006*t,q=tint[(j+t*2)%6];VIL.balls.push([new T.SphereGeometry(r,MOBILE?9:16,MOBILE?7:12),q,M4(p[0],p[1]-r*1.35,p[2])],[new T.CylinderGeometry(r*.28,r*.32,r*.4,8),'#d9b44a',M4(p[0],p[1]-r*.28,p[2])])}
+  else if(k===1||(k===4&&t%2))lights.push([bulb,['#ffd98a','#fff1c9'][i%2],M4(p[0],p[1]+.07,p[2],.1,.15,.1)])});
  {const s=new T.Shape();for(let i=0;i<10;i++){const a=i/10*TAU,r=i%2?.3:.72;s[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r)}lights.push([new T.ExtrudeGeometry(s,{depth:.14,bevelEnabled:false}),'#ffdf7a',M4(cx,y0+10.9,cz,1,1,1,.7)])}
  // Strings of bulbs from the tree out to the lamps round the square, high above everybody's head.
  for(const deg of [-110,-70,70,110,0,180]){const a=deg*PI/180,ex=cx+Math.cos(a)*19.5,ez=cz+Math.sin(a)*19.5,ey=hAt(ex,ez)+(deg%180?4.4:5.6),n=MOBILE?14:30;
   if(!(deg%180)){parts.push([new T.CylinderGeometry(.06,.09,5.8,8),'#23282c',M4(ex,ey-2.8,ez)]);addCol(ex,ez,.2,ey)}
-  let last=null;for(let i=0;i<=n;i++){const t=i/n,p=[lerp(cx+Math.cos(a)*.7,ex,t),lerp(y0+8.6,ey,t)-2.1*Math.sin(t*PI)*(1-.3*t),lerp(cz+Math.sin(a)*.7,ez,t)];if(last)parts.push(rod(last,p,.012,'#23282c',3));last=p;if(i&&i<n)lights.push([B,'#ffcf7a',M4(p[0],p[1]-.08,p[2],.09,.13,.09)])}}
+  let last=null;for(let i=0;i<=n;i++){const t=i/n,p=[lerp(cx+Math.cos(a)*.7,ex,t),lerp(y0+8.6,ey,t)-2.1*Math.sin(t*PI)*(1-.3*t),lerp(cz+Math.sin(a)*.7,ez,t)];if(last)parts.push(rod(last,p,.012,'#23282c',3));last=p;if(i&&i<n)lights.push([bulb,'#ffcf7a',M4(p[0],p[1]-.09,p[2],.11,.15,.11)])}}
  Houses.spots.push([cx,cz,9,.9]);
  addCol(cx,cz,2.4,y0+11);
  const cols=['#d63a3a','#2f80ff','#1f9d55','#d63a3a','#f0a020','#8e44ad'];
- [-30,10,50,130,170,210].forEach((deg,i)=>{const a=deg*PI/180,x=cx+Math.cos(a)*13.5,z=cz+Math.sin(a)*13.5;vilStall(parts,lamps,lights,x,hAt(x,z),z,Math.atan2(x-cx,z-cz),cols[i],i)});
+ [-30,10,50,130,170,210].forEach((deg,i)=>{const a=deg*PI/180,x=cx+Math.cos(a)*13.5,z=cz+Math.sin(a)*13.5;vilStall(parts,lamps,lights,x,hAt(x,z)+.05,z,Math.atan2(x-cx,z-cz),cols[i],i)});
  for(const deg of [-60,30,150,240]){const a=deg*PI/180,x=cx+Math.cos(a)*8,z=cz+Math.sin(a)*8,y=hAt(x,z),ry=Math.atan2(x-cx,z-cz);
-  parts.push([B,'#5c3a22',M4(x,y+.45,z,1.8,.1,.5,ry)],[B,'#5c3a22',M4(x+Math.sin(ry)*.22,y+.75,z+Math.cos(ry)*.22,1.8,.45,.08,ry)],[B,'#2b2f33',M4(x,y+.2,z,1.6,.4,.3,ry)])}
+  parts.push([B,'#5c3a22',M4(x,y+.45,z,1.8,.1,.5,ry)],[B,'#5c3a22',M4(x+Math.sin(ry)*.22,y+.75,z+Math.cos(ry)*.22,1.8,.45,.08,ry)],...[-.7,.7].map(u=>[B,'#2b2f33',M4(x+Math.cos(ry)*u,y+.1,z-Math.sin(ry)*u,.1,.64,.42,ry)]))}
+ const glass=Gloss.finish(new T.MeshStandardMaterial({vertexColors:true,roughness:.2,metalness:.3}),{coat:.6}),gems=new T.Mesh(mergeGeos(VIL.balls),glass);gems.castShadow=true;scene.add(gems);VIL.gems=gems;
  const m=new T.Group();m.add(new T.Mesh(mergeGeos(parts),Houses.mat),Houses.panes(lamps),new T.Mesh(mergeGeos(lights),VIL.glow));m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(m)}
 
 // Street lamps: dark iron post, arm and a warm lantern; every lamp is also a slim collider.
@@ -258,49 +334,12 @@ function genVillage(){
   diffuseColor.a*=1.-smoothstep(.55,1.45,vRoad.x+(vn2(p*1.7)-.5)*.3);
   `)
  };
- const [cx,cz]=VIL.sq,lampList=[],street=(pts,w,lamp)=>{const S=vilRoad(pts,w,w<4?1:0);if(lamp)vilLampRow(S,w,lamp,lampList)};
- // Main street and the streets to the lifts and to the south.
- street([[-413,954],[-385,952],[-315,957],[-245,964],[-165,962],[-90,966],[-20,964],[40,968],[110,964],[180,961],[250,964],[320,958],[385,953],[445,956]],8,26);
- street([[-139,963],[-136,942],[-132,920],[-136,898],[-143,876],[-141,856]],5,30);
- street([[110,964],[114,942],[113,920],[107,898],[109,874],[107,848]],5,30);
- street([[344,956],[349,936],[347,914],[339,892],[342,868],[353,848]],5,30);
- street([[40,1014],[42,1034],[47,1056],[49,1078],[55,1104],[69,1132],[80,1158]],6.5,28);
- street([[40,967],[40,986]],7);street([[79.5,1157],[80,1159]],16);
- // West: a loop around the five old houses, linked by a path behind the houses to the lift street.
- street([[-300,957],[-297,936],[-298,915],[-306,899],[-321,893],[-337,895.6],[-351,896],[-364,893],[-375,902],[-378,921],[-372,940],[-366,954]],3,34);
- street([[-320,893],[-316,884],[-318,876.5]],2.6);
- street([[-299,908],[-284,900],[-266,903],[-246,904],[-228,905],[-211,898],[-194,898],[-175,905],[-156,908],[-134,908]],3,34);
- street([[-228,963],[-223,945],[-221,925],[-228,905]],3);
- street([[-194,898],[-196,915],[-195,932],[-196,948],[-200,963]],3,40);
- // Middle north: past the old houses to the Parkbügel street.
- street([[-133,914],[-118,916],[-100,921],[-80,918],[-60,911],[-41,912],[-25,918],[-13,930],[-9,947],[-15,965]],3,34);
- street([[-40,912],[-29,897],[-14,885],[3,878],[21,884],[37,894],[46,908],[47,926],[45,946],[49,967]],3,34);
- street([[46,907],[62,905],[80,908],[96,912],[113,914]],3);
- // East: behind the houses, down to the Peak Three Lift and round the last house.
- street([[113,922],[130,927],[148,926],[165,924],[177,917],[193,914],[210,918],[228,918],[245,915],[262,917],[276,922],[289,923.5],[305,921],[326,917],[347,915]],3,36);
- street([[208,962],[209,945],[205,930],[210,918]],3);
- street([[284,961],[277,945],[274,931],[276,922],[271,906],[276,891],[288,883],[304,881.5],[322,884],[340,893]],3,36);
- street([[275,893],[268,878],[258,868]],3);
- street([[343,903],[357,899],[369,889],[383,882.5],[396,886],[404,900],[404,918],[398,936],[396,954]],3,36);
- // South-west: church, shop and the houses in the second row.
- street([[24,1003],[7,1005],[-10,1010],[-23,1022],[-39,1030],[-57,1031],[-72,1025],[-79,1011],[-76,995],[-71,981],[-74,966]],3.4,32);
- street([[-38,966],[-41,977],[-42,991]],3);
- street([[-23,1021],[-17,1038],[-14,1055],[-12,1070],[-9,1088],[2,1098],[19,1101],[37,1099],[54,1101]],3,34);
- street([[-12,1070],[-26,1074],[-44,1071],[-57,1060],[-61,1046],[-57,1031]],3);
- street([[-79,1011],[-98,1007],[-124,1003],[-150,1006],[-178,1001],[-205,1004],[-232,999],[-249,991],[-256,977],[-252,963]],3,36);
- street([[-150,1006],[-146,985],[-151,963]],3);
- // South-east: behind the hotel, with a side path down to the southern street.
- street([[56,1003],[74,1008],[92,1015],[110,1020],[128,1020],[145,1015],[153,1001],[152,983],[157,963]],3.4,32);
- street([[146,1015],[161,1021],[179,1024],[197,1021],[215,1011],[232,1003],[246,996],[253,982],[250,964]],3,36);
- street([[111,1020],[107,1036],[110,1053],[105,1068],[93,1077],[76,1078],[61,1080],[49,1077]],3,34);
- street([[107,1065],[120,1073],[136,1073],[153,1066],[164,1051],[165,1036],[161,1021]],3);
+ const [cx,cz]=VIL.sq,lampList=[],{roads,homes}=vilPlan();
+ for(const r of roads){vilRoad(r.S,r.w,r.w<4?1:0);if(r.lamp)vilLampRow(r.S,r.w,r.lamp,lampList)}
  vilSurface();
  for(const deg of [-110,-70,70,110]){const a=deg*PI/180;lampList.push([cx+Math.cos(a)*19.5,cz+Math.sin(a)*19.5,Math.atan2(-Math.cos(a),-Math.sin(a))])}
  vilMarket(cx,cz);
  vilChurch(-42,1008,0);vilHotel(126,1001,0);vilShop(-112,987,0);
- chalet(208,988,14,10,6,0,true);
- // new chalets: a dense core around the square and along the road south, gables to the street
- [[-232,987,9.6,7.4,5.4,0],[-178,986,8.2,7.6,5,PI/2],[-6,990,9,7.6,5.2,PI/2],[86,989,9.4,7.4,5.6,0],[170,988,8.6,8,5,PI/2],[268,984,8.8,7.8,5.4,PI/2],
-  [10,1042,8.8,7.6,5.4,.08],[72,1050,9.4,7.8,5.8,.15],[12,1078,8.2,7.2,5,.12],[82,1092,9,7.6,5.2,.35],[-40,1050,9.8,8,5.6,0],[-30,1090,8.4,7.4,5,PI/2],[132,1060,9.2,7.6,5.4,.3],[-90,1030,8.6,7.2,5.2,PI/2],[180,1035,9,7.8,5.6,0]].forEach(c=>chalet(...c,false));
+ for(const h of homes)chalet(h.x,h.z,h.w,h.d,h.h,h.rot,h.big);
  // Lamps last: only where no other street, house or tree is in the way.
  vilLamps(lampList.filter(([x,z])=>roadInfo(x,z).e>.35&&!solidNear(x,z,.7)))}

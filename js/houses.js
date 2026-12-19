@@ -140,6 +140,22 @@ const Houses=(()=>{
    }
   };return F
  }
+ // ---------- stairs ----------
+ // A solid landing in front of a door and as many steps as the ground needs (since 1.8.21). put(x,y,z,sx,sy,sz,col,rx) adds a box,
+ // ground(u,v) is the local height, dir the side the door looks to (+1: local +z). Every stone reaches into the snow.
+ function stairs(put,ground,u,top,v0,width,{dir=1,deep=1.15,col='#9a948b',step=.19,tread=.32}={}){
+  const low=(v,half)=>Math.min(ground(u-width/2,v-half),ground(u+width/2,v-half),ground(u-width/2,v+half),ground(u+width/2,v+half));
+  const slab=(v,len,y,c)=>{const b=Math.min(low(v,len/2),y)-.35;put(u,(y+b)/2,v,width,y-b,len,c)};
+  slab(v0+dir*deep/2,deep,top,col);let v=v0+dir*deep,y=top,n=0;
+  // On ground that falls away the steps get higher, so the stairs always catch up with the snow.
+  {const a=ground(u,v),fall=(a-ground(u,v+dir*2))/2;step=clamp(fall*tread+(top-a)/9,step,.32)}
+  while(n<18&&y-step*1.15>ground(u,v+dir*tread)){y-=step;slab(v+dir*tread/2,tread+.02,y,n%2?'#a39d94':col);put(u,y+.012,v+dir*(tread-.05),width+.06,.05,.1,'#c9ced2');v+=dir*tread;n++}
+  // Hand rails from the fourth step on.
+  if(n>3)for(const s of [-1,1]){const x=u+s*(width/2-.08),len=Math.hypot(n*tread,n*step),vm=v0+dir*(deep+n*tread/2);
+   put(x,(top+y)/2+.95,vm,.08,.09,len+.2,'#4b2d1c',dir*Math.atan2(step,tread));
+   for(const [pv,py] of [[v0+dir*(deep-.1),top],[v-dir*.16,y]])put(x,py+.47,pv,.1,1.02,.1,'#4b2d1c')}
+  return n
+ }
  // ---------- chalets ----------
  const STYLE=[ // ground floor, upper floor, gable, shutters, window frames
   {low:'#e9e1d2',up:'#8f5a33',gable:'#7d4c2a',shut:'#3f6b55',frame:'#f3ede2'},
@@ -170,6 +186,7 @@ const Houses=(()=>{
    for(let y=split+.35;y<hh+.9;y+=.42){bit(a*(w/2+.12),y,b*(d/2-.04),.16,.22,.2,S.gable);bit(a*(w/2-.04),y+.21,b*(d/2+.12),.2,.2,.16,S.gable)}
    if(S.low[1]>'c')for(let y=1.2,i=0;y<split-.25;y+=.44,i++)bit(a*(w/2-.12-(i%2)*.05),y+.05,b*(d/2-.12-(1-i%2)*.05),.4+(i%2)*.1,.38,.4+(1-i%2)*.1,'#a59d92')}
   roof(parts,fine,1+hh,W,d+1.8,rise,{wall:w,deep:d,col:S.gable,seed});
+  const c=Math.cos(rot),s=Math.sin(rot),ground=(u,v)=>hAt(x+u*c+v*s,z-u*s+v*c)-gh;
   // Windows on all four sides; on the front door, lantern and balcony.
   const low=1+(split-1)*.53,up=two?split+(1+hh-split)*.5:0,wh=Math.min(1.25,(split-1)*.56),uh=Math.min(1.3,(1+hh-split)*.54);
   const nw=Math.max(2,Math.floor(w/2.7)),nd=Math.max(1,Math.floor(d/2.9)),balc=two&&(big||seed*7%1>.35),gate=seed*13%1>.5?0:nw-1;
@@ -177,7 +194,7 @@ const Houses=(()=>{
    const F=facade(out,side,d/2);
    for(let i=0;i<nw;i++){const u=(i+.5)*w/nw-w/2;
     if(side===0&&i===gate){F.door(u,1.02,1.05,Math.min(2.15,split-1.2));F.lantern(u+.95,2.45);
-     for(let k=0;k<3;k++)F.box(u,.95-k*.3,.35+k*.24,1.7,.32,.7+k*.48,'#9a948b')}
+     stairs((a,b,c,e,f,g,col,rx=0)=>parts.push([B,col,M4(a,b,c,e,f,g,0,rx)]),ground,u,1.02,d/2,2.7)}
     else F.window(u,low,1.02,wh,{shut:S.shut,frame:S.frame});
     if(two)F.window(u,up,balc&&side===0?1.1:1,balc&&side===0?uh+.25:uh,{shut:balc&&side===0?null:S.shut,frame:S.frame,snow:!(balc&&side===0)})}
    // Loft window in the gable between crossed braces.
@@ -190,12 +207,13 @@ const Houses=(()=>{
   for(const side of [2,3]){const F=facade(out,side,w/2);
    for(let i=0;i<nd;i++){const u=(i+.5)*d/nd-d/2;F.window(u,low,.95,wh,{shut:S.shut,frame:S.frame});if(two)F.window(u,up,.95,uh,{frame:S.frame,shut:S.shut})}
   }
-  const c=Math.cos(rot),s=Math.sin(rot),ground=(u,v)=>hAt(x+u*c+v*s,z-u*s+v*c)-gh;
-  // Firewood under the eaves, skis beside the door.
-  if(seed*5%1>.4){const u=w/2+.42,v=-d*.18,y0=ground(u,v),n=MOBILE?5:9;
-   for(let r=0;r<5;r++)for(let i=0;i<n;i++)fine.push([LOG,['#c99a62','#b98850','#d6ab76'][(i+r*2)%3],M4(u,y0+.14+r*.235,v+(i+(r%2)*.5-n/2)*1.95/n*1.25,.12,.42,.12,0,0,PI/2)]);
-   bit(u,y0+1.34,v,.62,.07,2.7,dark);bit(u,y0+1.42,v,.6,.12,2.66,'#f5fbff')}
-  if(seed*9%1>.5){const u=(gate+.5)*w/nw-w/2-.95;for(let i=0;i<4;i++)fine.push([B,['#e8542c','#2f80d0','#f2c530','#f4f6f8'][(i+Math.floor(seed*40))%4],M4(u-(i>>1)*.22-(i%2)*.1,1.75,d/2+.14,.085,1.75,.03,0,-.08)])}
+  // Firewood under the eaves, on two beams on the ground and under its own little roof on posts; on the side where the ground is flatter.
+  const pile=[1,-1].map(q=>{const h=[-1.4,-.7,0,.7,1.4].flatMap(e=>[.1,.75].map(o=>ground(q*(w/2+o),-d*.18+e)));return {q,lo:Math.min(...h),dh:Math.max(...h)-Math.min(...h)}}).sort((a,b)=>a.dh-b.dh)[0];
+  if(seed*5%1>.4&&pile.dh<.5){const u=pile.q*(w/2+.46),v=-d*.18,y0=pile.lo+.1,n=MOBILE?5:9;
+   for(const e of [-1,1]){box(u+e*.2,y0-.12,v,.12,.3,2.6,dark);for(const o of [-1,1])box(u+o*.27,y0+.5,v+e*1.28,.09,1.75,.09,dark)}
+   for(let r=0;r<5;r++)for(let i=0;i<n;i++)fine.push([LOG,['#c99a62','#b98850','#d6ab76'][(i+r*2)%3],M4(u,y0+.15+r*.235,v+(i+(r%2)*.5-n/2)*1.95/n*1.25,.12,.42,.12,0,0,PI/2)]);
+   box(u,y0+1.38,v,.74,.07,2.8,dark);box(u,y0+1.47,v,.72,.13,2.76,'#f5fbff')}
+  if(seed*9%1>.5){const u=(gate+.5)*w/nw-w/2-.82;for(let i=0;i<4;i++)fine.push([B,['#e8542c','#2f80d0','#f2c530','#f4f6f8'][(i+Math.floor(seed*40))%4],M4(u-(i>>1)*.22-(i%2)*.1,1.9,d/2+.16,.085,1.75,.03,0,-.08)])}
   // Chimney of field stone with a slate cap.
   const cx=w*.22,cz=d*.2,cy=1+hh+rise*.45;box(cx,cy+.75,cz,.78,2.6,.78,'#8b857d');for(let i=0;i<5;i++)bit(cx,cy+.2+i*.4,cz,.83,.05,.83,'#736d66');
   for(const a of [-1,1])for(const b of [-1,1])bit(cx+a*.3,cy+2.15,cz+b*.3,.12,.24,.12,'#736d66');box(cx,cy+2.3,cz,1.05,.09,1.05,'#50555a');box(cx,cy+2.42,cz,.98,.17,.98,'#f5fbff');
@@ -227,6 +245,6 @@ const Houses=(()=>{
   U.uBounce.value.copy(sun.color).multiplyScalar(sun.intensity*Math.max(0,sunDir.y)*.8);U.uWin.value=win;U.uLampL.value=lerp(.35,1.15,dark);
   poolMat.color.setScalar(.42*dark);for(const m of pools)m.visible=dark>.02
  }
- return {B,mat,matStation,surface,panes,snowCap,icicles,roof,facade,raise,chalet,spots,buildPools,light,U}
+ return {B,mat,matStation,surface,panes,snowCap,icicles,roof,facade,raise,stairs,chalet,spots,buildPools,light,U}
 })();
 const chalet=Houses.chalet;
