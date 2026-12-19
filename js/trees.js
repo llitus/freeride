@@ -181,7 +181,7 @@ const Firs=(()=>{
  // Each frame: the gusts, snow blown off the branches, and branches the rider brushes past.
  let puffT=1;
  function wind(dt){
-  const storm=snowing?1:.42;W.wP.value=damp(W.wP.value,storm*(1+.35*noise(time*.11,31)),.8,dt);W.wT.value=(W.wT.value+dt*(snowing?1.35:1))%3600;
+  const storm=lerp(.42,1,WX.snow)+.85*WX.storm;W.wP.value=damp(W.wP.value,storm*(1+.35*noise(time*.11,31)),.8,dt);W.wT.value=(W.wT.value+dt*(1+.35*WX.snow+.5*WX.storm))%3600;
   const p=P.p,sp=Math.hypot(P.v.x,P.v.z),out=P.mode==='ski'||P.mode==='air'||P.mode==='crash';
   W.wRid.value.set(p.x,p.y+.8,p.z,out?.5*clamp(sp/7,.25,1):0);W.wSee.value.set(p.x,p.y+1,p.z,out&&camMode!==3?1:0);
   if(out&&sp>2.5)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const l=GRID.get(cell(p.x+i*GC,p.z+j*GC));if(l)for(const t of l){
@@ -190,7 +190,7 @@ const Firs=(()=>{
    t.at=time;const n=(MOBILE?3:7)*(t.s>.5?1.5:1);
    for(let q=0;q<n;q++){const u=rnd(),h=p.y+.2+u*Math.min(2.2,top);emit(lerp(p.x,t.x,.3+.5*rnd()),h,lerp(p.z,t.z,.3+.5*rnd()),P.v.x*.22,.1+rnd()*.5,P.v.z*.22,1.1,.5+.4*rnd(),1.2,1,.28);if(q&1)emit(lerp(p.x,t.x,.5),h,lerp(p.z,t.z,.5),P.v.x*.3,.3,P.v.z*.3,1.8,.05,1,0,.9)}
   }}
-  if((puffT-=dt)>0)return;puffT=(snowing?.3:.7)*(.6+rnd());
+  if((puffT-=dt)>0)return;puffT=(weather===2?.12:snowing?.3:.7)*(.6+rnd());
   // A gust shakes snow off a tree somewhere around the rider.
   const a=rnd()*TAU,d=8+rnd()*38,l=GRID.get(cell(p.x+Math.sin(a)*d,p.z+Math.cos(a)*d));if(!l)return;
   const t=l[Math.floor(rnd()*l.length)];if(t.s<.5)return;const h=2+rnd()*3.6,r=1.5*t.s*(1-h/7.4);

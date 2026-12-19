@@ -77,7 +77,7 @@ if(vCl.w>0.&&clD<45.){
   if(!st)states.set(BONES,st={p:PARTS.map(()=>({x:new V3(),v:new V3(),a:new V3(),off:new V3()})),wind:new V3(),ph:0,first:true});
   U.clT.value=time%600;root.updateWorldMatrix(true,false);root.getWorldQuaternion(qw);qi.copy(qw).invert();
   const shelter=body?.mode==='walk'||body?.mode==='lift'&&body?.lift?.kind==='cabin';
-  const weather=shelter?.035:1+.16*noise(time*.75+root.matrixWorld.elements[12]*.02,root.matrixWorld.elements[14]*.04)+.09*(snowing?1:0);
+  const weather=shelter?.035:1+.16*noise(time*.75+root.matrixWorld.elements[12]*.02,root.matrixWorld.elements[14]*.04)+.09*WX.snow+.6*WX.storm*WX.gust;
   // Air moving past the rider: the ride itself plus the weather. Its speed sets how hard and how fast everything flaps.
   air.set(weather*(noise(time*.87,35)*1.75+.3),0,noise(time*.51,71)*.81*weather);if(shelter)air.set(0,0,0);
   flow.copy(air).sub(speed);const fast=Math.min(45,flow.length());if(fast>.2)flow.normalize();

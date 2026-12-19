@@ -100,7 +100,7 @@ textarea{width:100%;min-height:120px;resize:vertical}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:26px}
 .state{margin-top:10px;padding:10px 12px;border-radius:8px;background:#f3f6fa;font-size:14px}
 .state.on{background:#fff5ef;color:#9a3a06}
-.tods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.tods{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
 .tod{border:2px solid var(--rule);background:#fff;border-radius:10px;padding:12px 8px;cursor:pointer;font:600 17px/1.1 var(--disp);text-align:center}
 .tod[aria-pressed=true]{border-color:var(--orange);background:#fff5ef}
 .tod i{display:block;height:30px;border-radius:6px;margin-bottom:8px}
@@ -195,6 +195,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
      <button class="tod" data-tod="0" aria-pressed="false"><i style="background:linear-gradient(#5aa6f0,#cfe6fb)"></i>Sunny day</button>
      <button class="tod" data-tod="1" aria-pressed="false"><i style="background:linear-gradient(#f2a35a,#ffe2b0)"></i>Golden Hour</button>
      <button class="tod" data-tod="2" aria-pressed="false"><i style="background:linear-gradient(#0d1730,#38507e)"></i>Moonlit night</button>
+     <button class="tod" data-tod="3" aria-pressed="false"><i style="background:linear-gradient(#4a5596,#ff9a6a)"></i>Sunset</button>
     </div>
     <div class="row"><label class="row" style="gap:6px"><input id="snow" type="checkbox"> Snowfall</label><span style="flex:1"></span><button id="worldFree" class="btn">Release</button><button id="worldBtn" class="btn main">Set for everyone</button></div>
     <div class="state" id="worldNow"></div>
@@ -289,7 +290,7 @@ function renderAll(){
  $('bans').innerHTML=(st.bans||[]).map(b=>'<tr><td><b>'+esc(b.label||b.name)+'</b><br><span class="dim">'+fmtT(b.until)+(b.reason?', '+esc(b.reason):'')+'</span></td><td class="num"><button class="btn small" data-unban="'+esc(b.name)+'">Unban</button></td></tr>').join('')||'<tr><td class="dim">Nobody banned.</td></tr>';
  $('mutes').innerHTML=(st.mutes||[]).map(b=>'<tr><td><b>'+esc(b.label||b.name)+'</b><br><span class="dim">'+fmtT(b.until)+'</span></td><td class="num"><button class="btn small" data-unmute="'+esc(b.name)+'">Lift</button></td></tr>').join('')||'<tr><td class="dim">Nobody muted.</td></tr>';
  if(document.activeElement!==$('filter'))$('filter').value=(st.filter||[]).join('\n');
- const names=['Sunny day','Golden Hour','Moonlit night'];
+ const names=['Sunny day','Golden Hour','Moonlit night','Sunset'];
  $('worldNow').className='state'+(st.world?' on':'');
  $('worldNow').textContent=st.world?'Set for everyone right now: '+names[st.world.tod]+(st.world.snow?' with snowfall':'')+'. Riders cannot change it themselves.':'Released: every rider picks their own with K and N.';
  if(st.world){pickTod(st.world.tod);$('snow').checked=st.world.snow}

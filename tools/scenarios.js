@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.12','version');
+test(VERSION==='1.8.13','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -9,8 +9,11 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  const at=()=>JSON.stringify([camDist,vol,snowing,tod,LANG,touchOn,buildOpen,picker,naming]);
  press('Digit1');press('KeyD');test(camDist===6&&camFar()>1,'camera distance slider');for(let i=0;i<9;i++)press('KeyD');test(camDist===10,'slider stops at the end');setCamDist(5);
  const v=vol;press('Digit3');press('KeyA');test(vol===Math.max(0,v-1),'volume slider');setVol(v);
- press('Digit4');press('KeyF');test(snowing,'snowfall switch');press('KeyF');
- const t=tod;press('Digit5');press('KeyD');test(tod===(t+1)%TOD.length,'time of day');press('KeyA');test(tod===t,'time of day back');
+ press('Digit4');press('KeyF');test(snowing&&weather===1,'snowfall switch');press('KeyF');test(snowing&&weather===2,'snowstorm');for(let i=0;i<400;i++)updateWeather(1/60);
+ test(WX.storm===1&&WX.snow===1&&scene.fog.density>.001&&Number.isFinite(scene.fog.density),'the storm rolls in');press('KeyF');test(!snowing&&weather===3,'valley fog');for(let i=0;i<400;i++)updateWeather(1/60);
+ test(WX.mist===1&&WX.storm===0&&WX.snow===0,'the storm leaves, fog fills the valley');press('KeyF');test(weather===0,'clear sky again');for(let i=0;i<400;i++)updateWeather(1/60);test(Math.abs(scene.fog.density-TOD[tod].fog)<1e-9,'clear air after the weather');
+ {const keep=[tod,weather];applyAdminWorld({tod:3,snow:true});test(TOD[tod].name==='Sunset'&&snowing,'admin sets sunset and snowfall');applyAdminWorld(null);tod=keep[0];setWeather(keep[1]);test([...TODORDER].sort().join()===TOD.map((_,i)=>i).join(),'every time of day can be chosen')}
+ const t=tod;press('Digit5');press('KeyD');test(tod===TODORDER[(TODORDER.indexOf(t)+1)%TOD.length],'time of day');press('KeyA');test(tod===t,'time of day back');
  const on=touchOn;press('Digit7');if(!on){press('KeyF');test(touchOn,'touch switch');setTouch(false)}
  press('Digit8');press('KeyF');test(buildOpen&&!picker,'build from settings');press('KeyX');test(!buildOpen,'X ends building');
  if(!OFFLINE){press('KeyN');press('Digit9');press('KeyF');test(naming&&pwMode==='add','add a password');pwClose();

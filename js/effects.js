@@ -54,7 +54,7 @@ let openT=0;
 function updateParticles(dt){
  if((openT-=dt)<=0){openT=.22;let lit=1;for(let s=12;s<900&&lit;s*=1.45)if(hAt(P.p.x+sunDir.x*s,P.p.z+sunDir.z*s)>P.p.y+1.5+sunDir.y*s)lit=0;partU.uOpen.goal=lit}
  partU.uOpen.value=damp(partU.uOpen.value,partU.uOpen.goal??1,5,dt);pTick++;
- const heavy=Math.exp(-.7*dt),light=Math.exp(-2.7*dt),wx=.7+.5*noise(time*.23,4),wz=.35+.4*noise(time*.19,12);let live=0;
+ const heavy=Math.exp(-.7*dt),light=Math.exp(-2.7*dt),wx=.7+.5*noise(time*.23,4)+7.5*WX.storm*WX.gust,wz=.35+.4*noise(time*.19,12)+5.2*WX.storm*WX.gust;let live=0;
  for(let i=0;i<PMAX;i++){
   if(plife[i]<=0){palp[i]=0;continue}live=1;plife[i]-=dt;const k=i*3,soft=pkind[i*2]>.5,dr=soft?light:heavy,q=Math.max(0,plife[i]/pttl[i]);
   if(soft){pvel[k]=wx+(pvel[k]-wx)*dr;pvel[k+2]=wz+(pvel[k+2]-wz)*dr;pvel[k+1]=-.22+(pvel[k+1]+.22)*dr;psz[i]*=1+dt*(.45+1.5*q);palp[i]=pmax[i]*Math.min(1,(1-q)*9)*q*(2-q)*.9}
@@ -65,7 +65,7 @@ function updateParticles(dt){
 }
 // Snowfall (since 1.8.7): flakes fall from the sky all around the camera. Three depths: big soft flakes close by, a dense
 // curtain in the middle and fine specks far out. All of it moves in the vertex shader, wrapped around the camera.
-const SNF=MOBILE?8000:24000,snowU={uScale:partU.uScale,uPx:{value:1},uOff:{value:new V3()},uT:{value:0},uCam:{value:new V3()},uCol:{value:lin('#ffffff')},uNear:{value:.9}};
+const SNF=MOBILE?8000:24000,snowU={uScale:partU.uScale,uPx:{value:1},uOff:{value:new V3()},uT:{value:0},uCam:{value:new V3()},uCol:{value:lin('#ffffff')},uNear:{value:.9},uWind:{value:new V3()},uCamV:{value:new V3()},uAmt:{value:0}};
 const snowfall=(()=>{
  const p=new Float32Array(SNF*3),k=new Float32Array(SNF*4),r=n=>{const x=Math.sin(n*12.9898)*43758.5453;return x-Math.floor(x)};
  for(let i=0;i<SNF;i++){
@@ -75,29 +75,34 @@ const snowfall=(()=>{
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('aFl',new T.BufferAttribute(k,4));
  const m=new T.Points(g,new T.ShaderMaterial({uniforms:snowU,transparent:true,depthWrite:false,toneMapped:false,
-  vertexShader:`attribute vec4 aFl;uniform float uScale,uPx,uT,uNear;uniform vec3 uOff,uCam;varying float vA;varying float vR;
+  vertexShader:`attribute vec4 aFl;uniform float uScale,uPx,uT,uNear,uAmt;uniform vec3 uOff,uCam,uWind,uCamV;varying float vA;varying float vR;varying vec3 vQ;
   void main(){
    float R=aFl.x;vec3 q=position+uOff*aFl.z;
    // Every flake sways in its own little circles on the way down.
    q.xz+=vec2(sin(uT*1.3*aFl.z+aFl.w),cos(uT*1.1*aFl.z+aFl.w*1.7))*(.22+R*.006);
    vec3 d=mod(q-uCam+R*.5,R)-R*.5;
    vec4 mv=viewMatrix*vec4(uCam+d,1.);gl_Position=projectionMatrix*mv;
-   float z=max(.1,-mv.z),px=aFl.y*uScale*uPx/z;gl_PointSize=clamp(px,1.9*uPx,30.*uPx);
-   vA=min(1.,.45+px/(1.9*uPx))*smoothstep(uNear*.5,uNear*1.6,z)*(1.-smoothstep(.36*R,.5*R,length(d)))*.95;vR=step(6.*uPx,px);
+   float z=max(.1,-mv.z),px=aFl.y*uScale*uPx/z;float size=clamp(px,1.9*uPx,30.*uPx);
+   // While the shutter is open a flake draws a line: from the wind and from the ride through it.
+   vec4 mo=viewMatrix*vec4(uCam+d-(uWind*aFl.z-uCamV)*.0085,1.);vec2 e=(mv.xy/z-mo.xy/max(.1,-mo.z))*uScale*uPx;float el=length(e),len=min(el,64.*uPx);
+   size*=mix(1.,.62,len/(size+len));gl_PointSize=size+len;vQ=vec3(el>.5?e/el:vec2(1.,0.),size/(size+len));
+   vA=min(1.,.45+px/(1.9*uPx))*smoothstep(uNear*.5,uNear*1.6,z)*(1.-smoothstep(.36*R,.5*R,length(d)))*.95*uAmt*mix(.45,1.,sqrt(vQ.z));vR=step(6.*uPx,px);
   }`,
-  fragmentShader:`uniform vec3 uCol;varying float vA;varying float vR;
-  void main(){vec2 c=gl_PointCoord-.5;float r=length(c)*(1.+vR*.1*sin(atan(c.y,c.x)*6.)),a=(1.-smoothstep(.2,.5,r))*vA;if(a<.02)discard;gl_FragColor=vec4(uCol,a);
+  fragmentShader:`uniform vec3 uCol;varying float vA;varying float vR;varying vec3 vQ;
+  void main(){vec2 c=vec2(gl_PointCoord.x-.5,.5-gl_PointCoord.y);c=vec2(dot(c,vQ.xy),dot(c,vec2(-vQ.y,vQ.x)));float tail=mix(1.-smoothstep(.12,.5,abs(c.x)),1.,vQ.z);c.x=sign(c.x)*max(abs(c.x)-.5+.5*vQ.z,0.);c/=vQ.z;float r=length(c)*(1.+vR*.1*sin(atan(c.y,c.x)*6.)),a=(1.-smoothstep(mix(.05,.2,vQ.z),.5,r))*vA*tail;if(a<.02)discard;gl_FragColor=vec4(uCol,a);
   #include <tonemapping_fragment>
   #include <encodings_fragment>
   }`}));
  m.frustumCulled=false;m.visible=false;m.renderOrder=3;scene.add(m);return m
 })();
-function setSnowing(on){snowing=!!on;snowfall.visible=snowing;applyTOD()}
+function setSnowing(on){setWeather(on?1:0)}
+const flakeCam=new V3();
 function updateSnowfall(dt){
  // No flakes inside the ice and rock tunnels.
- snowfall.visible=snowing&&!P.tun?.inside;if(!snowfall.visible)return;
+ snowfall.visible=WX.snow>.02&&!P.tun?.inside;if(!snowfall.visible)return;snowU.uAmt.value=WX.snow;
  const gust=1+.7*noise(time*.21,17);snowU.uT.value=time%6000;
- snowU.uOff.value.x+=dt*(1.1*gust+.4*noise(time*.5,5));snowU.uOff.value.y-=dt*(1.75+.25*noise(time*.4,9));snowU.uOff.value.z+=dt*.55*gust;
+ const st=WX.storm*WX.gust;snowU.uWind.value.set(1.1*gust+.4*noise(time*.5,5)+10.5*st,-1.75-.25*noise(time*.4,9)-1.4*st,.55*gust+7.3*st);snowU.uOff.value.addScaledVector(snowU.uWind.value,dt);
+ if(dt>0){tv1.copy(cam.position).sub(flakeCam).divideScalar(dt);if(tv1.lengthSq()>3600)tv1.set(0,0,0);snowU.uCamV.value.lerp(tv1,.35);flakeCam.copy(cam.position)}
  snowU.uNear.value=P.mode==='lift'&&P.lift?.kind==='cabin'?2.2:.9
 }
 snowfall.onBeforeRender=(r,_s,c)=>{snowU.uPx.value=r.getPixelRatio();snowU.uCam.value.setFromMatrixPosition(c.matrixWorld)};

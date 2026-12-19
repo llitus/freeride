@@ -1,4 +1,4 @@
-// Freeride · Renderer, lights, sky, stars and snow materials
+// Freeride · Renderer, lights, sky and snow materials
 function createRenderer(){
  const canvas=$('gl');
  try{return new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}
@@ -23,39 +23,75 @@ const sun=new T.DirectionalLight(0xfff1dc,2.6);sun.castShadow=true;sun.shadow.ma
 sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;scene.add(sun,sun.target);
 const SPARK={value:1};
 
-const skyU={top:{value:new T.Color()},hor:{value:new T.Color()},sunDir:{value:new V3(0,1,0)},sunCol:{value:new T.Color()},night:{value:0}};
+// The sky (since 1.8.13, all in one shader): drifting clouds with a lit and a shaded side, thin ice clouds above them, sunset
+// colours, moon, stars and Milky Way. cover: how much cloud, veil: how far fog or snowfall swallows the sky from the horizon up.
+const skyU={top:{value:new T.Color()},hor:{value:new T.Color()},sunDir:{value:new V3(0,1,0)},sunCol:{value:new T.Color()},night:{value:0},uT:{value:0},cover:{value:.4},veil:{value:new T.Vector2(.5,14)},fogCol:{value:scene.fog.color},noiseTex:{value:null}};
 const sky=new T.Mesh(new T.SphereGeometry(10000,32,16),new T.ShaderMaterial({uniforms:skyU,side:T.BackSide,depthWrite:false,fog:false,
  vertexShader:'varying vec3 vDir;void main(){vec4 w=modelMatrix*vec4(position,1.);vDir=w.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*w;}',
- fragmentShader:`uniform vec3 top,hor,sunCol,sunDir;uniform float night;varying vec3 vDir;
-float cloudHash(vec2 q){vec3 p=fract(vec3(q.xyx)*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
-float cloudField(vec2 p){
- vec2 a=floor(p),u=fract(p);u=u*u*(3.-2.*u);
- return mix(mix(cloudHash(a),cloudHash(a+vec2(1.,0.)),u.x),mix(cloudHash(a+vec2(0.,1.)),cloudHash(a+1.),u.x),u.y);
-}
-void main(){vec3 d=normalize(vDir);float h=d.y;vec3 c=mix(hor,top,pow(clamp(h,0.,1.),.42));c=mix(c,hor*.82,clamp(-h*5.,0.,1.));
-float s=max(dot(d,sunDir),0.);
- float twilight=(1.-smoothstep(.2,.48,sunDir.y))*(1.-night);
- float belt=exp(-abs(h-.04)*6.)*twilight;
- c=mix(c,vec3(.69,.78,.96),.23*belt*(1.-s));
- c+=vec3(.34,.112,.032)*belt*pow(s,4.);
-if(h>.018){
- vec2 p=d.xz/(h+.08)*vec2(2.6,4.4);
- mat2 turn=mat2(1.73,1.12,-1.12,1.73);
- float n=.54*cloudField(p)+.255*cloudField(turn*p)+.14*cloudField(turn*turn*p)+.065*cloudField(turn*turn*turn*p);
- float wisps=cloudField(p*vec2(.65,3.8)+n*1.6);
- float density=smoothstep(.48,.73,n*.9+.1*wisps)*smoothstep(.018,.19,h);
- vec3 light=mix(hor*.77,sunCol*1.35,.27+pow(s,5.)*.65);
- c=mix(c,light*(.91+.14*wisps),density*(.62-.46*night));
- c+=sunCol*pow(s,13.)*.24*(1.-night);
-}
-c+=sunCol*(pow(s,6.)*.22+pow(s,60.)*.35)*(1.-night*.75);c+=sunCol*smoothstep(.99955,.9998,s)*mix(9.,1.6,night);
-gl_FragColor=vec4(c,1.);
-#include <tonemapping_fragment>
-#include <encodings_fragment>
+ fragmentShader:`uniform vec3 top,hor,sunCol,sunDir,fogCol;uniform float night,uT,cover;uniform vec2 veil;uniform sampler2D noiseTex;varying vec3 vDir;
+float nz(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return texture2D(noiseTex,(mod(i,256.)+f+.5)/256.).r;}
+const mat2 TURN=mat2(1.62,1.19,-1.19,1.62);
+float fbm3(vec2 p){float s=.54*nz(p);p=TURN*p+7.3;s+=.29*nz(p);p=TURN*p+3.1;return s+.17*nz(p);}
+float fbm5(vec2 p){float s=.5*nz(p);p=TURN*p+7.3;s+=.26*nz(p);p=TURN*p+3.1;s+=.13*nz(p);p=TURN*p+5.7;s+=.07*nz(p);p=TURN*p+1.9;return s+.04*nz(p);}
+float hash3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+void main(){
+ vec3 d=normalize(vDir);float h=d.y,up=max(h,0.),s=max(dot(d,sunDir),0.);
+ vec3 c=mix(hor,top,pow(clamp(h,0.,1.),.42));c=mix(c,hor*.82,clamp(-h*5.,0.,1.));
+ float twilight=(1.-smoothstep(.2,.48,sunDir.y))*(1.-night),low=(1.-smoothstep(.07,.17,sunDir.y))*(1.-smoothstep(.5,.9,night)),open=1.-smoothstep(.75,1.,cover);
+ float belt=exp(-abs(h-.04)*6.)*twilight*open,side=.5+.5*dot(normalize(d.xz+1e-4),normalize(sunDir.xz+1e-4));
+ c=mix(c,vec3(.69,.78,.96),.23*belt*(1.-s));c+=vec3(.34,.112,.032)*belt*pow(s,4.);
+ // Sunset: embers along the horizon, rose above them, a violet belt opposite the sun.
+ low*=open;
+ c=mix(c,vec3(1.15,.4,.13),low*exp(-up*8.)*pow(side,3.)*.8);c=mix(c,vec3(.95,.42,.42),low*exp(-abs(h-.2)*6.)*(.25+.4*side));c=mix(c,vec3(.42,.34,.62),low*exp(-abs(h-.1)*9.)*(1.-side)*.6);
+ float hide=0.;
+ if(night>.5){
+  // Stars in small cells on the sky sphere, they twinkle a little; a faint Milky Way crosses them.
+  vec3 g=d*230.,q=floor(g);float r=hash3(q),b=step(.9962,r)*smoothstep(.42,.05,length(g-q-.5))*(.35+.65*fract(r*7919.))*(.8+.2*sin(uT*2.6+r*9e3));
+  float mw=dot(d,normalize(vec3(.5,.42,-.76)));mw=exp(-mw*mw*26.)*smoothstep(.02,.4,h);
+  c+=(vec3(.85,.92,1.1)*b*(1.1+1.6*mw)+vec3(.05,.062,.105)*mw*(.35+1.3*smoothstep(.35,.75,fbm3(d.xz*5.+d.y*3.))))*smoothstep(-.01,.12,h)*open;
+ }
+ if(h>.004){
+  vec2 wind=vec2(.82,.57)*uT,p=d.xz/(h+.15)*2.1+wind*.006;
+  float edge=smoothstep(.004,.16,h),fine=smoothstep(.03,.2,h);
+  // Thin ice clouds high up, combed by the wind.
+  vec2 q=d.xz/(h+.3)*1.5+wind*.0016,bent=q+1.1*vec2(nz(q*.9+3.),nz(q*.9+17.));
+  float ice=smoothstep(.45,.9,fbm5(bent*vec2(1.3,2.1))*.75+.45*nz(q*.8+9.))*edge*.3*open;
+  // By day the light on the clouds is whiter than the sun itself.
+  vec3 warm=mix(mix(sunCol,vec3(1.,.99,.97),.75*(1.-twilight)*(1.-night)),vec3(1.,.4,.4),low*.5*(1.-side));
+  c=mix(c,warm*(.85+.5*pow(s,4.))*(1.-.8*night)+c*.4,ice);
+  // The big clouds: the same field, looked up once more towards the sun, tells which side is in the light.
+  // Billows: rounded heaps with sharp creases between them, on top of the broad shape.
+  vec2 pp=p+.22*vec2(nz(p*1.3),nz(p*1.3+23.));float heap=abs(2.*nz(pp*4.3)-1.),curl=abs(2.*nz(TURN*pp*5.2)-1.);
+  float body=fbm5(pp)*.9+(.6*heap+.4*curl)*.15*fine+.07*(1.-fine),cut=mix(.68,.2,cover),thick=smoothstep(cut,cut+mix(.15,.34,cover*cover),body);
+  vec2 to=normalize(sunDir.xz+1e-4)*(.1+.2*(1.-sunDir.y));
+  float heap2=abs(2.*nz((pp+to*.5)*4.3)-1.),ahead=fbm3(pp+to)*.9+(.6*heap2+.2)*.15,core=smoothstep(cut+.04,cut+.3,body),lit=clamp(.68+(body-ahead)*3.2*fine-core*.42*(1.-low),0.,1.);
+  hide=thick*edge;
+  vec3 shade=mix(hor*.62,top*.9,.35)+hor*.1,glow=warm*(1.3+1.5*pow(s,7.)*(1.-core));
+  shade=mix(shade,vec3(.36,.25,.4),low*.55);
+  vec3 cl=mix(shade,glow,lit*open*(1.-.82*night)+.07*open);
+  // Overcast: no sun gets through, only slow billows of grey.
+  cl=mix(cl,mix(hor,top,.35)*(.74+.5*body),1.-open);
+  c=mix(c,cl,hide*mix(.93,.7,night));
+ }
+ c+=sunCol*(pow(s,6.)*.2+pow(s,60.)*.4)*(1.-night*.8)*open*(1.-hide*.45);
+ if(night<.5)c+=sunCol*smoothstep(.99955,.9998,s)*9.*open*(1.-hide*.94);
+ else{
+  c+=sunCol*(pow(s,900.)*.5+pow(s,90.)*.1)*open*(1.-hide*.5);
+  if(s>.9996){
+  // The moon with its seas.
+  vec3 mx=normalize(cross(vec3(0.,1.,0.),sunDir)),my=cross(sunDir,mx);vec2 m=vec2(dot(d,mx),dot(d,my))/.0128;float disc=1.-smoothstep(.92,1.,length(m));
+  c=mix(c,vec3(1.3,1.36,1.43)*(1.-.5*smoothstep(.42,.72,fbm3(m*2.1+4.)))*(1.-.25*dot(m,m)),disc*open*(1.-hide*.85));
+  }
+ }
+ gl_FragColor=vec4(c,1.);
+ #include <tonemapping_fragment>
+ #include <encodings_fragment>
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,fogCol,clamp(veil.x*exp(-up*veil.y),0.,1.));
 }`}));
-sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
-const stars=(()=>{const n=1600,p=new Float32Array(n*3);for(let i=0;i<n;i++){const a=rnd()*TAU,y=.05+rnd()*.95,r=Math.sqrt(1-y*y);p.set([Math.cos(a)*r*9000,y*9000,Math.sin(a)*r*9000],i*3)}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));const m=new T.Points(g,new T.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false,fog:false,transparent:true,opacity:.85}));m.visible=false;m.frustumCulled=false;scene.add(m);return m})();
+// Drawn after all solid things, so only the visible part of the sky is computed.
+sky.renderOrder=10;sky.frustumCulled=false;scene.add(sky);
+// The old star points took 3200 numbers from the random stream. Everything placed later relies on that.
+for(let i=0;i<3200;i++)rnd();
 
 // edge: the terrain passes aEdge, the signed distance to groomed snow. The groomed edge is then drawn per pixel,
 // as a soft, slightly ragged line, independent of the grid. Other snow meshes use the groom weight in aCord.z.
@@ -65,7 +101,7 @@ const stars=(()=>{const n=1600,p=new Float32Array(n*3);for(let i=0;i<n;i++){cons
 const NOISETEX=(()=>{
  const a=new Uint8Array(256*256*4);let s=90211;
  for(let i=0;i<a.length;i++){s=Math.imul(s^s>>>15,2246822519)+i|0;a[i]=(s^s>>>13)>>>8&255}
- const t=new T.DataTexture(a,256,256,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t
+ const t=new T.DataTexture(a,256,256,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return skyU.noiseTex.value=t
 })();
 const GLSL_NOISE='uniform sampler2D noiseTex;\nfloat vn2(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return texture2D(noiseTex,(mod(i,256.)+f+.5)/256.).r;}';
 // Photo surfaces (js/surface.js): shared by all snow and rock materials.

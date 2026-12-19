@@ -102,11 +102,11 @@ function frame(now){requestAnimationFrame(frame);
   if((toastT-=dt)<=0)$('toast').style.opacity=0;
   for(const k in KP)delete KP[k];for(const k in KR)delete KR[k];return
  }
- if(dt>0){updateChairs(time);liftLights(time,dt);Apres.smoke();updateParticles(dt);updateSnowfall(dt);Firs.wind(dt);trkFrame(dt)}
+ if(dt>0){updateChairs(time);liftLights(time,dt);Apres.smoke();updateParticles(dt);updateWeather(dt);updateSnowfall(dt);Firs.wind(dt);trkFrame(dt)}
  placeRig(Math.max(dt,1e-4));poseSkier(Math.max(dt,1e-4));rig.visible=camMode!==3||!!spec;showEquipment();
 {const fp=camMode===3&&started&&!spec;SK.head.children.forEach(c=>{if(c.isMesh)c.visible=!fp&&kitOn(c)})}
- rig.updateMatrixWorld(true);if(picker&&snowing)updateSnowfall(still);updateCam(picker?Math.max(still,1e-4):Math.max(dt,1e-4));Lodge.sway();
- const fp=spec&&peers.get(spec.id)?peers.get(spec.id).pos:started?P.p:cs.look;sun.position.copy(fp).addScaledVector(sunDir,300);sun.target.position.copy(fp);sky.position.copy(cam.position);stars.position.copy(cam.position);
+ rig.updateMatrixWorld(true);if(picker){updateWeather(still);updateSnowfall(still)}updateCam(picker?Math.max(still,1e-4):Math.max(dt,1e-4));Lodge.sway();
+ const fp=spec&&peers.get(spec.id)?peers.get(spec.id).pos:started?P.p:cs.look;sun.position.copy(fp).addScaledVector(sunDir,300);sun.target.position.copy(fp);sky.position.copy(cam.position);
  if(started){updateHUD(dt);contactShade()}
  refreshMarkers(cam.position);decorLOD(cam.position);terrainLOD(cam.position);treeLOD(cam.position);rockLOD(cam.position);Look.wideShadow(fp);Look.frame(drawWorld);News.tick(dt);Lodge.haze(dt);frameSound(now);for(const k in KP)delete KP[k];for(const k in KR)delete KR[k]}
 

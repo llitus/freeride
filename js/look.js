@@ -131,7 +131,8 @@ void main(){vec2 d=(sun-v)*.92/28.,p=v;float j=fract(52.9829189*fract(dot(gl_Fra
  for(int i=0;i<28;i++){if(texture2DLodEXT(tDepth,p,0.).r>=.999999){vec2 q=(p-sun)*vec2(asp,1.);s+=w*min(lum(toLin(texture2DLodEXT(tCol,p,0.).rgb)),1.6)*exp(-dot(q,q)*3.2);}w*=.955;p+=d;}
  gl_FragColor=vec4(vec3(s/28.),1.);}`,{tCol:tex(),tDepth:U.tDepth,sun:{value:new T.Vector2()},asp:num(1)}),
   final:pass(DEPTH+`uniform sampler2D tCol,tBloom,tAO,tRays;uniform mat4 camW;uniform vec3 sunDir,sunCol,hazeCol,camP,tint;
-uniform float bloom,ao,rays,haze,speed,sharp,night,seed,asp;
+uniform float bloom,ao,rays,haze,speed,sharp,night,seed,asp,mist,mistY,mistT;uniform vec3 mistLit,mistDark;uniform sampler2D tNoise;
+float nz(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return texture2DLodEXT(tNoise,(mod(i,256.)+f+.5)/256.,0.).r;}
 vec3 aces(vec3 c){const mat3 A=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);
  c=A*(c/.6);c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(B*c,0.,1.);}
 void main(){
@@ -152,6 +153,15 @@ void main(){
   float f=1.-exp(-haze*(m+len*.06)),s=max(dot(w/max(len,.001),sunDir),0.);
   col=mix(col,hazeCol+sunCol*(.06*pow(s,3.)+.3*pow(s,14.)),min(f,.72));
  }
+ if(mist>0.&&d>.01){
+  // A sea of fog: the ray walks through it below a slowly rolling top. From above it shines in the sun, inside it is dim.
+  vec3 w=(camW*vec4(vpos(v),0.)).xyz;float len=length(w);vec3 r=w/len;float cap=mistY+42.,t0=camP.y>cap?(r.y<-.0005?(cap-camP.y)/r.y:1e9):0.,t1=min(len,t0+1900.);if(r.y>.0005)t1=min(t1,(cap-camP.y)/r.y);
+  if(t1>t0){float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),see=1.,last=t0,s=max(dot(r,sunDir),0.);vec3 sum=vec3(0.);
+   for(int i=0;i<14;i++){float k=(float(i)+j)/14.,t=t0+(t1-t0)*k*k,k1=(float(i)+1.)/14.,next=t0+(t1-t0)*k1*k1,dt=next-last;last=next;vec3 p=camP+r*t;vec2 g=p.xz*.0042+mistT*vec2(.016,.011);
+    float top=mistY+62.*(nz(g)-.5)+30.*(nz(g*2.7+mistT*.02)-.5)+12.*(nz(g*7.1)-.5),under=top-p.y,a=1.-exp(-dt*.0085*mist*smoothstep(0.,34.,under));
+    sum+=see*a*mix(mistDark,mistLit+sunCol*.5*pow(s,10.),exp(-max(under,0.)/26.));see*=1.-a;if(see<.01)break;}
+   col=col*see+sum;}
+ }
  if(rays>0.)col+=sunCol*texture2D(tRays,v).r*rays;
  if(bloom>0.)col+=texture2D(tBloom,v).rgb*bloom;
  // Shadows lean blue, light leans warm, a touch more contrast and colour.
@@ -159,7 +169,7 @@ void main(){
  vec3 c=toSrgb(aces(max(col,0.)));c=mix(c,c*c*(3.-2.*c),mix(.26,.08,night));
  c*=1.-.1*smoothstep(.5,1.1,length(q*vec2(min(asp,1.6)*.82,1.)));
  c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+seed,vec2(.06711056,.00583715))))-.5)/255.;
- gl_FragColor=vec4(c,1.);}`,{...U,tCol:tex(),tBloom:tex(),tAO:tex(),tRays:tex(),camW:{value:new T.Matrix4()},camP:vec(),sunDir:vec(),sunCol:vec(),hazeCol:vec(),tint:{value:new V3(.975,.99,1.03)},bloom:num(),ao:num(),rays:num(),haze:num(),speed:num(),sharp:num(),night:num(),seed:num(),asp:num(1)})
+ gl_FragColor=vec4(c,1.);}`,{...U,tCol:tex(),tBloom:tex(),tAO:tex(),tRays:tex(),camW:{value:new T.Matrix4()},camP:vec(),sunDir:vec(),sunCol:vec(),hazeCol:vec(),tint:{value:new V3(.975,.99,1.03)},bloom:num(),ao:num(),rays:num(),haze:num(),speed:num(),sharp:num(),night:num(),seed:num(),asp:num(1),mist:num(),mistY:num(),mistT:num(),mistLit:vec(),mistDark:vec(),tNoise:tex()})
  };
 
  // ---------- pictures the passes work on ----------
@@ -185,13 +195,13 @@ void main(){
   out.applyMatrix3(A1).multiplyScalar(.6);out.x=Math.max(0,out.x);out.y=Math.max(0,out.y);out.z=Math.max(0,out.z);return out};
  const enc=x=>x<=.0031308?x*12.92:1.055*x**.41666-.055,fogKeep=new T.Color(),fogLight=new V3(),sunAt=new V3();
 
- // rays, haze, glow and exposure for day, golden hour and night. By day the old picture burnt the snow out to plain white.
- const AIR=[{rays:.3,haze:.00013,bloom:.07,ex:.6},{rays:.6,haze:.0003,bloom:.11,ex:.82},{rays:.1,haze:.0002,bloom:.18,ex:1.4}];
+ // rays, haze, glow and exposure for day, golden hour, night and sunset. By day the old picture burnt the snow out to plain white.
+ const AIR=[{rays:.3,haze:.00013,bloom:.07,ex:.6},{rays:.6,haze:.0003,bloom:.11,ex:.82},{rays:.1,haze:.0002,bloom:.18,ex:1.4},{rays:.6,haze:.00032,bloom:.13,ex:.9}];
  const on=()=>able&&!broken&&level>0;
  // draw() renders the world (and in first person the skis and hands) into the current target.
  function frame(draw){
   if(!on()||!targets()){draw();return}
-  const ex=renderer.toneMappingExposure,f=scene.fog.color,now=AIR[tod]||AIR[0],wet=snowing?.25:1;
+  const ex=renderer.toneMappingExposure,f=scene.fog.color,now=AIR[tod]||AIR[0],wet=lerp(1,.25,WX.snow)*(1-.85*WX.storm);
   fogKeep.copy(f);untone(f,fogLight);renderer.toneMappingExposure=-ex*now.ex;fogLight.multiplyScalar(Math.sqrt(now.ex));{const l=.2126*fogLight.x+.7152*fogLight.y+.0722*fogLight.z,k=now.ex<.7?.5:.3;fogLight.x+=(l-fogLight.x)*k;fogLight.y+=(l-fogLight.y)*k;fogLight.z+=(l-fogLight.z)*k}f.setRGB(enc(fogLight.x),enc(fogLight.y),enc(fogLight.z));
   renderer.setRenderTarget(rt);try{draw()}finally{renderer.toneMappingExposure=ex;f.copy(fogKeep);renderer.setRenderTarget(null)}
   const col=rt.texture,F=M.final.uniforms,P0=cam.projectionMatrix.elements,high=level>1;
@@ -210,8 +220,9 @@ void main(){
    F.camW.value.copy(cam.matrixWorld);F.camP.value.copy(cam.position);F.sunDir.value.copy(sunDir);
    F.sunCol.value.set(sun.color.r,sun.color.g,sun.color.b).multiplyScalar(TOD[tod].night>.5?.12:1);
    F.hazeCol.value.copy(fogLight);
+   if(WX.mist>0){const k=ex*now.ex,h=hemi.intensity*k;F.mistDark.value.set(hemi.color.r,hemi.color.g,hemi.color.b).multiplyScalar(h*.8);F.mistLit.value.set(sun.color.r,sun.color.g,sun.color.b).multiplyScalar(sun.intensity*k*.4).addScaledVector(F.mistDark.value,1.05);F.tNoise.value=NOISETEX;F.mistT.value=skyU.uT.value*.4;F.mistY.value=WX.top}
    const kmh=started&&!paused&&P.mode!=='lift'&&camMode!==2?P.v.length()*3.6:0;
-   run(M.final,null,W,H,{tCol:col,tBloom:mips[0].texture,tAO:high?aoB.texture:null,tRays:high?ray.texture:null,bloom:now.bloom,ao:high?.82:0,rays:shine,haze:now.haze*(snowing?1.6:1),
+   run(M.final,null,W,H,{tCol:col,tBloom:mips[0].texture,tAO:high?aoB.texture:null,tRays:high?ray.texture:null,bloom:now.bloom,ao:high?.82:0,rays:shine,haze:now.haze*(1+.6*WX.snow),mist:WX.mist,
     speed:high?sstep(70,150,kmh):0,sharp:perf.pr<.95?.22:.13,night:TOD[tod].night>.5?1:0,seed:(age*7.13)%64,asp:W/H})
   }finally{renderer.autoClear=true;renderer.setRenderTarget(null)}
  }
