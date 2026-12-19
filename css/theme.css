@@ -172,3 +172,17 @@ body.touch #pickcard .setx{display:block;position:absolute;right:16px;top:12px;m
 body.touch #picker.side #pickcard footer{display:none}
 @media(max-height:560px){body.touch #pickcard .setx{top:6px;min-height:34px}body.touch #picker.side #pickcard h2{font-size:26px;margin:0 0 10px}}
 @media(max-width:480px){#pickcard .set{grid-template-columns:24px 1fr auto;gap:6px 10px}#pickcard .set em{grid-column:3}#pickcard .sbar{grid-column:2/4;grid-row:2;margin-bottom:8px}}
+
+/* Update log (js/news.js): a card under the minimap that never takes the controls */
+#news{position:fixed;z-index:9;right:calc(16px + env(safe-area-inset-right,0px));top:calc(232px + env(safe-area-inset-top,0px));width:min(300px,calc(100vw - 32px));padding:14px 18px 15px;background:var(--glass);border:1px solid var(--frost);border-left:4px solid var(--sun);border-radius:12px;box-shadow:var(--shadow);color:var(--snow);pointer-events:none;animation:newsIn .45s ease-out}
+#news[hidden]{display:none}
+#news small{display:block;font:700 13px Barlow,sans-serif;color:var(--sun)}
+#news b{display:block;margin:1px 0 7px;font:italic 800 24px/1 'Barlow Condensed',sans-serif}
+#news ul{margin:0;padding:0 0 0 17px;font:500 14px/1.4 Barlow,sans-serif}#news li{margin:3px 0}#news li::marker{color:var(--sun)}
+body.touch #news{pointer-events:auto!important;top:calc(232px + env(safe-area-inset-top,0px));width:min(340px,calc(100vw - 32px))}body.tmenu #news,#map.on~#news{visibility:hidden}
+@media(max-height:560px){#news,body.touch #news{top:10px;width:300px;right:auto;left:50%;margin-left:-150px;padding:9px 14px}#news b{font-size:19px;margin-bottom:3px}#news ul{font-size:12.5px;line-height:1.25}}
+@keyframes newsIn{from{transform:translateX(28px);opacity:0}}
+@media(prefers-reduced-motion:reduce){#news{animation:none}}
+/* Ten settings fit without scrolling on a 720 px high screen; where they do not, the scrollbar stays in style. */
+#pickcard{scrollbar-width:thin;scrollbar-color:#7fd6ff66 transparent}
+@media(min-height:561px) and (max-height:800px){#picker.side #pickcard{padding-top:16px;padding-bottom:12px}#picker.side #pickcard .sets{gap:4px}#picker.side #pickcard h2{margin-bottom:8px}}

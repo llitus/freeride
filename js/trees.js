@@ -93,7 +93,9 @@ const Firs=(()=>{
  }
  const soft=o=>MOBILE?new T.MeshLambertMaterial(o):new T.MeshStandardMaterial({...o,roughness:.88});
  // Seen from below a branch shows needles, not the snow lying on it.
- const under=m=>{m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <alphatest_fragment>','#include <alphatest_fragment>\n if(!gl_FrontFacing)diffuseColor.rgb=vec3(.016,.05,.035)+diffuseColor.rgb*.05;')};return m};
+ // Needle edges: instead of on or off, every pixel covers as many of its samples as the branch does (since 1.8.9).
+ const smooth=!MOBILE&&!!renderer.capabilities?.isWebGL2;
+ const under=(m,edge)=>{if(edge&&smooth)m.alphaToCoverage=true;m.onBeforeCompile=s=>{if(m.alphaToCoverage)s.fragmentShader=s.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.a=clamp((diffuseColor.a-ALPHATEST)/max(fwidth(diffuseColor.a),.0001)+.5,0.,1.);if(diffuseColor.a<=0.)discard;\n if(!gl_FrontFacing)diffuseColor.rgb=vec3(.016,.05,.035)+diffuseColor.rgb*.05;');else s.fragmentShader=s.fragmentShader.replace('#include <alphatest_fragment>','#include <alphatest_fragment>\n if(!gl_FrontFacing)diffuseColor.rgb=vec3(.016,.05,.035)+diffuseColor.rgb*.05;')};return m};
  // ---------- Distant trees: the near tree photographed once from the side ----------
  function photo(g,tex,kind){
   const {H,R}=SHAPE[kind],W=MOBILE?64:128,hh=W*2,half=R*1.3,top=H+.25;
@@ -116,7 +118,7 @@ const Firs=(()=>{
  let set=null;
  function make(){
   if(set)return set;
-  const tex=paintBranches(),near=[geo(0),geo(1)],mat=under(soft({map:tex,vertexColors:true,alphaTest:.42,side:T.DoubleSide}));
+  const tex=paintBranches(),near=[geo(0),geo(1)],mat=under(soft({map:tex,vertexColors:true,alphaTest:.42,side:T.DoubleSide}),true);
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:tex,alphaTest:.42,side:T.DoubleSide});
   return set={near,mat,depth,far:near.map((g,k)=>photo(g,tex,k))}
  }

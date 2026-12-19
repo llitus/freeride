@@ -46,9 +46,14 @@ function perfTick(ms,now){
  if(ms>250||document.hidden||now-perf.t0<6000)return;perf.acc+=ms;perf.n++;if(perf.n<40)return;
  const avg=perf.acc/perf.n;perf.acc=perf.n=0;
  // If a lower resolution did not make frames faster, the limit is elsewhere (a capped display): undo it.
- if(perf.check){const c=perf.check;perf.check=null;if(avg>c.avg*.9){perf.pr=perf.cap=c.pr;perf.flat=true;renderer.setPixelRatio(perf.pr);return}}
+ if(perf.check){const c=perf.check;perf.check=null;
+  if(c.level!==undefined){if(avg>c.avg*.9){perf.levels=true;Look.autoLevel(c.level);perf.t0=now-3000}return}
+  if(avg>c.avg*.9){perf.pr=perf.cap=c.pr;perf.flat=true;renderer.setPixelRatio(perf.pr);return}}
  if(avg>26.5){perf.good=0;
-  if(perf.pr>PR_MIN+.01&&!perf.flat){perf.check={pr:perf.pr,avg};perf.pr=Math.max(PR_MIN,perf.pr*.86);perf.cap=perf.pr;renderer.setPixelRatio(perf.pr)}
+  // Automatic picture quality: drop the costly effects first, the rest only when a lower resolution was not enough.
+  const l=Look.level;
+  if(Look.choice<0&&l>0&&!perf.levels&&(l>1||perf.pr<=PR_MIN+.01||perf.flat)){Look.autoLevel(l-1);perf.check={level:l,avg};perf.t0=now-2500}
+  else if(perf.pr>PR_MIN+.01&&!perf.flat){perf.check={pr:perf.pr,avg};perf.pr=Math.max(PR_MIN,perf.pr*.86);perf.cap=perf.pr;renderer.setPixelRatio(perf.pr)}
   else if(perf.shadows&&avg>40){perf.shadows=false;renderer.shadowMap.enabled=false;const mats=new Set();scene.traverse(o=>{if(o.material)mats.add(o.material)});for(const m of mats)m.needsUpdate=true}
  }else if(avg<18.5){
   // After a slowdown, wait about half a minute of smooth frames before trying a sharper image again.
@@ -66,10 +71,11 @@ async function checkUpdate(){
  if(OFFLINE||updBusy||!VERSION||!started||document.hidden)return;updBusy=true;updAt=performance.now();
  try{
   const r=await fetch('./?update='+Date.now(),{cache:'no-store'});if(!r.ok)return;
-  const m=(await r.text()).match(/<meta name="version" content="([^"]+)"|Version (\d+\.\d+\.\d+)/),v=m&&(m[1]||m[2]);
+  const html=await r.text(),m=html.match(/<meta name="version" content="([^"]+)"|Version (\d+\.\d+\.\d+)/),v=m&&(m[1]||m[2]);
   if(v&&v!==VERSION&&v!==updSeen){
    updSeen=v;const box=$('chatlog'),row=document.createElement('div');row.className='sys upd';
    row.textContent='Update '+v+' is out · reload the page'+(touchOn?'':' (F5)')+' to get it';box.appendChild(row);
+   const what=html.match(/<meta name="news" content="([^"]{1,120})"/);if(what){const r2=document.createElement('div');r2.className='sys upd';r2.textContent=what[1].replace(/&amp;/g,'&');box.appendChild(r2)}
    while(box.children.length>7)box.firstChild.remove();toast('New version '+v+' · reload the page')
   }
  }catch(e){}finally{updBusy=false}
@@ -83,6 +89,7 @@ function frameSound(now){
  if(now<retryAudioAt)return;
  try{audioUpdate()}catch(error){retryAudioAt=now+4000;console.warn('Audio interrupted',error)}
 }
+const drawWorld=()=>{renderer.render(scene,cam);renderSkis()};
 function frame(now){requestAnimationFrame(frame);
  if(gpuLost||innerWidth<1||innerHeight<1){last=now;return}
  recoverState();if(touchOn)tuiSync();let dt=clamp((now-last)/1000,0,.085);
@@ -91,7 +98,7 @@ function frame(now){requestAnimationFrame(frame);
  if(started&&dt>0&&!spec&&!DBG.freeze&&!adminFrozen){simulate(dt);recoverState()}
  SnowBreak.tick();
  if(Lodge.inside()){
-  Lodge.render(dt);frameSound(now);
+  Lodge.render(dt);News.tick(dt);frameSound(now);
   if((toastT-=dt)<=0)$('toast').style.opacity=0;
   for(const k in KP)delete KP[k];for(const k in KR)delete KR[k];return
  }
@@ -101,7 +108,7 @@ function frame(now){requestAnimationFrame(frame);
  rig.updateMatrixWorld(true);if(picker&&snowing)updateSnowfall(still);updateCam(picker?Math.max(still,1e-4):Math.max(dt,1e-4));Lodge.sway();
  const fp=spec&&peers.get(spec.id)?peers.get(spec.id).pos:started?P.p:cs.look;sun.position.copy(fp).addScaledVector(sunDir,300);sun.target.position.copy(fp);sky.position.copy(cam.position);stars.position.copy(cam.position);
  if(started){updateHUD(dt);contactShade()}
- refreshMarkers(cam.position);decorLOD(cam.position);terrainLOD(cam.position);treeLOD(cam.position);rockLOD(cam.position);renderer.render(scene,cam);renderSkis();Lodge.haze(dt);frameSound(now);for(const k in KP)delete KP[k];for(const k in KR)delete KR[k]}
+ refreshMarkers(cam.position);decorLOD(cam.position);terrainLOD(cam.position);treeLOD(cam.position);rockLOD(cam.position);Look.wideShadow(fp);Look.frame(drawWorld);News.tick(dt);Lodge.haze(dt);frameSound(now);for(const k in KP)delete KP[k];for(const k in KR)delete KR[k]}
 
 /*TEST*/const tick=()=>new Promise(r=>setTimeout(r,20)),setLoad=(f,m)=>{$('lbar').style.width=f*100+'%';$('lmsg').textContent=m};
 (async()=>{
@@ -116,6 +123,6 @@ function frame(now){requestAnimationFrame(frame);
  [[-287.488,915.822,8.606,7.342,5.422,1.626],[382.584,873.405,7.61,7.416,5.645,1.344],[-184.665,929.001,9.447,7.225,4.177,1.398],[-93.986,932.777,7.971,8.765,5.178,1.574],[-206.795,934.695,9.98,7.86,4.055,1.782],[308.089,870.249,7.968,7.863,4.645,0.158],[-325.313,870.421,9.396,7.076,5.946,1.702],[228.195,906.263,7.731,6.395,4.714,1.427],[-362.006,879.221,8.488,7.208,5.075,1.324],[258.152,931.499,8.811,6.872,5.344,1.482],[-309.047,921.674,8.657,6.872,5.796,-.2],[3.788,870.265,7.094,7.252,4.606,.072],[187.419,930.934,9.69,6.07,5.422,1.42],[62.844,918.489,9.951,6.617,4.794,1.801],[-333.619,906.373,9.292,8.216,5.182,1.399],[-340.821,884.931,9.04,6.551,5.753,1.766],[297.429,872.287,9.143,8.944,5.864,-.058],[-239.857,893.588,7.336,7.35,5.551,1.479],[-40.49,924.67,10.164,8.301,5.488,-.085],[158.42,914.725,10.857,8.784,5.867,.011],[29.337,923.47,9.608,6.701,4.274,1.646],[291.221,913.326,7.708,8.704,4.497,.076]].forEach(c=>chalet(...c,false));
  chalet(70,-215,16,11,6,.3,true);chalet(-400,-30,12,9,5,.6,true);genVillage();Lodge.outside();
  // Built objects belong to this page session only. Ignore legacy saved builds.
- setLoad(.95,'Drawing the trail map');await tick();RS=977741435;genMap();setKit(OUTFITS.indexOf(OUT));applyTOD();
+ setLoad(.95,'Drawing the trail map');await tick();RS=977741435;genMap();setKit(OUTFITS.indexOf(OUT));applyTOD();Look.apply();
  sel=Math.floor(Math.random()*PISTES.length);go();captureNeutral();
  readyToPlay=true;setLoad(1,'Ready');if(!gpuLost)$('load').style.display='none';askName();requestAnimationFrame(frame)})();

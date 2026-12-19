@@ -173,6 +173,7 @@ function submitName(){
  acctSubmit(name,$('riderPass').value)
 }
 function enterAs(name){
+ const known=!!store.get('alpinNick9','');
  SnowBreak.reset();resetView();
  const field=$('riderName');acctOn=false;
  if(riderName.toLowerCase()!==name.toLowerCase()){
@@ -193,6 +194,7 @@ function enterAs(name){
  if(kitLocked(OUT))wearKit(0);
  field.blur?.();$('identity').hidden=true;$('riderPass').blur?.();releaseAll();nextSync=0;if(!room)retryAt=0;liveLabel();
  clearTimeout(guestHint);if(!OFFLINE)guestHint=setTimeout(()=>{if(!acctOn&&!naming&&!race&&steez>0)toast('Progress only on this device · add a password in the settings (N)')},9000)
+ News.greet(known)
 }
 function roster(){
  const sorted=Array.from(peers.values()).sort((a,b)=>a.name.localeCompare(b.name,'de'));

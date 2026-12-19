@@ -6,13 +6,15 @@ const Settings=(()=>{
  // bar: 0–10 · step(dir): a switch · go(): an action that leaves the menu
  const ROWS=[
   {t:'Camera distance',bar:()=>camDist,set:setCamDist,v:()=>Math.round(camFar()*100)+' %',d:()=>camMode===3?'You are in first person. Here it makes the field of view wider or narrower.':camMode===2?'Panorama keeps its own distance. Press V after closing to switch the camera.':'How far the camera stays behind your rider. 100 % is the standard.'},
+  {t:'Graphics',v:()=>Look.label,step(dir){const n=Look.NAMES.length+1;Look.pick((Look.choice+1+dir+n)%n-1)},d:()=>Look.able?['Straight picture without effects, for slow devices.','Glow, valley haze and richer colours.','Adds shade in corners, sun rays and shadows far away.','Finest shadows and shade, for strong graphics cards.'][Look.level]+(Look.choice<0?' Auto picks what your device can do.':''):'This device only supports Low'},
   {t:'Volume',bar:()=>vol,set:setVol,v:()=>vol?vol*10+' %':'Muted',d:()=>'Wind, skis, engine and the music in the Gipfelstube.'},
   {t:'Snowfall',v:()=>onOff(snowing),step(){if(!locked())setSnowing(!snowing)},d:()=>'Flakes fall from the sky and the light turns grey.'},
   {t:'Time of day',v:()=>TOD[tod].name,step(dir){if(!locked()){tod=(tod+TOD.length+dir)%TOD.length;applyTOD()}},d:()=>'Day, golden hour or a night under the moon.'},
   {t:'Language',v:()=>LANG==='de'?'Deutsch':'English',step(){setLang(LANG==='de'?'en':'de',true)},d:()=>'Names of places, runs and lifts stay German.'},
   {t:'Touch controls',v:()=>onOff(touchOn),step(){if(touchOn&&!matchMedia('(any-pointer:fine)').matches){toast('Phones and tablets always use touch');return}setTouch(!touchOn)},d:()=>'Joystick and buttons on the screen.'},
   {t:'Build',v:()=>'Open',go(){if(!outdoors())return;if(race){toast('Building only in free ride');return}closePicker();if(spec)stopSpec();leaveFinish();resumePlay();buildOpen=true;$('bp').classList.add('on')},d:()=>'Put kickers, boxes, rails and trees in front of you.'},
-  {t:'Password',v:()=>acctOn&&ACCT?'Change':'Add',go(){if(!outdoors())return;if(OFFLINE){toast('Accounts need a connection');return}closePicker();if(spec)stopSpec();leaveFinish();resumePlay();acctProtect()},d:()=>acctOn&&ACCT?'Set a new password for your account. Your progress stays.':'Protect your name and take your progress to every device.'}
+  {t:'Password',v:()=>acctOn&&ACCT?'Change':'Add',go(){if(!outdoors())return;if(OFFLINE){toast('Accounts need a connection');return}closePicker();if(spec)stopSpec();leaveFinish();resumePlay();acctProtect()},d:()=>acctOn&&ACCT?'Set a new password for your account. Your progress stays.':'Protect your name and take your progress to every device.'},
+  {t:'What\'s new',v:()=>News.LOG[0].v,go(){closePicker();News.show(30)},d:()=>'Shows the latest update again.'}
  ];
  let at=0,els=[],drag=null;
  const slider=()=>!!ROWS[at].bar;
@@ -20,7 +22,7 @@ const Settings=(()=>{
  // The rows are built once and then only updated, so a finger can keep dragging a slider.
  function open(){
   const card=$('pickcard');els=[];
-  card.innerHTML='<small>FREERIDE</small><button type="button" class="btn setx">Done</button><h2>Settings</h2><div class="sets">'+ROWS.map((r,i)=>'<div class="set" data-set="'+i+'"><strong>'+(i+1)+'</strong><b>'+r.t+'</b>'+(r.bar?'<span class="sbar"><i></i></span>':'')+'<em></em></div>').join('')+'</div><p></p><footer><span>W S select</span><b></b><span>N close</span></footer>';
+  card.innerHTML='<small>FREERIDE</small><button type="button" class="btn setx">Done</button><h2>Settings</h2><div class="sets">'+ROWS.map((r,i)=>'<div class="set" data-set="'+i+'"><strong>'+(i+1)%10+'</strong><b>'+r.t+'</b>'+(r.bar?'<span class="sbar"><i></i></span>':'')+'<em></em></div>').join('')+'</div><p></p><footer><span>W S select</span><b></b><span>N close</span></footer>';
   card.querySelectorAll('.set').forEach(el=>els.push({el,em:el.querySelector('em'),bar:el.querySelector('.sbar i')}));draw()
  }
  function draw(){
@@ -36,7 +38,7 @@ const Settings=(()=>{
   else if(c==='KeyS'||c==='ArrowDown')at=(at+1)%ROWS.length;
   else if(c==='KeyA'||c==='ArrowLeft')change(-1);
   else if(c==='KeyD'||c==='ArrowRight')change(1);
-  else if(/^Digit[1-8]$/.test(c))at=Number(c.slice(-1))-1;
+  else if(/^Digit\d$/.test(c))at=(Number(c.slice(-1))+9)%10;
   else if(['KeyF','Enter','Space'].includes(c)){if(ROWS[at].go){ROWS[at].go();return}if(slider()){closePicker();return}change(1)}
   if(picker==='settings')draw()
  }

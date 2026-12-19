@@ -1,21 +1,25 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.8','version');
+test(VERSION==='1.8.9','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
-press('Digit5');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
+press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
 { // Every former hotkey lives in the settings now and does nothing on its own.
  const at=()=>JSON.stringify([camDist,vol,snowing,tod,LANG,touchOn,buildOpen,picker,naming]);
  press('Digit1');press('KeyD');test(camDist===6&&camFar()>1,'camera distance slider');for(let i=0;i<9;i++)press('KeyD');test(camDist===10,'slider stops at the end');setCamDist(5);
- const v=vol;press('Digit2');press('KeyA');test(vol===Math.max(0,v-1),'volume slider');setVol(v);
- press('Digit3');press('KeyF');test(snowing,'snowfall switch');press('KeyF');
- const t=tod;press('Digit4');press('KeyD');test(tod===(t+1)%TOD.length,'time of day');press('KeyA');test(tod===t,'time of day back');
- const on=touchOn;press('Digit6');if(!on){press('KeyF');test(touchOn,'touch switch');setTouch(false)}
- press('Digit7');press('KeyF');test(buildOpen&&!picker,'build from settings');press('KeyX');test(!buildOpen,'X ends building');
- if(!OFFLINE){press('KeyN');press('Digit8');press('KeyF');test(naming&&pwMode==='add','add a password');pwClose();
-  const keep=[ACCT,acctOn];ACCT={name:'Tester',token:'x'};acctOn=true;press('KeyN');press('Digit8');press('KeyF');test(pwMode==='change','change the password');pwClose();[ACCT,acctOn]=keep}
+ const v=vol;press('Digit3');press('KeyA');test(vol===Math.max(0,v-1),'volume slider');setVol(v);
+ press('Digit4');press('KeyF');test(snowing,'snowfall switch');press('KeyF');
+ const t=tod;press('Digit5');press('KeyD');test(tod===(t+1)%TOD.length,'time of day');press('KeyA');test(tod===t,'time of day back');
+ const on=touchOn;press('Digit7');if(!on){press('KeyF');test(touchOn,'touch switch');setTouch(false)}
+ press('Digit8');press('KeyF');test(buildOpen&&!picker,'build from settings');press('KeyX');test(!buildOpen,'X ends building');
+ if(!OFFLINE){press('KeyN');press('Digit9');press('KeyF');test(naming&&pwMode==='add','add a password');pwClose();
+  const keep=[ACCT,acctOn];ACCT={name:'Tester',token:'x'};acctOn=true;press('KeyN');press('Digit9');press('KeyF');test(pwMode==='change','change the password');pwClose();[ACCT,acctOn]=keep}
  press('KeyN');press('KeyN');test(!picker&&!naming,'N closes the settings');
+ test(News.LOG[0].v===VERSION&&News.LOG[0].l.length>1,'update log belongs to this version');press('KeyN');press('Digit0');press('KeyF');test(News.open&&!picker,'update log from settings');News.tick(31);test(!News.open,'update log leaves by itself');
+ {const k='fs3d_news';store.set(k,'');News.greet(false);test(!News.open,'no update log for new riders');store.set(k,'1.0.0');News.greet(true);test(News.open,'update log after an update');News.hide();News.greet(true);test(!News.open,'update log only once')}
+ press('KeyN');press('Digit2');press('KeyD');test(Look.level===0&&picker==='settings','graphics stay Low without support');press('KeyN');
+ setLang('de',true);test(News.LOG[0].l.every(x=>trS(x)!==x)&&trS(News.LOG[0].t)!==News.LOG[0].t,'update log in German');setLang('en',true);
  const before=at();for(const k of ['KeyB','KeyU','KeyC','KeyK','KeyE','Digit9'])press(k);test(at()===before,'old hotkeys are free')
 }
 test(!PISTES.some(p=>p.name==='Adlerkante')&&!LIFTDATA.some(l=>l.name==='Adlerkantenbahn'),'Adlerkante and its lift are gone');

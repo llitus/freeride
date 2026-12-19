@@ -161,7 +161,9 @@ if(closeSnow>.001){
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 vec2 sc=mod(floor(vWp.xz*22.),997.)+vec2(17.,31.);
 float spk=fract(sin(dot(sc,vec2(12.9898,78.233)))*43758.5453);
-totalEmissiveRadiance+=vec3(step(.997,spk)*(1.-rockA)*(.45+.55*pow(abs(dot(normal,normalize(vViewPosition))),2.))*smoothstep(1.5,4.,cdist)*(1.-smoothstep(5.,24.,cdist))*1.4*sparkle);`)};
+// A crystal is a small round glint inside its cell, not the whole square.
+vec2 gq=fract(vWp.xz*22.)-.5-.5*(vec2(fract(spk*7919.),fract(spk*3571.))-.5);float glint=1.-smoothstep(.1,.24+min(.5,fwidth(vWp.x)*11.),length(gq));
+totalEmissiveRadiance+=vec3(glint*step(.991,spk)*(1.-rockA)*(.45+.55*pow(abs(dot(normal,normalize(vViewPosition))),2.))*smoothstep(1.5,4.,cdist)*(1.-smoothstep(5.,24.,cdist))*1.4*sparkle);`)};
  return m}
 const TERRMAT=snowMat(false,true),OVMAT=snowMat(true);
 

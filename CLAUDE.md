@@ -7,9 +7,11 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 - Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
 - Das Spiel heißt „Freeride“. Alle Texte im Spiel sind Englisch (seit 1.7.29); Orts-, Pisten- und Liftnamen bleiben deutsche Eigennamen.
 - **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
-  in `index.html`, 41-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
+  in `index.html`, 43-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
   Dazu in `verbindung.html`, `README.md` und den Tests in `tools/` (game-test.cjs, multiplayer-test.cjs, scenarios.js).
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
+- Bei jedem Update auch das Update-Log pflegen: neuer Eintrag vorn in `News.LOG` (`js/news.js`, Version muss stimmen), dieselben Zeilen auf Deutsch in `js/lang.js`
+  und `<meta name="news">` in `index.html` (steht im Update-Hinweis im Chat). Dem Nutzer dazu einen kurzen Text zum Posten geben.
 - Commit-Nachricht auf Deutsch: `Version X: was neu ist`. Dazu die Co-Authored-By-Zeile.
 - Die alte Karte bleibt. Neue Ideen kommen als kleine Updates dazu.
 - Code darf auf mehrere Dateien verteilt sein.
@@ -17,8 +19,8 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 
 ## Aufbau
 Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
-core → lang → terrain → render → trees → world → lifts → stations → village → park → effects → cloth → rider → physics → animation → atmosphere → sled → foot → ui → relay → net →
-input → settings → pistemap → maps → wardrobe → race → leaderboards → account → band → apres → lodge → snowbreak → main (+ `dev.js` nur auf localhost).
+core → lang → terrain → render → look → trees → world → lifts → stations → village → park → effects → cloth → rider → physics → animation → atmosphere → sled → foot → ui → relay → net →
+input → news → settings → pistemap → maps → wardrobe → race → leaderboards → account → band → apres → lodge → snowbreak → main (+ `dev.js` nur auf localhost).
 
 **Achtung, Namenskonflikte:** Alle Skripte teilen sich einen globalen Namensraum. Ein doppeltes `const` oder `let`
 bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest. Vor neuen globalen Namen deshalb
@@ -29,6 +31,7 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | core.js | Helfer (`$`, `clamp`, `lerp`, `V3`, `store.get/set`), Zufall, Rauschen |
 | lang.js | Sprachwechsel (Taste E): `LANG` (en/de), `setLang`, `trS`; Wörterbuch `DE_WORDS` + Muster `DE_RULES`. Übersetzt sichtbaren Text automatisch, neue englische Texte dort eintragen |
 | terrain.js | `WORLD=3000`; `hAt(x,z)=gridH+featH`; `regFeat({fn,bb})`; `PISTES` (neue Pisten **ans Ende** pushen), `RATING[name]`, `DIFF`, `DIFFORDER`; `LIFTS`; `pisteAt(p,s)` gibt `{x,z,dx,dz}`; `startS(p)` ist der Startabstand in Metern (Standard 9, `p.from` für Pisten hinter einer Liftstation) |
+| look.js | Bildqualität ab 1.8.9 (`Look`): Stufen Low bis Ultra (`Look.level`, `pick`, Auto = −1), HDR-Bild mit Leuchten, Schatten in Ecken (AO), Dunst, Sonnenstrahlen, Farben. `Look.frame(draw)` ersetzt den direkten Renderaufruf. Werte je Tageszeit in `AIR`. Drei Schattenkarten für eine Sonne: nah, weit (`far`, 230 m) und die Berge (`hill`, einmal je Tageszeit). Negative `toneMappingExposure` heißt „rohes Licht ohne Tonemapping“. Low zeichnet wie früher direkt. Im Node-Test ist `Look.able` immer false |
 | trees.js | Tannen ab 1.8.1 (`Firs`): gemalte Äste mit Nadeln und Schnee, zwei Baumformen, in der Ferne ein Foto desselben Baums. `Firs.plant(L)` setzt alles aus `genTrees`, `TREE_NEAR` in world.js ist die Umschaltentfernung |
 | world.js | Gelände-Mesh, Pisten-Präparierung, Sprünge, Rails, Felsen, Bäume. Kollision: `addCol(x,z,r,top)` Kreis, `addRect(x,z,hw,hd,yaw,top,rr)` Rechteck (Häuser, Stationen), `rockCol(geo,matrix)` exakter Felsumriss; Abstand immer über `colDist(o,x,z)` |
 | lifts.js | `LIFTDATA`, Seilräder und Leuchtpfeile (`liftLights`), `chalet()` (Haus). Seit 1.8.6: `setTowers` (Stützen und Seilhöhe), `linkLifts` (Rückweg `L.down`, Durchfahrt `L.arrive` in der gemeinsamen Talstation der Hochkogelbahn), `liftTracks` (geschlossene Umlaufbahn aller Sessel und Kabinen). `pylon` (Stütze), `chairParts`/`cabinParts`/`towParts` mit einfachen Fernformen ab `FLEET_NEAR`. Umsehen im Lift: `LiftLook` in physics.js |
@@ -43,6 +46,7 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | ui.js | HUD, `toast`, `say`, Minimap, `openMap`, `askName`/`submitName`, `launch`, `resumePlay` |
 | relay.js | `NET_SERVER` und `mountainLink` verbinden per WebSocket oder HTTPS mit demselben Raum. Auch in `verbindung.html` für Tests ohne WebGL verwendet |
 | net.js | Multiplayer über `mountainLink`, dazu Trystero 0.27 mit Nostr und MQTT als Ausweichwege (`NET_WAYS`), Peers nach Sitzungs-ID `u` zusammengeführt, Zeitstempel-Puffer für flüssige Wiedergabe. Ohne TURN-Server |
+| news.js | Update-Log im Spiel ab 1.8.9 (`News`): Karte rechts, einmal je Version für bekannte Spieler, jederzeit über Einstellungen → „What's new“ |
 | settings.js | Einstellungen (Taste N, seit 1.8.7): `Settings.ROWS` mit Regler (`bar`/`set`), Schalter (`step`) oder Aktion (`go`). Kameraabstand, Lautstärke, Schneefall, Tageszeit, Sprache, Touch, Bauen, Passwort. Neue Einstellungen hier eintragen, keine neuen Hotkeys |
 | pistemap.js | Pistenplan (Taste M): Relief, Zoom, Legende, Liste. `PINS` hat mehr Einträge als die Liste Zeilen: beide Linien der Hochkogelbahn teilen sich eine, Zeile immer über `listPin(i)` (ui.js) suchen, nie über den Index |
 | maps.js | Kartenauswahl im Pistenplan (Taste B): `MAPS`, `curMap` (aktuell nur Rißer-Tal, weitere als „Coming soon“) |

@@ -4,7 +4,7 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const {createCanvas}=require('@napi-rs/canvas');
 const root=path.join(__dirname,'..'),demo=process.argv.includes('--offline');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
-const html=read(demo?'../Freeride-1.8.8-Offline.html':'index.html');
+const html=read(demo?'../Freeride-1.8.9-Offline.html':'index.html');
 const none=()=>{},ids=new Map(),events={};
 function classes(){
  const entries=new Set();
@@ -25,7 +25,7 @@ function elem(tag='div'){
 for(const [,tag,id] of html.matchAll(/<(\w+)[^>]*? id="(\w+)"/g))ids.set(id,elem(tag));
 const document={body:elem(),documentElement:elem(),getElementById:id=>ids.get(id),createElement:elem,
  createTextNode:v=>({nodeType:3,nodeValue:v}),querySelectorAll:()=>[],
- querySelector:()=>({content:html.match(/<meta name="version" content="(.*?)"/)[1],src:'net.js?v=1.8.8'}),
+ querySelector:()=>({content:html.match(/<meta name="version" content="(.*?)"/)[1],src:'net.js?v=1.8.9'}),
  addEventListener:none,removeEventListener:none,hidden:false};
 const mem=new Map(),storage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v)};
 class Renderer {

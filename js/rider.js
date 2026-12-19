@@ -548,7 +548,9 @@ function renderSkis(){
   if(gear.board===1){hand.position.y+=side*.119*lean+.05*fold;hand.rotation.y=side*.63}
   pole.rotation.set(.28+plant*.62,-side*.1,side*.31+turn*.16);
  }
- renderer.autoClear=false;try{renderer.clearDepth();renderer.render(nearScene,nearCam)}finally{renderer.autoClear=true}
+ // With picture effects on, the depth of the world is still needed afterwards: skis and hands get the nearest slice instead.
+ const g=Look.on?renderer.getContext():null;
+ renderer.autoClear=false;try{if(g)g.depthRange(0,.004);else renderer.clearDepth();renderer.render(nearScene,nearCam)}finally{renderer.autoClear=true;if(g)g.depthRange(0,1)}
 
 }
 const footprint=new T.Mesh(new T.PlaneGeometry(1.6,2.7),new T.ShaderMaterial({
@@ -563,7 +565,7 @@ function contactShade(){
  footprint.visible=above<3&&P.mode!=='lift'&&camMode!==3;
  if(!footprint.visible)return;
  footprint.position.set(x,y+.045,z);groundQuat(P.yaw,normalAt(x,z,tv4),footprint.quaternion);
- footprint.material.uniforms.power.value=.33*(1-sstep(.04,3,above));footprint.scale.setScalar(1+above*.3)
+ footprint.material.uniforms.power.value=(Look.level>1?.13:.33)*(1-sstep(.04,3,above));footprint.scale.setScalar(1+above*.3)
 }
 // Side view of the snowmobile for the gear picker, in the chosen base and accent colours.
 function sledSvg(base,trim){

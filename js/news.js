@@ -1,0 +1,20 @@
+// Freeride · Update log (since 1.8.9): a small card shows once after every update what is new. It never stops the game
+// and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
+const News=(()=>{
+ const LOG=[
+  {v:'1.8.9',t:'Light and picture',l:['Sun rays, glow and haze in the valley','Mountains, trees and houses cast long shadows','Snow keeps its detail in bright sun, cleaner tree edges','New in Settings (N): graphics from Low to Ultra']}
+ ];
+ const box=document.createElement('div');box.id='news';box.hidden=true;box.setAttribute('role','status');document.body.appendChild(box);
+ let left=0;
+ function show(seconds=18){
+  const e=LOG[0],esc=s=>s.replace(/[&<>]/g,c=>'&#'+c.charCodeAt(0)+';');
+  box.innerHTML='<small>UPDATE '+e.v+'</small><b>'+esc(e.t)+'</b><ul>'+e.l.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';box.hidden=false;left=seconds
+ }
+ function hide(){box.hidden=true;left=0}
+ // Counts only while riding, so nobody misses it behind a menu.
+ function tick(dt){if(left>0&&(left-=dt)<=0)hide()}
+ // After signing in: riders who have been here before see what changed since their last visit.
+ function greet(known){const seen=store.get('fs3d_news','');if(seen===LOG[0].v)return;store.set('fs3d_news',LOG[0].v);if(known||seen)show()}
+ box.addEventListener('click',hide);
+ return {LOG,show,hide,tick,greet,get open(){return left>0}}
+})();
