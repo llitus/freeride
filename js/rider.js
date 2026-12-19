@@ -502,7 +502,7 @@ function renderSkis(){
  const brake=air?0:AN.brakeYaw,turn=clamp(edge*.51+lean*.49,-1,1),fold=AN.tuck;
  const square=Math.abs(Math.sin(brake)),rail=P.mode==='grind'?AN.slide:0;
  nearBoard.visible=gear.board===1;
- nearBoard.position.set(.03-turn*.083,-.565+bob+.064*fold-.047*square,-.49-.55*square-.2*Math.abs(rail));
+ nearBoard.position.set(.03-turn*.083,-.64+bob+.064*fold-.047*square,-.49-.55*square-.2*Math.abs(rail));
  nearBoard.rotation.set(.025-.12*fold+AN.land*.074,PI+.115*(1-square)+turn*.235+brake+rail,turn*.38+brake*.145,'YXZ');
  blades.forEach((ski,i)=>{
   const sign=i?1:-1,inside=Math.max(0,sign*turn),push=P.pushPh<1?Math.sin(PI*P.pushPh):0;

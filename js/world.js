@@ -280,7 +280,7 @@ function mkJump(cx,cz,dx,dz,kh,l,gap,land,hw){
   return h*(1-sstep(ww,ww+1.6,la))
  };
  const f=orientFeat('jump',cx,cz,dx,dz,-l-1,end+1,hw+2.8,fn,.38);
- f.kh=kh;f.l=l;f.resA=.27;return f
+ f.kh=kh;f.l=l;f.gap=land>0?gap:0;f.resA=.27;return f
 }
 function mkRoller(cx,cz,dx,dz,kh,L,hw){const fn=(x,z)=>{const rx=x-cx,rz=z-cz,al=rx*dx+rz*dz;if(Math.abs(al)>L/2)return 0;const la=Math.abs(rz*dx-rx*dz);if(la>hw+5)return 0;return kh*.5*(1+Math.cos(TAU*al/L))*(la<hw?1:1-sstep(hw,hw+5,la))};
  return orientFeat('roller',cx,cz,dx,dz,-L/2-1,L/2+1,hw+6,fn,1)}
@@ -323,6 +323,9 @@ function buildOverlay(f){
   nor[v*3]=-gx/l;nor[v*3+1]=1/l;nor[v*3+2]=-gz/l;
   let r=bil(TCOL,x,z,3,0),g=bil(TCOL,x,z,3,1),b=bil(TCOL,x,z,3,2);
   if(f.kind==='jump'&&al>-.24&&al<.05&&Math.abs(la)<f.hw-2.65&&fh>.2){r=C_LIP.r;g=C_LIP.g;b=C_LIP.b}
+  // Bigger jumps: blue lines sprayed along both edges of the run-up, at the lip and where the landing begins.
+  else if(f.kind==='jump'&&f.kh>=1.2&&f.l&&fh>.12){const a=Math.abs(la),w=f.hw-2.8,k=Math.max(sstep(w-1.15,w-.8,a)*(1-sstep(w-.35,w,a))*sstep(-f.l*.8,-f.l*.6,al)*(1-sstep(0,.3,al)),a<w-.4&&f.gap?1-sstep(.22,.5,Math.abs(al-f.gap)):0,a<w?sstep(-.85,-.5,al)*(1-sstep(0,.2,al)):0)*(.8+.2*noise(x*2.1,z*2.1));
+   r=lerp(r,C_LIP.r,k);g=lerp(g,C_LIP.g,k);b=lerp(b,C_LIP.b,k)}
   if(f.kind==='pipe'){const d=Math.abs(la)-PIPE.F-PIPE.R;if(d>-.12&&d<.45&&fh>1){r=C_LIP.r;g=C_LIP.g;b=C_LIP.b}else if(d<0&&fh>.05){const k=.06*sstep(0,PIPE.R,fh);r*=1-k;g*=1-k*.6}}
   if(f.kind==='cliff'){const k=sstep(1.1,2.2,Math.hypot(gx,gz))*sstep(.5,1.2,fh);r=lerp(r,C_ROCKF.r,k);g=lerp(g,C_ROCKF.g,k);b=lerp(b,C_ROCKF.b,k)}
   col[v*3]=r;col[v*3+1]=g;col[v*3+2]=b;const vi=vIdx(x,z);cor[v*3]=CORD[vi*3];cor[v*3+1]=CORD[vi*3+1];cor[v*3+2]=CORD[vi*3+2]}
@@ -332,12 +335,22 @@ function buildOverlay(f){
  const m=new T.Mesh(g,OVMAT);m.receiveShadow=true;m.castShadow=f.kind==='jump'||f.kind==='cliff';scene.add(m);f.mesh=m;return m}
 
 const RAILS=[],MAT_RAIL=new T.MeshStandardMaterial({color:lin('#c7ced6'),roughness:.28,metalness:.35}),MAT_BOXTOP=new T.MeshStandardMaterial({color:lin('#eef1f4'),roughness:.4}),MAT_BOXSIDE=new T.MeshStandardMaterial({color:lin('#ff8a1f'),roughness:.55}),MAT_POST=new T.MeshStandardMaterial({color:lin('#3a3f47'),roughness:.6});
+// Printed side panels of the boxes.
+let boxSideMat=null;
+function boxSide(){
+ if(boxSideMat)return boxSideMat;const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='#ff8a1f';x.fillRect(0,0,512,128);x.fillStyle='#16222f';x.fillRect(0,104,512,24);
+ for(let i=0;i<3;i++){x.beginPath();x.moveTo(20+i*30,14);x.lineTo(38+i*30,14);x.lineTo(66+i*30,52);x.lineTo(38+i*30,90);x.lineTo(20+i*30,90);x.lineTo(48+i*30,52);x.fillStyle=i===2?'#ffffff':'#16222f';x.fill()}
+ x.fillStyle='#ffffff';x.font='italic 800 78px "Barlow Condensed",Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('FREERIDE',320,56);
+ const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.wrapS=T.RepeatWrapping;t.anisotropy=4;return boxSideMat=new T.MeshStandardMaterial({map:t,roughness:.5})}
 function mkRail(kind,cx,cz,dx,dz,len,top){
  const ay=hAt(cx,cz)+top,bx=cx+dx*len,bz=cz+dz*len,by=hAt(bx,bz)+top,a=new V3(cx,ay,cz),b=new V3(bx,by,bz),dir=b.clone().sub(a),L=dir.length();dir.normalize();
  const ramp=regFeat(mkJump(cx-dx*.15,cz-dz*.15,dx,dz,top*.97,top>.6?4.6:3.4,0,0,kind==='box'?.95:.75));buildOverlay(ramp);
  const grp=new T.Group(),side=new V3().crossVectors(UPV,dir).normalize(),up=new V3().crossVectors(dir,side).normalize();
  tm4.makeBasis(side,up,dir);const q=new T.Quaternion().setFromRotationMatrix(tm4);
- if(kind==='box'){const hgt=top+.45,g=new T.BoxGeometry(.86,hgt,L);g.translate(0,-hgt/2,0);const m=new T.Mesh(g,[MAT_BOXSIDE,MAT_BOXSIDE,MAT_BOXTOP,MAT_BOXSIDE,MAT_BOXSIDE,MAT_BOXSIDE]);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.copy(q);m.castShadow=m.receiveShadow=true;grp.add(m)}
+ if(kind==='box'){const hgt=top+.45,g=new T.BoxGeometry(.86,hgt,L);g.translate(0,-hgt/2,0);const uv=g.attributes.uv,n=Math.max(1,Math.round(L/3.4));for(let i=0;i<8;i++)uv.setX(i,uv.getX(i)*n);
+  const m=new T.Mesh(g,[boxSide(),boxSide(),MAT_BOXTOP,MAT_BOXSIDE,MAT_BOXSIDE,MAT_BOXSIDE]);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.copy(q);m.castShadow=m.receiveShadow=true;grp.add(m);
+  // Steel edges along the sliding surface.
+  const e=new T.Mesh(mergeGeos([1,-1].map(s=>[new T.CylinderGeometry(.03,.03,L+.02,8).rotateX(PI/2),'#ffffff',M4(s*.425,-.012,0)])),MAT_RAIL);e.position.copy(m.position);e.quaternion.copy(q);grp.add(e)}
  else{const g=new T.CylinderGeometry(.045,.045,L,10);g.rotateX(PI/2);const m=new T.Mesh(g,MAT_RAIL);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.copy(q);m.castShadow=true;grp.add(m);
   const np=Math.max(2,Math.round(L/3.2));for(let i=0;i<=np;i++){const p=a.clone().lerp(b,i/np),gh=hAt(p.x,p.z),hh=p.y-gh+.3,pg=new T.Mesh(new T.CylinderGeometry(.04,.04,hh,8),MAT_POST);pg.position.set(p.x,gh-.3+hh/2,p.z);pg.castShadow=true;grp.add(pg)}}
  scene.add(grp);const r={kind,a,b,dir,len:L,hw:kind==='box'?.43:.07,mesh:grp,ramp,mid:a.clone().lerp(b,.5)};RAILS.push(r);return r}

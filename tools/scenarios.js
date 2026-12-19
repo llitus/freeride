@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.15','version');
+test(VERSION==='1.8.16','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -24,6 +24,16 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  press('KeyN');press('Digit2');press('KeyD');test(Look.level===0&&picker==='settings','graphics stay Low without support');test(TEXU.texOn.value===0&&!Surface.ready,'no photo surfaces on Low');press('KeyN');
  setLang('de',true);test(News.LOG[0].l.every(x=>trS(x)!==x)&&trS(News.LOG[0].t)!==News.LOG[0].t,'update log in German');setLang('en',true);
  const before=at();for(const k of ['KeyB','KeyU','KeyC','KeyK','KeyE','Digit9'])press(k);test(at()===before,'old hotkeys are free')
+}
+{ // Tunnels: five of them, nothing solid reaches into the space riders use, all numbers sound, shadows follow the graphics level.
+ let bad=0,inside=0,shells=0;scene.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.aIn)return;shells++;const p=o.geometry.attributes.position,q=o.geometry.attributes.aIn;if(!p.array.every(Number.isFinite)||!o.geometry.attributes.normal.array.every(Number.isFinite))bad++;
+  const c=o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere),t=TUNNELS.reduce((b,t)=>{const m=t.s0+(t.count>>1),d=Math.hypot(t.p.X[m]-c.center.x,t.p.Z[m]-c.center.z);return d<b.d?{d,t}:b},{d:1e9}).t,A=t.A||ARCH,r=t.p;
+  for(let i=0;i<p.count;i+=7){if(!q.getX(i))continue;const x=p.getX(i),y=p.getY(i),z=p.getZ(i);let b=1e9,n=0;for(let k=t.s0;k<=t.s0+t.count;k++){const d=(r.X[k]-x)**2+(r.Z[k]-z)**2;if(d<b){b=d;n=k}}
+   const la=(x-r.X[n])*-r.DZ[n]+(z-r.Z[n])*r.DX[n],al=(x-r.X[n])*r.DX[n]+(z-r.Z[n])*r.DZ[n],h=Math.max(0,y-gridH(r.X[n]+r.DX[n]*al,r.Z[n]+r.DZ[n]*al)-A.Y0);if(Math.hypot(la/A.R,h/A.H)<.97)inside++}});
+ test(TUNNELS.length===5&&shells===5&&!bad,'tunnel shells');
+ test(inside===0,'tunnel walls stay outside the riding space');
+ const ts=[];scene.traverse(o=>{if(o.isMesh&&o.geometry.attributes.aIn)ts.push(o)});Tunnels.shadows(0);const low=ts.every(m=>!m.castShadow);Tunnels.shadows(2);test(low&&ts.every(m=>m.castShadow),'tunnel shadows follow the graphics level');Look.apply();
+ test(GATES.length===PISTES.length*2,'every run keeps its two gates');
 }
 { // Rider and gear: sound geometry, colours that follow outfit and gear, every part known to the copies of other riders.
  let bad=0,n=0;for(const root of [spinner,nearScene])root.traverse(o=>{if(!o.isMesh)return;n++;for(const k of ['position','normal'])if(!o.geometry.attributes[k]?.array.every(Number.isFinite))bad++;const c=o.geometry.attributes.color;if(o.material.vertexColors&&(!c||c.count!==o.geometry.attributes.position.count||!c.array.every(Number.isFinite)))bad++});

@@ -75,46 +75,8 @@ function hangBanner(p,n,slot,parts){
   parts.plates.push(new T.Matrix4().makeRotationY(yaw).setPosition(ax,top+.08,az))
  }
 }
-const TUNNELS=[];
-
-function iceGalleries(){
- const p=PISTES[16],stone=new T.MeshStandardMaterial({vertexColors:true,roughness:.48,side:T.DoubleSide,flatShading:true});
- const lights=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});
- const sections=[[.045,123,0x60fbff],[.255,109,0x59ffb3],[.493,135,0xbf92ff],[.766,101,0xffb451]];
- const parts={links:[],plates:[],metal:new T.MeshStandardMaterial({color:lin('#9aa4ae'),metalness:.55,roughness:.38})};
- for(const [u,length,color] of sections){
-  const count=Math.floor(length/3),s0=Math.round(u*p.n),v=[],c=[],ids=[],lv=[],lc=[],li=[],glow=lin(color);
-  // Banners hang between the light rings (every 7th arch) and keep clear of the portals.
-  const sec=sections.findIndex(q=>q[0]===u);
-  for(let i=10,k=0;i<count-6;i+=12,k++)hangBanner(p,s0+i,(bannerMat.n=(bannerMat.n??-1)+1)%sponsors.length,parts);// one running count over all tunnels, so every sponsor hangs somewhere
-  {let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;for(let i=0;i<=count;i++){const n=s0+i;x0=Math.min(x0,p.X[n]);x1=Math.max(x1,p.X[n]);z0=Math.min(z0,p.Z[n]);z1=Math.max(z1,p.Z[n])}
-   TUNNELS.push({p,s0,count,bb:[x0-40,x1+40,z0-40,z1+40]})}
-  const arch=(i,j,shrink=0)=>{
-   const n=s0+i,x=p.X[n],z=p.Z[n],a=PI*j/16,r=(27-shrink)*Math.cos(a),y=gridH(x,z)+Math.sin(a)*(15-shrink)+(j===0||j===16?-3:3.5);
-   return [x-p.DZ[n]*r,y,z+p.DX[n]*r]
-  };
-  for(let i=0;i<=count;i++){
-   for(let j=0;j<=16;j++){
-    v.push(...arch(i,j));const tint=lin([0x164361,0x215772,0x1d4968,0x326885][(i*3+j*7)%4]);c.push(tint.r,tint.g,tint.b);
-    const k=i*17+j;if(i&&j)ids.push(k-18,k-17,k,k-18,k,k-1)
-   }
-   if(i%7===0||i===count){
-    const start=lv.length/3;
-    for(let j=0;j<=16;j++){
-     const m=arch(i,j,.44);
-     for(const t of [-.28,.28]){lv.push(m[0]+p.DX[s0+i]*t,m[1],m[2]+p.DZ[s0+i]*t);lc.push(glow.r,glow.g,glow.b)}
-     const k=start+2*j;if(j)li.push(k-2,k-1,k,k,k-1,k+1)
-    }
-   }
-   for(const j of [0,16]){const [x,y,z]=arch(i,j,.15);addCol(x,z,1.65,y+10)}
-  }
-  for(const [pos,col,index,mat] of [[v,c,ids,stone],[lv,lc,li,lights]]){
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(index);g.computeVertexNormals();scene.add(new T.Mesh(g,mat))
-  }
- }
- for(const [list,geo] of [[parts.links,bannerGeos().link],[parts.plates,bannerGeos().plate]]){
-  const mesh=new T.InstancedMesh(geo,parts.metal,list.length);localBatch(mesh,list,MOBILE?120:245)
- }
+// Chevron signs ahead of bends.
+function bendSigns(){
  // The sign faces downhill traffic. Mounting hardware stays behind the reflective face.
  const frames=[],faces=[[],[]],box=new T.BoxGeometry(),shaft=new T.CylinderGeometry(.065,.078,3.04,10);
  const outline=new T.Shape();
@@ -225,7 +187,16 @@ function siteGate(p,k){
  GATES.push(best);return best
 }
 let refreshMarkers=()=>{};
+// Bamboo poles with small flags mark the edge of every bigger take-off.
+function kickerFlags(){
+ const cloth=s=>{const g=new T.PlaneGeometry(.62,.42,6,1),q=g.attributes.position;for(let i=0;i<q.count;i++){const t=q.getX(i)/.62+.5;q.setXYZ(i,.02+t*.62,q.getY(i)-.06*t,.06*t*Math.sin(t*6))}if(s<0){const ix=g.index.array;for(let i=0;i<ix.length;i+=3)[ix[i],ix[i+1]]=[ix[i+1],ix[i]]}g.computeVertexNormals();return g};
+ const geo=mergeGeos([[new T.CylinderGeometry(.018,.026,2.3,6),'#c9a766',M4(0,.95,0)],[cloth(1),'#ff7a1a',M4(0,1.84,0)],[cloth(-1),'#ff7a1a',M4(0,1.84,0)]]),list=[];
+ for(const f of FEATS)if(f.kind==='jump'&&f.kh>=1.2&&f.l)for(const s of [1,-1]){const la=s*(f.hw-.75),x=f.cx-f.dx*.4-f.dz*la,z=f.cz-f.dz*.4+f.dx*la;list.push(M4(x,hAt(x,z),z,1,1,1,Math.atan2(f.dx,f.dz)+s*.35))}
+ if(list.length)localBatch(new T.InstancedMesh(geo,gateFlagMat(),list.length),list,MOBILE?180:420)
+}
+const gateFlagMat=()=>Gloss.finish(new T.MeshStandardMaterial({vertexColors:true,roughness:.8}));
 function genPisteDressing(){
+ kickerFlags();
  const pole=new T.CylinderGeometry(.072,.048,2.12,6);pole.translate(0,1.06,0);paintFlat(pole,'#ffffff');let tot=0;PISTES.forEach(p=>tot+=Math.ceil(p.L/36)*2+2);
  const im=new T.InstancedMesh(pole,new T.MeshStandardMaterial({vertexColors:true,roughness:.5}),tot);im.frustumCulled=false;im.castShadow=true;let c=0;const mtx=new T.Matrix4();
  PISTES.forEach(p=>{const col=new T.Color(p.diff==='gelb'?'#ff8a00':p.col).convertSRGBToLinear();for(let s=30;s<p.L-20;s+=36){const a=pisteAt(p,s);for(const sd of[1,-1]){const ww=p.diff==='gelb'?p.w*.45:p.w+1.5,x=a.x-a.dz*ww*sd,z=a.z+a.dx*ww*sd;if(featH(x,z)>.05)continue;mtx.makeTranslation(x,hAt(x,z)-.15,z);im.setMatrixAt(c,mtx);im.setColorAt(c++,col)}}});
@@ -259,7 +230,8 @@ function genPisteDressing(){
   im.count=count;reflectors.count=rings;
   im.instanceMatrix.needsUpdate=im.instanceColor.needsUpdate=reflectors.instanceMatrix.needsUpdate=true
  };
- const pad=new T.CylinderGeometry(.37,.4,1,12),ring=new T.CylinderGeometry(.397,.397,.085,14);
+ const gateMat=Gloss.finish(new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.1})),mound=new T.SphereGeometry(1,14,6,0,TAU,0,PI/2),plate=new T.BoxGeometry(1.5,.3,1.5),mast=new T.CylinderGeometry(.025,.035,2.3,6);
+ const pad=new T.CylinderGeometry(.37,.4,1,MOBILE?12:20),ring=new T.CylinderGeometry(.397,.397,.085,14);
  for(const p of PISTES)for(const k of [0,1]){
   const g=siteGate(p,k),ww=g.span,top=g.top,parts=[];
   const yaw=Math.atan2(g.dx,g.dz)+PI;
@@ -267,17 +239,23 @@ function genPisteDressing(){
    const x=g.x-g.dz*ww*sd,z=g.z+g.dx*ww*sd,foot=hAt(x,z)-.23,H=top-foot;
    parts.push([pad,p.col,M4(sd*ww,-H/2,0,1,H,1)],[ring,'#263448',M4(sd*ww,0,0)]);
    for(const y of [-.25,-1.45,-H+1,-H+1.25])parts.push([ring,'#fff7dd',M4(sd*ww,y,0)]);
+   // Cap, weight plate under drifted snow, and a pennant on top.
+   parts.push([ring,'#263448',M4(sd*ww,.1,0,1.05,2.6,1.05)],[plate,'#39434d',M4(sd*ww,-H+.28,0)],[mound,'#eef4fb',M4(sd*(ww+.25),-H+.12,.15,1.35,.5,1.2)],[mast,"#e8edf1",M4(sd*ww,1.3,0)]);
+   {const fl=new T.PlaneGeometry(1.15,.62,8,1),q=fl.attributes.position;for(let i=0;i<q.count;i++){const t=q.getX(i)/1.15+.5;q.setXYZ(i,.03+t*1.15,q.getY(i)*(1-.85*t)-.12*t,.09*t*Math.sin(t*7+sd))}fl.computeVertexNormals();
+    const bk=fl.clone(),ix=bk.index.array;for(let i=0;i<ix.length;i+=3)[ix[i],ix[i+1]]=[ix[i+1],ix[i]];bk.computeVertexNormals();for(const f of [fl,bk])parts.push([f,k?'#f4f6f8':'#ffcb3d',M4(sd*ww,2.1,0)])}
    addCol(x,z,.405,top)
   }
-  const cloth=new T.PlaneGeometry(ww*2,1.48,24,3),a=cloth.attributes.position;
-  for(let i=0;i<a.count;i++){const u=a.getX(i)/ww;a.setY(i,a.getY(i)-.23*(1-u*u));a.setZ(i,.044*Math.sin(u*19))}
+  const cloth=new T.PlaneGeometry(ww*2-.9,1.48,40,4),a=cloth.attributes.position;
+  // Laced to the truss along the top, the lower edge hangs and billows a little.
+  for(let i=0;i<a.count;i++){const u=a.getX(i)/ww,low=.5-a.getY(i)/1.48;a.setY(i,a.getY(i)-.1*low*(1-u*u));a.setZ(i,(.05+.09*low)*Math.sin(u*17+k)+.12*low*low)}
   cloth.computeVertexNormals();
-  for(let j=0;j<8;j++){
-   const u=j/4-1,pt=v=>[v*ww,-.04-.23*(1-v*v),0];
-   parts.push(rod(pt(u),pt(u+.25),.047,'#273b45',6))
-  }
-  const ban=new T.Mesh(cloth,new T.MeshStandardMaterial({map:gateCloth(p,k,ww*2),side:T.DoubleSide,roughness:.78}));
-  const stands=new T.Mesh(mergeGeos(parts),timberMat);stands.castShadow=true;
+  // Aluminium truss between the posts: three chords with a zigzag on each side.
+  {const n=Math.max(4,Math.round(ww*2/1.5)),C=[[.14,-.2],[.14,.2],[.5,0]],X=j=>(j/n*2-1)*ww;
+   for(const [y,z] of C)parts.push(rod([-ww,y,z],[ww,y,z],.038,'#c3ccd4',6));
+   for(let j=0;j<n;j++){const m=(X(j)+X(j+1))/2;for(const z of [-.2,.2])parts.push(rod([X(j),.14,z],[m,.5,0],.02,'#aeb8c1',4),rod([m,.5,0],[X(j+1),.14,z],.02,'#aeb8c1',4));
+    parts.push(rod([X(j),.14,-.2],[X(j+1),.14,.2],.018,'#aeb8c1',4));if(Math.abs(m)<ww-.6)parts.push(rod([m,.14,-.2],[m,-.06,0],.012,'#f2f4f6',4),rod([m,.14,.2],[m,-.06,0],.012,'#f2f4f6',4))}}
+  const ban=new T.Mesh(cloth,Gloss.finish(new T.MeshStandardMaterial({map:gateCloth(p,k,ww*2),side:T.DoubleSide,roughness:.78})));
+  ban.castShadow=true;const stands=new T.Mesh(mergeGeos(parts),gateMat);stands.castShadow=true;
   stands.position.set(g.x,top,g.z);stands.rotation.y=yaw;ban.position.y=-.8;stands.add(ban);scene.add(stands);detailRanges.push([stands,MOBILE?850:1320])
  }
 }
@@ -532,10 +510,15 @@ function genWaldpark(){
  roll(490,0,8);
  // Entrance arch with sign.
  const a=at(14,0),yaw=Math.atan2(a.dx,a.dz),g=new T.Group(),y=hAt(a.x,a.z),hw=p.w+1;
- for(const d of [-1,1]){const post=new T.Mesh(new T.CylinderGeometry(.28,.32,5.4,8),MAT_WOOD2);post.position.set(d*hw,2.5,0);post.castShadow=true;g.add(post);
-  const wx=a.x+Math.cos(yaw)*d*hw,wz=a.z-Math.sin(yaw)*d*hw;addCol(wx,wz,.5,hAt(wx,wz)+5)}
- const beam=new T.Mesh(new T.BoxGeometry(hw*2+1,.45,.45),MAT_WOOD);beam.position.y=5;g.add(beam);
- const sign=new T.Mesh(new T.PlaneGeometry(6,1.9),new T.MeshStandardMaterial({map:textTex(['WALDPARK','Holz · Kicker · Wellen'],'#5c3a22','#f3e2c4'),roughness:.8}));sign.position.set(0,3.95,-.01);sign.rotation.y=PI;g.add(sign);{const back=sign.clone();back.rotation.y=0;back.position.z=.01;g.add(back)}
+ for(const d of [-1,1]){const post=new T.Mesh(new T.CylinderGeometry(.28,.34,9.6,12),MAT_WOOD2);post.position.set(d*hw,4.6,0);post.castShadow=true;g.add(post);
+  const wx=a.x+Math.cos(yaw)*d*hw,wz=a.z-Math.sin(yaw)*d*hw;addCol(wx,wz,.5,hAt(wx,wz)+9)}
+ {const P=[],B=new T.BoxGeometry();for(const y of [7.1,9.1])P.push(rod([-hw-.9,y,0],[hw+.9,y,0],.21,'#6d4629',12));
+  for(const d of [-1,1]){P.push(rod([d*hw,5.6,0],[d*(hw-2.1),7.1,0],.13,'#5c3a22',8));for(let q=0;q<5;q++){const x=d*(3.9+q*(hw-4.4)/4.4);P.push(rod([x,7.1,0],[x+d*(hw-4.4)/4.4*.8,9.1,0],.08,'#7a4e2d',6))}}
+  P.push([B,'#4a2f1c',M4(0,8.1,0,7,2.3,.16)]);
+  const seg=MOBILE?10:26,sn=new T.CylinderGeometry(1,1,1,8,seg,false,-PI/2,PI),q=sn.attributes.position;for(let i=0;i<q.count;i++){const u=q.getY(i),m=1+.35*noise(u*23,3)+.2*noise(u*61,9);q.setXYZ(i,q.getX(i)*(Math.abs(u)>.49?.6:1),u,q.getZ(i)*m)}
+  sn.rotateZ(PI/2);sn.rotateX(-PI/2);sn.computeVertexNormals();P.push([sn,'#eef4fb',M4(0,9.22,0,hw*2+1.7,.24,.27)]);
+  const arch=new T.Mesh(mergeGeos(P),timberMat);arch.castShadow=true;g.add(arch)}
+ const sign=new T.Mesh(new T.PlaneGeometry(6,1.9),new T.MeshStandardMaterial({map:textTex(['WALDPARK','Holz · Kicker · Wellen'],'#5c3a22','#f3e2c4'),roughness:.8}));sign.position.set(0,8.1,-.1);sign.rotation.y=PI;g.add(sign);{const back=sign.clone();back.rotation.y=0;back.position.z=.1;g.add(back)}
  g.position.set(a.x,y-.3,a.z);g.rotation.y=yaw;scene.add(g)}
 // Waldpark woods: two to three rows of firs hugging both edges, and small islands in the middle that split the park into two lines.
 function waldWoods(p,L){
@@ -544,41 +527,6 @@ function waldWoods(p,L){
   if(r===2&&Math.sin(s*.37+d)<-.2)continue;const x=p.X[i]-p.DZ[i]*o,z=p.Z[i]+p.DX[i]*o;if(EDGE[vIdx(x,z)]<1.5||nearLift(x,z,9))continue;add(x+j,z-j,1.05+.4*Math.cos(s*.9+r))}
  for(const s0 of [128,172,222,268,365,415,465]){const s=s0*p.L/600,a=pisteAt(p,s);add(a.x,a.z,1.15);const b=pisteAt(p,s+3.5);add(b.x+.6,b.z-.4,.85)}
  for(const m of list)L[1].push({m,c:1})}
-// Felstunnel: a 70 m rock tunnel on the Kupferkar where the run traverses below a steep flank.
-// The mantle dives into the slope on the mountain side and drops as a cliff on the valley side.
-function felsTunnel(){
- const p=PISTES.find(q=>q.name==='Kupferkar');if(!p||!p.X)return;
- const A={R:21,H:8,Y0:3},s0=Math.round(144/p.ds),count=Math.round(70/p.ds),st=Math.max(1,Math.round(2.5/p.ds)),J=16;
- const nz=(a,b)=>{const s=Math.sin(a*12.9898+b*78.233)*43758.5453;return s-Math.floor(s)};
- const pt=(n,la,y)=>[p.X[n]-p.DZ[n]*la,y,p.Z[n]+p.DX[n]*la];
- const rings=[];for(let i=0;i<=count;i+=st)rings.push(i);if(rings[rings.length-1]!==count)rings.push(count);
- const v=[],c=[],idx=[],rock=lin('#948d84'),rock2=lin('#b3aba0'),dark=lin('#6a655f'),snow=lin('#eef3f8');
- const vert=(q,col)=>{v.push(...q);c.push(col.r,col.g,col.b);return v.length/3-1};
- const IN=[],OUT=[];
- rings.forEach((i,ri)=>{const n=s0+i,g=gridH(p.X[n],p.Z[n]),end=i===0||i===count,inn=[],out=[];
-  for(let j=0;j<=J;j++){const a=PI*j/J,cs=Math.cos(a),sn=Math.sin(a),k=nz(i,j);
-   let la=A.R*cs*(1+.025*k),y=g+A.Y0+A.H*sn;if(j===0||j===J){const q=pt(n,la,0);y=gridH(q[0],q[2])-1.5}
-   inn.push(vert(pt(n,la,y),dark.clone().lerp(rock,.35*k)));
-   const Ro=(cs<0?A.R+13:A.R+5)+1.5*Math.sin(i*.7+j)*(end?.4:1);let lo=Ro*cs,yo=g+A.Y0+(A.H+5)*sn;
-   if(j===0||j===J){const q=pt(n,lo,0);yo=gridH(q[0],q[2])-2}else{lo+=(nz(j,i)-.5)*2.4;yo+=(nz(i+7,j)-.5)*2.4}
-   const sw=sstep(.55,.8,sn+.3*(nz(i,j+3)-.5));out.push(vert(pt(n,lo,yo),rock.clone().lerp(rock2,nz(i+3,j)).lerp(snow,end?sw*.6:sw)))}
-  IN.push(inn);OUT.push(out)});
- const quad=(a,b,cc,d)=>idx.push(a,b,cc,a,cc,d);
- for(let r=0;r<rings.length-1;r++)for(let j=0;j<J;j++){quad(IN[r][j],IN[r+1][j],IN[r+1][j+1],IN[r][j+1]);quad(OUT[r][j],OUT[r][j+1],OUT[r+1][j+1],OUT[r+1][j])}
- for(const r of [0,rings.length-1])for(let j=0;j<J;j++)quad(IN[r][j],IN[r][j+1],OUT[r][j+1],OUT[r][j]);
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('color',new T.Float32BufferAttribute(c,3));geo.setIndex(idx);geo.computeVertexNormals();
- const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.95,side:T.DoubleSide}));mesh.castShadow=true;scene.add(mesh);
- // Warm lamps on both walls every 10 m.
- const lamps=[],m4=new T.Matrix4();for(let i=4;i<count-2;i+=Math.round(10/p.ds))for(const j of [3,13]){const n=s0+i,g=gridH(p.X[n],p.Z[n]),a=PI*j/J,q=pt(n,A.R*Math.cos(a)*.97,g+A.Y0+A.H*Math.sin(a));
-  lamps.push(new T.Matrix4().compose(new V3(...q),new T.Quaternion().setFromAxisAngle(UPV,Math.atan2(p.DX[n],p.DZ[n])),new V3(1,1,1)))}
- const lm=new T.InstancedMesh(new T.BoxGeometry(.35,.45,1.8),new T.MeshBasicMaterial({color:lin('#ffcf85'),toneMapped:false}),lamps.length);lamps.forEach((m,i)=>lm.setMatrixAt(i,m));scene.add(lm);
- // Sign above the upper portal, facing the riders coming down.
- {const n=s0,g=gridH(p.X[n],p.Z[n]),q=pt(n,0,g+A.Y0+A.H+2.6),sg=new T.Mesh(new T.PlaneGeometry(10,2.6),new T.MeshStandardMaterial({map:textTex(['ROCK TUNNEL','Kupferkar · lights on'],'#2b2f36','#ffd27a'),roughness:.7}));
-  sg.position.set(q[0]-p.DX[n]*.6,q[1],q[2]-p.DZ[n]*.6);sg.rotation.y=Math.atan2(-p.DX[n],-p.DZ[n]);scene.add(sg)}
- // The rock mantle is solid from outside: a row of colliders along both flanks.
- for(let i=0;i<=count;i+=Math.max(1,Math.round(3.5/p.ds))){const n=s0+i,g=gridH(p.X[n],p.Z[n]);for(const la of [A.R+4,-(A.R+4)]){const q=pt(n,la,0);addCol(q[0],q[2],2.6,g+A.Y0+A.H+6)}}
- let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;for(let i=0;i<=count;i++){const n=s0+i;x0=Math.min(x0,p.X[n]);x1=Math.max(x1,p.X[n]);z0=Math.min(z0,p.Z[n]);z1=Math.max(z1,p.Z[n])}
- TUNNELS.push({p,s0,count,A,bb:[x0-40,x1+40,z0-40,z1+40]})}
 // Hängebrücke: a 112 m suspension bridge across the gorge from the Lärchenweg to the Panorama.
 // The deck is a feature, so riders ride on it like on snow; off the side they drop into the gorge.
 const BRIDGES=[];
@@ -588,30 +536,45 @@ function haengebruecke(){
  const fn=(x,z)=>{const rx=x-P0[0],rz=z-P0[1],al=rx*ux+rz*uz;if(al<0||al>L)return 0;const la=rx*px+rz*pz;if(Math.abs(la)>hw)return 0;return Math.max(0,deck(al/L)-gridH(x,z))};
  const f={kind:'bridge',fn,bb:[Math.min(P0[0],P1[0])-4,Math.max(P0[0],P1[0])+4,Math.min(P0[1],P1[1])-4,Math.max(P0[1],P1[1])+4]};regFeat(f);
  const yaw=Math.atan2(ux,uz),at=(al,la,y)=>new V3(P0[0]+ux*al+px*la,y,P0[1]+uz*al+pz*la),m4=new T.Matrix4();
- const wood=new T.MeshStandardMaterial({color:lin('#8a5a34'),roughness:.85}),steel=new T.MeshStandardMaterial({color:lin('#3b4148'),metalness:.5,roughness:.45});
- // Planks with small gaps, two stringers below.
- const np=Math.floor(L/1.05),planks=new T.InstancedMesh(new T.BoxGeometry(hw*2+.5,.16,.92),wood,np);
- for(let i=0;i<np;i++){const al=(i+.5)*L/np,u=al/L,sl=(deck(u+.005)-deck(u-.005))/(.01*L);
-  m4.compose(at(al,0,deck(u)-.08),new T.Quaternion().setFromEuler(new T.Euler(-Math.atan(sl),yaw,0,'YXZ')),new V3(1,1,1+.04*Math.sin(i*1.7)));planks.setMatrixAt(i,m4)}
- planks.castShadow=planks.receiveShadow=true;scene.add(planks);
- const seg=(a,b,r,mat,list)=>{const d=b.clone().sub(a),len=d.length(),g=new T.CylinderGeometry(r,r,len,6);g.translate(0,len/2,0);g.rotateX(PI/2);const m=new T.Mesh(g,mat);m.position.copy(a);m.lookAt(b);m.castShadow=true;(list||scene).add(m);return m};
- const grp=new T.Group();scene.add(grp);
- for(const s of [-1,1]){const pts=[];for(let i=0;i<=40;i++){const u=i/40;pts.push(at(u*L,s*(hw+.05),deck(u)-.25))}for(let i=0;i<40;i++)seg(pts[i],pts[i+1],.12,wood,grp)}
- // Towers: a portal frame at each end, riders pass between the legs.
- const TH=11,tower=(al,g)=>{for(const s of [-1,1]){const b=at(al,s*(hw+.9),g-1),t=at(al,s*(hw+.6),g+TH);seg(b,t,.28,wood,grp);const c=at(al,s*(hw+.9),0);addCol(c.x,c.z,.6,g+TH)}
-  seg(at(al,-(hw+.6),g+TH-.6),at(al,hw+.6,g+TH-.6),.24,wood,grp);seg(at(al,-(hw+.75),g+4.5),at(al,hw+.75,g+TH-1.2),.12,wood,grp);seg(at(al,hw+.75,g+4.5),at(al,-(hw+.75),g+TH-1.2),.12,wood,grp)};
+ // Everything that does not move is drawn as two meshes: timber and steel. Coordinates are relative to the middle of the bridge.
+ const mid=at(L/2,0,h0),W=[],M=[],rel=v=>[v.x-mid.x,v.y-mid.y,v.z-mid.z],seg=(a,b,r,col,list,n=6)=>list.push(rod(rel(a),rel(b),r,col,n));
+ const wood=Object.assign(new T.MeshStandardMaterial({color:lin('#8d6f53'),roughness:.9}),{onBeforeCompile:MAT_WOOD.onBeforeCompile}),steel=Gloss.finish(new T.MeshStandardMaterial({vertexColors:true,metalness:.35,roughness:.45}));
+ // Weathered planks with small gaps, each a little different, on two stringers and cross beams.
+ const np=Math.floor(L/.62),planks=new T.InstancedMesh(new T.BoxGeometry(hw*2+.5,.13,.55),wood,np),tone=new T.Color();
+ for(let i=0;i<np;i++){const al=(i+.5)*L/np,u=al/L,sl=(deck(u+.005)-deck(u-.005))/(.01*L),r=Math.sin(i*12.9898)*43758.5453,k=r-Math.floor(r);
+  m4.compose(at(al,.05*(k-.5),deck(u)-.075-.02*k),new T.Quaternion().setFromEuler(new T.Euler(-Math.atan(sl),yaw+.012*(k-.5),0,'YXZ')),new V3(1+.03*k,1,1));planks.setMatrixAt(i,m4);planks.setColorAt(i,tone.setRGB(.72+.5*k,.72+.46*k,.74+.42*k))}
+ planks.castShadow=planks.receiveShadow=true;planks.frustumCulled=false;scene.add(planks);
+ for(const s of [-1,1])for(let i=0;i<40;i++)seg(at(i/40*L,s*(hw-.35),deck(i/40)-.3),at((i+1)/40*L,s*(hw-.35),deck((i+1)/40)-.3),.13,'#4b3828',W);
+ for(let al=0;al<=L;al+=2.4)seg(at(al,-(hw+.75),deck(al/L)-.27),at(al,hw+.75,deck(al/L)-.27),.09,'#6a513b',W);
+ // Snow stays along both edges of the deck.
+ {const P=[],I=[],n=MOBILE?60:180;for(const s of [-1,1]){const b=P.length/3;for(let i=0;i<=n;i++){const al=i/n*L,w=.42+.3*noise(i*.21,s*4)+.16*noise(i*.8,s*9),y=deck(al/L);
+   for(const [d,h] of [[hw+.27,-.1],[hw+.25,.02],[hw+.1,.1],[hw+.22-w*.6,.07],[hw+.22-w,-.02]])P.push(...rel(at(al,s*d,y+h)));
+   if(i)for(let q=0;q<4;q++){const c=b+i*5+q,e=c-5;s>0?I.push(e,e+1,c,c,e+1,c+1):I.push(e,c,e+1,c,c+1,e+1)}}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();
+  if(g.attributes.normal.getY(2)<0){for(let i=0;i<I.length;i+=3)[I[i],I[i+1]]=[I[i+1],I[i]];g.setIndex(I);g.computeVertexNormals()}
+  const m=new T.Mesh(g,new T.MeshStandardMaterial({color:lin('#eef4fb'),roughness:.9}));m.position.copy(mid);m.receiveShadow=true;scene.add(m)}
+ // Towers: a portal frame at each end, riders pass between the legs. Stone feet, iron bands, snow on the crossbeam.
+ const TH=11,B=new T.BoxGeometry(),cap=new T.SphereGeometry(1,12,6,0,TAU,0,PI/2),tower=(al,g)=>{for(const s of [-1,1]){const b=at(al,s*(hw+.9),g-1),t=at(al,s*(hw+.6),g+TH);seg(b,t,.28,'#5f4733',W,14);const c=at(al,s*(hw+.9),0);addCol(c.x,c.z,.6,g+TH);
+   for(const y of [.9,5,9.6]){const q=b.clone().lerp(t,(y+1)/(TH+1));seg(q,q.clone().add(new V3(0,.22,0)),.3,'#2c3238',M,14)}
+   const f=rel(at(al,s*(hw+.9),g+.05));W.push([B,'#8a8580',M4(f[0],f[1],f[2],1.15,.9,1.15,yaw)],[cap,'#eef4fb',M4(f[0],f[1]+.42,f[2],.85,.28,.85)]);const h=rel(t);W.push([cap,'#eef4fb',M4(h[0],h[1],h[2],.36,.3,.36)])}
+  const x0=at(al,-(hw+1.1),g+TH-.6),x1=at(al,hw+1.1,g+TH-.6);seg(x0,x1,.24,'#5f4733',W,12);const c=rel(x0.clone().add(x1).multiplyScalar(.5));W.push([cap,'#eef4fb',M4(c[0],c[1]+.2,c[2],hw+1.05,.2,.25,yaw)]);
+  seg(at(al,-(hw+.75),g+4.5),at(al,hw+.75,g+TH-1.2),.12,'#6a513b',W,8);seg(at(al,hw+.75,g+4.5),at(al,-(hw+.75),g+TH-1.2),.12,'#6a513b',W,8)};
  tower(-2,h0);tower(L+2,h1);
  // Main cables sag to just above the hand rails; hangers every 2.4 m; back stays to ground anchors.
- for(const s of [-1,1]){const top0=h0+TH,top1=h1+TH,cab=u=>lerp(top0,top1,u)-(lerp(top0,top1,.5)-deck(.5)-2.1)*4*u*(1-u);
-  const cp=[];for(let i=0;i<=48;i++){const u=i/48;cp.push(at(-2+u*(L+4),s*(hw+.6),cab(u)))}for(let i=0;i<48;i++)seg(cp[i],cp[i+1],.07,steel,grp);
-  for(let al=1.2;al<L;al+=2.4){const u=(al+2)/(L+4),cy=cab(u);if(cy-deck(al/L)<.6)continue;seg(at(al,s*(hw+.6),deck(al/L)-.2),at(al,s*(hw+.6),cy),.025,steel,grp)}
-  // Hand rail rope along the posts.
-  const rp=[];for(let i=0;i<=40;i++){const u=i/40;rp.push(at(u*L,s*(hw+.55),deck(u)+1.15))}for(let i=0;i<40;i++)seg(rp[i],rp[i+1],.04,steel,grp);
-  for(let al=0;al<=L;al+=2.4)seg(at(al,s*(hw+.55),deck(al/L)-.2),at(al,s*(hw+.55),deck(al/L)+1.2),.05,wood,grp);
-  for(const [al,g,dir] of [[-2,h0,-1],[L+2,h1,1]]){const a=at(al+dir*9,s*(hw+2.5),0);a.y=gridH(a.x,a.z)-.3;seg(at(al,s*(hw+.6),g+TH),a,.07,steel,grp);
-   const blk=new T.Mesh(new T.BoxGeometry(1.4,.8,1.4),MAT_STONE);blk.position.copy(a);grp.add(blk)}
-  // Prayer-flag style pennants along the cable.
-  const cols=['#e3402d','#f2c230','#2f8fd8','#3fae5a','#f4f4f4'];for(let i=3;i<45;i+=2){const p=cp[i],fl=new T.Mesh(new T.PlaneGeometry(.5,.6),new T.MeshStandardMaterial({color:lin(cols[i%5]),side:T.DoubleSide,roughness:.9}));fl.position.set(p.x,p.y-.35,p.z);fl.rotation.y=yaw;grp.add(fl)}}
+ const F=[],cols=['#e3402d','#f2c230','#2f8fd8','#3fae5a','#f4f4f4'];
+ for(const s of [-1,1]){const top0=h0+TH,top1=h1+TH,cab=u=>lerp(top0,top1,u)-(lerp(top0,top1,.5)-deck(.5)-2.1)*4*u*(1-u),on=u=>at(-2+u*(L+4),s*(hw+.6),cab(u));
+  for(let i=0;i<48;i++)seg(on(i/48),on((i+1)/48),.07,'#3b4148',M,8);
+  for(let al=1.2;al<L;al+=2.4){const u=(al+2)/(L+4),cy=cab(u);if(cy-deck(al/L)<.6)continue;seg(at(al,s*(hw+.6),deck(al/L)-.2),at(al,s*(hw+.6),cy),.025,'#59616b',M,5)}
+  // Two ropes along the posts and a net of thin cords between them.
+  const post=(al,y)=>at(al,s*(hw+.55),deck(al/L)+y);
+  for(let i=0;i<40;i++)for(const [y,r] of [[1.15,.045],[.62,.025]])seg(post(i/40*L,y),post((i+1)/40*L,y),r,'#b59a6a',W,6);
+  for(let al=0;al<=L;al+=2.4){seg(post(al,-.2),post(al,1.2),.055,'#6a513b',W,7);if(!MOBILE&&al+2.4<=L){seg(post(al,0),post(al+1.2,1.12),.011,'#c9b58c',W,3);seg(post(al+1.2,1.12),post(al+2.4,0),.011,'#c9b58c',W,3);seg(post(al,1.12),post(al+1.2,0),.011,'#c9b58c',W,3);seg(post(al+1.2,0),post(al+2.4,1.12),.011,'#c9b58c',W,3)}}
+  for(const [al,g,dir] of [[-2,h0,-1],[L+2,h1,1]]){const a=at(al+dir*9,s*(hw+2.5),0);a.y=gridH(a.x,a.z)-.3;seg(at(al,s*(hw+.6),g+TH),a,.07,'#3b4148',M,8);
+   const q=rel(a);W.push([B,'#8a8580',M4(q[0],q[1],q[2],1.4,.8,1.4,yaw)],[cap,'#eef4fb',M4(q[0],q[1]+.36,q[2],.95,.3,.95)])}
+  // Small pennants close together along the cable, each turned a little by the wind.
+  const n=MOBILE?60:130;for(let i=4;i<n-3;i++){const p=on(i/n),fl=new T.PlaneGeometry(.34,.4,1,3),q=fl.attributes.position;for(let k=0;k<q.count;k++){const t=.5-q.getY(k)/.4;q.setZ(k,.16*t*Math.sin(i*1.7+t*2.4)+.1*t)}fl.computeVertexNormals();
+   const r=rel(p);F.push([fl,cols[i%5],M4(r[0],r[1]-.24,r[2],1,1,1,yaw+PI/2+.25*Math.sin(i*2.3))])}}
+ for(const [list,mat] of [[W,Gloss.finish(new T.MeshStandardMaterial({vertexColors:true,roughness:.9}))],[M,steel],[F,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.9})]]){const m=new T.Mesh(mergeGeos(list),mat);m.position.copy(mid);m.castShadow=true;scene.add(m)}
  // Sign at the Lärchenweg end.
- {const sg=new T.Mesh(new T.PlaneGeometry(4.6,1.4),new T.MeshStandardMaterial({map:textTex(['SUSPENSION BRIDGE','to Panorama · 112 m'],'#5c3a22','#f3e2c4'),roughness:.8}));const p=at(-2,0,h0+TH-1.9);sg.position.copy(p).addScaledVector(new V3(ux,0,uz),-.35);sg.rotation.y=yaw+PI;grp.add(sg)}
+ {const sg=new T.Mesh(new T.PlaneGeometry(4.6,1.4),new T.MeshStandardMaterial({map:textTex(['SUSPENSION BRIDGE','to Panorama · 112 m'],'#5c3a22','#f3e2c4'),roughness:.8}));const p=at(-2,0,h0+TH-1.9);sg.position.copy(p).addScaledVector(new V3(ux,0,uz),-.35);sg.rotation.y=yaw+PI;scene.add(sg)}
  BRIDGES.push({P0,L,ux,uz,px,pz,hw,deck})}
