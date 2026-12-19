@@ -105,7 +105,7 @@ function frame(now){requestAnimationFrame(frame);
  if(dt>0){updateChairs(LiftClock.frame(dt));liftLights(time,dt);Apres.smoke();updateParticles(dt);updateWeather(dt);updateSnowfall(dt);Firs.wind(dt);trkFrame(dt)}
  placeRig(Math.max(dt,1e-4));poseSkier(Math.max(dt,1e-4));rig.visible=camMode!==3||!!spec;showEquipment();
 {const fp=camMode===3&&started&&!spec;SK.head.children.forEach(c=>{if(c.isMesh)c.visible=!fp&&kitOn(c)})}
- rig.updateMatrixWorld(true);if(picker){updateWeather(still);updateSnowfall(still)}updateCam(picker?Math.max(still,1e-4):Math.max(dt,1e-4));Lodge.sway();
+ rig.updateMatrixWorld(true);Powder.pitFrame();if(picker){updateWeather(still);updateSnowfall(still)}updateCam(picker?Math.max(still,1e-4):Math.max(dt,1e-4));Lodge.sway();
  const fp=spec&&peers.get(spec.id)?peers.get(spec.id).pos:started?P.p:cs.look;sun.position.copy(fp).addScaledVector(sunDir,300);sun.target.position.copy(fp);sky.position.copy(cam.position);
  if(started){updateHUD(dt);contactShade()}
  refreshMarkers(cam.position);decorLOD(cam.position);terrainLOD(cam.position);treeLOD(cam.position);rockLOD(cam.position);Look.wideShadow(fp);Look.frame(drawWorld);News.tick(dt);Lodge.haze(dt);frameSound(now);for(const k in KP)delete KP[k];for(const k in KR)delete KR[k]}
@@ -119,7 +119,7 @@ function frame(now){requestAnimationFrame(frame);
  setLoad(.62,'Placing jumps and rails');await tick();RS=2087332476;genFeatures();genExtFeatures();genSideKickers();genSkicross();genWaldpark();genSwells();
  setLoad(.74,'Planting forests');await tick();RS=1562121003;genTrees();
  setLoad(.86,'Building lifts and village');await tick();RS=240103754;genLifts();buildArrows();genPisteDressing();Tunnels.glacier();bendSigns();Tunnels.rock();haengebruecke();layTowRuts();
- chalet(...HUTS[0]);chalet(...HUTS[1]);genVillage();Lodge.outside();Houses.buildPools();growWoods();
+ chalet(...HUTS[0]);chalet(...HUTS[1]);genVillage();Powder.drawFirst(rig);Lodge.outside();Houses.buildPools();growWoods();
  // Built objects belong to this page session only. Ignore legacy saved builds.
  setLoad(.95,'Drawing the trail map');await tick();RS=977741435;genMap();setKit(OUTFITS.indexOf(OUT));applyTOD();Look.apply();
  sel=Math.floor(Math.random()*PISTES.length);go();captureNeutral();

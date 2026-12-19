@@ -134,9 +134,10 @@ const GLSL_STONE=`float stoneMask(vec3 wq,vec3 gn,float blue,float gr){
 #endif
  return smoothstep(.24,.5,bare);
 }`;
-function snowMat(offset,edge){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0});
+// pit: the opening around sunken skis (js/powder.js). Same snow without bare rock, vCord.z says how deep below the surface it is.
+function snowMat(offset,edge,pit){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0});
  if(offset){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-6}
- if(edge)m.defines={USE_EDGE:''};
+ if(edge)m.defines={USE_EDGE:''};if(pit)m.defines={USE_PIT:''};
  m.onBeforeCompile=s=>{s.uniforms.sparkle=SPARK;s.uniforms.noiseTex={value:NOISETEX};s.uniforms.groomCol={value:C_GROOM};Object.assign(s.uniforms,TEXU);
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aCord;varying vec3 vCord;varying vec3 vWp;\n#ifdef USE_EDGE\nattribute float aEdge;varying float vEdge;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\nvCord=aCord;vWp=(modelMatrix*vec4(position,1.)).xyz;\n#ifdef USE_EDGE\nvEdge=aEdge;\n#endif');
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
@@ -159,7 +160,11 @@ float gr=1.-smoothstep(-5.2,-.2,edgeA+crumb*1.6);
 float heap=exp(-.16*(edgeA-1.2)*(edgeA-1.2));
 diffuseColor.rgb*=1.+heap*crumb*.05;
 #else
+#ifdef USE_PIT
+float gr=0.;
+#else
 float gr=vCord.z;
+#endif
 #endif
 vec2 slopeUV=vWp.xz+vWp.y*vec2(.24,-.36);
 // Bare rock in the slope. The grid colours only say how much of it there is; outline and tones are drawn per pixel.
@@ -174,6 +179,9 @@ if(photo){
  // Steep ground sheds its snow: crags stand out wherever the slope and the form of the mountain allow it.
  float form=vn2(vWp.xz*.013+vWp.y*.021)*.6+vn2(vWp.xz*.047-vWp.y*.03)*.4;
  float rocky=max(bare,smoothstep(.17,.4,1.-gn.y+(form-.5)*.34)*.66*(1.-gr));
+ #ifdef USE_PIT
+ rocky=0.;
+ #endif
  if(rocky>.03){
   float nearR=1.-smoothstep(50.,190.,cdist),farR=smoothstep(140.,900.,cdist);vec3 nA=vec3(0.),nB=vec3(0.),nC=vec3(0.);
   // Bent and shifted a little from place to place, so the beds run on without a visible repeat.
@@ -239,6 +247,9 @@ float blueShade=powder*(.15*drift+.075*nz);
 // Wind drifts and blue shade belong to the snow, not to bare rock.
 diffuseColor.rgb*=mix(mix(vec3(.79,.875,1.),vec3(1.),.38+blueShade*2.7)*(.935+.1*nz),vec3(1.),rockA);
 diffuseColor.rgb*=1.-(.5-snowHi)*.16*(1.-rockA);
+#ifdef USE_PIT
+diffuseColor.rgb*=mix(vec3(1.),vec3(.6,.71,.86),vCord.z);
+#endif
 // Corduroy: the groomer drives straight lines and turns in small steps. Two neighbouring steps are blended, so the
 // grooves keep their width in every bend. Wide passes with a seam between them show from far away.
 vec2 cordNor=vec2(0.);

@@ -110,11 +110,11 @@ snowfall.onBeforeRender=(r,_s,c)=>{snowU.uPx.value=r.getPixelRatio();snowU.uCam.
 // snowboard carve, the lug pattern of a snowmobile track between its two runners, and deep, crumbly trenches
 // in powder. A normal map lets low sun catch the edges. Old tracks fade out at the end of their buffer, they
 // slowly fill in while it snows, and other riders leave tracks too.
-const TRK_DEF={ski:{n:3200,len:2.4,k:5},board:{n:1800,len:3,k:5},sled:{n:1400,len:1.05,k:6},deepski:{n:2500,len:1.75,k:6.5},deep:{n:2000,len:1.7,k:5},deepsled:{n:1000,len:1.2,k:5.5},scrape:{n:1500,len:1.6,k:3.4},foot:{n:900,len:.46,k:4.2},tow:{n:3600,len:3.1,k:4.4,fixed:1}};
+const TRK_DEF={ski:{n:3200,len:2.4,k:5},board:{n:1800,len:3,k:5},sled:{n:1400,len:1.05,k:6},deepski:{n:2500,len:1.75,k:6.5},deep:{n:2000,len:1.7,k:5},deepsled:{n:1000,len:1.2,k:5.5},scrape:{n:1500,len:1.6,k:3.4},plow:{n:1100,len:2.1,k:5.5},foot:{n:900,len:.46,k:4.2},tow:{n:3600,len:3.1,k:4.4,fixed:1}};
 let trkSnowClock=0;const trPrev={},trAcc={},trDeep={},trWay={};
 // How deep each kind is cut, in metres. From graphics level Medium on the grooves are traced as real relief: the view
 // reaches down into them, the near wall hides the bottom and the rim throws its shadow inside.
-const TRK_DEPTH={ski:.05,board:.05,sled:.075,deepski:.21,deep:.24,deepsled:.22,scrape:.04,foot:.09,tow:.07};
+const TRK_DEPTH={ski:.05,board:.05,sled:.075,deepski:.21,deep:.24,deepsled:.22,scrape:.04,plow:.2,foot:.09,tow:.07};
 // Overall strength of all tracks (1 = as before 1.8.2, .48 up to 1.8.6).
 const TRK_ALPHA=.74;
 function trkProfile(kind,x,v){
@@ -129,6 +129,11 @@ function trkProfile(kind,x,v){
  if(kind==='scrape'){
   if(x>.62)return .62*bump(.62,1,x)*(.55+.6*loop(5,2.2,9));
   return -.34*sstep(-1,-.8,x)*(1-sstep(.5,.66,x))+.075*Math.sin(v*TAU*11)*(1-x*x)+.05*Math.sin(x*31)+.05*loop(6,2,2)
+ }
+ // Braking in deep snow (since 1.8.23): one wide area swept down to firm snow, what lay there is piled up as a wall on the side it was pushed to (x>0).
+ if(kind==='plow'){
+  const s=x+.05*loop(3,1.7,5),floor=-.86*sstep(-.97,-.78,s)*(1-sstep(.36,.56,s)),wall=s>.44?.5*bump(.44,1,Math.min(1,s))*(.7+.6*loop(4,2.4,8)):0;
+  return floor+wall+(s<.45?.05*Math.sin(s*23+loop(3,1,2)*3)+.075*loop(6,2.2,3):.05*loop(9,2.6,1))+(s<-.86?.12*bump(-1,-.84,s):0)
  }
  // Boot prints, left and right in turn: heel, ball of the foot and a little lug pattern.
  if(kind==='foot'){
@@ -153,7 +158,7 @@ function trkTextures(kind,k){
  const W=64,H=128,h=new Float32Array(W*H),at=(i,j)=>h[((j+H)%H)*W+Math.min(W-1,Math.max(0,i))];
  for(let j=0;j<H;j++)for(let i=0;i<W;i++)h[j*W+i]=trkProfile(kind,(i+.5)/W*2-1,(j+.5)/H);
  const mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c},cm=mk(),xm=cm.getContext('2d'),im=xm.createImageData(W,H),inn=xm.createImageData(W,H);
- const edge=kind.startsWith('deep')?.9:.84;
+ const edge=kind.startsWith('deep')||kind==='plow'?.9:.84;
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const o=(j*W+i)*4,v=at(i,j),ax=Math.abs((i+.5)/W*2-1),d=Math.max(0,-v),lip=Math.max(0,v);
   // Albedo: slightly blue and darker deep in the groove, a little brighter on the thrown-up lips; alpha fades at the rim.
   const sh=Math.min(1,d);im.data[o]=255*Math.min(1,1-.38*sh+.05*lip);im.data[o+1]=255*Math.min(1,1-.28*sh+.05*lip);im.data[o+2]=255*Math.min(1,1-.11*sh+.03*lip);im.data[o+3]=255*(1-sstep(edge,1,ax))*(kind==='foot'?sstep(.02,.22,Math.abs(v)):1);
@@ -204,7 +209,7 @@ for(const [kind,d] of Object.entries(TRK_DEF)){
  const n=MOBILE&&!d.fixed?d.n>>1:d.n,g=new T.BufferGeometry(),idx=new Uint32Array(n*6);for(let i=0;i<n;i++){const a=i*4;idx.set([a,a+1,a+2,a+1,a+3,a+2],i*6)}
  const A=(s,k)=>{const b=new T.BufferAttribute(new Float32Array(n*4*s),s);b.setUsage(T.DynamicDrawUsage);g.setAttribute(k,b);return b};
  const pos=A(3,'position'),nor=A(3,'normal'),uv=A(2,'uv'),seq=A(1,'aSeq'),snw=A(1,'aSnow'),dir=A(3,'aDir'),bare=A(2,'aBare');g.setIndex(new T.BufferAttribute(idx,1));g.setDrawRange(0,0);
- const {map,nm}=trkTextures(kind,d.k*(kind.startsWith('deep')||kind==='foot'?1.02:.78)),u={uHead:{value:0},uN:{value:d.fixed?1e7:n},uSnow:{value:0},uDeep:{value:0},noiseTex:{value:NOISETEX},...TEXU},str=A(1,'aStr');
+ const {map,nm}=trkTextures(kind,d.k*(kind.startsWith('deep')||kind==='foot'||kind==='plow'?1.02:.78)),u={uHead:{value:0},uN:{value:d.fixed?1e7:n},uSnow:{value:0},uDeep:{value:0},noiseTex:{value:NOISETEX},...TEXU},str=A(1,'aStr');
  const m=new T.MeshStandardMaterial({map,normalMap:nm,color:0xf3f7ff,roughness:.92,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
  m.defines={...m.defines,TRK_RELIEF:''};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
@@ -263,7 +268,7 @@ function trackStep(key,dist,x,z,yaw,board,skid,brakeYaw,lean=0){
  {const w=trAcc[key+'P'];trAcc[key+'P']={x,z};if(w){const l=Math.hypot(x-w.x,z-w.z);if(l>.05&&l<6){x+=(x-w.x)/l*.32;z+=(z-w.z)/l*.32}}}
  if(!trkHere(x,z)||streetAt(x,z)){trackReset(key);return}
  const gr=clamp(groomAt(x,z),0,1),powder=sstep(.04,.96,1-gr);
- const deep=trDeep[key]=trDeep[key]?gr<.6:gr<.4,soft=.78+.22*powder;
+ const snow=gr>.6?0:Powder.depth(x,z),deep=trDeep[key]=snow>(trDeep[key]?.2:.32),soft=.78+.22*powder;
  const fade=Math.min(1,(trWay[key]?.fade||0)+a/1.6);
  const alpha=(board===2?.42+.6*powder:.6+.48*powder)*fade*clamp(.83+Math.abs(lean)*.26+Math.abs(skid)*.28+.09*Math.min(1,a),.7,1.35);
  const way=trWay[key],mx=way?x-way.x:0,mz=way?z-way.z:0,ml=Math.hypot(mx,mz),head=yaw+(board===2?0:brakeYaw);
@@ -278,9 +283,12 @@ function trackStep(key,dist,x,z,yaw,board,skid,brakeYaw,lean=0){
   swap('C',['L','R']);trkSeg(key+'C',deep?'deepsled':'sled',x,z,1.28+powder*.2+side*.65,alpha*1.14);return
  }
  const len=board===1?1.5:1.62,lead=clamp((turn<0?-1:1)*(.3+len*side)*flat/Math.max(.2,side),-1.5,1.5);
+ // Turned across the way in deep snow, everything under the rider pushes as one.
+ const plow=deep&&side>(trPrev[key+'C']?.kind==='plow'?.3:.42);
  if(board===1){
   swap('C',['L','R']);
-  if(deep)trkSeg(key+'C','deep',x,z,(.66-.14*bank)*soft+side*1.15,soft*alpha);
+  if(deep&&plow)trkSeg(key+'C','plow',x,z,.6+1.35*side,Math.min(1,soft*alpha*1.1),lead,turn<0);
+  else if(deep)trkSeg(key+'C','deep',x,z,(.66-.14*bank)*soft+side*1.15,soft*alpha);
   else if(scrape)trkSeg(key+'C','scrape',x,z,.22+len*side,alpha*(.84+.24*side),lead,turn<0);
   else{
    // A flat board leaves a broad, faint band, a board on its edge a narrow, sharp line under that edge.
@@ -288,6 +296,7 @@ function trackStep(key,dist,x,z,yaw,board,skid,brakeYaw,lean=0){
   }
   return
  }
+ if(plow){swap('C',['L','R']);trkSeg(key+'C','plow',x,z,.75+1.45*side,Math.min(1,soft*alpha*1.1),lead,turn<0);return}
  // Two skis leave two tracks, however far they are turned: the further sideways they slide, the wider each band gets and
  // the further apart the two lie, so a clean ridge of snow always stays between them.
  const gap=(.15+.035*powder)*lerp(1,flat,.25)+.3*side,smear=side>((trPrev[key+'L']||trPrev[key+'R'])?.kind==='scrape'?.15:.21);

@@ -393,6 +393,7 @@ function liveFrame(now,dt){
    p.model.poseTime=now+(range>140?70:38)
   }else p.model.poseDebt=(p.model.poseDebt||0)+dt;
   if((!s[11]||s[11]===6)&&near<160)trackStep('p'+id,Math.hypot(s[3],s[5])*dt,p.pos.x,p.pos.z,p.yaw,s[10],s[19]/100,a.AN.brakeYaw,a.AN.phi);else trackReset('p'+id);
+  if(!s[11]&&s[10]<2&&near<45&&p.sink>.035){root.updateMatrixWorld(true);Powder.open('p'+id,s[10]===1?[a.deck]:a.SK.ski,s[10],p.pos.x,p.pos.z,s[3],s[5])}
   // Friends close by throw up snow as well.
   if(!s[11]&&near<70&&s[10]!==3)rideSpray('p'+id,p.pos,a.P.v,p.yaw,a.AN.phi,s[19]/100,0,a.P.brakeSide,p.deep||0,s[10],dt,near<30?.7:.35)
  }catch(err){console.warn('Live rider removed',err);removePeer(id,p);liveLabel()}
