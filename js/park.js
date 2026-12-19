@@ -252,8 +252,37 @@ function buildHill(add){
   items.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.frustumCulled=false;scene.add(mesh)
  }
 }
+// Fewer, calmer bumps (1.8.20). Every old bump is still worked out, because woods, rocks and all later random draws depend
+// on it. Then it is replaced: rollers by the long swells of genSwells, round pillows by wide drifts with room between
+// them, mogul fields by narrower ones that leave a smooth lane. Returns what really goes onto the snow, or null.
+const DRIFTS=[],MOGULS=new Map(),MOGUL_THIN=['Eisbrecher','Drachenrücken','Steinbock','Ostwand'];
+function calmBump(f){
+ const p=PISTES[ZONE[vIdx(f.cx,f.cz)]],own=p&&(p.park||['Snowpark','Skyline Park','Wellenritt','Polarstern'].includes(p.name));
+ if(own||!['roller','pillow','moguls'].includes(f.kind))return f;
+ regFeat(f,GBIN,[]);let g=null;
+ if(f.kind==='pillow'){const [kh,R]=f.shape,far=p?62:34;if(DRIFTS.some(d=>Math.hypot(d[0]-f.cx,d[1]-f.cz)<far))return null;DRIFTS.push([f.cx,f.cz]);g=mkDrift(f.cx,f.cz,kh*.72,R)}
+ if(f.kind==='moguls'){const n=MOGULS.get(p)||0;MOGULS.set(p,n+1);if(p&&MOGUL_THIN.includes(p.name)&&n%2)return null;
+  const [L,hw,A]=f.shape,w=hw*.64,o=(n%4<2?1:-1)*(hw-w-.5);g=mkMoguls(f.cx-f.dz*o,f.cz+f.dx*o,f.dx,f.dz,Math.min(L,46),w,A*.92,true)}
+ if(g){g.ext=true;regFeat(g)}return g}
+// Long swells, placed by the land itself: on straight, moderately steep sections, where the slope already rolls over,
+// far from each other and from every kicker, so there is always time to set up for the next one.
+const SWELLS={Panorama:2,'Ridge Run':2,Falkensturz:2,Tannenrausch:2,Donnergrat:3,Spiralgrat:1,Falkengrat:2,Silberwald:3,Murmeltier:2,Westtal:2,Hochtalweg:2,Gletscherweg:2,Firnhang:1,Hochkogel:1,Kogelwald:2,Sonnleiten:3};
+function genSwells(){
+ for(const [name,count] of Object.entries(SWELLS)){const p=PISTES.find(q=>q.name===name);if(!p||!p.X)continue;
+  const w=Math.max(2,Math.round(24/p.ds)),hd=i=>Math.atan2(p.DX[i],p.DZ[i]),cand=[],used=[],gap=Math.max(130,p.L/(count+1)*.6);
+  for(let i=w*3;i<p.n-w*3;i++){const s=i*p.ds;if(s<100||s>p.L-120)continue;
+   let turn=0;for(let j=i-w;j<i+w;j++){let d=hd(j+1)-hd(j);d=((d+PI)%TAU+TAU)%TAU-PI;turn+=Math.abs(d)}
+   const before=(p.G[i-w]-p.G[i])/(w*p.ds),after=(p.G[i]-p.G[i+w])/(w*p.ds);if(turn>.75||after<.07||after>.55||before<.03)continue;
+   let clear=true;for(let d=-48;d<=60&&clear;d+=4){const a=pisteAt(p,s+d);for(const o of [-.8,-.4,0,.4,.8])if(featH(a.x-a.dz*o*p.w,a.z+a.dx*o*p.w)>.04)clear=false}
+   if(clear)cand.push({i,s,v:(after-before)*3-turn*.8-Math.abs(after-.24)+.12*noise(s*.02,p.k*3.7)})}
+  cand.sort((a,b)=>b.v-a.v);
+  for(const c of cand){if(used.length>=count)break;if(used.some(u=>Math.abs(u-c.s)<gap))continue;used.push(c.s);
+   const q=noise(c.s*.013,p.k*1.9),r=noise(p.k*2.3+5,c.s*.017),sd=used.length%2?1:-1;
+   const f=mkSwell(p.X[c.i],p.Z[c.i],p.DX[c.i],p.DZ[c.i],1.15+.35*q,42+9*r,p.w-.5,sd*(.16+.14*r),sd);f.ext=true;regFeat(f);buildOverlay(f);if(f.mesh)EXTF.push(f)}
+  p.swells=used}
+}
 function genFeatures(){
- const add=f=>{regFeat(f);return f},all=[];
+ const add=(f,off)=>{if(off){regFeat(f,GBIN,[]);return null}const g=calmBump(f);if(g===f)regFeat(f);return g},all=[];
  buildHill(f=>all.push(add(f)));
  {const pp=PISTES.find(p=>p.name==='Gletscherpipe');if(pp){const a=pisteAt(pp,100),b=pisteAt(pp,pp.L-60),dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz);HALFPIPE=add(mkPipe(a.x,a.z,dx/L,dz/L,L));all.push(HALFPIPE)}}
  const red=PISTES[1],blk=PISTES[2],blu=PISTES[0],park=PISTES[3],pow=PISTES[4];
@@ -266,7 +295,7 @@ function genFeatures(){
   const sd=i%2?1:-1,o=red.w-2.5,ang=sd*-.22;
   const site=[0,5,-5,10,-10,15,-15,20,-20,25,-25].map(d=>s+d).find(t=>crests.every(r=>Math.abs(t-r)>22));
   const a=pisteAt(red,site??s),dx=a.dx*Math.cos(ang)-a.dz*Math.sin(ang),dz=a.dz*Math.cos(ang)+a.dx*Math.sin(ang);
-  all.push(add(mkJump(a.x-a.dz*o*sd,a.z+a.dx*o*sd,dx,dz,1.15,5.5,0,0,2.2)))
+  all.push(add(mkJump(a.x-a.dz*o*sd,a.z+a.dx*o*sd,dx,dz,1.15,5.5,0,0,2.2),i%3>0))
  }
  [[.32,70,.6],[.74,55,.55]].forEach(([u,L,A])=>{const a=pisteAt(blk,u*blk.L);all.push(add(mkMoguls(a.x,a.z,a.dx,a.dz,L,blk.w,A)))});
  [.53].forEach(u=>{const a=pisteAt(blk,u*blk.L);all.push(add(mkRoller(a.x,a.z,a.dx,a.dz,2.4,22,blk.w)))});
@@ -350,7 +379,7 @@ function genFeatures(){
  }
  const PJ={s:[1.6,7,6,9,4],m:[2.4,9.5,9,14,5],l:[3.4,13,13,20,6],xl:[4.6,16,18,26,7]};
  const items=[[34,'box',0,9,.45],[78,'rail',-7,12,.85],[78,'box',7,10,.45],[126,'j',-7,'s'],[126,'j',7,'m'],[182,'rail',0,16,.9],[232,'j',0,'l'],[296,'box',-8,11,.45],[296,'rail',8,13,.85],[360,'j',0,'xl'],[440,'j',-7,'m'],[440,'j',8,'s'],[505,'rail',0,14,.9],[560,'box',0,10,.45]];
- const ovs=[];all.forEach(f=>ovs.push(f));const pk=Math.min(1,(park.L-40)/600);
+ const ovs=[];all.forEach(f=>f&&ovs.push(f));const pk=Math.min(1,(park.L-40)/600);
  items.forEach(([s0,t,o,a,b])=>{const s=s0*pk,c=pisteAt(park,s),x=c.x-c.dz*o,z=c.z+c.dx*o;if(t==='j'){const p=PJ[a];ovs.push(add(mkJump(x,z,c.dx,c.dz,p[0],p[1],p[2],p[3],p[4])))}else mkRail(t,x,z,c.dx,c.dz,a,b)});
  ovs.forEach(buildOverlay)}
 
@@ -361,7 +390,7 @@ const EXTF=[]; // New features hide their detail mesh in the distance (see treeL
 // They draw from their own random stream, so every old placement stays where it was.
 function genExtFeatures(){
  withSeed(60613,()=>{
-  const all=[],add=f=>{f.ext=true;regFeat(f);all.push(f)};
+  const all=[],add=f=>{f.ext=true;const g=calmBump(f);if(g===f)regFeat(f);if(g)all.push(g)};
   const out=(x,z)=>Math.max(Math.abs(x),Math.abs(z))>OW+40;
   const at=(p,u,o=0)=>{const a=pisteAt(p,u*p.L);return {x:a.x-a.dz*o,z:a.z+a.dx*o,dx:a.dx,dz:a.dz}};
   const side=(p,u,sd,kh)=>{const a=at(p,u,sd*(p.w-3));if(!out(a.x,a.z))return;const ang=sd*-.25,dx=a.dx*Math.cos(ang)-a.dz*Math.sin(ang),dz=a.dz*Math.cos(ang)+a.dx*Math.sin(ang);add(mkLip(a.x,a.z,dx,dz,kh,10,4.5))};

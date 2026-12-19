@@ -4,7 +4,10 @@
 // height the smooth merge adds; otherwise the ground jumps by metres along the straight box edge (since 1.7.27).
 const RFADE=120;
 function ridgeMix(m,mw,best,bw,k){if(m<=0)return [best,bw];const hi=Math.max(m,best);return [hi+Math.min(bw,mw)*(smax(m,best,k)-hi),Math.max(mw,bw)]}
-function baseH(x,z){
+function baseH(x,z){const h=baseLand(x,z);
+ // The Nordbogen: a horseshoe of three peaks around a bowl that opens south to the valley.
+ return z< -1060?lerp(h,arcH(x,z),arcW(x,z)):h}
+function baseLand(x,z){
  const fl=floorH(x,z);let m=0,mw=0;
  for(let r=0;r<RIDGES.length;r++){const R=RIDGES[r],iw=2.2/R.w;let best=0,bw=0;
   for(let i=0;i<R.s.length;i++){const s=R.s[i];if(x<s[7]||x>s[8]||z<s[9]||z>s[10])continue;const ew=sstep(0,RFADE,Math.min(x-s[7],s[8]-x,z-s[9],s[10]-z));let t=((x-s[0])*s[3]+(z-s[1])*s[4])*s[6];t=t<0?0:t>1?1:t;
@@ -21,8 +24,6 @@ function baseH(x,z){
   const mix=sstep(1240,2050,radius);
   h=lerp(h,alpineHorizon(x,z),mix)
  }
- // The Nordbogen: a horseshoe of three peaks around a bowl that opens south to the valley.
- if(z< -1060)h=lerp(h,arcH(x,z),arcW(x,z));
  return h}
 const ARC={x:40,z:-1120,R:500,in:480};
 function arcW(x,z){const dx=x-ARC.x,dz=z-ARC.z,r=Math.hypot(dx,dz),th=Math.atan2(dx,-dz);
@@ -41,6 +42,22 @@ function arcH(x,z){
  const ribs=ridged(x*.0068+5,z*.0068-2,4)-.45,gully=Math.abs(noise(x*.012+2,z*.012-7));
  return t+(ribs*95-gully*28)*rock+(ridged(x*.0031,z*.0031,3)-.45)*40*rock+fbm(x*.008+3,z*.008,3)*(4+10*rock)
 }
+
+// The Nordbogen as it stands since 1.8.20: three horns with arêtes and scree instead of the boxy towers of arcH,
+// and a ragged, gentle way down to the valley. genPistes only computed with the old shape, so runs and lifts keep their place.
+const HORNS=[[-.86,545,182,235,.4],[.36,560,196,225,1.9],[1.05,550,168,230,3.1],[-1.47,520,52,170,.9],[1.52,520,48,170,2.2]].map(([a,r,h,w,t])=>[ARC.x+Math.sin(a)*r,ARC.z-Math.cos(a)*r,h,w,t]);
+function hornH(x,z){
+ const wx=x+42*fbm(x*.0052+9,z*.0052-4,3),wz=z+42*fbm(x*.0052-7,z*.0052+11,3);let m=0;
+ for(const [cx,cz,h,w,t] of HORNS){const dx=wx-cx,dz=wz-cz,d=Math.hypot(dx,dz);if(d>w*1.5)continue;
+  const a=Math.atan2(dz,dx),u=d/(w*(1+.3*Math.cos(3*a+t)*sstep(0,60,d)+.12*Math.cos(5*a-t)*sstep(0,60,d)));if(u<1)m=smax(m,h*Math.pow(1-u,1.45)*(1-.12*Math.exp(-d*d/900)),Math.max(.01,Math.min(30,m)))}
+ return m}
+function arcLand(x,z){
+ const dx=x-ARC.x,dz=z-ARC.z,r=Math.hypot(dx,dz),th=Math.atan2(dx,-dz),base=415+10*Math.sin(th*5.1)+12*noise(x*.005,z*.005),peak=hornH(x,z),rock=sstep(4,70,peak);
+ let t;if(r<ARC.R){const s=clamp((ARC.R-r)/ARC.in,0,1),floor=floorH(x,z)+4+fbm(x*.004,z*.004,3)*8;t=floor+(base-floor)*Math.pow(1-s,1.5)}
+ else{const e=r-ARC.R;t=base-e*e*.5/(e+45)-e*e*.001}
+ t+=peak+(ridged(x*.0072+5,z*.0072-2,3)-.5)*58*rock+fbm(x*.021,z*.021,2)*7*rock+fbm(x*.008+3,z*.008,3)*(4+6*rock);
+ const edge=1105+70*noise(x*.0043+2,3.7)+26*noise(x*.013,8.1),w=sstep(edge-75,edge+105,-z)*(1-sstep(ARC.R+110,ARC.R+470,r+50*noise(x*.004,z*.004+6)))*(1-sstep(1.7,2.15,Math.abs(th)));
+ return lerp(baseLand(x,z),t,w)}
 
 // Outlying massifs have broad asymmetric shoulders and independent saddles.
 // The river valley to the south stays open between the nearer spurs.
@@ -144,8 +161,9 @@ function bil(A,x,z,st=1,o=0){let gx=gxOf(x),gz=gxOf(z);gx=clamp(gx,0,N-1e-4);gz=
 const vIdx=(x,z)=>clamp(Math.round(gxOf(z)),0,N)*NV+clamp(Math.round(gxOf(x)),0,N);
 
 const FEATS=[],FBIN=new Map(),FBS=24,bkey=(i,j)=>(i+200)*1000+(j+200);
-function regFeat(f){f.bins=[];const i0=Math.floor(f.bb[0]/FBS),i1=Math.floor(f.bb[1]/FBS),j0=Math.floor(f.bb[2]/FBS),j1=Math.floor(f.bb[3]/FBS);
- for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=bkey(i,j);let a=FBIN.get(k);if(!a)FBIN.set(k,a=[]);a.push(f);f.bins.push(k)}FEATS.push(f);return f}
+const GBIN=new Map(); // features taken away in 1.8.20: woods and rocks still keep their distance, so nothing else moved
+function regFeat(f,FBIN_=FBIN,LIST=FEATS){f.bins=[];const i0=Math.floor(f.bb[0]/FBS),i1=Math.floor(f.bb[1]/FBS),j0=Math.floor(f.bb[2]/FBS),j1=Math.floor(f.bb[3]/FBS);
+ for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=bkey(i,j);let a=FBIN_.get(k);if(!a)FBIN_.set(k,a=[]);a.push(f);f.bins.push(k)}LIST.push(f);return f}
 function unregFeat(f){for(const k of f.bins){const a=FBIN.get(k),i=a.indexOf(f);if(i>=0)a.splice(i,1)}const i=FEATS.indexOf(f);if(i>=0)FEATS.splice(i,1);if(f.mesh){scene.remove(f.mesh);f.mesh.geometry.dispose()}}
 function featH(x,z){const a=FBIN.get(bkey(Math.floor(x/FBS),Math.floor(z/FBS)));if(!a)return 0;let h=0,ramp=0;
  for(let i=0;i<a.length;i++){
@@ -166,7 +184,7 @@ const PISTES=[
  {key:'powder',name:'West Face',label:'Freeride route',col:'#ffd23f',w:30,groom:0,timed:1,pts:[[-600,-345],[-680,-300],[-760,-210],[-800,-90],[-760,40],[-820,160],[-790,290],[-850,410],[-800,540],[-850,690]]}];
 PISTES[3].timed=1;
 [
- ['Falkensturz','Black · steep face and double rollers','#22293b',15,[[-85,-306],[-113,-417],[-183,-519],[-180,-620],[-241,-746],[-280,-878]]],
+ ['Falkensturz','Black · steep face and long rollers','#22293b',15,[[-85,-306],[-113,-417],[-183,-519],[-180,-620],[-241,-746],[-280,-878]]],
  ['Tannenrausch','Forest · narrow gaps and tree islands','#08785f',16,[[-554,-235],[-522,-87],[-565,60],[-533,220],[-602,380],[-569,510],[-623,656],[-576,800]]],
  ['Flugschule','Big Air · 10 m mega kicker, second in line','#da491b',25,[[22,-120],[38,64],[64,245],[72,425],[45,600],[32,760]]],
  ['Eisbrecher','Black · mogul fields and steep berms','#26354c',14,[[509,-404],[458,-515],[386,-606],[404,-700],[345,-790],[322,-892]]],

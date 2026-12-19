@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.19','version');
+test(VERSION==='1.8.20','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -53,7 +53,18 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  test(Gloss.copy(sledModel.body).onBeforeCompile===sledModel.body.onBeforeCompile,'paint keeps its finish on other riders');
  test(sledModel.skids.length===2&&[sledModel.bars,sledModel.tread,sledModel.screen,sledModel.glow].every(Boolean),'snowmobile parts');
 }
-{ // Under the skis (1.8.19): powder gives way, runs and streets do not; two skis always leave two separate tracks.
+{ // Land without seams, calm runs (1.8.20).
+ test(HG.every(Number.isFinite),'ground is finite');
+ // Places where older versions left a step of 4 to 7 m across a few metres.
+ const jump=(x,z,dx,dz)=>{let m=0;for(let d=-12;d<12;d+=1.5){const s=[0,4,8].map(q=>gridH(x+dx*(d+q),z+dz*(d+q)));m=Math.max(m,Math.abs(s[0]+s[2]-2*s[1]))}return m};
+ const seams=[[-1400,772,0,1],[-1440,1170,0,1],[-200,2478,0,1],[-1150,-1634,1,0]].map(a=>jump(...a));test(Math.max(...seams)<1.2,'old map seams are smooth '+seams.map(v=>v.toFixed(1)));
+ const runs=PISTES.filter(p=>p.swells);test(runs.length>14&&runs.every(p=>p.swells.length&&p.swells.every((s,i)=>p.swells.every((q,j)=>i===j||Math.abs(q-s)>=130))),'swells keep their distance');
+ const b0=gear.board;gear.board=0;let falls=0,high=0;
+ const pass=(p,s)=>{const a=pisteAt(p,s-34),y=Math.atan2(a.dx,a.dz);teleport(a.x,a.z,y);P.v.set(a.dx*21,0,a.dz*21);let air=0;for(let i=0;i<240;i++){simulate(1/60);if(P.mode==='crash')return {air,fall:1};if(P.mode==='air')air++}return {air,fall:0}};
+ for(const p of runs)for(const s of p.swells){const c=pisteAt(p,s),f=FEATS.find(q=>q.kind==='roller'&&Math.hypot(q.cx-c.x,q.cz-c.z)<2),fn=f.fn,a=pass(p,s);f.fn=()=>0;const b=pass(p,s);f.fn=fn;if(a.fall>b.fall)falls++;high=Math.max(high,(a.air-b.air)/60)}
+ gear.board=b0;test(!falls&&high<.7,'swells ride clean, extra flight '+high.toFixed(2)+' s')
+}
+{ // Under the skis (1.8.20): powder gives way, runs and streets do not; two skis always leave two separate tracks.
  const spot=PISTES.filter(p=>!p.natural).flatMap(p=>[40,80,120].map(s=>pisteAt(p,Math.min(s,p.L*.5)))).filter(a=>groomAt(a.x,a.z)>.9);
  test(spot.length>40&&spot.every(a=>Powder.depth(a.x,a.z)<.1&&Powder.stone(a.x,a.z)<.1),'runs are firm and free of rock');
  const s=streetLines.filter(q=>q.w>5),on=s.filter(q=>Powder.road((q.a[0]+q.b[0])/2,(q.a[1]+q.b[1])/2,0)>.03).length;test(on/s.length>.97,'skis and boots stand on the street');

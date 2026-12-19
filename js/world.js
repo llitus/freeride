@@ -123,6 +123,7 @@ function genPistes(){
   for(let pass=0;pass<40;pass++)for(const [i,w] of cols){const dl=axis[i]-axis[i-1],dr=axis[i+1]-axis[i];
    for(let j=0;j<=N;j++){const vx=j*NV+i,vz=i*NV+j;
     HG[vx]+=w*((HG[vx-1]*dr+HG[vx+1]*dl)/(dl+dr)-HG[vx]);HG[vz]+=w*((HG[vz-NV]*dr+HG[vz+NV]*dl)/(dl+dr)-HG[vz])}}}
+ mendGround();
  Stations.terraces();
  for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++){const v=iz*NV+ix,xa=Math.max(0,ix-1),xb=Math.min(N,ix+1),za=Math.max(0,iz-1),zb=Math.min(N,iz+1);
   TGX[v]=(HG[iz*NV+xb]-HG[iz*NV+xa])/(axis[xb]-axis[xa]);TGZ[v]=(HG[zb*NV+ix]-HG[za*NV+ix])/(axis[zb]-axis[za])}}
@@ -134,6 +135,30 @@ let EDGE_OLD=null,EDGE0=null,HGO=null,TGXO=null,TGZO=null;
 const GEDGE=new Float32Array(NN).fill(1e9);
 // Inside the old box, new runs may only shape the empty outer band far away from every old run.
 function extCarve(v){const x=axis[v%NV],z=axis[(v/NV)|0],R=Math.max(Math.abs(x),Math.abs(z));return Math.max(sstep(OW+15,OW+120,R),EDGE0?sstep(1250,1330,R)*sstep(90,170,EDGE0[v]):0)}
+// Smooth joints (1.8.20). Older map versions left steps where a ridge begins, straight diagonals towards the corners
+// and needle-sharp rock. Creases are found by their curvature and eased out over a width that fits their size.
+// PREH keeps the ground from before: woods and rocks draw their places from it, so they stay where they were.
+let PREH=null;
+function mendGround(){
+ PREH=HG.slice();
+ const i0=Math.ceil(gxOf(-960)),i1=Math.floor(gxOf(1040)),j0=Math.floor(gxOf(-2150)),j1=Math.ceil(gxOf(-1000));
+ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const v=j*NV+i,x=axis[i],z=axis[j],k=sstep(5,62,EDGE[v]);
+  if(k<=0||Math.hypot(x-ARC.x,z-ARC.z)>ARC.R+530)continue;
+  const R=Math.max(Math.abs(x),Math.abs(z)),d=arcLand(x,z)-baseH(x,z);let hold=1;for(const st of Stations.list)hold=Math.min(hold,sstep(70,150,Math.hypot(x-st.x,z-st.z)));HG[v]+=d*k*hold*(1-sstep(OW,OW+230,R))}
+ const reach=new Float32Array(NN),soft=new Float32Array(NN);
+ for(let j=2;j<N-1;j++)for(let i=2;i<N-1;i++){const v=j*NV+i,h=HG[v],cell=Math.max(axis[i+1]-axis[i],axis[j+1]-axis[j]);
+  const c=Math.max(Math.abs(HG[v-1]+HG[v+1]-2*h),Math.abs(HG[v-NV]+HG[v+NV]-2*h),.7*Math.abs(HG[v-NV-1]+HG[v+NV+1]-2*h),.7*Math.abs(HG[v-NV+1]+HG[v+NV-1]-2*h))/Math.max(cell,3.3);
+  if(c<.16)continue;
+  // High rock stays rugged and only loses its needles; down on the snow a crease is eased out wide.
+  const snow=1-sstep(400,520,h);const by=sstep(12,40,EDGE[v]);const sharp=sstep(.45,.85,c);reach[v]=lerp(9+11*sharp,18+34*sstep(.25,.8,c),snow*by);soft[v]=lerp(.45+.5*sharp,1,snow)*sstep(.16,.3,c)}
+ // Spread every find over its reach: there and back across the grid.
+ const pass=(v,o,d)=>{const r=reach[v+o]-d;if(r>reach[v]){reach[v]=r;soft[v]=soft[v+o]}};
+ for(let j=1;j<N;j++)for(let i=1;i<N;i++){const v=j*NV+i,a=axis[i]-axis[i-1],b=axis[j]-axis[j-1],d=Math.hypot(a,b);pass(v,-1,a);pass(v,-NV,b);pass(v,-NV-1,d);pass(v,-NV+1,d)}
+ for(let j=N-1;j>0;j--)for(let i=N-1;i>0;i--){const v=j*NV+i,a=axis[i+1]-axis[i],b=axis[j+1]-axis[j],d=Math.hypot(a,b);pass(v,1,a);pass(v,NV,b);pass(v,NV+1,d);pass(v,NV-1,d)}
+ const list=[];for(let j=1;j<N;j++)for(let i=1;i<N;i++){const v=j*NV+i,w=Math.min(1,reach[v]/24)*soft[v]*(.4*sstep(0,9,EDGE[v])+.6*sstep(8,38,EDGE[v]));if(w>.02){list.push(v);reach[v]=w}}
+ const at=Uint32Array.from(list),wide=at.filter(v=>reach[v]>.6);
+ for(let p=0;p<70;p++)for(const v of p<9?at:wide)HG[v]+=1.2*(p<9?reach[v]:(reach[v]-.6)/.4)*(.25*(HG[v-1]+HG[v+1]+HG[v-NV]+HG[v+NV])-HG[v])
+}
 function markNaturalRuns(){
  const list=PISTES.filter(p=>p.natural);
  const mark=(p,E,all)=>{
@@ -284,7 +309,15 @@ function mkJump(cx,cz,dx,dz,kh,l,gap,land,hw){
 }
 function mkRoller(cx,cz,dx,dz,kh,L,hw){const fn=(x,z)=>{const rx=x-cx,rz=z-cz,al=rx*dx+rz*dz;if(Math.abs(al)>L/2)return 0;const la=Math.abs(rz*dx-rx*dz);if(la>hw+5)return 0;return kh*.5*(1+Math.cos(TAU*al/L))*(la<hw?1:1-sstep(hw,hw+5,la))};
  return orientFeat('roller',cx,cz,dx,dz,-L/2-1,L/2+1,hw+6,fn,1)}
-function mkPillow(cx,cz,kh,R){const fn=(x,z)=>{const r2=((x-cx)**2+(z-cz)**2)/(R*R);if(r2>=1)return 0;const q=1-r2;return kh*q*q};return orientFeat('pillow',cx,cz,1,0,-R-1,R+1,R+1,fn,.8)}
+function mkPillow(cx,cz,kh,R){const fn=(x,z)=>{const r2=((x-cx)**2+(z-cz)**2)/(R*R);if(r2>=1)return 0;const q=1-r2;return kh*q*q};const f=orientFeat('pillow',cx,cz,1,0,-R-1,R+1,R+1,fn,.8);f.shape=[kh,R];return f}
+// A drift shaped by the wind (1.8.20): long across the slope, gentle uphill, a little steeper below, with a ragged outline.
+function mkDrift(cx,cz,kh,R){const y=downhillYaw(cx,cz)+.5*noise(cx*.05,cz*.05),dx=Math.sin(y),dz=Math.cos(y),A=R*1.7,B=R*2.5,
+ fn=(x,z)=>{const rx=x-cx,rz=z-cz,al=rx*dx+rz*dz,la=rz*dx-rx*dz,a=al/(al<0?A*1.3:A),b=la/B,r2=(a*a+b*b)*(1+.3*noise(x*.13+cx,z*.13));if(r2>=1)return 0;const q=1-r2;return kh*q*q*(1.5-.5*q)};
+ return orientFeat('pillow',cx,cz,dx,dz,-A*1.6,A*1.3,B*1.2,fn,1)}
+// A long swell in the run (1.8.20): the crest runs slightly askew, one side stays flatter, the edges fade into the piste.
+function mkSwell(cx,cz,dx,dz,kh,L,hw,skew,lean){const up=L*.56,down=L*.44,fn=(x,z)=>{const rx=x-cx,rz=z-cz,la=rz*dx-rx*dz,a=Math.abs(la);if(a>hw)return 0;
+  const al=rx*dx+rz*dz+skew*la+2.4*noise(la*.07+cx,cz),t=al<0?1+al/up:1-al/down;if(t<=0)return 0;return kh*t*t*(3-2*t)*(1-sstep(hw-Math.min(8,hw*.55),hw,a))*(.74+.26*lean*la/hw)},m=Math.abs(skew)*hw+3;
+ return orientFeat('roller',cx,cz,dx,dz,-up-m,down+m,hw+.5,fn,1)}
 function mkCliff(cx,cz,dx,dz,kh,hw){const fn=(x,z)=>{const rx=x-cx,rz=z-cz,al=rx*dx+rz*dz;if(al<-44||al>1.5)return 0;const la=Math.abs(rz*dx-rx*dz);if(la>hw+7)return 0;
   const h=al<0?kh*sstep(-44,-1.5,al):kh*(1-sstep(0,1.5,al));return h*(la<hw?1:1-sstep(hw,hw+7,la))};
  const f=orientFeat('cliff',cx,cz,dx,dz,-45,2.5,hw+8,fn,.7);f.kh=kh;return f}
@@ -309,9 +342,9 @@ function pipeLocal(x,z){
  const f=HALFPIPE;if(!f)return null;const rx=x-f.cx,rz=z-f.cz,al=rx*f.dx+rz*f.dz;
  if(al<22||al>f.L-22)return null;const la=rz*f.dx-rx*f.dz;return Math.abs(la)<PIPE.F+PIPE.R+1.2?{al,la}:null
 }
-function mkMoguls(cx,cz,dx,dz,L,hw,A){const fn=(x,z)=>{const rx=x-cx,rz=z-cz,al=rx*dx+rz*dz;if(Math.abs(al)>L)return 0;const la=rz*dx-rx*dz;if(Math.abs(la)>hw)return 0;
-  const env=sstep(-L,-L+12,al)*(1-sstep(L-12,L,al))*(1-sstep(hw-4,hw,Math.abs(la)));return A*env*(.5+.5*Math.sin(al*.92)*Math.sin(la*1.05+al*.33))};
- return orientFeat('moguls',cx,cz,dx,dz,-L-1,L+1,hw+1,fn,.75)}
+function mkMoguls(cx,cz,dx,dz,L,hw,A,free=false){const fn=(x,z)=>{const rx=x-cx,rz=z-cz,al=rx*dx+rz*dz;if(Math.abs(al)>L)return 0;const la=rz*dx-rx*dz;if(Math.abs(la)>hw)return 0;
+  const env=sstep(-L,-L+12,al)*(1-sstep(L-12,L,al))*(1-sstep(hw-4,hw,Math.abs(la)));return A*env*(free?.5+.5*Math.sin(al*.8+1.5*noise(al*.06,la*.09+cx))*Math.sin(la*.95+al*.3+1.5*noise(al*.07+9,la*.08)):.5+.5*Math.sin(al*.92)*Math.sin(la*1.05+al*.33))};
+ const f=orientFeat('moguls',cx,cz,dx,dz,-L-1,L+1,hw+1,fn,.75);f.shape=[L,hw,A];return f}
 
 const C_LIP=lin('#3a7bd5'),C_ROCKF=lin('#4a4541');
 function buildOverlay(f){
@@ -533,7 +566,8 @@ function growWoods(){
 const treeMeshes=[],TREE_TILES=[];
 // Old placements are judged against the old world (old run edges, old jumps, old lifts), so they
 // draw exactly the same random numbers as before. Anything new only removes them afterwards.
-const featHOld=(x,z)=>{const a=FBIN.get(bkey(Math.floor(x/FBS),Math.floor(z/FBS)));if(!a)return 0;let h=0;for(let i=0;i<a.length;i++)if(!a[i].ext)h+=a[i].fn(x,z);return h};
+const ghostH=(x,z)=>{const a=GBIN.get(bkey(Math.floor(x/FBS),Math.floor(z/FBS)));let h=0;if(a)for(const f of a)h+=f.fn(x,z);return h};
+const featHOld=(x,z)=>{const a=FBIN.get(bkey(Math.floor(x/FBS),Math.floor(z/FBS)));let h=ghostH(x,z);if(!a)return h;for(let i=0;i<a.length;i++)if(!a[i].ext)h+=a[i].fn(x,z);return h};
 const densOld=v=>EDGE_OLD[v]===EDGE[v]&&OH()[v]===HG[v]?DENS[v]:EDGE_OLD[v]>4?forestDensity(axis[v%NV],axis[Math.floor(v/NV)],OH()[v]):0;
 // Old placements read the old snow surface (identical wherever the new runs did not reshape it).
 const OH=()=>HGO||HG,OSL=v=>HGO?Math.hypot(TGXO[v],TGZO[v]):Math.hypot(TGX[v],TGZ[v]);
@@ -550,7 +584,7 @@ function genTrees(){
   L[k].push({x,z,m,c});TREES.push(addCol(x,z,.38*s+.15,h+6*s))}
  // Woods of the new massifs: their own random stream, a higher tree line and no trees on runs.
  withSeed(91731,()=>{for(let i=0,n=0;i<NTX*24&&n<NTX;i++){const x=(rnd()*2-1)*(WORLD-12),z=(rnd()*2-1)*(WORLD-12);if(Math.max(Math.abs(x),Math.abs(z))<OW)continue;
-  const v=vIdx(x,z),was=Stations.oldGround(v);if(EDGE[v]<4||rnd()>(was?forestDensity(x,z,was.h):DENS[v])*.9)continue;const h=HG[v],sl=was?was.sl:Math.hypot(TGX[v],TGZ[v]);if(sl>.85||featH(x,z)>.01||nearLift(x,z,9,false,true))continue;
+  const v=vIdx(x,z),was=Stations.oldGround(v);if(EDGE[v]<4||rnd()>(was?forestDensity(x,z,was.h):DENS[v])*.9)continue;const h=HG[v],sl=was?was.sl:Math.hypot(TGX[v],TGZ[v]);if(sl>.85||featH(x,z)+ghostH(x,z)>.01||nearLift(x,z,9,false,true))continue;
   const k=rnd()<.6?0:1,s=.7+rnd()*.95;q.setFromEuler(te.set((rnd()-.5)*.06,rnd()*TAU,(rnd()-.5)*.06));
   if(nearLift(x,z,9)){rnd();rnd();n++;continue}
   L[k].push({x,z,m:new T.Matrix4().compose(new V3(x,h-.15,z),q.clone(),new V3(s,s*(.85+rnd()*.35),s)),c:.86+rnd()*.16});TREES.push(addCol(x,z,.38*s+.15,h+6*s));n++}});
@@ -578,7 +612,7 @@ function genTrees(){
  const rc=[0,0],put=[0,0],used=SEEDS.map(()=>0);let turn=0;
  // Every second rock of a kind comes from the second pair of shapes.
  const drop=(k,m)=>{const j=SEEDS.length>2&&turn++%2?k+2:k;put[k]++;rocks[j].setMatrixAt(used[j]++,m);rockCol(rocks[j].geometry,m)};
- const clear=(x,z,e,r,was)=>!(EDGE[vIdx(x,z)]<e||featH(x,z)>.01||nearLift(x,z,r,false,was));
+ const clear=(x,z,e,r,was)=>!(EDGE[vIdx(x,z)]<e||featH(x,z)+(was?ghostH(x,z):0)>.01||nearLift(x,z,r,false,was));
  // Short bands of exposed, snow-capped strata follow the contour on high shoulders.
  for(let i=0;i<480;i++){
   const x=1130*Math.sin(i*53.47),z=-358+355*Math.cos(i*13.97),v=vIdx(x,z);
@@ -604,7 +638,7 @@ function genTrees(){
   const v=vIdx(x,z),was=Stations.oldGround(v),sl=was?was.sl:Math.hypot(TGX[v],TGZ[v]),hh=was?was.h:HG[v];if(!clear(x,z,14,10,true))continue;const high=hh>600&&rnd()<.25;if(!(sl>.62||high||rnd()<.03))continue;
   const k=rnd()<.5?0:1;if(put[k]>=RN+RNX)continue;const s=sl>.62||high?1.4+rnd()*rnd()*8:.6+rnd()*1.6;
   q.setFromEuler(te.set(rnd()*.5,rnd()*TAU,rnd()*.5));mtx.compose(tv1.set(x,hh-s*.35,z),q,tv2.set(s*(1+rnd()*.6),s*(.6+rnd()*.5),s*(1+rnd()*.6)));if(!nearLift(x,z,10)){mtx.elements[13]+=HG[v]-hh;drop(k,mtx)}n++}});
- rocks.forEach((m,k)=>tileRocks(m,used[k],SEEDS[k]));EDGE_OLD=HGO=TGXO=TGZO=null}
+ rocks.forEach((m,k)=>tileRocks(m,used[k],SEEDS[k]));EDGE_OLD=HGO=TGXO=TGZO=PREH=null}
 // Rock batches use tight world-space bounds in r128. Share the vertex and
 // instance buffers, swapping only the geometry when a tile moves out of range.
 const rockTiles=[];

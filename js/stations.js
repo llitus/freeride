@@ -71,7 +71,7 @@ S.terraces=()=>{
    const w=((Math.atan2(axis[j]-st.z,axis[i]-st.x)/TAU+1)%1)*24,q=Math.floor(w),k=lerp(steep[q%24],steep[(q+1)%24],w-q);
    const h=HG[v],give=d<6?k*d*d/12:k*(d-3);
    let y=clamp(h,st.y-give,st.y+give);y=lerp(y,h,sstep(26,46,d));
-   if(Math.abs(y-h)>1e-3){if(!S.before.has(v))S.before.set(v,h);HG[v]=y;done.push([v,d])}
+   if(Math.abs(y-h)>1e-3){if(!S.before.has(v))S.before.set(v,PREH?PREH[v]:h);HG[v]=y;done.push([v,d])}
   }
  }
  // Round off the edges of the embankments (never inside a pad).
@@ -79,8 +79,8 @@ S.terraces=()=>{
 };
 const cellAt=(x,z)=>1.5*Math.max(axis[Math.min(N,(gxOf(x)|0)+1)]-axis[gxOf(x)|0],axis[Math.min(N,(gxOf(z)|0)+1)]-axis[gxOf(z)|0]);
 // Height and steepness of a vertex as they were before the terraces (tree and rock placement draws from a fixed stream).
-S.oldGround=v=>{const h=q=>S.before.get(q)??HG[q];
- if(![v,v-1,v+1,v-NV,v+NV].some(q=>S.before.has(q)))return null;
+S.oldGround=v=>{const h=q=>S.before.get(q)??(PREH||HG)[q];
+ if(![v,v-1,v+1,v-NV,v+NV].some(q=>Math.abs(h(q)-HG[q])>1e-3))return null;
  const i=v%NV,j=(v/NV)|0;return {h:h(v),sl:Math.hypot((h(v+1)-h(v-1))/(axis[i+1]-axis[i-1]),(h(v+NV)-h(v-NV))/(axis[j+1]-axis[j-1]))}};
 
 // ---------- building kit ----------

@@ -116,7 +116,7 @@ function frame(now){requestAnimationFrame(frame);
  setLoad(.32,'Grooming runs');await tick();prepLifts();genPistes();markNaturalRuns();
  setLoad(.48,'Spreading snow');await tick();genTerrainMesh();genRing();
  // Each stage starts from the random state it had in 1.4.2, so a finer grid cannot shift jumps, woods or lifts elsewhere.
- setLoad(.62,'Placing jumps and rails');await tick();RS=2087332476;genFeatures();genExtFeatures();genSideKickers();genSkicross();genWaldpark();
+ setLoad(.62,'Placing jumps and rails');await tick();RS=2087332476;genFeatures();genExtFeatures();genSideKickers();genSkicross();genWaldpark();genSwells();
  setLoad(.74,'Planting forests');await tick();RS=1562121003;genTrees();
  setLoad(.86,'Building lifts and village');await tick();RS=240103754;genLifts();buildArrows();genPisteDressing();Tunnels.glacier();bendSigns();Tunnels.rock();haengebruecke();layTowRuts();
  // The village exactly as in 1.4.2: x, z, width, depth, height, turn, big.
