@@ -219,6 +219,7 @@ void main(){
   const wide=level>1;far.visible=far.castShadow=hill.visible=hill.castShadow=wide;at.x=1e9;hill.shadow.mapSize.set(4096,4096);
   const near=MOBILE?1024:level>2?4096:2048,outer=level>2?4096:2048;
   for(const [l,n] of [[sun,near],[far,outer]])if(l.shadow.mapSize.x!==n){l.shadow.mapSize.set(n,n);l.shadow.map?.dispose();l.shadow.map=null}
+  if(typeof Surface!=='undefined')Surface.use(level>0);
   M.ao.defines.SAMPLES=level>2?18:10;M.ao.needsUpdate=true;if(!level)drop();
   if(typeof resizeView==='function'&&typeof perf!=='undefined')resizeView()
  }

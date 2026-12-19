@@ -1,17 +1,17 @@
-# Freeride Summit 1.8.9
+# Freeride Summit 1.8.10
 
 Diese Version enthält das Spiel, die drei MP3s der Gipfelstube und den Cloudflare-Worker. Bei einem Update zuerst den Worker und anschließend die Website veröffentlichen. Die vorhandenen Konten und der Raum bleiben erhalten.
 
 [Anleitung zur Veröffentlichung](#webversion-veröffentlichen)
 
-## Zusammen spielen in 1.8.9
+## Zusammen spielen in 1.8.10
 
 1. Öffnet beide [Freeride](https://llitus.github.io/freeride/) und wählt unterschiedliche Namen. Ladet die Seite nach dem Update neu.
-2. Drückt **Z**. Vergleicht Version **1.8.9** und Raum **Live / berg v15**. Mit **1** springt ihr zum ersten Mitspieler. **T** öffnet den Chat.
+2. Drückt **Z**. Vergleicht Version **1.8.10** und Raum **Live / berg v15**. Mit **1** springt ihr zum ersten Mitspieler. **T** öffnet den Chat.
 3. **WebSocket** und **HTTPS** erreichen denselben Raum. Bei einem Abbruch verbindet euch das Spiel automatisch neu. Mit **Z**, dann **R** oder per Tipp auf den Button startet ihr den Verbindungsaufbau sofort neu. **Direktverbindung** bedeutet, dass ihr mindestens einen Spieler direkt erreicht, aber der Server gerade keine Verbindung bestätigt hat.
 4. Bei Problemen öffnet auf jedem Gerät [den Verbindungstest](./verbindung.html) im Browser auf der veröffentlichten Website. Er prüft beide Richtungen mit drei Testspielern in einem separaten Raum. Er funktioniert ohne WebGL. Für den eigentlichen Spieltest verwendet zwei Geräte in unterschiedlichen Netzen, z. B. WLAN und Mobilfunk. Fahrt mindestens 30 Sekunden, schreibt in beide Richtungen und prüft nach einem Netzwechsel erneut die Spielerliste.
 
-Der Browser wartet auf die Bestätigung des Beitritts, erkennt unterbrochene Verbindungen und gleicht die Spielerliste regelmäßig ab. Ältere, doppelt codierte Nachrichten bleiben lesbar. Für dieselben Liftpositionen, Preise und die gemeinsame Musik sollten alle 1.8.9 verwenden.
+Der Browser wartet auf die Bestätigung des Beitritts, erkennt unterbrochene Verbindungen und gleicht die Spielerliste regelmäßig ab. Ältere, doppelt codierte Nachrichten bleiben lesbar. Für dieselben Liftpositionen, Preise und die gemeinsame Musik sollten alle 1.8.10 verwenden.
 
 ## Direkt zur Gipfelstube
 
@@ -180,6 +180,7 @@ GitHub Pages liefert die Projektdateien direkt aus dem Repository aus.
 | `verbindung.html` | Test für WebSocket und HTTPS ohne 3D-Grafik |
 | `js/input.js` | Tastenbelegung, Hilfe, Zuschauen, Tastatur und Touch |
 | `js/look.js` | Bildqualität: Licht, Schatten, Leuchten, Dunst und Grafikstufen |
+| `js/surface.js` | Echte Fels- und Schneeoberflächen |
 | `js/news.js` | Update-Log im Spiel |
 | `js/settings.js` | Einstellungsmenü (Taste N) |
 | `js/wardrobe.js` | Kleiderschrank |
@@ -263,3 +264,7 @@ In der Ausrüstung (I) gibt es neben Ski und Snowboard das Schneemobil (`gear.bo
 W gibt Gas bis 100 km/h. Bergauf sinkt die erreichbare Geschwindigkeit mit der Steigung. Ohne Gas bremst der Motor sanft. Das Modell hängt am Fahrer und
 übernimmt Grund- und Kontrastfarbe, der Fahrer sitzt mit den Händen am Lenker. Zeitmessung und Rennen gelten nur für Ski
 und Snowboard.
+
+## Bildquellen
+
+Fels- und Schneetexturen: „Cliff Side“ und „Snow 02“ von [Poly Haven](https://polyhaven.com), Lizenz CC0 (gemeinfrei).

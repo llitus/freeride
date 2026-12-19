@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.10',t:'Snow and rock',l:['Real rock faces with ledges, cracks and gullies full of snow','Deep corduroy on every groomed run','Wind-packed powder off the runs','Boulders with snow on their ledges']},
   {v:'1.8.9',t:'Light and picture',l:['Sun rays, glow and haze in the valley','Mountains, trees and houses cast long shadows','Snow keeps its detail in bright sun, cleaner tree edges','New in Settings (N): graphics from Low to Ultra']}
  ];
  const box=document.createElement('div');box.id='news';box.hidden=true;box.setAttribute('role','status');document.body.appendChild(box);

@@ -96,7 +96,7 @@ function join(name,block=false,room='berg'){
  const make=vm.runInNewContext(read('js/relay.js')+'\nmountainLink',context(block));
  const c={modes:[],states:[],msgs:[],sys:[]};
  const u=crypto.randomUUID().replaceAll('-','').slice(0,12);
- const link=make({base:base.replace('http','ws'),app,room,identity:()=>({n:name,u,v:'1.8.9'}),
+ const link=make({base:base.replace('http','ws'),app,room,identity:()=>({n:name,u,v:'1.8.10'}),
   radio:m=>{if(m)c.clock=m},system:m=>c.sys.push(m),status:m=>c.modes.push(m)});
  links.push(link);c.link=link;
  const st=link.makeAction('st'),chat=link.makeAction('chat');

@@ -7,7 +7,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 - Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
 - Das Spiel heißt „Freeride“. Alle Texte im Spiel sind Englisch (seit 1.7.29); Orts-, Pisten- und Liftnamen bleiben deutsche Eigennamen.
 - **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
-  in `index.html`, 43-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
+  in `index.html`, 44-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
   Dazu in `verbindung.html`, `README.md` und den Tests in `tools/` (game-test.cjs, multiplayer-test.cjs, scenarios.js).
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
 - Bei jedem Update auch das Update-Log pflegen: neuer Eintrag vorn in `News.LOG` (`js/news.js`, Version muss stimmen), dieselben Zeilen auf Deutsch in `js/lang.js`
@@ -19,7 +19,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 
 ## Aufbau
 Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
-core → lang → terrain → render → look → trees → world → lifts → stations → village → park → effects → cloth → rider → physics → animation → atmosphere → sled → foot → ui → relay → net →
+core → lang → terrain → render → look → surface → trees → world → lifts → stations → village → park → effects → cloth → rider → physics → animation → atmosphere → sled → foot → ui → relay → net →
 input → news → settings → pistemap → maps → wardrobe → race → leaderboards → account → band → apres → lodge → snowbreak → main (+ `dev.js` nur auf localhost).
 
 **Achtung, Namenskonflikte:** Alle Skripte teilen sich einen globalen Namensraum. Ein doppeltes `const` oder `let`
@@ -32,6 +32,7 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | lang.js | Sprachwechsel (Taste E): `LANG` (en/de), `setLang`, `trS`; Wörterbuch `DE_WORDS` + Muster `DE_RULES`. Übersetzt sichtbaren Text automatisch, neue englische Texte dort eintragen |
 | terrain.js | `WORLD=3000`; `hAt(x,z)=gridH+featH`; `regFeat({fn,bb})`; `PISTES` (neue Pisten **ans Ende** pushen), `RATING[name]`, `DIFF`, `DIFFORDER`; `LIFTS`; `pisteAt(p,s)` gibt `{x,z,dx,dz}`; `startS(p)` ist der Startabstand in Metern (Standard 9, `p.from` für Pisten hinter einer Liftstation) |
 | look.js | Bildqualität ab 1.8.9 (`Look`): Stufen Low bis Ultra (`Look.level`, `pick`, Auto = −1), HDR-Bild mit Leuchten, Schatten in Ecken (AO), Dunst, Sonnenstrahlen, Farben. `Look.frame(draw)` ersetzt den direkten Renderaufruf. Werte je Tageszeit in `AIR`. Drei Schattenkarten für eine Sonne: nah, weit (`far`, 230 m) und die Berge (`hill`, einmal je Tageszeit). Negative `toneMappingExposure` heißt „rohes Licht ohne Tonemapping“. Low zeichnet wie früher direkt. Im Node-Test ist `Look.able` immer false |
+| surface.js | Echte Fels- und Schneeoberflächen ab 1.8.10 (`Surface`), ab Stufe Medium. Lädt `img/tex/rock.jpg` und `snow.jpg` (je vier graue Felder: Helligkeit, Neigung quer, Neigung längs, Höhe) in `TEXU` (render.js); Shader: `GLSL_SURF`, `snowMat`, `rockMat`. **Die Bilder liegen auf Wunsch des Nutzers nur auf GitHub, nicht lokal** (Sparse-Checkout ohne `img/tex/`); auf localhost kommen sie von der Live-Seite. Quelle: polyhaven.com, CC0. Neue Bilder über `gh api` hochladen, lokale Kopien danach löschen |
 | trees.js | Tannen ab 1.8.1 (`Firs`): gemalte Äste mit Nadeln und Schnee, zwei Baumformen, in der Ferne ein Foto desselben Baums. `Firs.plant(L)` setzt alles aus `genTrees`, `TREE_NEAR` in world.js ist die Umschaltentfernung |
 | world.js | Gelände-Mesh, Pisten-Präparierung, Sprünge, Rails, Felsen, Bäume. Kollision: `addCol(x,z,r,top)` Kreis, `addRect(x,z,hw,hd,yaw,top,rr)` Rechteck (Häuser, Stationen), `rockCol(geo,matrix)` exakter Felsumriss; Abstand immer über `colDist(o,x,z)` |
 | lifts.js | `LIFTDATA`, Seilräder und Leuchtpfeile (`liftLights`), `chalet()` (Haus). Seit 1.8.6: `setTowers` (Stützen und Seilhöhe), `linkLifts` (Rückweg `L.down`, Durchfahrt `L.arrive` in der gemeinsamen Talstation der Hochkogelbahn), `liftTracks` (geschlossene Umlaufbahn aller Sessel und Kabinen). `pylon` (Stütze), `chairParts`/`cabinParts`/`towParts` mit einfachen Fernformen ab `FLEET_NEAR`. Umsehen im Lift: `LiftLook` in physics.js |

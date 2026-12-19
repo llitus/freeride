@@ -388,7 +388,7 @@ function rockCol(geo,m){const shell=geo.userData.col,p=shell?new T.BufferAttribu
 // Rock surface (desktop): granite drawn per pixel in world space, so every boulder gets grain, darker bands,
 // thin cracks, lichen patches and snow on its upward faces, however large it is.
 function rockMat(){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.93});
- m.onBeforeCompile=s=>{
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,TEXU);
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRockW;varying vec3 vRockN;').replace('#include <begin_vertex>',`#include <begin_vertex>
   #ifdef USE_INSTANCING
   vRockW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vRockN=mat3(modelMatrix)*mat3(instanceMatrix)*normal;
@@ -397,6 +397,7 @@ function rockMat(){const m=new T.MeshStandardMaterial({vertexColors:true,roughne
   #endif`);
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
   varying vec3 vRockW;varying vec3 vRockN;
+  ${GLSL_SURF}
   float rockH(vec3 p){
    p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);
    return fract((p.x+p.y)*p.z);
@@ -404,7 +405,22 @@ function rockMat(){const m=new T.MeshStandardMaterial({vertexColors:true,roughne
   float rockN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
    return mix(mix(mix(rockH(i),rockH(i+vec3(1,0,0)),f.x),mix(rockH(i+vec3(0,1,0)),rockH(i+vec3(1,1,0)),f.x),f.y),
               mix(mix(rockH(i+vec3(0,0,1)),rockH(i+vec3(1,0,1)),f.x),mix(rockH(i+vec3(0,1,1)),rockH(i+vec3(1,1,1)),f.x),f.y),f.z);}`).replace('#include <color_fragment>',`#include <color_fragment>
-  {
+  vec3 stoneNor=vec3(0.);bool photo=false;
+  #if __VERSION__ >= 300
+  photo=texOn>.5;
+  if(photo){
+   vec3 fn=normalize(vRockN),pw=fn*fn,dx=dFdx(vRockW),dy=dFdy(vRockW),nA=vec3(0.),nB=vec3(0.);pw*=pw;pw/=pw.x+pw.y+pw.z;
+   float far=length(vViewPosition),nearR=1.-smoothstep(25.,90.,far),n1=rockN(vRockW*.45);
+   vec4 mB=rockSide(vRockW,dx,dy,pw,.16,nB),mA=vec4(.5);if(nearR>0.)mA=rockSide(vRockW+3.7,dx,dy,pw,.61,nA);
+   float tone=mB.r*.62+mix(.5,mA.r,nearR)*.38,hi=mB.a*.7+mix(.5,mA.a,nearR)*.3;
+   vec3 rock=mix(vec3(.115,.12,.13),vec3(.205,.195,.18),n1)*(.2+1.65*tone)*(.7+.6*hi);
+   // Snow rests on ledges and in hollows of the upward faces.
+   float sn=smoothstep(.5,.68,fn.y+(.5-hi)*.75+(n1-.5)*.25+(nB.y+nA.y*nearR)*.45);
+   diffuseColor.rgb=mix(rock,vec3(.8,.86,.95)*(.9+.14*hi),sn);
+   stoneNor=(nB*1.5+nA*nearR*1.1)*(1.-.85*sn);
+  }
+  #endif
+  if(!photo){
    vec3 fn=normalize(vRockN);
    float detail=1.-smoothstep(24.,85.,length(vViewPosition));
    float n1=rockN(vRockW*.45),n2=rockN(vRockW*1.6+3.1),n3=.5,n4=.5;
@@ -428,7 +444,8 @@ function rockMat(){const m=new T.MeshStandardMaterial({vertexColors:true,roughne
    diffuseColor.rgb=mix(rock,snowC,sn);
   }`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
    float nearRock=1.-smoothstep(12.,60.,length(vViewPosition));
-   if(nearRock>0.){
+   if(photo)normal=normalize(normal+mat3(viewMatrix)*stoneNor*1.6);
+   else if(nearRock>0.){
     vec3 chips=vec3(rockN(vRockW*5.7),rockN(vRockW*7.4),rockN(vRockW*8.6))-.5;
     float snowFade=1.-smoothstep(.44,.77,(normal*mat3(viewMatrix)).y);
     normal=normalize(normal+mat3(viewMatrix)*chips*nearRock*mix(.038,.37,snowFade));

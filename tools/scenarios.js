@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.9','version');
+test(VERSION==='1.8.10','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -18,7 +18,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  press('KeyN');press('KeyN');test(!picker&&!naming,'N closes the settings');
  test(News.LOG[0].v===VERSION&&News.LOG[0].l.length>1,'update log belongs to this version');press('KeyN');press('Digit0');press('KeyF');test(News.open&&!picker,'update log from settings');News.tick(31);test(!News.open,'update log leaves by itself');
  {const k='fs3d_news';store.set(k,'');News.greet(false);test(!News.open,'no update log for new riders');store.set(k,'1.0.0');News.greet(true);test(News.open,'update log after an update');News.hide();News.greet(true);test(!News.open,'update log only once')}
- press('KeyN');press('Digit2');press('KeyD');test(Look.level===0&&picker==='settings','graphics stay Low without support');press('KeyN');
+ press('KeyN');press('Digit2');press('KeyD');test(Look.level===0&&picker==='settings','graphics stay Low without support');test(TEXU.texOn.value===0&&!Surface.ready,'no photo surfaces on Low');press('KeyN');
  setLang('de',true);test(News.LOG[0].l.every(x=>trS(x)!==x)&&trS(News.LOG[0].t)!==News.LOG[0].t,'update log in German');setLang('en',true);
  const before=at();for(const k of ['KeyB','KeyU','KeyC','KeyK','KeyE','Digit9'])press(k);test(at()===before,'old hotkeys are free')
 }

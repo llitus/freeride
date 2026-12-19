@@ -68,17 +68,31 @@ const NOISETEX=(()=>{
  const t=new T.DataTexture(a,256,256,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t
 })();
 const GLSL_NOISE='uniform sampler2D noiseTex;\nfloat vn2(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return texture2D(noiseTex,(mod(i,256.)+f+.5)/256.).r;}';
+// Photo surfaces (js/surface.js): shared by all snow and rock materials.
+const TEXU={rockTex:{value:null},snowTex:{value:null},texOn:{value:0}};
+const GLSL_SURF=`uniform sampler2D rockTex,snowTex;uniform float texOn;
+#if __VERSION__ >= 300
+// The rock photo laid on from three sides, so it is never stretched. n collects the bend of the surface in world space.
+vec4 rockSide(vec3 p,vec3 dx,vec3 dy,vec3 w,float f,inout vec3 n){
+ p*=f;dx*=f;dy*=f;vec4 a=vec4(0.),t;float s=0.;
+ if(w.x>.03){t=textureGrad(rockTex,vec2(p.z,-p.y),vec2(dx.z,-dx.y),vec2(dy.z,-dy.y));a+=w.x*t;s+=w.x;n+=w.x*vec3(0.,.5-t.b,t.g-.5);}
+ if(w.y>.03){t=textureGrad(rockTex,p.xz,dx.xz,dy.xz);a+=w.y*t;s+=w.y;n+=w.y*vec3(t.g-.5,0.,t.b-.5);}
+ if(w.z>.03){t=textureGrad(rockTex,vec2(p.x,-p.y),vec2(dx.x,-dx.y),vec2(dy.x,-dy.y));a+=w.z*t;s+=w.z;n+=w.z*vec3(t.g-.5,.5-t.b,0.);}
+ return a/s;
+}
+#endif`;
 function snowMat(offset,edge){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0});
  if(offset){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-6}
  if(edge)m.defines={USE_EDGE:''};
- m.onBeforeCompile=s=>{s.uniforms.sparkle=SPARK;s.uniforms.noiseTex={value:NOISETEX};s.uniforms.groomCol={value:C_GROOM};
+ m.onBeforeCompile=s=>{s.uniforms.sparkle=SPARK;s.uniforms.noiseTex={value:NOISETEX};s.uniforms.groomCol={value:C_GROOM};Object.assign(s.uniforms,TEXU);
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aCord;varying vec3 vCord;varying vec3 vWp;\n#ifdef USE_EDGE\nattribute float aEdge;varying float vEdge;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\nvCord=aCord;vWp=(modelMatrix*vec4(position,1.)).xyz;\n#ifdef USE_EDGE\nvEdge=aEdge;\n#endif');
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 uniform float sparkle;uniform vec3 groomCol;varying vec3 vCord;varying vec3 vWp;
 #ifdef USE_EDGE
 varying float vEdge;
 #endif
-${GLSL_NOISE}`)
+${GLSL_NOISE}
+${GLSL_SURF}`)
   .replace('#include <color_fragment>',`#include <color_fragment>
 float cdist=length(vViewPosition);
 #ifdef USE_EDGE
@@ -98,7 +112,46 @@ vec2 slopeUV=vWp.xz+vWp.y*vec2(.24,-.36);
 // Bare rock in the slope. The grid colours only say how much of it there is; outline and tones are drawn per pixel.
 // The pattern is laid on from three sides and blended by the slope's direction, so it is never stretched into stripes.
 float bare=1.-smoothstep(.2,.78,diffuseColor.b),rockA=0.,rockH=0.;
-if(bare>.02){
+vec3 dWx=dFdx(vWp),dWy=dFdy(vWp),rockNor=vec3(0.);vec2 snowNor=vec2(0.);float snowHi=.5;
+bool photo=false;
+#if __VERSION__ >= 300
+photo=texOn>.5;
+if(photo){
+ vec3 gn=normalize(vNormal*mat3(viewMatrix)),pw=gn*gn;pw*=pw;pw/=pw.x+pw.y+pw.z;
+ // Steep ground sheds its snow: crags stand out wherever the slope and the form of the mountain allow it.
+ float form=vn2(vWp.xz*.013+vWp.y*.021)*.6+vn2(vWp.xz*.047-vWp.y*.03)*.4;
+ float rocky=max(bare,smoothstep(.17,.4,1.-gn.y+(form-.5)*.34)*.66*(1.-gr));
+ if(rocky>.03){
+  float nearR=1.-smoothstep(50.,190.,cdist),farR=smoothstep(140.,900.,cdist);vec3 nA=vec3(0.),nB=vec3(0.),nC=vec3(0.);
+  // Bent and shifted a little from place to place, so the beds run on without a visible repeat.
+  float b1=vn2(vWp.xz*.021+vWp.y*.013),b2=vn2(vWp.zx*.017-vWp.y*.019+40.);
+  vec3 wp=vWp+vec3(b2-.5,(b1-.5)*1.6,b1-.5)*17.;
+  vec4 mB=rockSide(wp,dWx,dWy,pw,.027,nB),mA=vec4(.5),mC=mB;
+  if(nearR>0.)mA=rockSide(wp+7.3,dWx,dWy,pw,.137,nA);
+  if(farR>0.)mC=rockSide(wp+61.,dWx,dWy,pw,.0047,nC);
+  float hi=mB.a*.55+mix(form,mC.a,farR)*.3+mix(.5,mA.a,nearR)*.15;
+  float ledge=smoothstep(.62,.95,gn.y+(nB.y+nA.y*nearR)*.5);
+  // Snow stays in gullies that run down the face and on broad ledges across it; only the steepest walls are bare.
+  float gully=smoothstep(.56,.78,vn2(wp.xz*.052)*.65+vn2(vWp.xz*.15)*.35),shelf=smoothstep(.55,.76,vn2(vec2(wp.y*.085+b2*2.,dot(wp.xz,vec2(.008,.011))))*.7+hi*.3);
+  float hold=smoothstep(.12,.5,gn.y);
+  float cut=rocky*.9+(hi-.5)*1.25-.22*ledge-(.5*gully+.46*shelf)*hold;
+  rockA=smoothstep(.4,.47+.12*farR,cut);
+  float tone=mB.r*.5+mix(.5,mA.r,nearR)*.32+mix(.5,mC.r,farR)*.18;
+  vec3 stone=mix(vec3(.105,.112,.124),vec3(.192,.186,.176),smoothstep(.25,.75,form))*(.78+.44*b1)*(.2+1.65*tone);
+  // Snow dust in the cracks near the edge of the rock, damp dark stone deep inside.
+  stone=mix(stone,vec3(.62,.68,.76),(1.-smoothstep(.47,.66,cut))*smoothstep(.55,.3,mix(mB.a,mA.a,nearR*.6))*.5);
+  stone*=.72+.56*hi;
+  vec3 snowy=mix(vec3(.8,.87,.95),diffuseColor.rgb/max(.001,diffuseColor.b)*.9,.25);
+  diffuseColor.rgb=mix(mix(diffuseColor.rgb,snowy,smoothstep(0.,.3,bare)),stone,rockA);
+  rockNor=(nB*1.5+nA*nearR*1.15+nC*farR*1.9)*rockA;
+ }
+ // Wind-packed snow: fine crust close by, drifts further out. The second layer is turned, so nothing repeats in rows.
+ float s1=1.-smoothstep(9.,48.,cdist),s2=1.-smoothstep(90.,420.,cdist),soft=1.-.8*gr;
+ if(s2>0.){const mat2 R=mat2(.79,.61,-.61,.79);vec4 q=texture2D(snowTex,R*vWp.xz*.052);snowNor+=((q.gb-.5)*R)*1.15*s2*soft;snowHi=mix(.5,q.a,s2);
+  if(s1>0.){q=texture2D(snowTex,vWp.xz*.37);snowNor+=(q.gb-.5)*.8*s1*(1.-.55*gr);snowHi=mix(snowHi,q.a,.35*s1);}}
+}
+#endif
+if(!photo&&bare>.02){
  vec3 wn=abs(normalize(vNormal*mat3(viewMatrix)));wn=wn*wn*wn*wn;wn/=wn.x+wn.y+wn.z;
  #define RK3(f,o) (wn.y*vn2(vWp.xz*(f)+(o))+wn.x*vn2(vWp.zy*(f)+(o)+31.)+wn.z*vn2(vWp.xy*(f)+(o)+67.))
  // Detail smaller than a pixel would only flicker: it fades out with distance and the big forms take over.
@@ -132,27 +185,38 @@ float blueShade=powder*(.15*drift+.075*nz);
  diffuseColor.rgb*=mix(vec3(1.),snowLight,powder*(1.-rockA));
 // Wind drifts and blue shade belong to the snow, not to bare rock.
 diffuseColor.rgb*=mix(mix(vec3(.79,.875,1.),vec3(1.),.38+blueShade*2.7)*(.935+.1*nz),vec3(1.),rockA);
-vec2 stripeDir=normalize(vec2(-vCord.y,vCord.x)+vec2(.0001));
-float laneCoord=dot(vWp.xz,stripeDir);
- float cs=sin(laneCoord*7.5);
- float cord=laneCoord*66.;
- float resolved=1.-smoothstep(1.1,3.4,fwidth(cord));
- float ribs=pow(.5+.5*cos(cord),3.)*resolved;
- diffuseColor.rgb*=1.-gr*(.084*ribs+.021*vn2(slopeUV*8.6))*(1.-rockA);
-diffuseColor.rgb*=1.-gr*.03*cs*smoothstep(2.,7.,cdist)*(1.-smoothstep(14.,45.,cdist));`)
+diffuseColor.rgb*=1.-(.5-snowHi)*.16*(1.-rockA);
+// Corduroy: the groomer drives straight lines and turns in small steps. Two neighbouring steps are blended, so the
+// grooves keep their width in every bend. Wide passes with a seam between them show from far away.
+vec2 cordNor=vec2(0.);
+if(gr>.01&&cdist<700.){
+ float turn=atan(vCord.x,-vCord.y)/.0873,t0=floor(turn),tw=smoothstep(.4,.6,turn-t0),dark=0.;
+ for(int k=0;k<2;k++){
+  float share=k==0?1.-tw:tw,an=(t0+float(k))*.0873;if(share<.01)continue;
+  vec2 d=vec2(cos(an),sin(an));float l=dot(vWp.xz,d),fw=abs(dot(dWx.xz,d))+abs(dot(dWy.xz,d));
+  float fine=1.-smoothstep(.9,2.6,fw*44.),mid=1.-smoothstep(.7,2.,fw*8.8),wideL=1.-smoothstep(.25,.9,fw);
+  float a=l*44.,rib=.5+.5*cos(a),pass=l/5.2,seam=(fract(pass)-.5)*5.2;
+  float ridge=exp(-seam*seam*38.);
+  dark+=share*(.15*(1.-rib)*(1.-rib)*fine+.035*(.5-.5*cos(a*.2))*mid+(.03*sin(pass*3.14159)+.07*ridge)*wideL);
+  cordNor+=share*d*((sin(a)+.3*sin(2.*a))*.36*fine+sin(a*.2)*.05*mid+seam*ridge*1.6*wideL);
+ }
+ diffuseColor.rgb*=1.-gr*(dark+.02*vn2(slopeUV*8.6))*(1.-rockA);
+ cordNor*=gr*(1.-rockA);
+}`)
   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 float closeSnow=(1.-smoothstep(6.,34.,cdist))*(1.-rockA);
-if(rockA>.05&&cdist<420.){
+if(photo){normal=normalize(normal+mat3(viewMatrix)*(rockNor*1.7+vec3(snowNor.x,0.,snowNor.y)*(1.-rockA)*.62));}
+else if(rockA>.05&&cdist<420.){
  // Relief of the rock from the height of the pattern (screen-space slope of rockH)
  vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),R1=cross(sy,normal),R2=cross(normal,sx);float dt=dot(sx,R1);
  vec3 gr3=sign(dt)*(dFdx(rockH)*R1+dFdy(rockH)*R2);
  normal=normalize(mix(normal,normalize(abs(dt)*normal-gr3*.6),rockA*(1.-smoothstep(160.,420.,cdist))));
 }
+normal=normalize(normal+mat3(viewMatrix)*vec3(cordNor.x,0.,cordNor.y));
 if(closeSnow>.001){
  float ripple=vn2(slopeUV*vec2(3.2,12.))-0.5;
  float grain=vn2(vWp.xz*34.)-.5;
- float groove=sin(cord)*resolved;
- vec2 bump=mix(vec2(ripple*.102+(dune-.5)*.058,grain*.062),stripeDir*groove*.109+vec2(grain*.038),gr);
+ vec2 bump=mix(vec2(ripple*.102+(dune-.5)*.058,grain*.062),vec2(grain*.038),gr);
 #ifdef USE_EDGE
  bump+=heap*.16*vec2(vn2(vWp.xz*3.1)-.5,vn2(vWp.xz*3.1+19.)-.5);
 #endif
