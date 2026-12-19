@@ -1,9 +1,10 @@
 // Freeride · Outfit wardrobe and photos
 let wardrobe=false,photos=[],neutral=[];
 function captureNeutral(){
- showEquipment();
+ // Always on skis, whatever the rider chose last: the photos show the outfit in this pose.
+ const sport=gear.board;gear.board=0;showEquipment();
  placeRig(.016);poseSkier(.016);rig.updateMatrixWorld(true);
- rig.traverse(o=>neutral.push([o,o.position.clone(),o.quaternion.clone(),o.visible]))
+ rig.traverse(o=>neutral.push([o,o.position.clone(),o.quaternion.clone(),o.visible]));gear.board=sport;showEquipment()
 }
 function takePhotos(){
  if(photos.length)return;
@@ -12,7 +13,8 @@ function takePhotos(){
  key.position.set(3,5,4);rim.position.set(-3,2,-4);
  studio.add(new T.HemisphereLight(0xf2f8ff,0xa6bad0,.82),key,rim);
  camera.position.set(2.45,2,5);camera.lookAt(0,.86,0);
- const W=450,H=600,rt=new T.WebGLRenderTarget(W,H,{encoding:T.sRGBEncoding}),pixels=new Uint8Array(W*H*4);
+ // Drawn at twice the size and scaled down, so the edges are smooth.
+ const F=MOBILE?1:2,W=450*F,H=600*F,rt=new T.WebGLRenderTarget(W,H,{encoding:T.sRGBEncoding}),pixels=new Uint8Array(W*H*4);
  const saved=neutral.map(([o])=>[o,o.position.clone(),o.quaternion.clone(),o.visible]);
  const prior=OUT,sport=gear.board,old=renderer.getRenderTarget(),bg=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
  const restore=arr=>arr.forEach(([o,p,q,v])=>{o.position.copy(p);o.quaternion.copy(q);o.visible=v});
@@ -20,12 +22,12 @@ function takePhotos(){
   restore(neutral);gear.board=0;showEquipment();SK.head.children.forEach(o=>{if(o.isMesh)o.visible=kitOn(o)});studio.add(rig);rig.position.set(0,0,0);rig.quaternion.identity();spinner.quaternion.identity();
   renderer.setClearColor(0,0);renderer.setRenderTarget(rt);
   for(let i=0;i<OUTFITS.length;i++){
-   OUT=OUTFITS[i];repaint();renderer.render(studio,camera);
+   OUT=OUTFITS[i];repaint();Gloss.studio(()=>renderer.render(studio,camera));
    renderer.readRenderTargetPixels(rt,0,0,W,H,pixels);
-   const shot=document.createElement('canvas');shot.width=W;shot.height=H;
-   const ctx=shot.getContext('2d'),img=ctx.createImageData(W,H);
+   const big=document.createElement('canvas');big.width=W;big.height=H;
+   const ctx=big.getContext('2d'),img=ctx.createImageData(W,H);
    for(let j=0;j<H;j++)img.data.set(pixels.subarray(j*W*4,(j+1)*W*4),(H-j-1)*W*4);
-   ctx.putImageData(img,0,0);photos.push(shot);
+   ctx.putImageData(img,0,0);const shot=document.createElement('canvas');shot.width=450;shot.height=600;const sx=shot.getContext('2d');sx.imageSmoothingQuality='high';sx.drawImage(big,0,0,450,600);photos.push(shot);
    const t=$('kits').querySelectorAll('canvas')[i];t.getContext('2d').drawImage(shot,92,12,266,274,0,0,t.width,t.height)
   }
  }finally{renderer.setRenderTarget(old);renderer.setClearColor(bg,alpha);rt.dispose();scene.add(rig);restore(saved);gear.board=sport;OUT=prior;repaint();showEquipment();rig.updateMatrixWorld(true)}

@@ -380,7 +380,7 @@ const Lodge=(()=>{
   if(level&&!motion.matches&&!game)reel(eye,1);else eye.zoom=1;
   eye.updateProjectionMatrix();
   const exposure=renderer.toneMappingExposure;renderer.toneMappingExposure=.78;
-  try{renderer.render(room,eye)}finally{renderer.toneMappingExposure=exposure}haze(dt);hud()
+  try{Gloss.indoors(()=>renderer.render(room,eye))}finally{renderer.toneMappingExposure=exposure}haze(dt);hud()
  }
  // ---------- What the beer does. The first ones are already noticeable, ten are a real handful. ----------
  const effect=()=>level?(level/limit)**.7:0;

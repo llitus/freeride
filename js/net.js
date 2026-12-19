@@ -70,7 +70,7 @@ function makeRider(s,name){
   const mat=src.material;
   if(equipment.board===2&&(mat===sledModel.body||mat===sledModel.trim||mat===sledModel.glowMat)){
    if(!finishes.has(mat)){
-    const finish=mat.clone();finish.color.copy(lin(palette[mat===sledModel.body?equipment.base:equipment.trim][1]));
+    const finish=Gloss.copy(mat);finish.color.copy(lin(palette[mat===sledModel.body?equipment.base:equipment.trim][1]));
     finishes.set(mat,finish)
    }
    dst.material=finishes.get(mat)
@@ -385,6 +385,7 @@ function liveFrame(now,dt){
    brake:s[19]/100,grab:s[20]-1,latA:s[21]-40,spinV:s[22]-40,flipV:s[23]-40});
   if(s[10]===2)sledTurn(p.model.bars,p.model.skids,a.AN.bar||0);
   if(s[10]===2)animateTrack(p.model.tread,s[11]?0:a.P.v.length(),now);
+  if(s[10]===2){const glow=p.model.finishes.get(sledModel.glowMat);if(glow)glow.opacity=lerp(.05,.5,Gloss.dark())}
   if(range<70||now>=(p.model.poseTime||0)){
    poseSkier(Math.min(dt+(p.model.poseDebt||0),.08),a);p.model.poseDebt=0;
    p.model.poseTime=now+(range>140?70:38)

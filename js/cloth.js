@@ -27,7 +27,7 @@ attribute vec4 aCl;attribute vec3 aRs;uniform float clT;varying vec3 vRs;varying
 #endif`;
  const fragmentHead=`#include <common>
 uniform float clT;varying vec3 vRs;varying vec4 vCl;varying vec2 vPh;
-${GLSL_NOISE}
+${GLSL_NOISE}${Gloss.head}
 // Height of the folds in metres: tight rings where a limb bends, long soft drapes where the cloth hangs.
 float clFold(vec2 q){
  float n=vn2(vec2(q.x*8.,q.y*31.)+vCl.z),m=vn2(vec2(q.x*17.,q.y*58.)+vCl.z+9.),d=vn2(vec2(q.x*30.,q.y*6.)+vCl.z+40.),e=vn2(vec2(q.x*13.,q.y*11.)+vCl.z+80.);
@@ -59,9 +59,9 @@ if(vCl.w>0.&&clD<45.){
  float rimCloth=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
  totalEmissiveRadiance+=vec3(.09,.15,.23)*rimCloth;`;
  function compile(s){
-  s.uniforms.clT=U.clT;s.uniforms.noiseTex={value:NOISETEX};
+  Object.assign(s.uniforms,Gloss.U);s.uniforms.clT=U.clT;s.uniforms.noiseTex={value:NOISETEX};
   s.vertexShader=s.vertexShader.replace('#include <common>',vertexHead).replace('#include <skinning_vertex>',vertexMove);
-  s.fragmentShader=s.fragmentShader.replace('#include <common>',fragmentHead).replace('#include <color_fragment>',fragmentColor).replace('#include <normal_fragment_maps>',fragmentNormal).replace('#include <emissivemap_fragment>',fragmentGlow)
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',fragmentHead).replace('#include <color_fragment>',fragmentColor).replace('#include <normal_fragment_maps>',fragmentNormal).replace('#include <emissivemap_fragment>',fragmentGlow).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+Gloss.below)
  }
  // base bone, pivot and tip in its space, spring, damping, air drag, longest swing
  const PARTS=[

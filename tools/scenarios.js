@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.14','version');
+test(VERSION==='1.8.15','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -24,6 +24,15 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  press('KeyN');press('Digit2');press('KeyD');test(Look.level===0&&picker==='settings','graphics stay Low without support');test(TEXU.texOn.value===0&&!Surface.ready,'no photo surfaces on Low');press('KeyN');
  setLang('de',true);test(News.LOG[0].l.every(x=>trS(x)!==x)&&trS(News.LOG[0].t)!==News.LOG[0].t,'update log in German');setLang('en',true);
  const before=at();for(const k of ['KeyB','KeyU','KeyC','KeyK','KeyE','Digit9'])press(k);test(at()===before,'old hotkeys are free')
+}
+{ // Rider and gear: sound geometry, colours that follow outfit and gear, every part known to the copies of other riders.
+ let bad=0,n=0;for(const root of [spinner,nearScene])root.traverse(o=>{if(!o.isMesh)return;n++;for(const k of ['position','normal'])if(!o.geometry.attributes[k]?.array.every(Number.isFinite))bad++;const c=o.geometry.attributes.color;if(o.material.vertexColors&&(!c||c.count!==o.geometry.attributes.position.count||!c.array.every(Number.isFinite)))bad++});
+ test(n>60&&!bad,'rider and gear geometry');
+ const top=SK.ski[0].children[0].geometry.attributes.color.array,sum=()=>top.reduce((a,b)=>a+b,0),g0=gear,a=sum();gear={...gear,base:(gear.base+3)%palette.length,trim:(gear.trim+5)%palette.length,style:(gear.style+1)%patterns.length};repaint();const b=sum();gear=g0;repaint();
+ test(Math.abs(a-b)>1&&Math.abs(sum()-a)<.01,'skis take the chosen colours and back');
+ test(SK.ski.every(s=>s.children.some(m=>m.userData.boot)&&s.children.some(m=>!m.userData.boot)),'boots stay when the skis are off');
+ test(Gloss.copy(sledModel.body).onBeforeCompile===sledModel.body.onBeforeCompile,'paint keeps its finish on other riders');
+ test(sledModel.skids.length===2&&[sledModel.bars,sledModel.tread,sledModel.screen,sledModel.glow].every(Boolean),'snowmobile parts');
 }
 { // Houses: every pane knows its place on the glass, lamps light the snow only in the dark, nothing new stands on a run.
  let glass=0,bad=0;scene.traverse(o=>{if(o.isMesh&&o.material===WINMAT){glass++;const w=o.geometry.attributes.aWin;if(!w||w.count!==o.geometry.attributes.position.count||!w.array.every(Number.isFinite))bad++}});

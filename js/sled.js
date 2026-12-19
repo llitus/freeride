@@ -3,29 +3,30 @@
 // engine physics (called from stepSki), engine sound and a snow plume behind the track.
 const SLED_VMAX=100/3.6,isSled=()=>gear.board===2;
 const sledModel=(()=>{
- const g=new T.Group(),Y=-.95,M=(c,o={})=>new T.MeshStandardMaterial({color:lin(c),roughness:.4,metalness:.3,...o}),col=(i,d)=>palette[i]?palette[i][1]:d;
- const body=M(col(gear.base,'#ff4735'),{metalness:.55,roughness:.2}),trim=M(col(gear.trim,'#102741'),{metalness:.35,roughness:.3}),
-  dark=M('#15171c',{roughness:.8,metalness:.1}),carbon=M('#262a31',{roughness:.3,metalness:.65}),steel=M('#d3dae2',{metalness:.95,roughness:.15}),
-  seatM=M('#1b1c21',{roughness:.55,metalness:.05}),glass=M('#1d2a36',{transparent:true,opacity:.55,metalness:.9,roughness:.04}),
-  lamp=new T.MeshBasicMaterial({color:0xeefcff,toneMapped:false}),red=new T.MeshBasicMaterial({color:0xff2333,toneMapped:false}),screen=new T.MeshBasicMaterial({color:0x37f2ff,toneMapped:false});
+ const g=new T.Group(),Y=-.95,M=(c,o={},f={})=>Gloss.finish(new T.MeshStandardMaterial({color:lin(c),roughness:.4,metalness:.3,...o}),f),col=(i,d)=>palette[i]?palette[i][1]:d;
+ const body=M(col(gear.base,'#ff4735'),{metalness:.25,roughness:.3},{coat:1}),trim=M(col(gear.trim,'#102741'),{metalness:.2,roughness:.34},{coat:.9}),
+  dark=M('#1d2026',{roughness:.7,metalness:.05}),carbon=M('#2a2e36',{roughness:.42,metalness:.3}),steel=M('#c8d0d8',{metalness:.85,roughness:.28}),
+  seatM=M('#1e1f25',{roughness:.6,metalness:0}),glass=M('#0e1a26',{transparent:true,opacity:.42,metalness:.1,roughness:.06,side:T.DoubleSide},{coat:1.2}),
+  lamp=new T.MeshBasicMaterial({color:0xeefcff,toneMapped:false}),red=new T.MeshBasicMaterial({color:0xd8121f,toneMapped:false}),screen=new T.MeshBasicMaterial({color:0x37f2ff,toneMapped:false});
+ const {loft,grid,slab,block,tube,join,decalMat}=Forms;
  const add=(geo,m,x,y,z,rx=0,ry=0,rz=0,sh=true)=>{const o=new T.Mesh(geo,m);o.position.set(x,Y+y,z);o.rotation.set(rx,ry,rz);o.castShadow=sh;g.add(o);return o};
- // Side profile in (z forward, y up), extruded across width w with rounded edges. [z,y] or [z,y,cz,cy] for a curve.
- const prof=(pts,w,bev=.05)=>{const s=new T.Shape();pts.forEach(([z,y,cz,cy],i)=>!i?s.moveTo(z,y):cz===undefined?s.lineTo(z,y):s.quadraticCurveTo(cz,cy,z,y));
-  const d=Math.max(.005,w-2*bev),geo=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:10});geo.translate(0,0,-d/2);geo.rotateY(-PI/2);return geo};
- const capG=(r,l,_c,seg)=>{const p=[];for(let i=0;i<=6;i++){const a=-PI/2+i/6*PI/2;p.push(new T.Vector2(Math.cos(a)*r+1e-4,-l/2+Math.sin(a)*r))}for(let i=0;i<=6;i++){const a=i/6*PI/2;p.push(new T.Vector2(Math.cos(a)*r+1e-4,l/2+Math.sin(a)*r))}return new T.LatheGeometry(p,seg)};
  const bar=(a,b,r,m)=>{a=new V3(a[0],Y+a[1],a[2]);b=new V3(b[0],Y+b[1],b[2]);const c=new T.Mesh(new T.CylinderGeometry(r,r,a.distanceTo(b),8),m);
   c.position.copy(a).add(b).multiplyScalar(.5);c.quaternion.setFromUnitVectors(new V3(0,1,0),b.sub(a).normalize());g.add(c);return c};
- // Hood: one smooth wedge in the base colour, racing stripes and side flash in the trim colour, carbon belly pan.
- add(prof([[.05,.42],[.05,.8],[.27,.93],[1.55,.52,.95,.97],[1.8,.34,1.78,.45],[1.62,.2,1.78,.2],[.3,.3]],.94,.07),body,0,0,0);
- add(prof([[.29,.95],[1.5,.6,.95,.985],[1.47,.565],[.29,.91,.93,.945]],.2,.015),trim,0,0,0);
- add(prof([[.07,.6],[1.58,.42,.9,.56],[1.64,.5],[1.0,.6,1.3,.56],[.1,.76]],.97,.01),trim,0,0,0);
- add(prof([[.1,.33],[1.6,.22],[1.5,.1],[.25,.17]],.8,.03),carbon,0,0,0);
- // Headlights like narrowed eyes, LED strip, intake.
- for(const s of[1,-1]){add(new T.BoxGeometry(.26,.07,.06),lamp,s*.22,.46,1.78,-.6,s*.3,s*-.15,false)}
- add(new T.BoxGeometry(.46,.03,.04),lamp,0,.3,1.83,-.5,0,0,false);add(new T.BoxGeometry(.4,.08,.05),dark,0,.24,1.72,-.3);
- // Smoked, swept windshield, gauge screen, handlebar with hand guards.
- {const s=new T.Shape();s.moveTo(-.38,0);s.lineTo(.38,0);s.quadraticCurveTo(.34,.3,.2,.45);s.lineTo(-.2,.45);s.quadraticCurveTo(-.34,.3,-.38,0);
-  add(new T.ExtrudeGeometry(s,{depth:.02,bevelEnabled:false}),glass,0,.76,.86,-.62,0,0,false)}
+ // Hood: one flowing body from the dash to the nose, with stripe, side panels, vents and belly pan laid on it.
+ const hood=loft([[.0,.3,.2,.6,2.6],[.04,.385,.245,.6,2.8],[.2,.435,.3,.615,2.8],[.45,.465,.335,.605,2.7],[.75,.475,.335,.575,2.6],[1.05,.455,.3,.53,2.5],[1.32,.405,.235,.475,2.4],[1.55,.325,.17,.42,2.3],[1.72,.235,.105,.375,2.3],[1.8,.15,.06,.35,2.2],[1.825,.05,.02,.34,2]],{n:MOBILE?22:44,step:MOBILE?.12:.05});
+ add(hood.skin(),body,0,0,0);
+ add(hood.patch(.2,1.64,-.26,.26,.012),trim,0,0,0);add(hood.patch(.56,.84,-.17,.17,.05),body,0,0,0);add(hood.patch(.8,.846,-.13,.13,.042),dark,0,0,0);
+ const sideways=(z0,z1,a0,a1,h,m)=>{const f=q=>typeof q==='function'?q:()=>q,A=f(a0),B=f(a1);add(hood.patch(z0,z1,A,B,h),m,0,0,0);add(hood.patch(z0,z1,z=>TAU-B(z),z=>TAU-A(z),h),m,0,0,0)};
+ sideways(.08,1.5,z=>1.22+.22*z,z=>1.2+.22*z+.36*Math.sin(PI*clamp((z-.02)/1.56,0,1)),.011,trim);
+ sideways(.04,1.76,2.15,PI+.001,.007,carbon);
+ for(let i=0;i<4;i++)sideways(.5+i*.085,.55+i*.085,z=>.74+(z-.5-i*.085)*1.6,z=>1.06+(z-.5-i*.085)*1.6,.006,dark);
+ // Headlights like narrowed eyes in dark housings, light strip and intake between them, front bumper.
+ sideways(1.36,1.7,z=>.5+(1.7-z)*.5,1.34,.009,dark);sideways(1.43,1.66,z=>.66+(1.7-z)*.55,z=>1.16-(1.66-z)*.4,.016,lamp);
+ add(hood.patch(1.69,1.71,-.9,.9,.008),lamp,0,0,0,0,0,0,false);add(hood.patch(1.725,1.79,-1.2,1.2,.006),dark,0,0,0);
+ add(tube([[-.33,.3,1.52],[-.27,.27,1.78],[-.12,.255,1.93],[.12,.255,1.93],[.27,.27,1.78],[.33,.3,1.52]],.017,MOBILE?14:30,8),dark,0,0,0);
+ // Smoked windshield, curved around the dash, with a rim.
+ {const f=(u,v)=>{const a=(u*2-1)*1.28,r=.36-.09*v,top=.265*(1-.3*Math.abs(u*2-1)**3);return [Math.sin(a)*r,.885+v*top-.1*(1-Math.cos(a))*(1-v),.66+Math.cos(a)*(.32-.05*v)-v*.14]};
+  add(grid(MOBILE?12:24,5,f),glass,0,0,0,0,0,0,false);add(tube(Array.from({length:17},(_,i)=>f(i/16,1)),.006,MOBILE?16:32,6),dark,0,0,0)}
  // Instrument on the hood. The handlebar (since 1.8.7) is a group of its own that turns on the steering column.
  add(new T.BoxGeometry(.27,.135,.05),dark,0,1.185,.66,.42);add(new T.PlaneGeometry(.245,.108),screen,0,1.1974,.6325,.42,PI,0,false);
  bar([0,.8,.72],[0,1.15,.67],.03,dark);bar([0,.7,.6],[0,.95,.44],.04,dark);
@@ -36,27 +37,39 @@ const sledModel=(()=>{
  for(const s of[1,-1]){cyl([s*.27,1.13,.36],[s*.45,1.13,.345],.024,'#14161a');cyl([s*.445,1.13,.345],[s*.46,1.13,.344],.03,'#c9d0d8');
   cyl([s*.24,1.13,.37],[s*.25,1.12,.43],.012,'#2a2e35');cyl([s*.25,1.12,.43],[s*.43,1.11,.425],.008,'#c9d0d8');// brake and throttle levers
   bits.push([new T.BoxGeometry(.045,.038,.045),'#15171c',M4(s*.235,1.135-piv.y,.35-piv.z)]);if(s<0)cyl([s*.235,1.15,.345],[s*.235,1.166,.34],.013,'#d62432')}
- bars.position.set(0,Y+piv.y,piv.z);const barMesh=new T.Mesh(mergeGeos(bits),new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.4}));barMesh.castShadow=true;bars.add(barMesh);
+ bars.position.set(0,Y+piv.y,piv.z);const barMesh=new T.Mesh(mergeGeos(bits),Gloss.finish(new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.4})));barMesh.castShadow=true;bars.add(barMesh);
  // Hand guards: thin plates bent around the knuckles.
  for(const s of[1,-1]){const geo=new T.BoxGeometry(.25,.1,.012,10,4,1),p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setXYZ(i,x,y*(1-Math.max(0,-s*x)*2.2),p.getZ(i)-x*x*3.2-y*y*4)}geo.computeVertexNormals();
   const gd=new T.Mesh(geo,trim);gd.position.set(s*.36,1.145-piv.y,.475-piv.z);gd.castShadow=true;bars.add(gd)}
  g.add(bars);
  const skids=[];
- // Tunnel with kicked-up tail, seat, running boards, track with wheels and lugs.
- add(prof([[.1,.62],[-1.45,.62],[-1.75,.8],[-1.82,.74],[-1.56,.5],[.1,.42]],.72,.03),carbon,0,0,0);
- {const sg=capG(.2,.78,4,12);sg.rotateX(PI/2);sg.scale(1.22,.55,1);add(sg,seatM,0,.8,-.5);
-  const pg=capG(.205,.78,4,12);pg.rotateX(PI/2);pg.scale(1.24,.12,1);add(pg,trim,0,.74,-.5)}
- for(const s of[1,-1]){add(new T.BoxGeometry(.22,.04,1.1),dark,s*.47,.47,-.2);add(new T.BoxGeometry(.04,.1,1.1),body,s*.58,.5,-.2);bar([s*.3,.5,.3],[s*.56,.52,.3],.02,steel)}
- {const tg=capG(.2,1.65,4,12);tg.rotateX(PI/2);tg.scale(1.45,1,1);add(tg,dark,0,.24,-.72)}
- for(const z of[.05,-.72,-1.5])for(const s of[1,-1])add(new T.CylinderGeometry(.13,.13,.06,14),steel,s*.31,.24,z,0,0,PI/2);
+ // Tunnel with kicked-up tail, long seat with a grippy cover and coloured piping, running boards, track with wheels and lugs.
+ add(slab([[.1,.62],[-1.45,.62],[-1.75,.8],[-1.82,.74],[-1.56,.5],[.1,.42]],.66,.02),carbon,0,0,0);
+ for(const s of [1,-1]){add(slab([[-.1,.6],[-1.4,.6],[-1.62,.72],[-1.6,.68],[-1.42,.545],[-.1,.545]],.012,.004),trim,s*.334,0,0);for(let i=0;i<(MOBILE?4:8);i++)add(new T.CylinderGeometry(.008,.008,.006,6),steel,s*.333,.5,-1.4+i*.19,0,0,PI/2)}
+ {const o=loft([[-1.08,.07,.03,.7,2.2],[-1.05,.15,.08,.74,2.8],[-.85,.185,.12,.765,3],[-.55,.19,.125,.77,3],[-.25,.175,.12,.772,3],[.0,.15,.13,.785,2.8],[.1,.13,.12,.79,2.6],[.16,.09,.07,.77,2.4]],{n:MOBILE?16:28,step:.05});
+  add(o.skin(),seatM,0,0,0);add(o.patch(-1.0,.06,-.72,.72,.007),dark,0,0,0);for(const z of [-.86,-.56,-.26])add(o.patch(z,z+.012,-1.5,1.5,.011),seatM,0,0,0);
+  for(const s of [1,-1])add(s>0?o.patch(-1.02,.1,1.5,1.62,.009):o.patch(-1.02,.1,TAU-1.62,TAU-1.5,.009),trim,0,0,0)}
+ // Fairing between hood and seat.
+ add(loft([[-.12,.12,.1,.66,2.4],[-.05,.2,.16,.68,2.6],[.1,.27,.21,.68,2.8],[.24,.3,.22,.68,2.8]],{n:MOBILE?14:24,step:.06}).skin(),body,0,0,0);
+ for(const s of[1,-1]){add(new T.BoxGeometry(.22,.04,1.1),dark,s*.47,.47,-.2);add(block(.045,.06,1.12,.018),trim,s*.58,.49,-.2);bar([s*.3,.5,.3],[s*.56,.52,.3],.02,steel)}
+ // Track: a belt around three wheels, with lugs that run around the rear end.
+ {const p=[[.05,.045]],R=.195,cy=.24;for(let i=0;i<=8;i++){const a=-PI/2-i/8*PI;p.push([-1.5+Math.cos(a)*R,cy+Math.sin(a)*R])}for(let i=0;i<=8;i++){const a=PI/2-i/8*PI;p.push([.05+Math.cos(a)*R,cy+Math.sin(a)*R])}
+  add(slab(p,.54,.012),dark,0,0,0);for(let i=1;i<9;i++){const a=-PI/2-i/9*PI;add(new T.BoxGeometry(.5,.035,.03),dark,0,cy+Math.sin(a)*(R+.012),-1.5+Math.cos(a)*(R+.012),-a+PI/2)}}
+ for(const z of[.05,-.72,-1.5])for(const s of[1,-1]){add(new T.CylinderGeometry(.135,.135,.05,MOBILE?14:24),dark,s*.31,.24,z,0,0,PI/2);add(new T.TorusGeometry(.104,.012,6,MOBILE?14:24),steel,s*.337,.24,z,0,PI/2,0);add(new T.CylinderGeometry(.04,.04,.03,12),trim,s*.34,.24,z,0,0,PI/2);
+  for(let i=0;i<5;i++)add(new T.BoxGeometry(.014,.07,.022),steel,s*.336,.24+Math.cos(i*TAU/5)*.065,z+Math.sin(i*TAU/5)*.065,i*TAU/5)}
+ for(const s of[1,-1]){bar([s*.35,.2,.1],[s*.35,.2,-1.5],.016,steel);bar([s*.35,.22,-.25],[s*.34,.46,-.05],.014,steel);bar([s*.35,.22,-1.15],[s*.34,.5,-.95],.014,steel)}
  const tracks=[],lug=new T.BoxGeometry(.265,.051,.041);
  for(let i=0;i<11;i++)for(const side of [-1,1])tracks.push([lug,'#25272a',M4(side*.135,Y+.035,-1.5+i*.152,1,1,1,side*.18)]);
  const tread=hardware(g,tracks);tread.castShadow=false;
  // Front skis with curled tips on A-arms and coil-over shocks in the trim colour.
- for(const s of[1,-1]){add(prof([[.5,.02],[1.72,.02],[2.04,.22,2.02,.02],[1.96,.24],[1.62,.07,1.88,.07],[.5,.07]],.17,.02),trim,s*.52,0,0);
-  add(new T.BoxGeometry(.05,.07,1.3),steel,s*.52,.0,1.1);
-  // Ski, keel and spindle turn together with the handlebar.
-  {const sk=new T.Group();sk.position.set(s*.52,0,1.05);for(const m of g.children.slice(-2)){g.remove(m);m.position.x-=s*.52;m.position.z-=1.05;sk.add(m)}const sp=bar([s*.52,.07,1.05],[s*.52,.34,1.05],.035,steel);g.remove(sp);sp.position.x-=s*.52;sp.position.z-=1.05;sk.add(sp);g.add(sk);skids.push(sk)}
+ const runner=loft([[.42,.04,.01,.05,2.4],[.46,.08,.022,.048,3],[.8,.092,.026,.046,3],[1.5,.092,.026,.046,3],[1.75,.086,.022,.07,3],[1.92,.07,.018,.14,2.8],[2.01,.05,.014,.215,2.6],[2.04,.02,.008,.25,2.2]],{n:MOBILE?12:20,step:.05});
+ for(const s of[1,-1]){
+  // Ski with rail, keel, handle and spindle: all of it turns with the handlebar.
+  {const sk=new T.Group(),from=g.children.length;add(runner.skin(),trim,s*.52,0,0);add(runner.patch(.6,1.7,-.5,.5,.012),carbon,s*.52,0,0);add(slab([[.75,.06],[1.35,.06],[1.2,.15],[.95,.15]],.07,.01),dark,s*.52,0,0);
+   add(new T.BoxGeometry(.03,.05,1.1),steel,s*.52,.01,1.1);add(tube([[-.045,.2,1.98],[-.05,.29,1.93],[0,.31,1.9],[.05,.29,1.93],[.045,.2,1.98]],.011,12,6),dark,s*.52,0,0);bar([s*.52,.07,1.05],[s*.52,.34,1.05],.03,steel);
+   sk.position.set(s*.52,0,1.05);for(const m of g.children.slice(from)){g.remove(m);m.position.x-=s*.52;m.position.z-=1.05;sk.add(m)}
+   for(const f of [steel,dark]){const q=sk.children.filter(m=>m.material===f);if(q.length<2)continue;const geo=mergeGeos(q.map(m=>{m.updateMatrix();sk.remove(m);return [m.geometry,'#ffffff',m.matrix]}));geo.deleteAttribute('color');const m=new T.Mesh(geo,f);m.castShadow=true;sk.add(m)}
+   g.add(sk);skids.push(sk)}
   bar([s*.28,.32,.85],[s*.52,.3,1.05],.025,steel);bar([s*.28,.3,1.2],[s*.52,.3,1.05],.025,steel);
   const piston=bar([s*.35,.7,.85],[s*.53,.3,1.02],.021,steel),wire=[];
   for(let i=0;i<=72;i++){
@@ -67,17 +80,15 @@ const sledModel=(()=>{
   spring.position.copy(piston.position);spring.quaternion.copy(piston.quaternion);
   for(let i=0;i<6;i++)add(new T.BoxGeometry(.015,.092,.032),dark,s*.47,.697-i*.011,.52+i*.069,.5);
   for(let i=0;i<11;i++)add(new T.BoxGeometry(.143,.012,.022),carbon,s*.488,.494,-.687+i*.088,0,.25*s);
-  for(const z of [.05,-.72,-1.5]){
-   add(new T.CylinderGeometry(.098,.098,.018,14),dark,s*.348,.24,z,0,0,PI/2);
-   add(new T.CylinderGeometry(.038,.038,.023,8),steel,s*.359,.24,z,0,0,PI/2)
-  }
   bar([s*.43,.5,-.74],[s*.57,.53,-.69],.014,steel);
   bar([s*.42,.63,-.9],[s*.42,.53,-.74],.014,steel)
  }
  // Tail: red light bar, rear bumper, upswept exhausts with hot tips, snow flap.
  add(new T.BoxGeometry(.5,.05,.04),red,0,.78,-1.82,-.5,0,0,false);bar([-.38,.7,-1.86],[.38,.7,-1.86],.03,steel);
  for(const s of[1,-1]){bar([s*.22,.6,-1.45],[s*.26,.9,-1.82],.045,steel);add(new T.CylinderGeometry(.05,.05,.02,10),red,s*.26,.9,-1.82,-.9,0,0,false)}
- add(new T.BoxGeometry(.66,.3,.03),dark,0,.25,-1.62);add(new T.BoxGeometry(.5,.05,.035),trim,0,.3,-1.64);
+ add(new T.BoxGeometry(.66,.3,.03),dark,0,.25,-1.62);
+ // Lettering on both sides of the tunnel and on the snow flap.
+ {const t=(w,h,x,y,z,ry)=>{const q=new T.PlaneGeometry(w,h);q.rotateY(ry);q.translate(x,Y+y,z);return q};const m=new T.Mesh(join([t(.5,.075,0,.3,-1.637,PI),t(.46,.05,.347,.573,-1.16,PI/2),t(.46,.05,-.347,.573,-1.16,-PI/2)]),decalMat);g.add(m)}
  // Batch static parts by finish. The moving tread and the lamps stay independent.
  for(const finish of [steel,trim,body,carbon,dark,seatM,lamp,red]){
   const pieces=g.children.filter(m=>m.material===finish);
@@ -150,6 +161,7 @@ function showSled(){const on=isSled();sledModel.g.visible=on&&(P.mode!=='lift'||
  if(!on)return;
  if(sledModel.g.visible)sledTurn(sledModel.bars,sledModel.skids,AN.bar||0);
  if(sledModel.g.visible)animateTrack(sledModel.tread,P.mode==='ski'?P.v.length():0,performance.now());
+ sledModel.glowMat.opacity=lerp(.05,.5,Gloss.dark());
  if(palette[gear.base])sledModel.body.color.set(lin(palette[gear.base][1]));if(palette[gear.trim]){const c=lin(palette[gear.trim][1]);sledModel.trim.color.set(c);sledModel.glowMat.color.set(c)}}
 // Engine: full power to 100 km/h on the flat and downhill; uphill the reachable speed drops with the grade
 // (about 75 km/h at 30 %, 55 km/h at 60 %). Without throttle the engine brakes gently.
@@ -189,7 +201,7 @@ function sledShot(base,trim){
   if(palette[trim]){const c=lin(palette[trim][1]);sledModel.trim.color.set(c);sledModel.glowMat.color.set(c)}
   studio.add(g);g.visible=true;g.position.set(0,.95,0);g.rotation.set(0,-.95,0);
   camera.position.set(4.6,2.05,2.1);camera.lookAt(0,.42,0);
-  renderer.setRenderTarget(rt);renderer.setClearColor(0,0);renderer.clear();renderer.render(studio,camera);renderer.readRenderTargetPixels(rt,0,0,W,H,px);
+  renderer.setRenderTarget(rt);renderer.setClearColor(0,0);renderer.clear();Gloss.studio(()=>renderer.render(studio,camera));renderer.readRenderTargetPixels(rt,0,0,W,H,px);
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),img=x.createImageData(W,H);
   for(let j=0;j<H;j++)img.data.set(px.subarray(j*W*4,(j+1)*W*4),(H-j-1)*W*4);x.putImageData(img,0,0);url=c.toDataURL('image/png')
  }catch(e){console.warn('sledShot',e)}
