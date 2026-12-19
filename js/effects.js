@@ -1,14 +1,68 @@
 // Freeride · Snow particles, snowfall and ski tracks
-const PMAX=1600,ppos=new Float32Array(PMAX*3),pvel=new Float32Array(PMAX*3),plife=new Float32Array(PMAX),pttl=new Float32Array(PMAX),psz=new Float32Array(PMAX),palp=new Float32Array(PMAX);let pHead=0;
-const PSHADER={vertexShader:'attribute float aSize;attribute float aAlpha;uniform float uScale;varying float vA;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=aSize*uScale/max(.1,-mv.z);gl_Position=projectionMatrix*mv;vA=aAlpha;}',
- fragmentShader:'uniform vec3 uCol;varying float vA;void main(){vec2 c=gl_PointCoord-.5;float a=(1.-smoothstep(.12,.5,length(c)))*vA;if(a<.01)discard;gl_FragColor=vec4(uCol,a);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}'};
-const partU={uScale:{value:500},uCol:{value:lin('#f4f8ff')}};
-const pgeo=new T.BufferGeometry();pgeo.setAttribute('position',new T.BufferAttribute(ppos,3));pgeo.setAttribute('aSize',new T.BufferAttribute(psz,1));pgeo.setAttribute('aAlpha',new T.BufferAttribute(palp,1));
-const parts=new T.Points(pgeo,new T.ShaderMaterial({uniforms:partU,...PSHADER,transparent:true,depthWrite:false}));parts.frustumCulled=false;scene.add(parts);
-function emit(x,y,z,vx,vy,vz,spr,size,ttl){const i=pHead++%PMAX;ppos[i*3]=x;ppos[i*3+1]=y;ppos[i*3+2]=z;pvel[i*3]=vx+(rnd()-.5)*spr;pvel[i*3+1]=vy+rnd()*spr*.6;pvel[i*3+2]=vz+(rnd()-.5)*spr;pttl[i]=plife[i]=ttl*(.6+rnd()*.6);psz[i]=size*(.6+rnd()*.8)}
-function burst(n,p,v,spr,size){for(let i=0;i<n;i++)emit(p.x+(rnd()-.5)*.8,p.y+.15,p.z+(rnd()-.5)*.8,v.x*.25,1.5+v.y*.1,v.z*.25,spr,size,1.2)}
-function updateParticles(dt){const dr=Math.exp(-1.6*dt);for(let i=0;i<PMAX;i++){if(plife[i]<=0){palp[i]=0;continue}plife[i]-=dt;const k=i*3;pvel[k+1]-=5.5*dt;pvel[k]*=dr;pvel[k+2]*=dr;ppos[k]+=pvel[k]*dt;ppos[k+1]+=pvel[k+1]*dt;ppos[k+2]+=pvel[k+2]*dt;const t=plife[i]/pttl[i];palp[i]=Math.max(0,t)*.7;psz[i]*=1+dt*.7}
- pgeo.attributes.position.needsUpdate=pgeo.attributes.aSize.needsUpdate=pgeo.attributes.aAlpha.needsUpdate=true}
+// Two kinds of flying snow (since 1.8.11): grains, small and heavy, that fly in an arc and drop back into the snow, and
+// powder, soft clouds that slow down at once, grow, drift with the wind and are lit by the sun from one side.
+const PMAX=MOBILE?1400:3200,ppos=new Float32Array(PMAX*3),pvel=new Float32Array(PMAX*3),plife=new Float32Array(PMAX),pttl=new Float32Array(PMAX),psz=new Float32Array(PMAX),palp=new Float32Array(PMAX),pkind=new Float32Array(PMAX*2),pmax=new Float32Array(PMAX);let pHead=0,pTick=0;
+const partU={uScale:{value:500},uPx:{value:1},uCol:{value:lin('#f4f8ff')},uLit:{value:new T.Color(1,1,1)},uShade:{value:new T.Color(.6,.72,.9)},uSun:{value:new V3(0,1,0)},uOpen:{value:1},noiseTex:{value:NOISETEX}};
+const PSHADER={vertexShader:`attribute float aSize;attribute float aAlpha;attribute vec2 aKind;uniform float uScale,uPx;varying float vA;varying vec2 vK;
+ void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float z=max(.1,-mv.z),px=aSize*uScale*uPx/z;gl_PointSize=clamp(px,1.5*uPx,900.);gl_Position=projectionMatrix*mv;
+  // Close to the lens a cloud thins out, so it never blinds the rider.
+  vA=aAlpha*min(1.,px/(1.5*uPx))*mix(smoothstep(.25,.9,z),smoothstep(.9,4.2,z),aKind.x);vK=aKind;}`,
+ fragmentShader:`uniform vec3 uCol,uLit,uShade,uSun;uniform float uOpen;uniform sampler2D noiseTex;varying float vA;varying vec2 vK;
+ void main(){
+  vec2 c=gl_PointCoord-.5;float r=length(c),a;vec3 col=uCol*mix(uShade,uLit,uOpen);
+  if(vK.x<.5)a=1.-smoothstep(.18,.5,r);
+  else{
+   // Billows from two layers of noise, turned differently for every cloud.
+   float s=sin(vK.y*40.),k=cos(vK.y*40.);vec2 q=mat2(k,s,-s,k)*c;
+   float n=texture2D(noiseTex,(q*5.+vK.y*91.)/256.*2.).r*.6+texture2D(noiseTex,(q*13.+vK.y*57.)/256.*2.).g*.4;
+   a=1.-smoothstep(.08,.5,r+(n-.5)*.5);a*=a*(.3+1.2*n);
+   vec3 nn=normalize(vec3(c.x*2.,-c.y*2.,.55)+(n-.5)*.5);
+   // Thin snow dust lets light through: against the sun it glows instead of going dark.
+   float back=max(0.,-uSun.z);
+   col=uCol*mix(uShade,uLit*(1.+.25*back),uOpen*(.42+.58*smoothstep(-.6,.75,dot(nn,uSun)+back*.75)));
+  }
+  a*=vA;if(a<.004)discard;gl_FragColor=vec4(col,a);
+  #include <tonemapping_fragment>
+  #include <encodings_fragment>
+ }`};
+const pgeo=new T.BufferGeometry();pgeo.setAttribute('position',new T.BufferAttribute(ppos,3));pgeo.setAttribute('aSize',new T.BufferAttribute(psz,1));pgeo.setAttribute('aAlpha',new T.BufferAttribute(palp,1));pgeo.setAttribute('aKind',new T.BufferAttribute(pkind,2));
+const parts=new T.Points(pgeo,new T.ShaderMaterial({uniforms:partU,...PSHADER,transparent:true,depthWrite:false}));parts.frustumCulled=false;parts.renderOrder=2;scene.add(parts);
+parts.onBeforeRender=(r,_s,c)=>{partU.uPx.value=r.getPixelRatio();partU.uSun.value.copy(sunDir).transformDirection(c.matrixWorldInverse)};
+// soft 0: a grain, 1: a cloud of powder. thick: how dense it starts.
+function emit(x,y,z,vx,vy,vz,spr,size,ttl,soft=0,thick=.8){const i=pHead++%PMAX;ppos[i*3]=x;ppos[i*3+1]=y;ppos[i*3+2]=z;pvel[i*3]=vx+(rnd()-.5)*spr;pvel[i*3+1]=vy+rnd()*spr*.6;pvel[i*3+2]=vz+(rnd()-.5)*spr;pttl[i]=plife[i]=ttl*(.6+rnd()*.6);psz[i]=size*(.6+rnd()*.8);pkind[i*2]=soft;pkind[i*2+1]=rnd();pmax[i]=thick}
+function burst(n,p,v,spr,size){for(let i=0;i<n;i++){const soft=size>1.5||i%3===0?1:0;
+ emit(p.x+(rnd()-.5)*.8,p.y+.15,p.z+(rnd()-.5)*.8,v.x*.25,(soft?.5:1.5)+v.y*.1,v.z*.25,spr,soft?size*(size>1.5?1:2.1):size*.1,soft?1.7:1.1,soft,soft?.42:.9)}}
+// Landing: a ring of powder pushed out to all sides, higher and thicker the harder it was and the deeper the snow.
+function landPuff(p,v,hard,powder){const n=Math.round((MOBILE?5:11)*clamp(hard/6,.3,2)*(.45+powder));
+ for(let i=0;i<n;i++){const a=i/n*TAU+rnd(),s=1+hard*.28*(.5+rnd());emit(p.x+Math.sin(a)*.35,p.y+.1,p.z+Math.cos(a)*.35,v.x*.45+Math.sin(a)*s,.4+rnd()*(.35+hard*.1),v.z*.45+Math.cos(a)*s,.5,.7+powder*.8,1.3+powder,1,.24+.3*powder)}}
+// Snow a rider throws up. phi: lean, skid and brake 0–1, powder 0 (groomed) to 1 (deep), far: thinner for others.
+const sprayAcc={};
+function rideSpray(key,p,v,yaw,phi,skid,brake,brakeSide,powder,board,dt,thin=1){
+ const sp=Math.hypot(v.x,v.z);if(sp<3||!snowHere(p.x,p.z)){sprayAcc[key]=null;return}
+ const acc=sprayAcc[key]||={g:0,m:0},fx=Math.sin(yaw),fz=Math.cos(yaw),lean=Math.min(1,Math.abs(phi)*1.25),dig=Math.min(1.6,skid*1.25+brake*1.5+lean*.32),k=(MOBILE?.45:1)*thin;
+ // The spray leaves on the outside of the turn; braking throws it ahead of the skis.
+ const out=-Math.sign(phi||brakeSide||1),lx=fz*out,lz=-fx*out,push=sp*(.1+.17*Math.min(1,dig));
+ acc.g+=dt*k*sp*(dig*10+powder*4.5);acc.m+=dt*k*sp*(dig*1.7+powder*2.1+.05);
+ const len=board===1||skid>.3?1.3:.9;
+ for(;acc.g>=1;acc.g--){const o=(rnd()-.5)*len,w=(rnd()<.5?1:-1)*.12;
+  emit(p.x+fx*o+lx*w,p.y+.05,p.z+fz*o+lz*w,v.x*.5+lx*push*(1+rnd()*.5),(.5+rnd()*1.7+powder*1.2)*Math.min(1.3,sp*.085)*(.6+dig*.6),v.z*.5+lz*push*(1+rnd()*.5),1+powder,.035+rnd()*.045,.8+powder*.3,0,.95)}
+ for(;acc.m>=1;acc.m--){const o=(rnd()-.5)*len-.35,w=(rnd()<.5?1:-1)*.14;
+  emit(p.x+fx*o+lx*w,p.y+.1+powder*.08,p.z+fz*o+lz*w,v.x*(.34+.14*dig)+lx*push*.8,(.25+rnd()*.5+powder*.7)*Math.min(1.2,sp*.07),v.z*(.34+.14*dig)+lz*push*.8,.7,.42+dig*.3+powder*.5,.75+powder*.75+dig*.2,1,Math.min(.5,.14+dig*.13+powder*.24))}
+}
+// Is the rider in the shade of a mountain? Then the powder turns blue instead of shining white.
+let openT=0;
+function updateParticles(dt){
+ if((openT-=dt)<=0){openT=.22;let lit=1;for(let s=12;s<900&&lit;s*=1.45)if(hAt(P.p.x+sunDir.x*s,P.p.z+sunDir.z*s)>P.p.y+1.5+sunDir.y*s)lit=0;partU.uOpen.goal=lit}
+ partU.uOpen.value=damp(partU.uOpen.value,partU.uOpen.goal??1,5,dt);pTick++;
+ const heavy=Math.exp(-.7*dt),light=Math.exp(-2.7*dt),wx=.7+.5*noise(time*.23,4),wz=.35+.4*noise(time*.19,12);let live=0;
+ for(let i=0;i<PMAX;i++){
+  if(plife[i]<=0){palp[i]=0;continue}live=1;plife[i]-=dt;const k=i*3,soft=pkind[i*2]>.5,dr=soft?light:heavy,q=Math.max(0,plife[i]/pttl[i]);
+  if(soft){pvel[k]=wx+(pvel[k]-wx)*dr;pvel[k+2]=wz+(pvel[k+2]-wz)*dr;pvel[k+1]=-.22+(pvel[k+1]+.22)*dr;psz[i]*=1+dt*(.45+1.5*q);palp[i]=pmax[i]*Math.min(1,(1-q)*9)*q*(2-q)*.9}
+  else{pvel[k]*=dr;pvel[k+2]*=dr;pvel[k+1]-=8.2*dt;palp[i]=pmax[i]*Math.min(1,q*3);if(pvel[k+1]<0&&(i+pTick)%4===0&&ppos[k+1]<hAt(ppos[k],ppos[k+2]))plife[i]=0}
+  ppos[k]+=pvel[k]*dt;ppos[k+1]+=pvel[k+1]*dt;ppos[k+2]+=pvel[k+2]*dt
+ }
+ parts.visible=!!live;if(live)for(const n of ['position','aSize','aAlpha','aKind'])pgeo.attributes[n].needsUpdate=true
+}
 // Snowfall (since 1.8.7): flakes fall from the sky all around the camera. Three depths: big soft flakes close by, a dense
 // curtain in the middle and fine specks far out. All of it moves in the vertex shader, wrapped around the camera.
 const SNF=MOBILE?8000:24000,snowU={uScale:partU.uScale,uPx:{value:1},uOff:{value:new V3()},uT:{value:0},uCam:{value:new V3()},uCol:{value:lin('#ffffff')},uNear:{value:.9}};
@@ -53,6 +107,9 @@ snowfall.onBeforeRender=(r,_s,c)=>{snowU.uPx.value=r.getPixelRatio();snowU.uCam.
 // slowly fill in while it snows, and other riders leave tracks too.
 const TRK_DEF={ski:{n:3200,len:2.4,k:5},board:{n:1800,len:3,k:5},sled:{n:1400,len:1.05,k:6},deepski:{n:2500,len:1.75,k:6.5},deep:{n:2000,len:1.7,k:5},deepsled:{n:1000,len:1.2,k:5.5},scrape:{n:1500,len:1.6,k:3.4},foot:{n:900,len:.46,k:4.2}};
 let trkSnowClock=0;const trPrev={},trAcc={},trDeep={},trWay={};
+// How deep each kind is cut, in metres. From graphics level Medium on the grooves are traced as real relief: the view
+// reaches down into them, the near wall hides the bottom and the rim throws its shadow inside.
+const TRK_DEPTH={ski:.05,board:.05,sled:.075,deepski:.15,deep:.19,deepsled:.19,scrape:.04,foot:.09};
 // Overall strength of all tracks (1 = as before 1.8.2, .48 up to 1.8.6).
 const TRK_ALPHA=.74;
 function trkProfile(kind,x,v){
@@ -85,29 +142,66 @@ function trkProfile(kind,x,v){
 function trkTextures(kind,k){
  const W=64,H=128,h=new Float32Array(W*H),at=(i,j)=>h[((j+H)%H)*W+Math.min(W-1,Math.max(0,i))];
  for(let j=0;j<H;j++)for(let i=0;i<W;i++)h[j*W+i]=trkProfile(kind,(i+.5)/W*2-1,(j+.5)/H);
- const mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c},cm=mk(),cn=mk(),xm=cm.getContext('2d'),xn=cn.getContext('2d'),im=xm.createImageData(W,H),inn=xn.createImageData(W,H);
+ const mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c},cm=mk(),xm=cm.getContext('2d'),im=xm.createImageData(W,H),inn=xm.createImageData(W,H);
  const edge=kind.startsWith('deep')?.9:.84;
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const o=(j*W+i)*4,v=at(i,j),ax=Math.abs((i+.5)/W*2-1),d=Math.max(0,-v),lip=Math.max(0,v);
   // Albedo: slightly blue and darker deep in the groove, a little brighter on the thrown-up lips; alpha fades at the rim.
   const sh=Math.min(1,d);im.data[o]=255*Math.min(1,1-.38*sh+.05*lip);im.data[o+1]=255*Math.min(1,1-.28*sh+.05*lip);im.data[o+2]=255*Math.min(1,1-.11*sh+.03*lip);im.data[o+3]=255*(1-sstep(edge,1,ax))*(kind==='foot'?sstep(.02,.22,Math.abs(v)):1);
   let nx=-(at(i+1,j)-at(i-1,j))*k,ny=(at(i,j+1)-at(i,j-1))*k*.5,nz=1;const l=Math.hypot(nx,ny,nz);
-  inn.data[o]=(nx/l*.5+.5)*255;inn.data[o+1]=(ny/l*.5+.5)*255;inn.data[o+2]=(nz/l*.5+.5)*255;inn.data[o+3]=255}
- xm.putImageData(im,0,0);xn.putImageData(inn,0,0);
- const map=new T.CanvasTexture(cm),nm=new T.CanvasTexture(cn);
+  inn.data[o]=(nx/l*.5+.5)*255;inn.data[o+1]=(ny/l*.5+.5)*255;inn.data[o+2]=(nz/l*.5+.5)*255;
+  // Alpha carries the height for the relief, −1.1 to .5.
+  inn.data[o+3]=255*clamp((v+1.1)/1.6,0,1)}
+ xm.putImageData(im,0,0);
+ const flip=new Uint8Array(W*H*4);for(let j=0;j<H;j++)flip.set(inn.data.subarray(j*W*4,(j+1)*W*4),(H-1-j)*W*4);
+ const map=new T.CanvasTexture(cm),nm=new T.DataTexture(flip,W,H,T.RGBAFormat);nm.magFilter=T.LinearFilter;nm.minFilter=T.LinearMipmapLinearFilter;nm.generateMipmaps=true;nm.needsUpdate=true;
  for(const t of[map,nm]){t.wrapS=T.ClampToEdgeWrapping;t.wrapT=T.RepeatWrapping;t.anisotropy=4}map.encoding=T.sRGBEncoding;return {map,nm}}
+const TRK_GLSL=`vec2 tUv=vUv;float trkLit=1.;
+#if __VERSION__ >= 300
+#define TRKTEX(t) textureGrad(t,tUv,tDx,tDy)
+#define TRKH(p) (textureGrad(normalMap,p,tDx,tDy).a*1.6-1.1)
+vec2 tDx=dFdx(vUv),tDy=dFdy(vUv);float tFar=length(vViewPosition);
+if(uDeep>0.&&tFar<46.){
+ {
+  // How far the picture slides along the snow per metre of depth, seen from the eye and from the sun.
+  // The direction runs on smoothly from piece to piece, so the shadows have no steps.
+  vec3 N=normalize(vNormal),gU=vTrkU,gV=vTrkV,V=normalize(vViewPosition);float vn=dot(V,N);
+  vec3 Vt=(V-N*vn)/max(vn,.2);vec2 vs=vec2(dot(gU,Vt),dot(gV,Vt));
+  float D=uDeep*(1.-smoothstep(24.,46.,tFar))*min(1.,.35+vTrkA),st=.16,ray=.5,h=0.;
+  for(int i=0;i<11;i++){h=TRKH(vUv+vs*D*ray);if(h>=ray)break;ray-=st;}
+  float over=max(h-ray,0.),under=max(ray+st-TRKH(vUv+vs*D*(ray+st)),0.);ray+=st*over/max(.001,over+under);
+  tUv=vUv+vs*D*ray;
+  #if NUM_DIR_LIGHTS > 0
+  vec3 Ls=directionalLights[0].direction;float ln=dot(Ls,N);
+  if(ln>.02){vec3 Lt=(Ls-N*ln)/max(ln,.14);vec2 ls=vec2(dot(gU,Lt),dot(gV,Lt));float sh=0.;
+   for(int i=1;i<7;i++){float up=(.5-ray)*float(i)/6.;sh=max(sh,TRKH(tUv+ls*D*up)-ray-up);}
+   trkLit=1.-smoothstep(.02,.24,sh);}
+  #endif
+ }
+}
+#else
+#define TRKTEX(t) texture2D(t,tUv)
+#endif
+vec4 texelColor=mapTexelToLinear(TRKTEX(map));
+// With real shadows in the groove the painted ones step back.
+if(uDeep>0.)texelColor.rgb=mix(texelColor.rgb,vec3(.93,.96,1.),.45*(1.-smoothstep(20.,46.,length(vViewPosition))));
+#if NUM_DIR_LIGHT_SHADOWS != 3
+texelColor.rgb*=mix(vec3(.62,.74,.92),vec3(1.),trkLit);
+#endif
+diffuseColor*=texelColor;diffuseColor.a*=vTrkA;`;
 const trLayers={};
 for(const [kind,d] of Object.entries(TRK_DEF)){
  const n=MOBILE?d.n>>1:d.n,g=new T.BufferGeometry(),idx=new Uint32Array(n*6);for(let i=0;i<n;i++){const a=i*4;idx.set([a,a+1,a+2,a+1,a+3,a+2],i*6)}
  const A=(s,k)=>{const b=new T.BufferAttribute(new Float32Array(n*4*s),s);b.setUsage(T.DynamicDrawUsage);g.setAttribute(k,b);return b};
- const pos=A(3,'position'),nor=A(3,'normal'),uv=A(2,'uv'),seq=A(1,'aSeq'),snw=A(1,'aSnow');g.setIndex(new T.BufferAttribute(idx,1));g.setDrawRange(0,0);
- const {map,nm}=trkTextures(kind,d.k*(kind.startsWith('deep')||kind==='foot'?1.02:.78)),u={uHead:{value:0},uN:{value:n},uSnow:{value:0}},str=A(1,'aStr');
+ const pos=A(3,'position'),nor=A(3,'normal'),uv=A(2,'uv'),seq=A(1,'aSeq'),snw=A(1,'aSnow'),dir=A(3,'aDir');g.setIndex(new T.BufferAttribute(idx,1));g.setDrawRange(0,0);
+ const {map,nm}=trkTextures(kind,d.k*(kind.startsWith('deep')||kind==='foot'?1.02:.78)),u={uHead:{value:0},uN:{value:n},uSnow:{value:0},uDeep:{value:0}},str=A(1,'aStr');
  const m=new T.MeshStandardMaterial({map,normalMap:nm,color:0xf3f7ff,roughness:.92,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
+ m.defines={...m.defines,TRK_RELIEF:''};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aSeq;attribute float aSnow;attribute float aStr;uniform float uHead,uN,uSnow;varying float vTrkA;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nvTrkA='+TRK_ALPHA.toFixed(2)+'*aStr*(1.-smoothstep(.72,1.,(uHead-aSeq)/uN))*(1.-smoothstep(0.,150.,uSnow-aSnow));');
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vTrkA;').replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.a*=vTrkA;')};
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aSeq;attribute float aSnow;attribute float aStr;attribute vec3 aDir;uniform float uHead,uN,uSnow,uDeep;varying float vTrkA;varying vec3 vTrkU,vTrkV;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvTrkU=normalMatrix*vec3(-aDir.y,0.,aDir.x)*aDir.z;vTrkV=normalMatrix*vec3(aDir.x,0.,aDir.y)*'+(1/d.len).toFixed(4)+';\nvTrkA='+TRK_ALPHA.toFixed(2)+'*aStr*(1.-smoothstep(.72,1.,(uHead-aSeq)/uN))*(1.-smoothstep(0.,150.,uSnow-aSnow));\nif(uDeep>0.)vTrkA=min(.97,vTrkA*1.22);');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vTrkA;varying vec3 vTrkU,vTrkV;uniform float uDeep;').replace('#include <map_fragment>',TRK_GLSL).replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps.replace(/texture2D\( normalMap, vUv \)/g,'TRKTEX(normalMap)'))};
  const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.renderOrder=1;scene.add(mesh);
- trLayers[kind]={n,len:d.len,g,pos,nor,uv,seq,snw,str,u,head:0,lo:Infinity,hi:-1}}
+ trLayers[kind]={kind,n,len:d.len,g,pos,nor,uv,seq,snw,str,dir,u,head:0,lo:Infinity,hi:-1}}
 // One segment of a lane (one groove) from its last point to (x,z), w metres wide.
 // str: how clearly it shows (0..1). lead: how far the left end runs ahead of the right one, in metres. flip: mirrored.
 // The sprite surface follows the same terrain triangles as the skis.
@@ -127,7 +221,7 @@ function trkSeg(lane,kind,x,z,w,str=1,lead=0,flip=false){
  if(pv.kind!==kind||pv.flip!==flip){
   // Cross-fade the two materials over the same section instead of leaving a gap.
   if(pv.str>0&&pv.kind)trkSeg(lane,pv.kind,x,z,pv.w,0,pv.lead,pv.flip);
-  pv={...pv,kind,v:0,l:null,r:null,str:0,lead,flip};trPrev[lane]=pv
+  pv={...pv,kind,v:0,l:null,r:null,d:null,str:0,lead,flip};trPrev[lane]=pv
  }
  const dx=x-pv.x,dz=z-pv.z,l=Math.hypot(dx,dz);if(l<.05)return;if(l>5.5){trPrev[lane]={x,z,kind,v:0,l:null,r:null,w,str:0,lead,flip};return}
  // Split long frames over crests so a track never bridges across a hollow.
@@ -137,11 +231,14 @@ function trkSeg(lane,kind,x,z,w,str=1,lead=0,flip=false){
  const nx=-dz/l*.5,nz=dx/l*.5,px=nx*w,pz=nz*w,qx=nx*pv.w,qz=nz*pv.w,i=L.head%L.n,a=i*4,
   pl=pv.l||[pv.x-qx,hAt(pv.x-qx,pv.z-qz)+.03,pv.z-qz],pr=pv.r||[pv.x+qx,hAt(pv.x+qx,pv.z+qz)+.03,pv.z+qz],
   cl=[x-px,hAt(x-px,z-pz)+.03,z-pz],cr=[x+px,hAt(x+px,z+pz)+.03,z+pz],v0=pv.v,v1=v0+l/L.len;
- L.pos.array.set([...pl,...pr,...cl,...cr],a*3);normalAt(x,z,tv4);for(let k=0;k<4;k++)L.nor.array.set([tv4.x,tv4.y,tv4.z],(a+k)*3);
+ L.pos.array.set([...pl,...pr,...cl,...cr],a*3);normalAt(x,z,tv4);
+ // Both ends carry their own normal: light and shadow run on smoothly from one piece to the next.
+ const n1=[tv4.x,tv4.y,tv4.z],n0=pv.n||(normalAt(pv.x,pv.z,tv4),[tv4.x,tv4.y,tv4.z]);L.nor.array.set([...n0,...n0,...n1,...n1],a*3);
+ const side=flip?-1:1,d1=[dx/l,dz/l,side/Math.max(.05,w)],d0=pv.d||d1;L.dir.array.set([...d0,...d0,...d1,...d1],a*3);
  const s0=pv.lead/L.len*.5,s1=lead/L.len*.5,u0=+flip,u1=1-u0;
  L.uv.array.set([u0,v0-s0,u1,v0+s0,u0,v1-s1,u1,v1+s1],a*2);L.str.array.set([pv.str,pv.str,str,str],a);L.seq.array.fill(L.head,a,a+4);L.snw.array.fill(trkSnowClock,a,a+4);
  L.head++;L.lo=Math.min(L.lo,i);L.hi=Math.max(L.hi,i);
- trPrev[lane]={x,z,kind,v:v1%64,l:cl,r:cr,w,str,lead,flip};if(v1>=64){trPrev[lane].l=null;trPrev[lane].r=null}}
+ trPrev[lane]={x,z,kind,v:v1%64,l:cl,r:cr,n:n1,d:d1,w,str,lead,flip};if(v1>=64){trPrev[lane].l=null;trPrev[lane].r=null}}
 // A rider's tracks: call with the distance covered since the last call. board: 0 ski, 1 snowboard, 2 snowmobile, 3 boots.
 // The shape follows the stance: where the skis point (yaw + brakeYaw) against where the rider really moves decides
 // between two clean grooves and one wide scraped band; lean (edge angle) presses the outer ski in and lifts the inner one.
@@ -159,7 +256,7 @@ function trackStep(key,dist,x,z,yaw,board,skid,brakeYaw,lean=0){
  if(turn>PI/2)turn-=PI;else if(turn<-PI/2)turn+=PI;
  turn=way?lerp(way.turn,turn,.55):turn;trWay[key]={x,z,turn,fade};
  const side=Math.abs(Math.sin(turn)),flat=Math.cos(turn),bank=Math.min(1,Math.abs(lean)),ux=Math.cos(head-turn),uz=-Math.sin(head-turn),scrape=side>(trPrev[key+'C']?.kind==='scrape'?.15:.21);
- const swap=(to,off)=>{for(const s of off){const o=trPrev[key+s];if(o&&!trPrev[key+to])trPrev[key+to]={...o,x:to==='C'?way?.x??x:o.x,z:to==='C'?way?.z??z:o.z,v:0,l:null,r:null,str:0};delete trPrev[key+s]}};
+ const swap=(to,off)=>{for(const s of off){const o=trPrev[key+s];if(o&&!trPrev[key+to])trPrev[key+to]={...o,x:to==='C'?way?.x??x:o.x,z:to==='C'?way?.z??z:o.z,v:0,l:null,r:null,n:null,d:null,str:0};delete trPrev[key+s]}};
  if(board===2){
   // The snowmobile's track digs in wider when the tail slides.
   swap('C',['L','R']);trkSeg(key+'C',deep?'deepsled':'sled',x,z,1.28+powder*.2+side*.65,alpha*1.14);return
@@ -186,7 +283,7 @@ function trackStep(key,dist,x,z,yaw,board,skid,brakeYaw,lean=0){
 function trackReset(key){for(const s of['L','R','C'])delete trPrev[key+s];delete trWay[key];delete trAcc[key];delete trDeep[key]}
 // Each frame: upload the segments written since the last frame, advance the fade and the snow clock.
 function trkFrame(dt){if(snowing)trkSnowClock+=dt;
- for(const L of Object.values(trLayers)){L.u.uHead.value=L.head;L.u.uSnow.value=trkSnowClock;
-  if(L.hi>=0){for(const [b,s] of [[L.pos,3],[L.nor,3],[L.uv,2],[L.seq,1],[L.snw,1],[L.str,1]]){b.updateRange.offset=L.lo*4*s;b.updateRange.count=(L.hi-L.lo+1)*4*s;b.needsUpdate=true}
+ for(const L of Object.values(trLayers)){L.u.uHead.value=L.head;L.u.uSnow.value=trkSnowClock;L.u.uDeep.value=Look.level>0?TRK_DEPTH[L.kind]:0;
+  if(L.hi>=0){for(const [b,s] of [[L.pos,3],[L.nor,3],[L.uv,2],[L.seq,1],[L.snw,1],[L.str,1],[L.dir,3]]){b.updateRange.offset=L.lo*4*s;b.updateRange.count=(L.hi-L.lo+1)*4*s;b.needsUpdate=true}
    L.g.setDrawRange(0,Math.min(L.head,L.n)*6);L.lo=Infinity;L.hi=-1}}}
 

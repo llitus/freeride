@@ -122,7 +122,7 @@ function freeRider(p){
  m.root.parent?.remove(m.root);m.owned.forEach(g=>g.dispose());m.finishes.forEach(f=>f.dispose());m.skeleton.dispose?.();
  m.marker.material.map.dispose();m.marker.material.dispose();p.model=null
 }
-function removePeer(id,p){freeRider(p);peers.delete(id);trackReset('p'+id)}
+function removePeer(id,p){freeRider(p);peers.delete(id);trackReset('p'+id);delete sprayAcc['p'+id]}
 const smallInt=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max;
 function validState(s){
  return Array.isArray(s)&&s.length===27&&s.every(Number.isFinite)&&s.every(v=>Math.abs(v)<1e10)&&
@@ -389,7 +389,9 @@ function liveFrame(now,dt){
    poseSkier(Math.min(dt+(p.model.poseDebt||0),.08),a);p.model.poseDebt=0;
    p.model.poseTime=now+(range>140?70:38)
   }else p.model.poseDebt=(p.model.poseDebt||0)+dt;
-  if(!s[11]&&near<160)trackStep('p'+id,Math.hypot(s[3],s[5])*dt,p.pos.x,p.pos.z,p.yaw,s[10],s[19]/100,a.AN.brakeYaw,a.AN.phi);else trackReset('p'+id)
+  if(!s[11]&&near<160)trackStep('p'+id,Math.hypot(s[3],s[5])*dt,p.pos.x,p.pos.z,p.yaw,s[10],s[19]/100,a.AN.brakeYaw,a.AN.phi);else trackReset('p'+id);
+  // Friends close by throw up snow as well.
+  if(!s[11]&&near<70&&s[10]!==3)rideSpray('p'+id,p.pos,a.P.v,p.yaw,a.AN.phi,s[19]/100,0,a.P.brakeSide,1-clamp(groomAt(p.pos.x,p.pos.z),0,1),s[10],dt,near<30?.7:.35)
  }catch(err){console.warn('Live rider removed',err);removePeer(id,p);liveLabel()}
  if(mapOn()&&now-mapTick>90){drawMap();mapTick=now}
 }

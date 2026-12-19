@@ -12,7 +12,8 @@ function applyTOD(){const d=TOD[tod],e=d.el*PI/180,a=d.az*PI/180;sunDir.set(Math
  snowU.uCol.value.copy(lin(d.night>.5?'#c3cfeb':'#ffffff'));
  skyU.top.value.copy(top);skyU.hor.value.copy(hor);skyU.sunDir.value.copy(sunDir);skyU.sunCol.value.copy(lin(d.sun));skyU.night.value=d.night;// A warm solar horizon and cooler distant terrain share the same daylight.
  scene.fog.color.copy(hor).lerp(lin('#adcaec'),d.night===.15?.16:d.night===0?.12:0);scene.fog.density=d.fog*(snowing?3.2:1);
- renderer.toneMappingExposure=d.exp;stars.visible=d.night>.5&&!snowing;WINMAT.emissiveIntensity=d.win;SK.lamp.intensity=d.lamp;SPARK.value=d.night?.4:1;partU.uCol.value.copy(lin(d.night?'#8ea2c8':'#f4f8ff'))}
+ renderer.toneMappingExposure=d.exp;stars.visible=d.night>.5&&!snowing;WINMAT.emissiveIntensity=d.win;SK.lamp.intensity=d.lamp;SPARK.value=d.night?.4:1;// Flying snow gets the light of the snow below it: sun and sky on the bright side, only the sky on the other.
+ partU.uCol.value.setRGB(.94,.96,1);partU.uShade.value.copy(hemi.color).multiplyScalar(hemi.intensity*1.05);partU.uLit.value.copy(sun.color).multiplyScalar(sun.intensity*.5).add(partU.uShade.value)}
 
 const AC={ctx:null,on:store.get('fs3d_snd',true)};const sfx={pop(){},land(){},chime(){},grind(){}};
 function audioInit(){if(AC.ctx)return;try{const C=window.AudioContext||window.webkitAudioContext,ctx=new C();AC.ctx=ctx;const len=ctx.sampleRate*2,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);let b=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;b=(b+.02*w)/1.02;d[i]=w*.5+b*3}AC.noise=buf;

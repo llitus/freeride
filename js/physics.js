@@ -100,7 +100,7 @@ function land(){
  P.v.multiplyScalar(1-Math.min(.22,hard*.25+Math.max(0,vn-4)*.012));P.edge=P.steer=0;P.latA=0;
  AN.spinPitch=P.flip-fl*TAU+P.pitch;AN.crV+=Math.min(5.5,vn*.42)+(q>.5?1.2:0);AN.land=Math.min(1,vn/9);AN.wob=q>.6?(q-.35)*.8:0;P.impact=0;
  const quality=q<.42?'Clean':q<.75?'Solid':'Sketchy',qm=q<.42?1.25:q<.75?1:.6,small=P.airT<.25&&vn<3;
- sfx.land(small?vn*.4:vn);if(!small)burst(14+Math.min(40,vn*4)|0,P.p,P.v,2.5+vn*.15,.5);camShake=small?0:Math.min(.3,vn*.018);
+ sfx.land(small?vn*.4:vn);if(!small){burst(14+Math.min(40,vn*4)|0,P.p,P.v,2.5+vn*.15,.5);landPuff(P.p,P.v,vn,1-P.snowG)}camShake=small?0:Math.min(.3,vn*.018);
  const spins=Math.abs(half)*180,flips=Math.abs(fl),grabbed=P.grabT>.22;
  if(spins||flips||grabbed||P.airT>.85){
   let name='';if(flips){const dir=P.flip>0?1:-1,dbl=flips>1?(flips>2?'Triple ':'Double '):'';name=spins>=360?dbl+(dir<0?'Cork ':'Rodeo ')+spins:dbl+(dir<0?'Backflip':'Frontflip')+(spins?' '+spins:'')}else if(spins)name=String(spins);
@@ -323,8 +323,7 @@ function simulate(dt){
  P.poleT+=dt;if(P.pushPh<1)P.pushPh+=dt/.8;
  if(P.mode==='ski'){const sp=P.v.length();accTrack+=sp*dt;normalAt(P.p.x,P.p.z,tv3);fV.set(Math.sin(P.yaw),0,Math.cos(P.yaw));lV.crossVectors(tv3,fV).normalize();
   const pw=1-P.snowG;if(!isFoot()&&sp>.6)trackStep('me',sp*dt,P.p.x,P.p.z,P.yaw,gear.board,P.skid,AN.brakeYaw,AN.phi);
-  const rate=!isFoot()&&sp>3&&snowHere(P.p.x,P.p.z)?sp*(P.skid*1.4+Math.abs(AN.phi)*.35+pw*.9+P.brake*1.6)*(MOBILE?.5:1):0,cnt=rate*dt*4+(P.spray||0);P.spray=cnt%1;for(let i=0;i<Math.floor(cnt);i++){const sd=rnd()<.5?1:-1,o=sd*.12,out=-Math.sign(AN.phi||P.brakeSide);
-   if(isFoot())break;emit(P.p.x+lV.x*o-fV.x*.5,P.p.y+.06,P.p.z+lV.z*o-fV.z*.5,P.v.x*.35+lV.x*out*sp*.18,(.6+rnd()*1.25+pw*1.45)*Math.min(1,sp*.09),P.v.z*.35+lV.z*out*sp*.18,1.15+pw*2,.09+pw*.27+P.skid*.12,.6+pw*.5)}}
+  if(!isFoot())rideSpray('me',P.p,P.v,P.yaw,AN.phi,P.skid,P.brake,P.brakeSide,pw,gear.board,dt)}
  else{trackReset('me');accTrack=0}}
 
 // Spawn points: never inside a station, house or tree; prefer a calm spot close to the wanted one.

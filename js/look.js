@@ -26,6 +26,9 @@
    float hill=getShadow(directionalShadowMap[2],directionalLightShadows[2].shadowMapSize,directionalLightShadows[2].shadowBias,directionalLightShadows[2].shadowRadius,vDirectionalShadowCoord[2]);
    directLight.color*=min(mix(near,wide,edge),hill);
   }
+  #ifdef TRK_RELIEF
+  directLight.color*=trkLit;
+  #endif
   RE_Direct(directLight,geometry,material,reflectedLight);
  }
 #else

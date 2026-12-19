@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.10','version');
+test(VERSION==='1.8.11','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -21,6 +21,15 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  press('KeyN');press('Digit2');press('KeyD');test(Look.level===0&&picker==='settings','graphics stay Low without support');test(TEXU.texOn.value===0&&!Surface.ready,'no photo surfaces on Low');press('KeyN');
  setLang('de',true);test(News.LOG[0].l.every(x=>trS(x)!==x)&&trS(News.LOG[0].t)!==News.LOG[0].t,'update log in German');setLang('en',true);
  const before=at();for(const k of ['KeyB','KeyU','KeyC','KeyK','KeyE','Digit9'])press(k);test(at()===before,'old hotkeys are free')
+}
+{ // Flying snow: none while standing, grains and powder while braking in deep snow, and everything settles again.
+ const alive=()=>plife.reduce((n,x)=>n+(x>0),0),w=PISTES.find(p=>p.name==='West Face'),a=pisteAt(w,120),at={x:a.x,y:hAt(a.x,a.z),z:a.z},v=new V3(a.dx*15,0,a.dz*15),yaw=Math.atan2(a.dx,a.dz);
+ plife.fill(0);rideSpray('test',at,new V3(),yaw,0,0,0,1,1,0,.1);test(alive()===0,'no spray while standing');
+ for(let i=0;i<20;i++){rideSpray('test',at,v,yaw,.3,1,1,1,1,0,1/60);updateParticles(1/60)}
+ let soft=0,hard=0;for(let i=0;i<PMAX;i++)if(plife[i]>0)pkind[i*2]?soft++:hard++;
+ test(soft>5&&hard>5&&ppos.every(Number.isFinite)&&palp.every(x=>x>=0&&x<=1),'braking throws up grains and powder');
+ landPuff(at,v,8,1);for(let i=0;i<300;i++)updateParticles(1/60);test(alive()===0&&!parts.visible,'the powder settles');delete sprayAcc.test;
+ test(Object.values(trLayers).every(L=>L.dir.array.every(Number.isFinite)&&L.u.uDeep.value===0),'plain tracks on Low')
 }
 test(!PISTES.some(p=>p.name==='Adlerkante')&&!LIFTDATA.some(l=>l.name==='Adlerkantenbahn'),'Adlerkante and its lift are gone');
 test(OUTFITS.length===12&&OUTFITS.filter(o=>!o.need).length===6&&OUTFITS.slice(6,9).map(o=>o.need).join()==='10000,50000,100000','outfit levels')
