@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.16','version');
+test(VERSION==='1.8.17','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -144,6 +144,7 @@ for(let i=0;i<180&&!Lodge.inside();i++)simulate(.016);
 test(Lodge.inside(),'ski rack');
 vkey('KeyW',true);for(let i=0;i<130;i++)simulate(.016);vkey('KeyW',false);
 test(Lodge.atBar()&&validState(packet()),'walk and bar');
+press('KeyJ');test(Lodge.emote()===0,'J skips the song and never dances');press('Space');test(Lodge.emote()===2,'Space dances');press('Space');
 const drunk=()=>{for(let i=0;i<60;i++)Lodge.render(.1)};
 steez=4999;await Lodge.order('cocoa');await Lodge.order();test(!acctSpent&&!Lodge.intensity,'insufficient funds')
 steez=120000;
@@ -205,6 +206,15 @@ test(LIFTDATA.length===19&&!liftFailures.length,'19 lines: open side, closed sid
  const [s2,f2]=ride(a.down);test(s2.size===1&&f2<1&&Math.hypot(P.p.x-a.ax,P.p.z-a.az)<45,'back to the shared valley station');
  test(PINS[PISTES.length+LIFTDATA.indexOf(a)].number===PINS[PISTES.length+LIFTDATA.indexOf(b)].number,'one number for the Hochkogelbahn');
  test(PINS.every((p,i)=>PIN_ORDER.includes(listPin(i))&&PINS[listPin(i)].number===p.number),'every pin has a row in the trail map list');
+}
+{ // One clock for all lifts: fast-forward keeps the distance to the next chair.
+ applyGear({...gear,board:0});const L=LIFTDATA.find(l=>l.kind==='chair');boardLift(L,6);
+ const step=n=>{for(let i=0;i<n;i++){stepLift(1/60);LiftClock.frame(1/60)}},gap=()=>{let g=1e9;for(const r of liftTracks)if(r.kind==='chair')for(let c=0;c<r.count;c++){const i=((LiftClock.t/r.period+c/r.count)%1)*r.X.length|0,dx=r.X[i]-P.p.x,dz=r.Z[i]-P.p.z,d=dx*L.dx+dz*L.dz;if(d>0&&Math.abs(dx*L.px+dz*L.pz)<1)g=Math.min(g,d)}return g};
+ step(900);const a=gap(),s=P.liftS;K.Space=1;step(150);K.Space=0;const b=gap();test(P.liftS-s>90&&Math.abs(a-b)<1.2,'fast-forward moves every lift');step(90);test(LiftClock.boost<1.01,'normal speed again');
+ test(trLayers.tow.head>1200,'tracks under the T-bars');
+ const A=LIFTDATA.find(l=>l.kind==='chair'),e=liftExit(A);teleport(e.x,e.z,e.yaw);P.mode='ski';
+ press('KeyK');showEquipment();test(isFoot()&&SK.ski.every(g=>g.children.every(m=>m.visible===!!m.userData.boot)),'K takes the skis off');
+ press('KeyK');showEquipment();test(gear.board===0&&SK.ski.every(g=>g.children.every(m=>m.visible)),'K puts them back on')
 }
 applyGear({...gear,board:2,outfit:0});
 for(const kind of ['chair','cabin','tow']){

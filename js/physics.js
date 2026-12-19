@@ -222,17 +222,18 @@ function disembark(L){
 }
 function stepLift(dt){
  let L=P.lift;
- P.liftS+=dt*(K.Space?46:L.speed*liftPace(L,P.liftS));
+ const run=LiftClock.ride(dt);P.liftS+=run*L.speed*liftPace(L,P.liftS);
  // From Ostgrat the cabin glides on through the shared valley station up to Ostwand.
  const through=L.curve||L.down===L&&L.to==='Ostgrat';
  if(through&&P.liftS>=L.len){P.liftS-=L.len;L=P.lift=L.next;P.liftS=Math.min(P.liftS,4);LiftLook.reset()}
  const s=P.liftS;
  if(!through&&!L.curve&&s>=L.len-(L.kind==='tow'?9:2.5)){disembark(L);return}
- const speed=K.Space?46:L.speed*liftPace(L,s);let x,z;
+ const speed=LiftClock.boost*L.speed*liftPace(L,s);let x,z;
  if(L.curve){const p=L.curve.at(s),f=Math.sign(L.px*L.dz-L.pz*L.dx)||1;x=p.x;z=p.z;L.dx=p.dx;L.dz=p.dz;L.px=f*p.dz;L.pz=-f*p.dx}
  else{x=L.ax+L.dx*s-L.px*2.5;z=L.az+L.dz*s-L.pz*2.5}
  const y=rideHeight(L,s,x,z);
  const vy=dt?(y-P.p.y)/dt:0;P.p.set(x,y,z);P.v.set(L.dx*speed,clamp(vy,-90,90),L.dz*speed);
+ if(L.kind==='tow'&&dt&&!isFoot())trackStep('me',speed*dt,x,z,Math.atan2(L.dx,L.dz),gear.board,0,0);
  $('racebar').textContent=L.name+(L.to?' → '+(L.down===L&&L.to==='Ostwand'?'Valley':'Ostwand'===L.to||L.down===L?'Ostwand':L.to):'')+' · '+Math.max(0,Math.ceil(L.len-s))+' m · '+(touchOn?'Swipe to look':'Mouse or WASD to look')+' · V camera · Space fast-forward · '+(L.down===L||L.curve?'X valley station':'X top station')
 }
 // Free look on the lift (since 1.8.3): the mouse, WASD or the arrows turn the view, on a phone a swipe or the stick does.

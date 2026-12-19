@@ -110,11 +110,11 @@ snowfall.onBeforeRender=(r,_s,c)=>{snowU.uPx.value=r.getPixelRatio();snowU.uCam.
 // snowboard carve, the lug pattern of a snowmobile track between its two runners, and deep, crumbly trenches
 // in powder. A normal map lets low sun catch the edges. Old tracks fade out at the end of their buffer, they
 // slowly fill in while it snows, and other riders leave tracks too.
-const TRK_DEF={ski:{n:3200,len:2.4,k:5},board:{n:1800,len:3,k:5},sled:{n:1400,len:1.05,k:6},deepski:{n:2500,len:1.75,k:6.5},deep:{n:2000,len:1.7,k:5},deepsled:{n:1000,len:1.2,k:5.5},scrape:{n:1500,len:1.6,k:3.4},foot:{n:900,len:.46,k:4.2}};
+const TRK_DEF={ski:{n:3200,len:2.4,k:5},board:{n:1800,len:3,k:5},sled:{n:1400,len:1.05,k:6},deepski:{n:2500,len:1.75,k:6.5},deep:{n:2000,len:1.7,k:5},deepsled:{n:1000,len:1.2,k:5.5},scrape:{n:1500,len:1.6,k:3.4},foot:{n:900,len:.46,k:4.2},tow:{n:3600,len:3.1,k:4.4,fixed:1}};
 let trkSnowClock=0;const trPrev={},trAcc={},trDeep={},trWay={};
 // How deep each kind is cut, in metres. From graphics level Medium on the grooves are traced as real relief: the view
 // reaches down into them, the near wall hides the bottom and the rim throws its shadow inside.
-const TRK_DEPTH={ski:.05,board:.05,sled:.075,deepski:.15,deep:.19,deepsled:.19,scrape:.04,foot:.09};
+const TRK_DEPTH={ski:.05,board:.05,sled:.075,deepski:.15,deep:.19,deepsled:.19,scrape:.04,foot:.09,tow:.07};
 // Overall strength of all tracks (1 = as before 1.8.2, .48 up to 1.8.6).
 const TRK_ALPHA=.74;
 function trkProfile(kind,x,v){
@@ -136,6 +136,11 @@ function trkProfile(kind,x,v){
   const y=(.5-v)*.46/.16,u=x*.106/.061;
   const e=Math.min(Math.hypot(u*(y>0?.96:1.08),(y-.38)/.62),Math.hypot(u*1.14,(y+.6)/.4));
   return e<1?-.92+.28*sstep(.45,.65,Math.cos(y*26+Math.abs(u)*2.8)):.24*bump(1,1.44,e)
+ }
+ // Under a T-bar: a shallow, packed trough with the grooves of many pairs of skis in it.
+ if(kind==='tow'){
+  const w=.02*Math.sin(v*TAU),gr=(c,r,d)=>{const t=Math.abs(x-c-w)/r;return t<1?-d*(1-t*t):0};
+  return -.2*(1-ax**4)+gr(-.24,.075,.62)+gr(.2,.075,.66)+gr(-.4,.06,.3)+gr(.37,.06,.34)+gr(.03,.05,.2)+.2*bump(.72,.97,ax)*(.6+.5*loop(4,1.6,6))+.03*loop(7,2,2)
  }
  if(kind==='board')return ax<.76?-.8*(1-(ax/.76)**2)+.035*Math.sin(x*46)+.03*loop(3,1.2,5):.2*bump(.76,.95,ax);
  if(kind==='sled'){
@@ -195,10 +200,10 @@ texelColor.rgb*=mix(vec3(.62,.74,.92),vec3(1.),trkLit);
 diffuseColor*=texelColor;diffuseColor.a*=vTrkA;`;
 const trLayers={};
 for(const [kind,d] of Object.entries(TRK_DEF)){
- const n=MOBILE?d.n>>1:d.n,g=new T.BufferGeometry(),idx=new Uint32Array(n*6);for(let i=0;i<n;i++){const a=i*4;idx.set([a,a+1,a+2,a+1,a+3,a+2],i*6)}
+ const n=MOBILE&&!d.fixed?d.n>>1:d.n,g=new T.BufferGeometry(),idx=new Uint32Array(n*6);for(let i=0;i<n;i++){const a=i*4;idx.set([a,a+1,a+2,a+1,a+3,a+2],i*6)}
  const A=(s,k)=>{const b=new T.BufferAttribute(new Float32Array(n*4*s),s);b.setUsage(T.DynamicDrawUsage);g.setAttribute(k,b);return b};
  const pos=A(3,'position'),nor=A(3,'normal'),uv=A(2,'uv'),seq=A(1,'aSeq'),snw=A(1,'aSnow'),dir=A(3,'aDir');g.setIndex(new T.BufferAttribute(idx,1));g.setDrawRange(0,0);
- const {map,nm}=trkTextures(kind,d.k*(kind.startsWith('deep')||kind==='foot'?1.02:.78)),u={uHead:{value:0},uN:{value:n},uSnow:{value:0},uDeep:{value:0}},str=A(1,'aStr');
+ const {map,nm}=trkTextures(kind,d.k*(kind.startsWith('deep')||kind==='foot'?1.02:.78)),u={uHead:{value:0},uN:{value:d.fixed?1e7:n},uSnow:{value:0},uDeep:{value:0}},str=A(1,'aStr');
  const m=new T.MeshStandardMaterial({map,normalMap:nm,color:0xf3f7ff,roughness:.92,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
  m.defines={...m.defines,TRK_RELIEF:''};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
@@ -288,7 +293,7 @@ function trackStep(key,dist,x,z,yaw,board,skid,brakeYaw,lean=0){
 function trackReset(key){for(const s of['L','R','C'])delete trPrev[key+s];delete trWay[key];delete trAcc[key];delete trDeep[key]}
 // Each frame: upload the segments written since the last frame, advance the fade and the snow clock.
 function trkFrame(dt){if(snowing)trkSnowClock+=dt;
- for(const L of Object.values(trLayers)){L.u.uHead.value=L.head;L.u.uSnow.value=trkSnowClock;L.u.uDeep.value=Look.level>0?TRK_DEPTH[L.kind]:0;
+ for(const L of Object.values(trLayers)){L.u.uHead.value=L.head;L.u.uSnow.value=L.kind==='tow'?0:trkSnowClock;L.u.uDeep.value=Look.level>0?TRK_DEPTH[L.kind]:0;
   if(L.hi>=0){for(const [b,s] of [[L.pos,3],[L.nor,3],[L.uv,2],[L.seq,1],[L.snw,1],[L.str,1],[L.dir,3]]){b.updateRange.offset=L.lo*4*s;b.updateRange.count=(L.hi-L.lo+1)*4*s;b.needsUpdate=true}
    L.g.setDrawRange(0,Math.min(L.head,L.n)*6);L.lo=Infinity;L.hi=-1}}}
 

@@ -3,6 +3,14 @@
 // W walks, Shift runs (on a phone the stick always runs), S steps back, A D turn, Space jumps.
 const FOOT={walk:4.6,run:6.5,back:1.4,jump:3.7};
 const isFoot=()=>gear.board===3,noTimes=()=>gear.board>1;
+// K: out of the bindings and back in again, with whatever was ridden last.
+let lastRide=gear.board===3?0:gear.board;
+function switchFeet(){
+ if(adminFrozen||!['ski','walk'].includes(P.mode)||Lodge.inside())return;
+ if(!isFoot()&&P.v.length()>8){toast('Slow down first · K '+(gear.board===2?'gets you off the snowmobile':'takes your '+(gear.board?'board':'skis')+' off'));return}
+ const board=isFoot()?lastRide:3;if(!isFoot())lastRide=gear.board;
+ applyGear({...gear,board});sfx.land?.(1.2);burst(10,P.p,P.v,.8,.16)
+}
 function stepFoot(h,jump){
  const p=P.p,v=P.v,n=normalAt(p.x,p.z,P.n,.55),deep=(1-groomAt(p.x,p.z))*(1-P.road),hs0=Math.hypot(v.x,v.z),buzz=Lodge.effect;P.snowG=1-deep;
  P.edge=P.tuck=P.brake=P.charge=P.skid=P.skidT=P.latA=0;P.sw=false;

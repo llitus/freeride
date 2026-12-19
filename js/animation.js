@@ -32,10 +32,12 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
  const steps=Math.max(1,Math.ceil(dt*90)),h=dt/steps;
  for(let i=0;i<steps;i++){AN.crV+=((crT-AN.cr)*110-AN.crV*15)*h;AN.cr=clamp(AN.cr+AN.crV*h,-.08,1)}
  if(walking){
-  AN.stride=damp(AN.stride||0,Math.min(1,sp/2.5),15,dt);
-  AN.run=damp(AN.run||0,foot?sstep(2.7,4.6,sp):0,8,dt);
+  AN.stride=damp(AN.stride||0,Math.min(1,sp/1.3),12,dt);
+  AN.run=damp(AN.run||0,foot?sstep(2.6,4.7,sp):0,8,dt);
   const cadence=(1+.035*noise(time*1.43,6)+.026*Math.sin((AN.gait||0)+.57));
-  const rate=foot?(P.back?-1:1)*PI*Math.min(sp/lerp(.72,1.36,AN.run),2.65+.175*sp):Math.min(sp,3)*4.48;
+  const rate=foot?(P.back?-1:1)*PI*Math.min(sp/lerp(lerp(.45,.76,Math.min(1,sp/1.6)),1.36,AN.run),2.65+.175*sp):Math.min(sp,3)*4.48;
+  // Length of a step and the share of the cycle each boot stands on the snow; a standing boot never slides.
+  const step=Math.max(.2,sp*PI/Math.max(.4,Math.abs(rate)));AN.duty=clamp(.43/step,.3,.62);AN.reach=Math.min(.45,step*AN.duty);
   AN.gait=((AN.gait||0)+rate*cadence*dt+TAU)%TAU
  }
  // Gipfelstube: 1 drinking, 2 dancing, 3 cheering with a raised mug (see js/lodge.js).
@@ -55,8 +57,10 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
  if(lift&&gear.board===2&&m!=='lift'){pelv.set(0,.93,-.32);pelQ.setFromEuler(te.set(-.12+.1*AN.tuck,0,-phi*.15,'ZYX'))}
  else if(!lift){const hipY=.13+.86*(1-.5*cr);pelv.set(Math.sin(phi)*hipY*.9+wb*.04,Math.cos(phi)*hipY+tk*.05,-.03-.16*cr+tk*.06-ln*.05);pelQ.setFromEuler(te.set(.12+cr*.34+gw*.2+ln*.25,AN.ctr*.3+wd*.18,-phi*.55+wb*.15,'ZYX'))}
  if(walking){
-  pelv.set((.029*Math.sin(AN.gait-.5)+.011*P.steer)*AN.stride,.929-.039*rn-.45*Math.max(0,cr-.055)+(.019+.021*rn)*Math.cos(2*AN.gait+.35)*AN.stride,0);
-  pelQ.setFromEuler(te.set(.04+.1*rn,.12*Math.sin(AN.gait)*AN.stride,0));
+  // The hips rise over the standing leg when walking and sink into it when running, and turn with the leading leg.
+  const mid=AN.gait-PI/2-PI*(AN.duty||.6),side=Math.cos(mid),bob=Math.cos(2*mid);
+  pelv.set((.028*(1-.45*rn)*side+.011*P.steer)*AN.stride,.932-.03*rn-.45*Math.max(0,cr-.055)+lerp(.014,-.03,rn)*bob*AN.stride,.015*rn);
+  pelQ.setFromEuler(te.set(.04+.1*rn,-.13*Math.sin(AN.gait)*AN.stride,.045*side*AN.stride));
   if(dw>.01){pelv.x+=dw*.085*Math.sin(eb);pelv.y-=dw*(.03+.05*Math.abs(Math.cos(eb)));pelQ.setFromEuler(te.set(.04,dw*.3*Math.sin(eb),dw*.1*Math.sin(eb)))}
  }
  const boarding=gear.board===1,lead=P.sw?-1:1;
@@ -76,10 +80,17 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
   if(lift&&gear.board===2&&m!=='lift'){skP[k].set(s*.38,.5,.02);skQ[k].setFromEuler(te.set(0,0,0,'YXZ'))}
   else if(!lift){const inside=Math.sign(phi)===s?1:0;skP[k].set(s*(.124+spread+.036*Math.abs(phi))+Math.sin(phi)*.07,tk*.52+gw*.06+(air||crashM?0:Math.abs(Math.sin(phi))*.05+inside*Math.abs(phi)*.09),inside*Math.abs(phi)*.12+tk*.1);skQ[k].setFromEuler(te.set(-tk*.12+grabPitch+ln*.15*tk,s*spread*.8,air||crashM?0:-phi*1.12,'YXZ'))}
   if(walking){
-   const stride=s*AN.stride*Math.sin(AN.gait),up=Math.max(0,s*Math.cos(AN.gait))*AN.stride;
-   const fz=(.29+.126*rn)*stride*(1+.04*noise(time*1.43,6))-.035*rn;
-   skP[k].set(s*(.114-.018*rn),(.098+.14*rn)*up+gz*fz+gx*s*.105-(foot?.026:0),fz);
-   skQ[k].setFromEuler(te.set(-.074*stride+.55*rn*up-Math.atan(gz)*(1-.6*up),s*.055,Math.atan(gx)*(1-up),'YXZ'));
+   // One step: heel down, roll over the boot, push off with the toe, then swing the bent leg forward.
+   const duty=AN.duty||.6,reach=AN.reach||.3,u=((AN.gait-PI/2)/TAU+(k?.5:0)+2)%1,off=lerp(.5,.72,rn);let fz,up=0,tilt;
+   if(u<duty){const q=u/duty;fz=lerp(reach,-reach,q);tilt=off*sstep(.58,1,q)-.22*(1-sstep(0,.17,q))}
+   else{
+    const w=(u-duty)/(1-duty),m=-.9*reach*(1-duty)/duty,w2=w*w,w3=w2*w;
+    fz=-reach*(2*w3-3*w2+1)+m*(w3-2*w2+w)+reach*(3*w2-2*w3)+m*(w3-w2);
+    up=Math.sin(PI*Math.pow(w,.8));tilt=off*(1-sstep(.2,.75,w))+.5*rn*Math.sin(PI*Math.min(1,w*1.5))-.22*sstep(.7,1,w)
+   }
+   const st=AN.stride;fz=fz*st-.05*rn;tilt*=st;
+   skP[k].set(s*(.108-.026*rn),((.075+.135*rn)*up)*st+.15*Math.abs(Math.sin(tilt))*(1-.5*up)+gz*fz+gx*s*.105-(foot?.02:0),fz);
+   skQ[k].setFromEuler(te.set(tilt-Math.atan(gz)*(1-.6*up*st),s*.07,Math.atan(gx)*(1-up*st),'YXZ'));
    if(dw>.01){const lift2=Math.max(0,-s*Math.sin(eb));skP[k].y+=dw*.11*lift2;skP[k].x+=s*dw*.05;skP[k].z+=dw*.07*lift2}
   }
   if(boarding){
@@ -116,7 +127,7 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
  const breath=idle?Math.sin(time*1.7)*.025:0,push=P.pushPh<1?Math.sin(P.pushPh*PI):0;
  const rest=foot&&P.snowPause>0?Math.sin(PI*P.snowPause/1.8):0;
  const tPitch0=lift?(gear.board===2&&m!=='lift'?.38:-.08):.18+cr*.7+P.tuck*.28+tk*.38+gw*.3+push*.35+breath+ln*.4+(crashM?Math.sin(time*7)*.3:0),tPitch=walking?.036+.18*rest+.05*AN.stride+.16*rn+clamp(gz,-.1,.5)*.35*AN.stride:air?Math.min(tPitch0,.95):tPitch0;
- torQ.setFromEuler(te.set(tPitch,walking?-.12*Math.sin(AN.gait)*AN.stride:AN.ctr+wd*.55,-phi*.38+wb*.25,'ZYX'));
+ torQ.setFromEuler(te.set(tPitch,walking?(.1+.05*rn)*Math.sin(AN.gait)*AN.stride:AN.ctr+wd*.55,-phi*.38+wb*.25,'ZYX'));
  if(boarding)torQ.multiply(tq1.setFromAxisAngle(UPV,.8*lead));
  if(dw>.01)torQ.multiply(tq1.setFromEuler(te.set(.06*dw*Math.cos(eb*2),-.34*dw*Math.sin(eb),-.12*dw*Math.sin(eb))));
  lumP.set(0,LEN.lum,0).applyQuaternion(pelQ).add(pelv);cheP.set(0,LEN.chest,0).applyQuaternion(torQ).add(lumP);
@@ -151,7 +162,7 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
   if(tow&&gear.board!==2){hx=s*.31;hy=-.025;hz=.32}
   hx+=s*AN.wob*.22*Math.abs(Math.sin(time*10+k));hy+=AN.wob*.16*Math.sin(time*8+k);
   if(boarding&&!lift){hx=s*.63;hy=.02-cr*.2;hz=.15+phi*s*.14}
-  if(walking){const sw=Math.sin(AN.gait-.19)*AN.stride;hx=s*lerp(.27,.233,rn);hy=lerp(-.28,-.06-.1*s*sw,rn);hz=lerp(.046-s*.25*sw,.17-s*.27*sw,rn)}
+  if(walking){const sw=Math.sin(AN.gait-.19)*AN.stride;const fw=-s*sw;hx=s*lerp(.25,.235-.05*fw,rn);hy=lerp(-.27+.03*Math.abs(sw),-.11+.1*fw,rn);hz=lerp(.05+.21*fw,.13+.23*fw,rn)}
   if(dw>.01){const up=.5+.5*s*Math.sin(eb);hx=lerp(hx,s*(.3+.1*up),dw);hy=lerp(hy,.12+.5*up,dw);hz=lerp(hz,.24,dw)}
   if(ew>.01&&s<0&&AN.emK!==2){const q=AN.emK===1?AN.sipW:0,cheer=AN.emK===3?1:0;hx=lerp(hx,lerp(-.17,-.07,q),ew);hy=lerp(hy,cheer?.5+.05*Math.sin(AN.emT*9):lerp(.08,.36,q),ew);hz=lerp(hz,cheer?.3:lerp(.36,.25,q),ew)}
   if(rest){hx=lerp(hx,s*.126,rest);hy=lerp(hy,-.34,rest);hz=lerp(hz,.155,rest)}
@@ -165,7 +176,7 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
    const need=Math.sqrt(Math.max(0,.255**2-dy*dy-dz*dz));
    if(need>0&&s*(hand.x-kneePos.x)<need)hand.x=kneePos.x+s*need
   }
-  ahint.set(s*(.75+ain*.4),-.4,-.6).applyQuaternion(torQ);ik2(shw,hand,LEN.ua,LEN.fa,ahint,elb,endP);
+  ahint.set(s*(walking&&dw<.01?.22:.75+ain*.4),-.4,walking&&dw<.01?-.9:-.6).applyQuaternion(torQ);ik2(shw,hand,LEN.ua,LEN.fa,ahint,elb,endP);
   tmpA.subVectors(elb,shw).normalize();tmpB.copy(ahint).addScaledVector(tmpA,-ahint.dot(tmpA));setBone(BI.ua[k],shw,elb,tmpB,BONES);
   tmpA.subVectors(endP,elb).normalize();tmpB.copy(ahint).addScaledVector(tmpA,-ahint.dot(tmpA));setBone(BI.fa[k],elb,endP,tmpB,BONES);
   tmpA.subVectors(endP,elb).normalize();const gp0=tv4.copy(endP).addScaledVector(tmpA,.075);

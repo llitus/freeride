@@ -4,7 +4,7 @@ const KEYMAP=[
  ['Riding',[['W','Push · start'],['S','Brake'],['A D','Steer'],['Space','Hold to charge, release to jump'],['X','Back to the run'],['R','Restart'],['P','Pause']]],
  ['In the air',[['A D','Spin'],['W S','Front · back flip'],['Space','Mute grab'],['Q','Tail grab'],['F','Safety grab'],['Shift','Japan grab'],['','Grabs work with every spin and flip. Let go before landing.']]],
  ['Menus',[['M','Map · runs, lifts, maps'],['G','Game mode'],['I','Gear'],['O','Change outfit'],['L','Leaderboards'],['N','Settings'],['','Camera distance, volume, weather, time of day, language, touch controls, building and your password.'],['0','Après-Ski · Gipfelstube']]],
- ['On foot',[['W','Walk'],['Shift','Run'],['S','Step back'],['8 ×2','Snow break · 100,000 Steez fine'],['A D','Turn'],['Space','Jump'],['','Pick it under Gear (I). Lifts and the Gipfelstube work on foot too.']]],
+ ['On foot',[['W','Walk'],['Shift','Run'],['S','Step back'],['8 ×2','Snow break · 100,000 Steez fine'],['A D','Turn'],['Space','Jump'],['K','Skis off · skis on'],['','Also under Gear (I). Lifts and the Gipfelstube work on foot too.']]],
  ['Live & view',[['T','Chat'],['Z','Riders · 1–9 teleport'],['Y','Spectate · Y next'],['V','Camera'],['H','This help']]]
 ];
 const HELPTEXT=[
@@ -108,6 +108,7 @@ function uiKey(c){
  else if(c==='KeyP'){releaseAll();paused=true;$('pause').style.display='flex';return}
  if(c==='KeyX'){if(buildOpen)closeBuild();else returnToSnow();return}
  if(buildOpen&&BK[c]){build(BK[c]);return}
+ if(c==='KeyK'){switchFeet();return}
  if(c==='KeyV'){camSnap=true;camMode=(camMode+1)%4;store.set('fs3d_cam',camMode);cs.triOK=false;toast(P.mode==='lift'?['Uphill view','Side view','Downhill view','Ride along'][camMode]:['Chase','Low','Panorama','First person'][camMode])}
 }
 function keyCode(e){
@@ -141,7 +142,7 @@ addEventListener('keydown',e=>{
   if(!e.repeat||(mapOn()&&['KeyI','KeyJ','KeyK','KeyL','KeyW','KeyS'].includes(raw))||(picker==='settings'&&(['KeyW','KeyS'].includes(raw)||Settings.slider()&&['KeyA','KeyD'].includes(raw))))uiKey(raw);return
  }
  if(e.repeat)return;
- const c=actions[raw]||raw;
+ const c=Lodge.inside()?raw:actions[raw]||raw;
  if(!K[c])KP[c]=1;K[c]=1;uiKey(c);if(c==='KeyW'||c==='ArrowUp')depart()
 });
 addEventListener('keyup',e=>{const raw=keyCode(e),c=actions[raw]||raw;if(K[c])KR[c]=1;K[c]=0;K[raw]=0});

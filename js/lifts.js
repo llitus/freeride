@@ -176,7 +176,7 @@ function buildArrows(){
  arrowMesh.frustumCulled=false;scene.add(arrowMesh)
 }
 function liftLights(t,dt){
- for(const w of liftWheels)if((w.x-cam.position.x)**2+(w.z-cam.position.z)**2<9e4)w.wheel.rotation.y+=dt*w.dir;
+ for(const w of liftWheels)if((w.x-cam.position.x)**2+(w.z-cam.position.z)**2<9e4)w.wheel.rotation.y+=dt*LiftClock.boost*w.dir;
  if(!arrowMesh)return;
  liftArrows.forEach(([,,,k],i)=>{const u=((t*1.5+k/6)%1+1)%1,b=Math.max(0,1-u*2.4);arrowMesh.setColorAt(i,arrowCol.copy(ARROW_A).multiplyScalar(.72).lerp(ARROW_B,b))});
  arrowMesh.instanceColor.needsUpdate=true
@@ -264,6 +264,11 @@ function linkLifts(){
  for(const L of LIFTDATA)if(L.mate)L.down.next=L.mate.arrive
 }
 // One closed loop per cable, sampled in equal time steps: every vehicle just looks up where it is now.
+// All lifts run on one clock. Fast-forward (Space on a ride) speeds up the clock, so every chair, cabin and T-bar keeps its distance.
+const LiftClock={t:0,boost:1,ridden:0,
+ // While riding: returns the time the lift moves on in dt seconds.
+ ride(dt){this.boost=damp(this.boost,K.Space?8:1,6,dt);const d=dt*this.boost;this.ridden+=d;return d},
+ frame(dt){if(P.mode!=='lift')this.boost=damp(this.boost,1,4,dt);this.t+=this.ridden||dt*this.boost;this.ridden=0;return this.t}};
 const liftTracks=[],TRACK_DT=.12;
 function buildTrack(parts,kind){
  const speed=LIFT_SPEED[kind],X=[],Z=[],Y=[],W=[];let t=0,next=0;
@@ -302,6 +307,12 @@ function genLifts(){
   if(L.link)scene.add(new T.Mesh(ropeGeo(L.link.pts.filter((p,i)=>i%2===0).map(p=>new V3(p.x,L.arrive.towers[0].y,p.z)),.032),cableMat));
   L.load={x:L.ax+L.dx*4-L.px*8,z:L.az+L.dz*4-L.pz*8}});
  Stations.build()
+}
+// The beaten track under the T-bars: hundreds of skis have passed here. New tracks of riders come on top.
+function layTowRuts(){
+ for(const L of LIFTDATA)if(L.kind==='tow'){const key='tow'+L.name;
+  for(let s=3.5;s<L.len-5;s+=1.15)trkSeg(key,'tow',L.ax+L.dx*s-L.px*2.5,L.az+L.dz*s-L.pz*2.5,1.36+.1*noise(s*.07,3),Math.min(1,(s-3.5)/6,(L.len-5-s)/8));
+  delete trPrev[key]}
 }
 function updateChairs(t){
  const m=new T.Matrix4(),q=new T.Quaternion(),cx=cam.position.x,cz=cam.position.z,riding=P.mode==='lift';

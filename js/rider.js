@@ -426,16 +426,16 @@ for(let k=0;k<2;k++){
  const gaiter=part(new T.CylinderGeometry(.087,.071,1,16),(_x,y)=>y<-.24?'boot':'gaiter',BODY);
  skel.add(gaiter);bootGaiters.push(gaiter)
 }
-const nearBoard=new T.Group();nearBoard.add(topPlate.clone(),...bindings.map(b=>{const m=b.clone();m.children.splice(1);return m}));nearScene.add(nearBoard);
+const nearBoard=new T.Group();nearBoard.add(topPlate.clone(),...bindings.map(b=>b.clone()));nearScene.add(nearBoard);
 // The sled stays at the station during a chairlift or gondola ride; walkers never have skis on.
 function bootsOnly(sk,on){
  for(const group of sk.ski)for(const m of group.children)if(!m.userData.boot)m.visible=!on
 }
-let bootDisplay=false;
 function showEquipment(){
  const cab=P.mode==='lift'&&P.lift?.kind==='cabin';
  const standing=cab||gear.board===3||gear.board===2;
- if(bootDisplay!==standing){bootsOnly(SK,standing);bootDisplay=standing}
+ // Set every time: the outfit photos put skis on and off in between, a remembered state went wrong there.
+ bootsOnly(SK,standing);
  deck.visible=nearBoard.visible=gear.board===1&&!cab;bootGaiters.forEach(m=>m.visible=gear.board===1&&!cab);if(typeof showSled==="function")showSled();
  for(let i=0;i<2;i++){SK.ski[i].visible=SK.cuff[i].visible=!gear.board||standing;blades[i].visible=!gear.board}
  for(const m of SK.pole)m.visible=!gear.board&&!cab
@@ -493,6 +493,33 @@ for(const side of [-1,1]){
  const strap=new T.CatmullRomCurve3([new V3(0,.06,-.02),new V3(side*.058,.048,.014),new V3(side*.086,.008,.075),new V3(side*.055,-.075,.07),new V3(0,-.064,-.02)]);
  closePart(pole,new T.TubeGeometry(strap,22,.006,6,false),'#182330');
 }
+// Shins and knees above the snowboard boots, seen from the rider's own eyes.
+const povLegs=[0,1].map(()=>{
+ const g=new T.Group(),shin=closePart(g,new T.CylinderGeometry(.076,.07,1,18,1,true),'pants'),knee=closePart(g,new T.SphereGeometry(.08,18,12),'knee'),thigh=closePart(g,new T.CylinderGeometry(.1,.078,1,18,1,true),'pants');
+ nearScene.add(g);return {g,shin,knee,thigh}
+});
+const povA=new V3(),povK=new V3(),povH=new V3(),povD=new V3(),povQ=new T.Quaternion();
+function povTube(m,a,b){povD.subVectors(b,a);const l=povD.length();m.position.copy(a).addScaledVector(povD,.5);m.quaternion.setFromUnitVectors(UPV,povD.multiplyScalar(1/l));m.scale.set(1,l,1)}
+// First person on the snowboard: the same stance as in third person. The board points along the ride (or across it while
+// braking), the boots stand across the board, the leading hand reaches ahead and the other one stays behind the body.
+function povBoard(bob,fold,square,rail,turn){
+ const lead=P.sw?-1:1,rel=P.mode==='grind'?AN.slide+(P.sw?PI:0):clamp(wrapA(P.yaw-cs.yaw),-.5,.5)+(P.mode==='air'?0:AN.brakeYaw),across=Math.max(square,Math.abs(Math.sin(rail)));
+ nearBoard.position.set(-.03*lead-turn*.07,-.9+.2*across+bob+.07*fold,-.95-.14*across);
+ nearBoard.quaternion.setFromAxisAngle(XAX,.25-.19*across).multiply(povQ.setFromAxisAngle(UPV,PI+rel)).multiply(deck.quaternion);
+ for(let k=0;k<2;k++){
+  const leg=povLegs[k],b=bindings[k];
+  povA.set(0,.25,-.07).applyQuaternion(b.quaternion).add(b.position).applyQuaternion(nearBoard.quaternion).add(nearBoard.position);
+  povH.set(.1*Math.sign(povA.x||1)*across-.1*lead*(1-across),-.92+bob,-.3);povD.set(0,0,1).applyQuaternion(b.quaternion).applyQuaternion(nearBoard.quaternion);
+  povK.copy(povA).lerp(povH,.5).addScaledVector(povD,.13);povK.y+=.03;
+  povTube(leg.shin,povA,povK);leg.knee.position.copy(povK);povTube(leg.thigh,povK,povH)
+ }
+ for(const {hand,side} of povHands){
+  const front=side===lead,reach=AN.grabW;
+  hand.visible=front||across>.25||reach>.2;
+  if(front){hand.position.set(side*(.36+.05*across)-.05*turn,-.37+bob*.6+.05*side*turn+.05*fold-.06*P.tuck,-1.02-.04*Math.sin(time*5)*clamp(P.v.length()/32,0,1));hand.rotation.set(.16,side*.5,-side*.52+turn*.25,'YXZ')}
+  else{hand.position.set(side*nearCam.aspect*.47,-.78+.3*Math.max(across,reach)+bob*.5,-.9);hand.rotation.set(.12,side*.5,-side*.75,'YXZ')}
+ }
+}
 function renderSkis(){
  if(camMode!==3||spec||P.mode==='lift'&&P.lift.kind!=='tow'||P.mode==='crash')return;
  nearCam.aspect=cam.aspect;nearCam.updateProjectionMatrix();
@@ -502,8 +529,7 @@ function renderSkis(){
  const brake=air?0:AN.brakeYaw,turn=clamp(edge*.51+lean*.49,-1,1),fold=AN.tuck;
  const square=Math.abs(Math.sin(brake)),rail=P.mode==='grind'?AN.slide:0;
  nearBoard.visible=gear.board===1;
- nearBoard.position.set(.03-turn*.083,-.64+bob+.064*fold-.047*square,-.49-.55*square-.2*Math.abs(rail));
- nearBoard.rotation.set(.025-.12*fold+AN.land*.074,PI+.115*(1-square)+turn*.235+brake+rail,turn*.38+brake*.145,'YXZ');
+ for(const l of povLegs)l.g.visible=gear.board===1;
  blades.forEach((ski,i)=>{
   const sign=i?1:-1,inside=Math.max(0,sign*turn),push=P.pushPh<1?Math.sin(PI*P.pushPh):0;
   ski.visible=!gear.board;
@@ -523,9 +549,9 @@ function renderSkis(){
    hand.position.set(side*(nearCam.aspect*.432-.113*jog),-.57+.173*jog+.077*push+bob,-.91-.17*push);
    hand.rotation.set(-.31+.3*push,side*.41,-side*.54)
   }
-  if(gear.board===1){hand.position.y+=side*.119*lean+.05*fold;hand.rotation.y=side*.63}
   pole.rotation.set(.28+plant*.62,-side*.1,side*.31+turn*.16);
  }
+ if(gear.board===1)povBoard(bob,fold,square,rail,turn);
  // With picture effects on, the depth of the world is still needed afterwards: skis and hands get the nearest slice instead.
  const g=Look.on?renderer.getContext():null;
  renderer.autoClear=false;try{if(g)g.depthRange(0,.004);else renderer.clearDepth();renderer.render(nearScene,nearCam)}finally{renderer.autoClear=true;if(g)g.depthRange(0,1)}
