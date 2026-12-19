@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.21','version');
+test(VERSION==='1.8.22','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -53,7 +53,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  test(Gloss.copy(sledModel.body).onBeforeCompile===sledModel.body.onBeforeCompile,'paint keeps its finish on other riders');
  test(sledModel.skids.length===2&&[sledModel.bars,sledModel.tread,sledModel.screen,sledModel.glow].every(Boolean),'snowmobile parts');
 }
-{ // Land without seams, calm runs (1.8.21).
+{ // Land without seams, calm runs (1.8.22).
  test(HG.every(Number.isFinite),'ground is finite');
  // Places where older versions left a step of 4 to 7 m across a few metres.
  const jump=(x,z,dx,dz)=>{let m=0;for(let d=-12;d<12;d+=1.5){const s=[0,4,8].map(q=>gridH(x+dx*(d+q),z+dz*(d+q)));m=Math.max(m,Math.abs(s[0]+s[2]-2*s[1]))}return m};
@@ -64,7 +64,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  for(const p of runs)for(const s of p.swells){const c=pisteAt(p,s),f=FEATS.find(q=>q.kind==='roller'&&Math.hypot(q.cx-c.x,q.cz-c.z)<2),fn=f.fn,a=pass(p,s);f.fn=()=>0;const b=pass(p,s);f.fn=fn;if(a.fall>b.fall)falls++;high=Math.max(high,(a.air-b.air)/60)}
  gear.board=b0;test(!falls&&high<.7,'swells ride clean, extra flight '+high.toFixed(2)+' s')
 }
-{ // Under the skis (1.8.21): powder gives way, runs and streets do not; two skis always leave two separate tracks.
+{ // Under the skis (1.8.22): powder gives way, runs and streets do not; two skis always leave two separate tracks.
  const spot=PISTES.filter(p=>!p.natural).flatMap(p=>[40,80,120].map(s=>pisteAt(p,Math.min(s,p.L*.5)))).filter(a=>groomAt(a.x,a.z)>.9);
  test(spot.length>40&&spot.every(a=>Powder.depth(a.x,a.z)<.1&&Powder.stone(a.x,a.z)<.1),'runs are firm and free of rock');
  const s=streetLines.filter(q=>q.w>5),on=s.filter(q=>Powder.road((q.a[0]+q.b[0])/2,(q.a[1]+q.b[1])/2,0)>.03).length;test(on/s.length>.97,'skis and boots stand on the street');
@@ -77,7 +77,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  const a=pisteAt(PISTES[0],60),y=Math.atan2(a.dx,a.dz),firm=ride(a.x,a.z,y,14,['KeyD'],1.2),brake=ride(a.x,a.z,y,14,['KeyS'],1);test(firm.hi<.08&&!firm.merged&&!brake.merged,'two ski tracks on the run, no sinking in');
  gear.board=keepG;trackReset('me');teleport(a.x,a.z,y)
 }
-{ // The village since 1.8.21: one closed place, every house level on the ground, nobody in anybody's way.
+{ // The village since 1.8.22: one closed place, every house level on the ground, nobody in anybody's way.
  const H=vilPlan().homes,fall=H.map(h=>{const [lo,hi]=vilGround(h.x,h.z,h.w,h.d,h.rot);return hi-lo}),next=H.map(h=>Math.min(...H.filter(q=>q!==h).map(q=>Math.hypot(q.x-h.x,q.z-h.z))));
  test(H.length>38&&Math.max(...fall)<1,'houses on level ground, worst '+Math.max(...fall).toFixed(2)+' m');
  test(Math.max(...next)<34&&Math.min(...next)>16,'no lonely house, none too close: '+Math.min(...next).toFixed(0)+' to '+Math.max(...next).toFixed(0)+' m');
@@ -89,6 +89,19 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
   for(const q of b)ok=ok&&q[0]<g(0,q[3])-.2;const last=b[b.length-1];ok=ok&&last[1]-g(0,last[3])<.32}
  test(ok,'stairs reach the ground on every slope');
  const fall=HUTS.map(([x,z,w,d,h,r])=>{const [lo,hi]=vilGround(x,z,w,d,r);return hi-lo});test(HUTS.every(h=>solidNear(h[0],h[1],0))&&Math.max(...fall)<(MOBILE?4:3.2),'mountain huts on gentle ground '+fall.map(v=>v.toFixed(1)))
+}
+{ // Grabs: hips and skis keep their distance in every trick, also while spinning and flipping.
+ const keep={mode:P.mode,y:P.p.y},up=new V3();let gap=9;applyGear({...gear,board:0});P.mode='air';P.ollie=true;P.airT=.5;P.maxAlt=3;P.toGround=9;
+ for(const g of [-1,0,1,2,3])for(const [a,b] of [[0,0],[7,0],[0,5.5],[0,-5.5],[7,5.5]]){P.grab=g;P.spinV=a;P.flipV=b;for(let i=0;i<40;i++){poseSkier(1/60);for(const s of SK.ski)gap=Math.min(gap,up.set(0,1,0).applyQuaternion(s.quaternion).dot(new V3().subVectors(BONES[0].position,s.position)))}}
+ resetAir();P.mode='ski';for(let i=0;i<60;i++)poseSkier(1/60);test(gap>SEAT_GAP-.03,'skis never reach the seat, closest '+gap.toFixed(2)+' m')
+}
+{ // A ride up: every other vehicle stays in sight, also those passing on the other cable.
+ let ok=true,met=0;for(const L of [LIFTDATA.find(l=>l.kind==='cabin'),LIFTDATA.find(l=>l.kind==='chair')]){
+  boardLift(L);for(let i=0;i<60*70&&P.mode==='lift'&&P.liftS<L.len*.8;i++){simulate(1/60);const t=LiftClock.frame(1/60);cam.position.copy(P.p);updateChairs(t);const f=fleet[L.kind];let want=0;
+   for(const R of liftTracks)if(R.kind===L.kind)for(let c=0;c<R.count;c++){const n=R.X.length,at=((t/R.period+c/R.count)%1)*n,a=Math.min(n-1,at|0),b=(a+1)%n,x=lerp(R.X[a],R.X[b],at-a),z=lerp(R.Z[a],R.Z[b],at-a),d=(x-P.p.x)**2+(z-P.p.z)**2;if(d<=(MOBILE?850:1550)**2)want++;if(d<30&&!(rideSlot&&rideSlot.R===R&&rideSlot.c===c))met++}
+   if(f.count+f.farCount!==want-1)ok=false}
+  teleport(P.p.x,P.p.z)}
+ test(ok&&met>20,'passing vehicles stay in sight, '+met+' frames side by side')
 }
 { // Houses: every pane knows its place on the glass, lamps light the snow only in the dark, nothing new stands on a run.
  let glass=0,bad=0;scene.traverse(o=>{if(o.isMesh&&o.material===WINMAT){glass++;const w=o.geometry.attributes.aWin;if(!w||w.count!==o.geometry.attributes.position.count||!w.array.every(Number.isFinite))bad++}});

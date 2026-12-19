@@ -59,8 +59,8 @@ const Tunnels=(()=>{
  }
  const box=(p,s0,count)=>{let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;for(let i=0;i<=count;i++){const n=s0+i;x0=Math.min(x0,p.X[n]);x1=Math.max(x1,p.X[n]);z0=Math.min(z0,p.Z[n]);z1=Math.max(z1,p.Z[n])}return [x0-40,x1+40,z0-40,z1+40]};
  // ---------- the four tunnels of the Kristallpass ----------
- // Outside they still lie in old glacier ice: deep blue with pale veins and cracks, snow on top. Inside (since 1.8.18) each is
- // a modern road tunnel: a lining of concrete segments, enamelled panels along the wall, lines of light and a ceiling of its own.
+ // Outside they still lie in old glacier ice: deep blue with pale veins and cracks, snow on top. Inside (since 1.8.22) each is
+ // a ski passage of the resort: timber walls on a stone base, concrete rings above, lines of light and a ceiling of its own.
  const iceMat=()=>{const m=new T.MeshStandardMaterial({roughness:.3});
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,{noiseTex:{value:NOISETEX},uBounce:Houses.U.uBounce});
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aPos;varying vec2 vIce;varying float vUp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvIce=aPos;vUp=normal.y;');
@@ -101,11 +101,13 @@ const Tunnels=(()=>{
   // Ceiling: slats running with the road, a dark gap between them and a trim at the edge.
   float roof=uArc.y*.5-w;if(roof<uRoof){float t=fract(v/.34),gap=smoothstep(.0,.06,t)*(1.-smoothstep(.66,.74,t));float plank=vn2(vec2(floor(v/.34)*3.1,floor(u/4.5+floor(v/.34)*.37)*2.3));
    vec3 slat=uSlat*(.78+.44*plank)*(.88+.24*vn2(vec2(u*.6,v*9.)));col=mix(vec3(.012),slat,mix(.62,gap,near));inRough=.55;if(uRoof-roof<.22)col=vec3(.07,.075,.085);joint=0.;}
-  // Enamelled panels along the wall, a plinth below, a coloured band and a line of light on top.
+  // Larch boards along the wall on a low stone base, a coloured band and a line of light on top (since 1.8.22).
   float line=0.;
-  if(h<${PANEL.toFixed(2)}){vec2 p=vec2(u/3.,(h-.42)/1.31),pf=fract(p),pe=min(pf,1.-pf)*vec2(3.,1.31);float pj=1.-smoothstep(.008+px*.4,.022+px,min(pe.x,pe.y));
-   col=uPanel*(.93+.1*vn2(floor(p)*2.3+.5))*(1.-.6*pj);inRough=.26;joint=pj;col*=1.-.18*smoothstep(1.2,.3,h)*(.5+.8*n2);
-   if(h<.42){col=vec3(.045,.05,.058);inRough=.7;}}
+  if(h<${PANEL.toFixed(2)}){float b=(h-.5)/.275,row=floor(b),t=fract(b),cu=u/6.4+fract(row*.37+.11),cell2=floor(cu),ce=min(fract(cu),1.-fract(cu))*6.4;
+   float pj=1.-min(smoothstep(.015+px,.05+px*3.,min(t,1.-t)),smoothstep(.006+px*.5,.014+px*1.5,ce)),one=vn2(vec2(row*3.7+1.3,cell2*5.1+row));
+   float grain=vn2(vec2(u*.7+one*31.,h*34.))*.6+vn2(vec2(u*2.3+one*17.,h*90.))*.4;
+   col=uPanel*(.74+.42*one)*mix(1.,.78+.44*grain,near)*(1.-.62*pj*mix(.45,1.,near));inRough=.72;joint=pj;col*=1.-.2*smoothstep(1.5,.4,h)*(.5+.8*n2);
+   if(h<.5){vec2 q=vec2(u/.9+.5*mod(floor(h/.27),2.),h/.27),sf=fract(q),se=min(sf,1.-sf)*vec2(.9,.27);col=mix(vec3(.13,.125,.12),vec3(.3,.29,.275),vn2(floor(q)*2.1+.5)*.7+n3*.3)*(1.-.6*(1.-smoothstep(.01,.03+px,min(se.x,se.y))));inRough=.9;}}
   else if(h<${(PANEL+.3).toFixed(2)}){col=uAccent;inRough=.35;}
   else if(h<${(PANEL+.42).toFixed(2)}){col=vec3(.9);line=1.;}
   // Light of the strip washes up the concrete and down the panels, the ceiling lines light everything else.
@@ -124,11 +126,11 @@ const Tunnels=(()=>{
   m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nfloat inDay=.1;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*(.5+.16*(inverseTransformDirection(normal,viewMatrix)).y);').replace('#include <lights_fragment_end>',INDOOR)};
   m.customProgramCacheKey=()=>'tunnel-fit'+!!map;return m};
  const GALLERIES=[ // where along the run, length, and the look of each
-  {at:.045,len:123,accent:'#12a5cf',panel:'#dfe5e6',slat:'#9a6a3f',roof:8.2,art:'ridge'},
-  {at:.255,len:109,accent:'#1f9d63',panel:'#d3dcd5',slat:'#3d464c',roof:10.5,art:'forest'},
-  {at:.493,len:135,accent:'#6f58c9',panel:'#e2e0e8',slat:'#a7afb6',roof:6.4,art:'stars'},
+  {at:.045,len:123,accent:'#12a5cf',panel:'#b98a58',slat:'#9a6a3f',roof:8.2,art:'ridge'},
+  {at:.255,len:109,accent:'#1f9d63',panel:'#8f6a45',slat:'#3d464c',roof:10.5,art:'forest'},
+  {at:.493,len:135,accent:'#6f58c9',panel:'#a89c8c',slat:'#a7afb6',roof:6.4,art:'stars'},
   // Moved 105 m down the run in 1.8.18: the Ostbahn used to cross right through it.
-  {at:.8532,len:101,accent:'#ef8220',panel:'#e8e2d8',slat:'#8f5638',roof:9.2,art:'contour'}];
+  {at:.8532,len:101,accent:'#ef8220',panel:'#c08a4e',slat:'#8f5638',roof:9.2,art:'contour'}];
  // Mural behind each entrance: the number, the name and a motif of its own.
  function mural(k,look,len,alt){
   const c=document.createElement('canvas'),W=MOBILE?1024:2048,H=W/8;c.width=W;c.height=H;const x=c.getContext('2d'),t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;
@@ -139,20 +141,9 @@ const Tunnels=(()=>{
    if(look.art==='stars'){const P=[];for(let q=0;q<46;q++){P.push([720+1300*r(q),18+220*r(q+60),2+6*r(q+120)**2])}P.forEach(([a,b,s],i)=>{x.globalAlpha=.9;x.beginPath();x.arc(a,b,s,0,TAU);x.fill();const o=P.slice(i+1).sort((m,n)=>Math.hypot(m[0]-a,m[1]-b)-Math.hypot(n[0]-a,n[1]-b))[0];if(o&&i%3){x.globalAlpha=.4;x.beginPath();x.moveTo(a,b);x.lineTo(o[0],o[1]);x.stroke()}})}
    if(look.art==='contour')for(let q=0;q<17;q++){x.globalAlpha=q%4?.4:.9;x.lineWidth=q%4?2.5:5;x.beginPath();for(let a=700;a<=2048;a+=12){const y=-70+q*25+74*noise(a*.0035+3,q*.05)+26*noise(a*.011,q*.09+5);a===700?x.moveTo(a,y):x.lineTo(a,y)}x.stroke()}
    x.globalAlpha=1;x.textAlign='left';x.textBaseline='alphabetic';x.font='800 270px "Barlow Condensed",Arial,sans-serif';x.fillText(k+1,24,226);const n=x.measureText(k+1).width;
-   x.fillStyle='#1f272e';x.font='700 98px "Barlow Condensed",Arial,sans-serif';x.fillText('Kristallpass',54+n,124,440);x.font='500 42px Barlow,Arial,sans-serif';x.fillText('Tunnel '+(k+1)+' of 4, '+len+' m',56+n,182,440);x.fillText(alt+' m above sea level',56+n,230,440);t.needsUpdate=true};
+   x.fillStyle='#fff4e2';x.font='700 98px "Barlow Condensed",Arial,sans-serif';x.fillText('Kristallpass',54+n,124,440);x.font='500 42px Barlow,Arial,sans-serif';x.fillText('Tunnel '+(k+1)+' of 4, '+len+' m',56+n,182,440);x.fillText(alt+' m above sea level',56+n,230,440);t.needsUpdate=true};
   draw();try{Promise.all(['700 60px "Barlow Condensed"','800 60px "Barlow Condensed"','500 40px Barlow'].map(f=>document.fonts?.load?.(f))).then(draw).catch(()=>{})}catch(e){}
   return t
- }
- // Green signs with the way to both portals, and the emergency call boxes.
- function signs(rows){
-  const c=document.createElement('canvas');c.width=512;c.height=1024;const x=c.getContext('2d'),t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;
-  const draw=()=>rows.forEach(([a,b],i)=>{const y=i*64;x.fillStyle='#067a45';x.fillRect(0,y,512,64);x.strokeStyle=x.fillStyle='#f4fff8';x.lineWidth=5;
-   // Running figure in the middle, arrows and metres to either side.
-   x.beginPath();x.arc(262,y+13,6,0,TAU);x.fill();x.beginPath();x.moveTo(258,y+22);x.lineTo(252,y+38);x.lineTo(264,y+47);x.lineTo(258,y+59);x.moveTo(252,y+38);x.lineTo(240,y+46);x.lineTo(230,y+45);x.moveTo(242,y+31);x.lineTo(250,y+23);x.lineTo(261,y+24);x.lineTo(270,y+32);x.stroke();
-   for(const d of [-1,1]){const m=256+d*215;x.beginPath();x.moveTo(m+d*24,y+32);x.lineTo(m-d*4,y+12);x.lineTo(m-d*4,y+24);x.lineTo(m-d*30,y+24);x.lineTo(m-d*30,y+40);x.lineTo(m-d*4,y+40);x.lineTo(m-d*4,y+52);x.fill()}
-   x.font='700 44px "Barlow Condensed",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(a+' m',126,y+34);x.fillText(b+' m',386,y+34)});
-  const sos=()=>{x.fillStyle='#e8590c';x.fillRect(0,832,512,192);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font='800 150px "Barlow Condensed",Arial,sans-serif';x.fillText('SOS',256,936);t.needsUpdate=true};
-  draw();sos();return t
  }
  // A ring that follows the arch at run point i: from r0 to r1 metres inside the wall line, from o0 to o1 along the run.
  function hoop(V,I,at,g0,A,i,r0,r1,o0,o1){const K=FINE?44:18;
@@ -162,7 +153,7 @@ const Tunnels=(()=>{
  function hoops(V,I,color){const rg=new T.BufferGeometry();rg.setAttribute('position',new T.Float32BufferAttribute(V,3));rg.setIndex(I);const g=rg.toNonIndexed();g.computeVertexNormals();const c=lin(color);paint(g,()=>c);return g}
  function glacier(){
   const p=PISTES[16],mat=iceMat(),A=ARCH,fit=fitMat(),lamps=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}),B=new T.BoxGeometry();fit.side=T.DoubleSide;
-  const L=arc(A,400)[400][2],fine=arc(A,400),rows=[];let ad=0;const signList=[];
+  const L=arc(A,400)[400][2],fine=arc(A,400);let ad=0;
   GALLERIES.forEach((look,sec)=>{
    const count=Math.floor(look.len/3),s0=Math.round(look.at*p.n),at=frame(p,s0),len=count*p.ds;
    TUNNELS.push({p,s0,count,bb:box(p,s0,count)});
@@ -188,27 +179,19 @@ const Tunnels=(()=>{
    const archAt=(i,s,w)=>{const [c,q]=fine[Math.round(w/L*400)];return basis(i,k=>at(k,s*A.R*c,ground(k)+A.Y0+A.H*q),c/A.R,q/A.H,s)};
    const steel=[],light=[],add=(M,c,x,y,z,a,b,d)=>steel.push([B,c,M.clone().multiply(M4(x,y,z,a,b,d))]);
    for(let i=0;i<count;i++)for(const s of [1,-1]){
-    // Lamp in its housing, cable tray above, guard rail in front of the panels.
+    // Lamp in its housing.
     const M=archAt(i+.5,s,LINE);add(M,'#59636c',0,0,.12,2.8,.62,.2);light.push([B,'#fff4e0',M.clone().multiply(M4(0,0,.26,2.62,.44,.16))]);
-    const q=archAt(i+.5,s,LINE+1.5);add(q,'#4d565e',0,0,.16,q.span,.42,.07);if(i%2)add(q,'#20262c',0,0,.06,.1,.5,.2);
-    const r=wallAt(i+.5,s,.95);add(r,'#c3cbd2',0,.1,.3,r.span,.13,.06);add(r,'#9ba5ae',0,-.06,.27,r.span,.12,.05);if(i%2)add(r,'#59636c',-1.4,-.2,.16,.12,.75,.24)
    }
    // Dark steel collar with a line of light at both portals.
    {const V=[],I=[],V2=[],I2=[];for(const [i,d] of [[0,-1],[count,1]]){hoop(V,I,at,ground(i),A,i,-.9,.1,d*1.5,-d*.9);hoop(V2,I2,at,ground(i),A,i,.06,.14,-d*.35,-d*.6)}
     const c=new T.Mesh(hoops(V,I,'#39424a'),fit);c.castShadow=false;scene.add(c);const acc=lin(look.accent).multiplyScalar(1.3);const lg=hoops(V2,I2,'#ffffff');paint(lg,()=>acc);scene.add(new T.Mesh(lg,lamps))}
-   // Jet fans in pairs below the crown.
-   const tube=new T.CylinderGeometry(.62,.62,3.1,FINE?20:10,1,true).rotateX(PI/2),lip=new T.CylinderGeometry(.74,.64,.4,FINE?20:10,1,true).rotateX(PI/2),hub=new T.CylinderGeometry(.6,.6,.02,FINE?20:10).rotateX(PI/2);
    const square=i=>{const d=at(i,0,0,1),o=at(i,0,0);return Math.atan2(d[0]-o[0],d[2]-o[2])};
-   for(let i=4;i<count-2;i+=12)for(const s of [1,-1]){const M=archAt(i,s,L/2-1.7).multiply(M4(0,0,1.25,1,1,1,PI/2));steel.push([tube,'#b9c2c9',M],[hub,'#14181c',M.clone().multiply(M4(0,0,.9))],[hub,'#14181c',M.clone().multiply(M4(0,0,-.9))]);for(const d of [1,-1])steel.push([lip,'#8b959d',M.clone().multiply(M4(0,0,d*1.7,1,1,d))]);for(const d of [1,-1])steel.push([B,'#4d565e',M.clone().multiply(M4(-.9,0,d*1,.7,.1,.14))])}
    // Light boxes across the road, readable from both sides, and large ones on the walls between them.
    const print=(k,M,w,h)=>{const m=new T.Mesh(Sponsors.face(w,h),Sponsors.mat(k));m.applyMatrix4(M);scene.add(m)};
    for(let i=10;i<count-5;i+=12){const M=M4(...at(i,0,ground(i)+13.1),1,1,1,square(i)+PI),k=ad++%Sponsors.LIST.length;
     steel.push(...Sponsors.frame(M,13.2,3.3,.4,true));for(const s of [1,-1])for(const u of [5.6,2])steel.push([B,'#59636c',M.clone().multiply(M4(s*u,2.6+(u<3?.5:0),0,.07,2+(u<3?1:0),.07))]);
     print(k,M.clone().multiply(M4(0,0,.212)),13.2,3.3);print(k,M.clone().multiply(M4(0,0,-.212,1,1,1,PI)),13.2,3.3)}
    for(let i=16,s=1;i<count-4;i+=6,s=-s){const M=wallAt(i,s,2.85).multiply(M4(0,0,.3)),k=(ad+i)%Sponsors.LIST.length;steel.push(...Sponsors.frame(M,9.2,2.3,.26));print(k,M.clone().multiply(M4(0,0,.15)),9.2,2.3)}
-   // Escape signs every 24 m, emergency call boxes in between.
-   for(let i=13,s=-1;i<count-3;i+=8,s=-s){const M=wallAt(i,s,3.55).multiply(M4(0,0,.14)),a=Math.round(i*p.ds),b=Math.round(len-a),x=M.elements,d=at(i,0,0,1),o=at(i,0,0),along=x[0]*(d[0]-o[0])+x[2]*(d[2]-o[2])>0;
-    if(rows.length<13){signList.push([M,rows.length]);rows.push(along?[a,b]:[b,a])}const q=wallAt(i+1.1,s,1.75).multiply(M4(0,0,.16));steel.push([B,'#c74a08',q.clone().multiply(M4(0,0,0,.82,1.25,.3))]);signList.push([q.clone().multiply(M4(0,.2,.16)),-1])}
    const sm=new T.Mesh(mergeGeos(steel),fit);scene.add(sm);scene.add(new T.Mesh(mergeGeos(light),lamps));
    // Murals on both walls behind the upper portal, and behind the lower one.
    const art=fitMat(mural(sec,look,Math.round(len),(Math.round((ground(count/2)+1460)/10)*10).toLocaleString('en-US')));art.transparent=true;art.polygonOffset=true;art.polygonOffsetFactor=-2;art.polygonOffsetUnits=-2;art.side=T.DoubleSide;
@@ -218,8 +201,6 @@ const Tunnels=(()=>{
    const acc=lin(look.accent);
    floor(p,s0,count,A.R,(i,la)=>{const e=Math.min(i,count-i),k=sstep(0,5,e),w=sstep(.55,1,Math.abs(la)/A.R);return new T.Color(.15+.06*acc.r*w,.147+.06*acc.g*w,.138+.06*acc.b*w).multiplyScalar(k*(.85+.35*w))})
   });
-  const tex=signs(rows),sm=new T.MeshBasicMaterial({map:tex,toneMapped:false});
-  for(const [M,k] of signList){const g=k<0?new T.PlaneGeometry(.74,.46):new T.PlaneGeometry(2.6,.33),uv=g.attributes.uv,y0=k<0?0:1-(k+1)/16,y1=k<0?.1875:1-k/16;for(let i=0;i<4;i++)uv.setY(i,uv.getY(i)?y1:y0);g.applyMatrix4(M);const m=new T.Mesh(g,sm);signBatches&&scene.add(m)}
  }
  // ---------- rock ----------
  // Granite like the cliffs, lit by the lamps inside (aLamp).

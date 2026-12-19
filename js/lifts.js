@@ -314,8 +314,18 @@ function layTowRuts(){
   for(let s=3.5;s<L.len-5;s+=1.15)trkSeg(key,'tow',L.ax+L.dx*s-L.px*2.5,L.az+L.dz*s-L.pz*2.5,1.36+.1*noise(s*.07,3),Math.min(1,(s-3.5)/6,(L.len-5-s)/8));
   delete trPrev[key]}
 }
+let rideSlot=null;
+// The vehicle of a loop closest to a place, seen in the direction of travel.
+function nearSlot(t,kind,px,pz,yaw){
+ let best=null,d=1e9;
+ for(const R of liftTracks)if(R.kind===kind)for(let c=0;c<R.count;c++){
+  const i=Math.min(R.X.length-1,((t/R.period+c/R.count)%1)*R.X.length|0),e=Math.hypot(R.X[i]-px,R.Z[i]-pz)+(Math.cos(R.W[i]-yaw)<-.3?30:0);if(e<d){d=e;best={R,c,d}}}
+ return best
+}
 function updateChairs(t){
  const m=new T.Matrix4(),q=new T.Quaternion(),cx=cam.position.x,cz=cam.position.z,riding=P.mode==='lift';
+ // The rider's own vehicle takes the place of one vehicle of the loop for the whole ride. All others stay in sight, also the one coming the other way.
+ if(!riding)rideSlot=null;else if(!rideSlot)rideSlot=nearSlot(t,P.lift.kind,P.p.x,P.p.z,Math.atan2(P.lift.dx,P.lift.dz));
  for(const f of Object.values(fleet))f.count=f.farCount=0;
  for(const R of liftTracks){
   const f=fleet[R.kind],n=R.X.length,tow=R.kind==='tow',reach=(MOBILE?850:1550)**2;
@@ -323,7 +333,7 @@ function updateChairs(t){
    const at=((t/R.period+c/R.count)%1)*n,i=Math.min(n-1,at|0),j=(i+1)%n,k=at-i;
    const x=lerp(R.X[i],R.X[j],k),z=lerp(R.Z[i],R.Z[j],k),far=(x-cx)**2+(z-cz)**2;
    if(far>reach||tow&&far>(MOBILE?210:390)**2)continue;
-   if(riding&&P.lift.kind===R.kind&&(x-P.p.x)**2+(z-P.p.z)**2<(tow?16:30))continue;
+   if(rideSlot&&rideSlot.R===R&&rideSlot.c===c)continue;
    const top=lerp(R.Y[i],R.Y[j],k),yw=R.W[i]+wrapA(R.W[j]-R.W[i])*k;
    const y=tow?Math.max(hAt(x,z)+1.2,top-4.1):top-(R.kind==='cabin'?3.32:2.5);
    q.setFromAxisAngle(UPV,yw);m.compose(tv1.set(x,y,z),q,tv2.set(1,1,1));

@@ -12,6 +12,8 @@ function poseSkier(dt,actor){
  else a.AN.contact=null
 }
 const m0=P=>P.mode==='ski'||P.mode==='air';
+// Room between hips and skis in metres, measured square to the ski: seat, boots and bindings fit into it in every trick.
+const SEAT_GAP=.43;
 function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
  const foot=gear.board===3&&P.mode==='ski',walking=P.mode==='walk'||foot;
  const cab=P.mode==='lift'&&P.lift?.kind==='cabin',tow=P.mode==='lift'&&P.lift?.kind==='tow';
@@ -74,11 +76,16 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
   deck.position.set(0,lift?-.5:.15*Math.abs(Math.sin(roll))+tk*.32+gw*.035,lift?.48:tk*.08);
   deck.rotation.set(lift?.22:-tk*.13+ln*.12,P.sw?PI:0,roll,'ZXY')
  }
- const grabPitch=gw*(AN.grabK===3?.55:AN.grabK===1?.3:0);
+ const grabPitch=gw*(AN.grabK===3?.55:AN.grabK===1?.56:0);
+ let seat=0;const skiPose=(k,s)=>{const inside=Math.sign(phi)===s?1:0;skP[k].set(s*(.124+spread+.036*Math.abs(phi))+Math.sin(phi)*.07,tk*.52+gw*.06+(air||crashM?0:Math.abs(Math.sin(phi))*.05+inside*Math.abs(phi)*.09),inside*Math.abs(phi)*.12+tk*.1);skQ[k].setFromEuler(te.set(-tk*.12+grabPitch+ln*.15*tk,s*spread*.8,air||crashM?0:-phi*1.12,'YXZ'))};
+ if(!lift&&!boarding&&!walking){
+  // However hard the knees are pulled up, the skis stop below the seat: both give way, the legs bend to fit.
+  let miss=0;for(let k=0;k<2;k++){skiPose(k,k?-1:1);miss=Math.max(miss,SEAT_GAP-tmpA.subVectors(pelv,skP[k]).dot(tmpB.set(0,1,0).applyQuaternion(skQ[k])))}
+  seat=Math.max(0,miss)}
  for(let k=0;k<2;k++){const s=k?-1:1;
   if(lift){skP[k].set(s*.145,cab?.025:-.5,cab?-.216:.48);skQ[k].setFromEuler(te.set(cab?0:.22,0,0,'YXZ'))}
   if(lift&&gear.board===2&&m!=='lift'){skP[k].set(s*.38,.5,.02);skQ[k].setFromEuler(te.set(0,0,0,'YXZ'))}
-  else if(!lift){const inside=Math.sign(phi)===s?1:0;skP[k].set(s*(.124+spread+.036*Math.abs(phi))+Math.sin(phi)*.07,tk*.52+gw*.06+(air||crashM?0:Math.abs(Math.sin(phi))*.05+inside*Math.abs(phi)*.09),inside*Math.abs(phi)*.12+tk*.1);skQ[k].setFromEuler(te.set(-tk*.12+grabPitch+ln*.15*tk,s*spread*.8,air||crashM?0:-phi*1.12,'YXZ'))}
+  else if(!lift){skiPose(k,s);skP[k].addScaledVector(tmpB.set(0,1,0).applyQuaternion(skQ[k]),-seat)}
   if(walking){
    // One step: heel down, roll over the boot, push off with the toe, then swing the bent leg forward.
    const duty=AN.duty||.6,reach=AN.reach||.3,u=((AN.gait-PI/2)/TAU+(k?.5:0)+2)%1,off=lerp(.5,.72,rn);let fz,up=0,tilt;
@@ -126,7 +133,7 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
   tv4.subVectors(endP,ank[k]);SK.ski[k].position.copy(skP[k]).add(tv4);SK.ski[k].quaternion.copy(skQ[k])}
  const breath=idle?Math.sin(time*1.7)*.025:0,push=P.pushPh<1?Math.sin(P.pushPh*PI):0;
  const rest=foot&&P.snowPause>0?Math.sin(PI*P.snowPause/1.8):0;
- const tPitch0=lift?(gear.board===2&&m!=='lift'?.38:-.08):.18+cr*.7+P.tuck*.28+tk*.38+gw*.3+push*.35+breath+ln*.4+(crashM?Math.sin(time*7)*.3:0),tPitch=walking?.036+.18*rest+.05*AN.stride+.16*rn+clamp(gz,-.1,.5)*.35*AN.stride:air?Math.min(tPitch0,.95):tPitch0;
+ const tPitch0=lift?(gear.board===2&&m!=='lift'?.38:-.08):.18+cr*.7+P.tuck*.28+tk*.38+gw*.3+push*.35+breath+ln*.4+(crashM?Math.sin(time*7)*.3:0),tPitch=walking?.036+.18*rest+.05*AN.stride+.16*rn+clamp(gz,-.1,.5)*.35*AN.stride:air?Math.min(tPitch0+gw*.12,.95+.3*gw):tPitch0;
  torQ.setFromEuler(te.set(tPitch,walking?(.1+.05*rn)*Math.sin(AN.gait)*AN.stride:AN.ctr+wd*.55,-phi*.38+wb*.25,'ZYX'));
  if(boarding)torQ.multiply(tq1.setFromAxisAngle(UPV,.8*lead));
  if(dw>.01)torQ.multiply(tq1.setFromEuler(te.set(.06*dw*Math.cos(eb*2),-.34*dw*Math.sin(eb),-.12*dw*Math.sin(eb))));
