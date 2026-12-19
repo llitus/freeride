@@ -1,6 +1,34 @@
 // Freeride · Firs (since 1.8.1): drooping branches with painted needles and snow on top, and in the distance
 // a picture of exactly that tree on crossed planes. genTrees in js/world.js decides where they stand.
 const Firs=(()=>{
+ // ---------- Wind (since 1.8.12): gusts roll through the woods as waves. The trunk bends, every branch sways in its own beat,
+ // and branches give way where the rider brushes past. The same code moves the shadows and the distant pictures. ----------
+ const W={wT:{value:0},wP:{value:.4},wRid:{value:new T.Vector4(0,-999,0,0)},wSee:{value:new T.Vector4(0,-999,0,0)}};
+ const DX=.82,DZ=.57;
+ const GLSL_WIND=`uniform float wT,wP;uniform vec4 wRid;
+ vec3 firWind(vec3 p,mat4 M){
+  vec3 o=M[3].xyz;float k=max(.0001,dot(M[0].xyz,M[0].xyz)),h=max(0.,p.y)*.135,r=length(p.xz),ph=fract(o.x*.137+o.z*.211)*6.283;
+  float wave=dot(o.xz,vec2(.82,.57)),gust=.5+.5*sin(wave*.055-wT*.9+.9*sin(o.x*.013+wT*.23));gust*=gust;
+  float bend=h*h*wP*(.12+.5*gust+.09*(.4+gust)*sin(wT*1.9+ph));
+  vec3 d=vec3(.82*bend,0.,.57*bend);
+  #ifndef FIR_FAR
+  float a=p.x*2.1+p.z*1.7+p.y*2.6+ph,f=r*wP*(.35+gust);
+  d+=vec3(sin(wT*2.7+a)*.035,sin(wT*3.6+a*1.3)*.075,cos(wT*2.3+a)*.035)*f;
+  vec3 w=(M*vec4(p,1.)).xyz,e=w-wRid.xyz;float q=length(vec3(e.x,e.y*.6,e.z));
+  d+=vec3(e.x,-.35*q,e.z)/max(.15,q)*wRid.w*(1.-smoothstep(.2,1.9,q))*min(1.,r*1.4+h);
+  #endif
+  return p+(d*mat3(M))/k;
+ }`;
+ const sway=(s,far)=>{Object.assign(s.uniforms,W);
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+(far?'#define FIR_FAR\n':'')+GLSL_WIND+'\nvarying vec3 vFirV;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\ntransformed=firWind(transformed,instanceMatrix);\n#else\ntransformed=firWind(transformed,modelMatrix);\n#endif')
+   .replace('#include <project_vertex>','#include <project_vertex>\nvFirV=mvPosition.xyz;')};
+ // Branches right in front of the lens dissolve, and so do those between the camera and the rider: no tree ever hides the run.
+ const clearView=soft=>`
+ {float near=length(vFirV),see=smoothstep(.9,2.8,near);
+  if(wSee.w>0.){vec3 r=(viewMatrix*vec4(wSee.xyz,1.)).xyz;float t=dot(vFirV,r)/dot(r,r);if(t<.97)see*=max(smoothstep(.55,1.7,length(vFirV-r*t)),smoothstep(.86,.97,t));}
+  if(see<.999){float fd=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+   ${soft?'diffuseColor.a=min(diffuseColor.a,see+(fd-.5)*.25);if(diffuseColor.a<.03)discard;':'if(see<=fd)discard;'}}}`;
  // ---------- Painted branches: two fronds side by side, an opaque white strip on the right for trunk and snow ----------
  function paintBranches(){
   const S=MOBILE?256:512,c=document.createElement('canvas');c.width=S*2;c.height=S;
@@ -61,11 +89,11 @@ const Firs=(()=>{
    const a=at(q[0],y1,r1,c1),b=at(q[1],y1,r1,c1),c=at(q[0],y2,r2,c2),d=at(q[1],y2,r2,c2);tri(a,b,d);tri(a,d,c)}};
   withSeed(seed,()=>{
    turn(-.3,.2,H*.55,.1,6,rgb('#3b2b21'),rgb('#2b2019'),0);
-   turn(y0+.1,R*.3,H*.84,.02,6,rgb('#0a2018'),rgb('#0c261c'),.4);
+   turn(y0+.1,R*.3,H*.93,.02,6,rgb('#0a2018'),rgb('#0c261c'),.4);
    // A little snow cone where the trunk meets the ground.
    turn(.02,1.05,.42,.2,8,rgb('#e9f2fb'),rgb('#f7fbff'),1.4);
    for(let i=0;i<n;i++){
-    const t=i/(n-1),y=y0+(H-1.25-y0)*Math.pow(t,.92),reach=(R*Math.pow(1-t,pw)+.34),count=t<.45?7:t<.8?6:5,two=t<.55;
+    const t=i/(n-1),y=y0+(H-.72-y0)*Math.pow(t,.92),reach=(R*Math.pow(1-t,pw)+.25),count=t<.45?7:t<.8?6:5,two=t<.55;
     for(let j=0;j<count;j++){
      const a=i*2.4+(j+(rnd()-.5)*.55)/count*TAU,r=reach*(.84+rnd()*.3),fall=.58+.14*t+rnd()*.2,w=r*(.43+.05*rnd())+.07,u0=rnd()<.3?.4902:.0117;
      const sa=Math.sin(a),ca=Math.cos(a),yy=y+(rnd()-.5)*(H/n)*.75;
@@ -78,7 +106,7 @@ const Firs=(()=>{
     }
    }
    // The leader at the very top, seen from all sides.
-   for(let i=0;i<4;i++){const a=i*PI/2+.4,ca=Math.cos(a),sa=Math.sin(a),at=(s,v)=>V([ca*s*(.36-.27*v),H-1.2+v*1.15,-sa*s*(.36-.27*v)],[sa*.5,.86,ca*.5],[.0117+(s*.5+.5)*.4551,.004+v*.992],.95);
+   for(let i=0;i<4;i++){const a=i*PI/2+.4,ca=Math.cos(a),sa=Math.sin(a),at=(s,v)=>V([ca*s*(.2-.15*v)+sa*.02,H-.95+v*1.0,-sa*s*(.2-.15*v)+ca*.02],[sa*.5,.86,ca*.5],[.0117+(s*.5+.5)*.4551,.004+v*.992],.95);
     const A=at(-1,0),B=at(1,0),C=at(-1,1),D=at(1,1);tri(A,B,D);tri(A,D,C)}
   });
   // Every triangle must face the way its normals point, because undersides are painted dark green.
@@ -95,12 +123,16 @@ const Firs=(()=>{
  // Seen from below a branch shows needles, not the snow lying on it.
  // Needle edges: instead of on or off, every pixel covers as many of its samples as the branch does (since 1.8.9).
  const smooth=!MOBILE&&!!renderer.capabilities?.isWebGL2;
- const under=(m,edge)=>{if(edge&&smooth)m.alphaToCoverage=true;m.onBeforeCompile=s=>{if(m.alphaToCoverage)s.fragmentShader=s.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.a=clamp((diffuseColor.a-ALPHATEST)/max(fwidth(diffuseColor.a),.0001)+.5,0.,1.);if(diffuseColor.a<=0.)discard;\n if(!gl_FrontFacing)diffuseColor.rgb=vec3(.016,.05,.035)+diffuseColor.rgb*.05;');else s.fragmentShader=s.fragmentShader.replace('#include <alphatest_fragment>','#include <alphatest_fragment>\n if(!gl_FrontFacing)diffuseColor.rgb=vec3(.016,.05,.035)+diffuseColor.rgb*.05;')};return m};
+ const UNDER='\n if(!gl_FrontFacing)diffuseColor.rgb=vec3(.026,.066,.046)+diffuseColor.rgb*.16;',ALPHA='#include <alphatest_fragment>',COVER='diffuseColor.a=clamp((diffuseColor.a-ALPHATEST)/max(fwidth(diffuseColor.a),.0001)+.5,0.,1.);if(diffuseColor.a<=0.)discard;';
+ // kind: 'near' moves in the wind, 'far' is the distant picture, 'photo' stands still for the camera.
+ const dress=(m,kind)=>{if(kind!=='photo'&&smooth)m.alphaToCoverage=true;m.customProgramCacheKey=()=>'fir-'+kind;
+  m.onBeforeCompile=s=>{if(kind!=='photo')sway(s,kind==='far');
+   s.fragmentShader=s.fragmentShader.replace(ALPHA,(m.alphaToCoverage?COVER:ALPHA)+(kind==='far'?'':UNDER)+(kind==='near'?clearView(m.alphaToCoverage):'')).replace('void main()',kind==='near'?'varying vec3 vFirV;uniform vec4 wSee;\nvoid main()':'void main()')};return m};
  // ---------- Distant trees: the near tree photographed once from the side ----------
  function photo(g,tex,kind){
   const {H,R}=SHAPE[kind],W=MOBILE?64:128,hh=W*2,half=R*1.3,top=H+.25;
   const sc=new T.Scene(),cam=new T.OrthographicCamera(-half,half,top,0,.1,30),rt=new T.WebGLRenderTarget(W,hh,{encoding:T.sRGBEncoding}),px=new Uint8Array(W*hh*4);
-  const m=under(new T.MeshBasicMaterial({map:tex,vertexColors:true,alphaTest:.4,side:T.DoubleSide,toneMapped:false}));
+  const m=dress(new T.MeshBasicMaterial({map:tex,vertexColors:true,alphaTest:.4,side:T.DoubleSide,toneMapped:false}),'photo');
   sc.add(new T.Mesh(g,m));cam.position.set(0,1.4,12);cam.position.y=2.2;cam.lookAt(0,0,0);cam.updateMatrixWorld();
   const old=renderer.getRenderTarget(),bg=renderer.getClearColor(new T.Color()),al=renderer.getClearAlpha();
   try{renderer.setClearColor(0,0);renderer.setRenderTarget(rt);renderer.clear();renderer.render(sc,cam);renderer.readRenderTargetPixels(rt,0,0,W,hh,px)}
@@ -113,34 +145,56 @@ const Firs=(()=>{
    for(const [s,v] of [[-1,0],[1,0],[-1,1],[1,1]]){P0.push(ca*s*half,v*top,-sa*s*half);N0.push(sa*.55,.83,ca*.55);U0.push(s*.5+.5,v)}
    I0.push(o,o+1,o+3,o,o+3,o+2)}
   const f=new T.BufferGeometry();f.setAttribute('position',new T.Float32BufferAttribute(P0,3));f.setAttribute('normal',new T.Float32BufferAttribute(N0,3));f.setAttribute('uv',new T.Float32BufferAttribute(U0,2));f.setIndex(I0);
-  return {geo:f,mat:soft({map,alphaTest:.3,color:0xd8dee2})}
+  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map,alphaTest:.3});depth.customProgramCacheKey=()=>'fir-fardepth';depth.onBeforeCompile=s=>sway(s,true);
+  return {geo:f,depth,mat:dress(soft({map,alphaTest:.3,color:0xd8dee2}),'far')}
  }
  let set=null;
  function make(){
   if(set)return set;
-  const tex=paintBranches(),near=[geo(0),geo(1)],mat=under(soft({map:tex,vertexColors:true,alphaTest:.42,side:T.DoubleSide}),true);
+  const tex=paintBranches(),near=[geo(0),geo(1)],mat=dress(soft({map:tex,vertexColors:true,alphaTest:.42,side:T.DoubleSide}),'near');
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:tex,alphaTest:.42,side:T.DoubleSide});
+  depth.customProgramCacheKey=()=>'fir-depth';depth.onBeforeCompile=s=>sway(s,false);
   return set={near,mat,depth,far:near.map((g,k)=>photo(g,tex,k))}
  }
- // Tiles of 400 m: close tiles show the full trees, distant tiles the pictures in the same place.
+ // Tiles of 250 m: close tiles show the full trees, distant tiles the pictures in the same place.
  // list[k]: {m: matrix, c: brightness} of every tree of kind k.
+ const GRID=new Map(),GC=8,cell=(x,z)=>(Math.floor(x/GC)+2048)*4096+Math.floor(z/GC)+2048;
  function plant(list){
-  const S=make(),TS=400,tint=new T.Color();
+  for(const all of list)for(const t of all){const e=t.m.elements,o={x:e[12],y:e[13],z:e[14],s:Math.hypot(e[0],e[1],e[2]),at:-9},k=cell(o.x,o.z);if(!GRID.has(k))GRID.set(k,[]);GRID.get(k).push(o)}
+  const S=make(),TS=250,tint=new T.Color();
   list.forEach((all,k)=>{
    const tiles=new Map();
    for(const t of all){const e=t.m.elements,i=Math.floor((e[12]+WORLD)/TS),j=Math.floor((e[14]+WORLD)/TS),key=i+','+j;if(!tiles.has(key))tiles.set(key,{i,j,a:[]});tiles.get(key).a.push(t)}
    for(const {i,j,a} of tiles.values()){
     const x0=-WORLD+i*TS,z0=-WORLD+j*TS;let lo=1e9,hi=-1e9;for(const t of a){const y=t.m.elements[13];lo=Math.min(lo,y);hi=Math.max(hi,y)}
     const sphere=new T.Sphere(new V3(x0+TS/2,(lo+hi)/2+6,z0+TS/2),Math.hypot(TS*.71,(hi-lo)/2+14));
-    const mk=(g0,mat,shadow)=>{const g=new T.BufferGeometry();for(const n in g0.attributes)g.setAttribute(n,g0.attributes[n]);if(g0.index)g.setIndex(g0.index);g.boundingSphere=sphere;
+    const mk=(g0,mat,shadow,depth)=>{const g=new T.BufferGeometry();for(const n in g0.attributes)g.setAttribute(n,g0.attributes[n]);if(g0.index)g.setIndex(g0.index);g.boundingSphere=sphere;
      const m=new T.InstancedMesh(g,mat,a.length);
      a.forEach((t,q)=>{m.setMatrixAt(q,t.m);const e=t.m.elements,h=noise(e[12]*.021,e[14]*.021)*.05,v=t.c||1;m.setColorAt(q,tint.setRGB(v*(1+h),v,v*(1-h)))});
-     m.frustumCulled=true;m.castShadow=shadow;m.receiveShadow=true;if(shadow)m.customDepthMaterial=S.depth;scene.add(m);return m};
-    const near=mk(S.near[k],S.mat,!MOBILE),far=mk(S.far[k].geo,S.far[k].mat,false);far.visible=false;
+     m.frustumCulled=true;m.castShadow=shadow;m.receiveShadow=true;if(shadow)m.customDepthMaterial=depth;scene.add(m);return m};
+    const near=mk(S.near[k],S.mat,!MOBILE,S.depth),far=mk(S.far[k].geo,S.far[k].mat,!MOBILE,S.far[k].depth);far.visible=false;
     if(!treeMeshes[k])treeMeshes[k]=near;
     TREE_TILES.push({near,far,x0,z0,x1:x0+TS,z1:z0+TS,f:false})
    }
   })
  }
- return {make,plant}
+ // Each frame: the gusts, snow blown off the branches, and branches the rider brushes past.
+ let puffT=1;
+ function wind(dt){
+  const storm=snowing?1:.42;W.wP.value=damp(W.wP.value,storm*(1+.35*noise(time*.11,31)),.8,dt);W.wT.value=(W.wT.value+dt*(snowing?1.35:1))%3600;
+  const p=P.p,sp=Math.hypot(P.v.x,P.v.z),out=P.mode==='ski'||P.mode==='air'||P.mode==='crash';
+  W.wRid.value.set(p.x,p.y+.8,p.z,out?.5*clamp(sp/7,.25,1):0);W.wSee.value.set(p.x,p.y+1,p.z,out&&camMode!==3?1:0);
+  if(out&&sp>2.5)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const l=GRID.get(cell(p.x+i*GC,p.z+j*GC));if(l)for(const t of l){
+   const top=t.y+t.s*7-p.y;if(top<0||top>t.s*7+2||time-t.at<1.2)continue;
+   const reach=t.s*1.75*Math.min(1,top/(t.s*6))+.3,dx=t.x-p.x,dz=t.z-p.z;if(dx*dx+dz*dz>reach*reach)continue;
+   t.at=time;const n=(MOBILE?3:7)*(t.s>.5?1.5:1);
+   for(let q=0;q<n;q++){const u=rnd(),h=p.y+.2+u*Math.min(2.2,top);emit(lerp(p.x,t.x,.3+.5*rnd()),h,lerp(p.z,t.z,.3+.5*rnd()),P.v.x*.22,.1+rnd()*.5,P.v.z*.22,1.1,.5+.4*rnd(),1.2,1,.28);if(q&1)emit(lerp(p.x,t.x,.5),h,lerp(p.z,t.z,.5),P.v.x*.3,.3,P.v.z*.3,1.8,.05,1,0,.9)}
+  }}
+  if((puffT-=dt)>0)return;puffT=(snowing?.3:.7)*(.6+rnd());
+  // A gust shakes snow off a tree somewhere around the rider.
+  const a=rnd()*TAU,d=8+rnd()*38,l=GRID.get(cell(p.x+Math.sin(a)*d,p.z+Math.cos(a)*d));if(!l)return;
+  const t=l[Math.floor(rnd()*l.length)];if(t.s<.5)return;const h=2+rnd()*3.6,r=1.5*t.s*(1-h/7.4);
+  for(let q=0;q<(MOBILE?3:6);q++)emit(t.x+DX*r+(rnd()-.5)*r,t.y+t.s*h-q*.12,t.z+DZ*r+(rnd()-.5)*r,DX*1.5,-.3,DZ*1.5,.7,.5+.5*rnd(),2.4,1,.3)
+ }
+ return {make,plant,wind,W}
 })();

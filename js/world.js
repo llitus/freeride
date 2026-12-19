@@ -493,7 +493,27 @@ function rockGeo(seed,detail=MOBILE?1:6){
  out.userData.col={p:new Float32Array(col.p),ix:new Uint16Array(col.ix)};return out
 }
 
-let TREES=[];const treeMeshes=[],TREE_TILES=[];
+let TREES=[],WOODS=null;
+// Denser woods (since 1.8.12), planted last, when every run, lift, house and road stands: the old trees keep their places and
+// get neighbours in loose groups, plus young firs that are too small to stop anybody.
+function growWoods(){
+ const L=WOODS,base=[];WOODS=null;L.forEach((l,k)=>l.forEach(t=>base.push(t.m.elements[12],t.m.elements[14],k)));
+ const MAXB=MOBILE?2200:16000,MAXY=MOBILE?1500:10000,q=new T.Quaternion(),n=base.length/3;let big=0,young=0;
+ const free=(x,z,e,m)=>{if(Math.max(Math.abs(x),Math.abs(z))>WORLD-14)return false;const v=vIdx(x,z);
+  return !(EDGE[v]<e||HG[v]<1||Math.hypot(TGX[v],TGZ[v])>.85||featH(x,z)>.01||nearLift(x,z,9)||roadInfo(x,z).e<3||!snowHere(x,z)||solidNear(x,z,m))};
+ const put=(x,z,k,s,c,sink)=>L[k].push({m:new T.Matrix4().compose(new V3(x,hAt(x,z)-sink,z),q.setFromEuler(te.set((rnd()-.5)*.07,rnd()*TAU,(rnd()-.5)*.07)).clone(),new V3(s,s*(.85+rnd()*.35),s)),c});
+ withSeed(40417,()=>{for(let round=0;round<9;round++)for(let i=0;i<n;i++){
+  // Thick groves with open snow between them instead of an even scatter.
+  const o=((i*7919)%n)*3,x0=base[o],z0=base[o+1],thick=noise(x0*.011+3,z0*.011)+.3*noise(x0*.05,z0*.05);
+  if(thick<.06+round*.035)continue;
+  if(big<MAXB&&rnd()<.8){const a=rnd()*TAU,d=2.6+rnd()*(4+round*1.3),x=x0+Math.sin(a)*d,z=z0+Math.cos(a)*d,s=.55+rnd()*rnd()*1.05;
+   if(free(x,z,8,2.1)){put(x,z,rnd()<.55?0:1,s,.84+rnd()*.18,.15);TREES.push(addCol(x,z,.38*s+.15,hAt(x,z)+6*s));big++}}
+  if(young<MAXY&&rnd()<.55){const a=rnd()*TAU,d=1.4+rnd()*6,x=x0+Math.sin(a)*d,z=z0+Math.cos(a)*d,s=.13+rnd()*rnd()*.2;
+   if(free(x,z,3,.5)){put(x,z,rnd()<.7?0:1,s,.92+rnd()*.14,.06);young++}}
+ }});
+ Firs.plant(L)
+}
+const treeMeshes=[],TREE_TILES=[];
 // Old placements are judged against the old world (old run edges, old jumps, old lifts), so they
 // draw exactly the same random numbers as before. Anything new only removes them afterwards.
 const featHOld=(x,z)=>{const a=FBIN.get(bkey(Math.floor(x/FBS),Math.floor(z/FBS)));if(!a)return 0;let h=0;for(let i=0;i<a.length;i++)if(!a[i].ext)h+=a[i].fn(x,z);return h};
@@ -534,7 +554,7 @@ function genTrees(){
   if(trees){for(const m of list)L[0].push({m,c:1});continue}
   const m=new T.InstancedMesh(geo,MOBILE?new T.MeshLambertMaterial({vertexColors:true}):rockMat(),list.length);list.forEach((a,i)=>{m.setMatrixAt(i,a);m.setColorAt(i,new T.Color(1,1,1))});m.frustumCulled=false;m.castShadow=true;scene.add(m)
  }
- mountainWoods(L);Firs.plant(L);
+ mountainWoods(L);WOODS=L;
  const rmat=MOBILE?new T.MeshLambertMaterial({vertexColors:true}):rockMat(),RN=MOBILE?320:800,RNX=MOBILE?280:760;
  const SEEDS=MOBILE?[1,7]:[1,7,4,12],rocks=SEEDS.map(s=>rockGeo(s)).map(g=>{const m=new T.InstancedMesh(g,rmat,RN+RNX);m.castShadow=!MOBILE;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m});
  // rc counts as the old world did (it steers the old random draws); put is where rocks really go.
@@ -602,7 +622,7 @@ function rockLOD(p){
  }
 }
 // Distant tree tiles swap to pictures of the same trees (js/trees.js).
-const TREE_FAR=MOBILE?380:620,TREE_NEAR=MOBILE?155:270;
+const TREE_FAR=MOBILE?380:620,TREE_NEAR=MOBILE?90:140;
 function treeLOD(p){for(const t of TREE_TILES){const dx=Math.max(t.x0-p.x,0,p.x-t.x1),dz=Math.max(t.z0-p.z,0,p.z-t.z1),f=Math.hypot(dx,dz)>TREE_NEAR+(t.f?-30:30);if(f!==t.f){t.f=f;t.near.visible=!f;t.far.visible=f}}
  for(const f of EXTF){const v=Math.hypot(f.cx-p.x,f.cz-p.z)<TREE_FAR;if(f.mesh.visible!==v)f.mesh.visible=v}}
 

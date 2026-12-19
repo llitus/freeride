@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.11','version');
+test(VERSION==='1.8.12','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -30,6 +30,14 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  test(soft>5&&hard>5&&ppos.every(Number.isFinite)&&palp.every(x=>x>=0&&x<=1),'braking throws up grains and powder');
  landPuff(at,v,8,1);for(let i=0;i<300;i++)updateParticles(1/60);test(alive()===0&&!parts.visible,'the powder settles');delete sprayAcc.test;
  test(Object.values(trLayers).every(L=>L.dir.array.every(Number.isFinite)&&L.u.uDeep.value===0),'plain tracks on Low')
+}
+{ // Woods: young firs never block, new trees keep clear of runs and lifts, wind and brushed branches work.
+ let all=0,young=0,bad=0;const m=new T.Matrix4();for(const t of TREE_TILES)for(let i=0;i<t.near.count;i++){t.near.getMatrixAt(i,m);const e=m.elements,s=Math.hypot(e[0],e[1],e[2]);all++;if(s<.34){young++;if(EDGE[vIdx(e[12],e[14])]<2.9||nearLift(e[12],e[14],9))bad++}}
+ test(WOODS===null&&young>500&&all-young<=TREES.length&&bad===0,'young firs stand clear of runs and lifts');
+ const t=TREES.find(o=>!solidNear(o.x+1.1+o.r,o.z,.2)&&snowHere(o.x+1.1+o.r,o.z)),keep=[P.p.clone(),P.v.clone(),P.mode],before=Firs.W.wT.value;
+ P.p.set(t.x+.9+t.r,hAt(t.x+1+t.r,t.z),t.z);P.v.set(0,0,9);P.mode='ski';plife.fill(0);time+=5;Firs.wind(1/60);
+ test(Firs.W.wT.value>before&&Firs.W.wRid.value.w>0,'wind blows');test(plife.some(x=>x>0),'brushed branches drop snow');
+ P.p.copy(keep[0]);P.v.copy(keep[1]);P.mode=keep[2];plife.fill(0)
 }
 test(!PISTES.some(p=>p.name==='Adlerkante')&&!LIFTDATA.some(l=>l.name==='Adlerkantenbahn'),'Adlerkante and its lift are gone');
 test(OUTFITS.length===12&&OUTFITS.filter(o=>!o.need).length===6&&OUTFITS.slice(6,9).map(o=>o.need).join()==='10000,50000,100000','outfit levels')

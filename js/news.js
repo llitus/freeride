@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.12',t:'Forest in the wind',l:['Trees sway in the wind, gusts roll through the woods','Thicker groves with young firs between the big trees','Brush past a tree and snow falls off its branches','Trees no longer hide your rider']},
   {v:'1.8.11',t:'Tracks and powder',l:['Ski tracks are cut deep into the snow, with real shadows inside','Powder flies up in turns, when braking and on landing','Flying snow glows in the sun and turns blue in the shade','Friends close by leave a trail of powder too']},
   {v:'1.8.10',t:'Snow and rock',l:['Real rock faces with ledges, cracks and gullies full of snow','Deep corduroy on every groomed run','Wind-packed powder off the runs','Boulders with snow on their ledges']},
   {v:'1.8.9',t:'Light and picture',l:['Sun rays, glow and haze in the valley','Mountains, trees and houses cast long shadows','Snow keeps its detail in bright sun, cleaner tree edges','New in Settings (N): graphics from Low to Ultra']}
