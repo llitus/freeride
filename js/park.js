@@ -1,4 +1,4 @@
-// Freeride · Gates, forests, tunnels with sponsor posters, piste dressing, ski jump and feature placement
+// Freeride · Gates, forests, piste dressing, ski jump and feature placement
 const GATES=[],signBatches=[];
 function localBatch(mesh,transforms,range){
  mesh.frustumCulled=false;scene.add(mesh);
@@ -22,59 +22,8 @@ function mountainWoods(L){
   for(const m of list)L[1].push({m,c:1})
  }
 }
-const sponsors=[['z0nexSMP','#112635','#78f8b8','SERVER  /  01'],['BlueBull','#0b2884','#ffcb3d','ALPINE SERIES'],['torion969','#340d4c','#ff76be','FREERIDE CLUB'],
- ['Blox.Net','#0a1f3d','#3fc4ff','SERVER HOSTING'],['QUEEPERS','#7a0d18','#ffd66b','CHRISTMAS MARKET'],['KONG STRONG','#151515','#ff8a1f','POWER DRINK']];
-const panels=[];
-function bannerMat(slot){
- if(!panels[slot]){
-  const [name,bg,ink,line]=sponsors[slot],c=document.createElement('canvas');c.width=1024;c.height=256;
-  const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,1024,256);
-  x.fillStyle=ink;x.fillRect(0,0,1024,10);x.fillRect(0,246,1024,10);
-  for(let i=0;i<3;i++){const a=26+42*i;x.beginPath();x.moveTo(a,66);x.lineTo(a+32,66);x.lineTo(a+89,128);x.lineTo(a+32,190);x.lineTo(a,190);x.lineTo(a+56,128);x.fill()}
-  x.textAlign='left';x.font='bold 32px Arial';x.fillText(line,230,62);
-  x.font='italic 900 142px Arial';x.fillStyle='white';x.fillText(name,219,201,770);
-  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.anisotropy=4;
-  panels[slot]=new T.MeshBasicMaterial({map,toneMapped:false})
- }
- return panels[slot]
-}
-// Tunnel arch (see iceGalleries): half width 27 m, crown 15 m above a 3.5 m high wall line.
+// Tunnel arch (see tunnels.js): half width 27 m, crown 15 m above a 3.5 m high wall line.
 const ARCH={R:27,H:15,Y0:3.5};
-const archY=la=>ARCH.Y0+ARCH.H*Math.sqrt(Math.max(0,1-(la/ARCH.R)**2));
-// Banner hung across the tunnel from the crown on two chains, square to the run at that point.
-const BANNER={W:12,H:3,bar:13.6,anchor:6.1};
-let bannerGeo=null;
-function bannerGeos(){
- if(bannerGeo)return bannerGeo;
- const {W,H}=BANNER,front=new T.PlaneGeometry(W,H,24,6),pos=front.attributes.position;
- // The cloth hangs from a stiff top bar and billows a little towards the middle of its lower edge.
- for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),t=(H/2-y)/H,u=1-(2*x/W)**2;pos.setY(i,y-H/2-.06*t*u);pos.setZ(i,.22*u*t*t+.05*Math.sin(PI*x/W*3)*t)}
- front.computeVertexNormals();
- // The back is the same cloth facing the other way, with the print mirrored so it reads correctly.
- const back=front.clone(),uv=back.attributes.uv,idx=back.index.array;
- for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
- for(let i=0;i<idx.length;i+=3){const t=idx[i+1];idx[i+1]=idx[i+2];idx[i+2]=t}
- const bar=new T.CylinderGeometry(.06,.06,W+.36,8);bar.rotateZ(PI/2);
- const link=new T.TorusGeometry(.065,.019,5,10);link.scale(1,1.55,1);
- const plate=new T.BoxGeometry(.5,.08,.5);
- return bannerGeo={front,back,bar,link,plate}
-}
-function hangBanner(p,n,slot,parts){
- const g=bannerGeos(),x=p.X[n],z=p.Z[n],dx=p.DX[n],dz=p.DZ[n],g0=gridH(x,z);
- const yaw=Math.atan2(-dx,-dz),rx=Math.cos(yaw),rz=-Math.sin(yaw);
- const grp=new T.Group();grp.position.set(x,g0+BANNER.bar,z);grp.rotation.y=yaw;
- const mat=bannerMat(slot);
- grp.add(new T.Mesh(g.front,mat),new T.Mesh(g.back,mat),new T.Mesh(g.bar,parts.metal));scene.add(grp);
- // Two chains from the bar ends straight up to plates on the crown.
- for(const s of [-1,1]){
-  const bx=x+rx*s*BANNER.W/2,bz=z+rz*s*BANNER.W/2,top=g0+archY(BANNER.W/2)-.12,bot=g0+BANNER.bar;
-  const ax=x+rx*s*BANNER.anchor,az=z+rz*s*BANNER.anchor,len=Math.hypot(top-bot,BANNER.anchor-BANNER.W/2);
-  const steps=Math.max(2,Math.round(len/.17));
-  for(let j=0;j<=steps;j++){const t=j/steps,q=new T.Quaternion().setFromEuler(new T.Euler(0,yaw+(j%2?PI/2:0),0));
-   parts.links.push(new T.Matrix4().compose(new V3(lerp(bx,ax,t),lerp(bot,top,t),lerp(bz,az,t)),q,new V3(1,1,1)))}
-  parts.plates.push(new T.Matrix4().makeRotationY(yaw).setPosition(ax,top+.08,az))
- }
-}
 // Chevron signs ahead of bends.
 function bendSigns(){
  // The sign faces downhill traffic. Mounting hardware stays behind the reflective face.
@@ -99,7 +48,7 @@ function bendSigns(){
    const bend=lateral(pisteAt(r,s+42)),side=Math.sign(bend);
    if(Math.abs(bend)<2.4||side*lateral(pisteAt(r,s+23))<.32)continue;
    const d=side*(r.w+1.6),x=a.x-a.dz*d,z=a.z+a.dx*d,y=hAt(x,z);
-   if(solidNear(x,z,1)||featH(x,z)>.1)continue;
+   if(solidNear(x,z,1)||featH(x,z)>.1||TUNNELS.some(t=>tunnelHere(t,{x,z})))continue;
    const mat=M4(x,y+2.46,z,1,1,1,Math.atan2(a.dx,a.dz));
    frames.push(mat);faces[side>0?1:0].push(mat);addCol(x+.2*a.dx,z+.2*a.dz,.09,y+2.8)
   }

@@ -157,31 +157,48 @@ function collide(){const stamp=++collisionPass,p=P.p,i0=Math.floor(p.x/CBS),j0=M
   p.x+=nx*(pad-dd);p.z+=nz*(pad-dd);if(sp>4)burst(6,p,P.v,2,.4)}}}
 // Tunnel shells are solid: whoever is inside stays inside (also under the roof), whoever is outside stays out.
 // Only the two open portals let riders in and out.
+const TUN={x:0,z:0,dx:0,dz:1,la:0,g:0};
+function tunnelHere(T0,p){
+ const b=T0.bb;if(p.x<b[0]||p.x>b[1]||p.z<b[2]||p.z>b[3])return false;
+ const r=T0.p;let best=Infinity,n=0;
+ for(let i=0;i<=T0.count;i++){const k=T0.s0+i,d=(r.X[k]-p.x)**2+(r.Z[k]-p.z)**2;if(d<best){best=d;n=k}}
+ const along=(p.x-r.X[n])*r.DX[n]+(p.z-r.Z[n])*r.DZ[n];
+ if(n===T0.s0&&along<0||n===T0.s0+T0.count&&along>0)return false;
+ // Between two points of the run everything is blended, so the wall is one smooth surface without steps.
+ const m=clamp(n+(along<0?-1:1),0,r.n-1),f=clamp(Math.abs(along)/r.ds,0,1),dx=lerp(r.DX[n],r.DX[m],f),dz=lerp(r.DZ[n],r.DZ[m],f),l=Math.hypot(dx,dz)||1;
+ TUN.dx=dx/l;TUN.dz=dz/l;TUN.x=lerp(r.X[n],r.X[m],f);TUN.z=lerp(r.Z[n],r.Z[m],f);TUN.la=(p.x-TUN.x)*-TUN.dz+(p.z-TUN.z)*TUN.dx;TUN.g=gridH(TUN.x,TUN.z);return true
+}
 function tunnelWalls(soft){
- const p=P.p;let hit=null;
- for(let t=0;t<TUNNELS.length&&!hit;t++){const T0=TUNNELS[t],b=T0.bb;if(p.x<b[0]||p.x>b[1]||p.z<b[2]||p.z>b[3])continue;
-  const r=T0.p;let best=Infinity,bi=0;
-  for(let i=0;i<=T0.count;i++){const n=T0.s0+i,d=(r.X[n]-p.x)**2+(r.Z[n]-p.z)**2;if(d<best){best=d;bi=i}}
-  const n=T0.s0+bi,along=(p.x-r.X[n])*r.DX[n]+(p.z-r.Z[n])*r.DZ[n];
-  if((bi===0&&along<0)||(bi===T0.count&&along>0))continue;
-  const lx=-r.DZ[n],lz=r.DX[n],la=(p.x-r.X[n])*lx+(p.z-r.Z[n])*lz;if(Math.abs(la)>(T0.A||ARCH).R+9)continue;
-  hit={t,n,lx,lz,la,g:gridH(r.X[n],r.Z[n])}
+ const p=P.p,v=P.v;let t=-1;
+ for(let i=0;i<TUNNELS.length;i++)if(tunnelHere(TUNNELS[i],p)){t=i;break}
+ if(t<0||Math.abs(TUN.la)>(TUNNELS[t].A||ARCH).R+22){P.tun=null;return}
+ const A=TUNNELS[t].A||ARCH,{la,g,dx,dz}=TUN,lx=-dz,lz=dx,yy=Math.max(0,p.y+1.1-g-A.Y0);
+ // Room for the rider inside, and the outer skin (rock: its own colliders) for everybody outside.
+ const iR=A.R-.75,iH=A.H-.5,oR=A.R+(TUNNELS[t].A?.6:3),oH=A.H+(TUNNELS[t].A?.6:3.4);
+ if(!P.tun||P.tun.t!==t)P.tun={t,inside:Math.hypot(la/(iR+oR)*2,yy/(iH+oH)*2)<1};
+ let nx=0,ny=0,nz=0;
+ if(P.tun.inside){
+  // Walls only push sideways, so nobody is pressed into the ground; the roof only pushes down.
+  if(yy>iH*.94){p.y-=yy-iH*.94;ny=1}
+  const max=iR*Math.sqrt(1-Math.min(.94,yy/iH)**2);
+  if(Math.abs(la)>max){const s=Math.sign(la),move=Math.abs(la)-max;p.x-=lx*s*move;p.z-=lz*s*move;nx=lx*s;nz=lz*s;ny=0}
+ }else{
+  const rho=Math.hypot(la/oR,yy/oH);if(rho>=1)return;
+  if(yy>oH*.55&&Math.abs(la)<oR*.9){p.y+=oH*Math.sqrt(1-(la/oR)**2)-yy;ny=-1;const s=(la<0?-1:1)*.06;v.x+=lx*s;v.z+=lz*s}
+  else{const s=la<0?-1:1,move=oR*Math.sqrt(1-Math.min(.99,yy/oH)**2)-Math.abs(la);p.x+=lx*s*move;p.z+=lz*s*move;nx=-lx*s;nz=-lz*s}
  }
- if(!hit){P.tun=null;return}
- const {t,lx,lz,la,g}=hit,A=TUNNELS[t].A||ARCH,yy=Math.max(0,p.y+1.1-g-A.Y0),rho=Math.hypot(la/A.R,yy/A.H),inside=rho<1;
- if(!P.tun||P.tun.t!==t){P.tun={t,inside};return}
- if(inside===P.tun.inside)return;
- let nx=lx*la/A.R**2,ny=yy/A.H**2,nz=lz*la/A.R**2;const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
- // Back to the side the rider came from, along the arch's radius: in from the walls and down from the
- // roof when inside; out from the walls and up onto the roof when outside.
- const dir=P.tun.inside?1:-1,s=(P.tun.inside?.985:1.015)/rho;
- p.x+=lx*la*(s-1);p.z+=lz*la*(s-1);if(yy>0)p.y+=yy*(s-1);
- const into=dir*(P.v.x*nx+P.v.y*ny+P.v.z*nz);
+ if(!nx&&!ny&&!nz)return;
+ if(P.mode==='ski')p.y=hAt(p.x,p.z);
+ const into=v.x*nx+v.y*ny+v.z*nz;
  if(into>0){
-  if(!soft&&into>9&&P.mode!=='crash'){crash('Hit the tunnel wall');P.v.multiplyScalar(.25)}
-  else{P.v.x-=dir*nx*into*1.2;P.v.y-=dir*ny*into*1.2;P.v.z-=dir*nz*into*1.2;P.v.multiplyScalar(.9)}
+  if(!soft&&into>13&&P.mode!=='crash'){crash('Hit the tunnel wall');v.multiplyScalar(.25);v.x-=nx*2;v.z-=nz*2}
+  else{
+   // Glance off: only the speed into the wall is lost, and the skis turn along it.
+   v.x-=nx*into*1.05;v.y-=ny*into*1.05;v.z-=nz*into*1.05;v.multiplyScalar(1-Math.min(.12,into*.012));
+   if(P.mode==='ski'&&!isFoot()&&!ny&&into>.15){const w=Math.atan2(dx,dz),a=wrapA(P.yaw-w),s=Math.abs(a)<PI/2?w:w+PI;P.yaw+=clamp(wrapA(s-P.yaw),-.05,.05)}
+  }
  }
- if(Math.hypot(P.v.x,P.v.z)>4)burst(5,p,P.v,2,.4)
+ if(into>1.5&&Math.hypot(v.x,v.z)>4)burst(5,p,v,2,.4)
 }
 function checkGrind(){if(P.v.y>3||isFoot())return;const p=P.p;for(const r of RAILS){if(Math.abs(p.x-r.mid.x)>r.len/2+3||Math.abs(p.z-r.mid.z)>r.len/2+3)continue;
  tv1.subVectors(p,r.a);const s=tv1.dot(r.dir);if(s<.15||s>r.len-.4)continue;tv2.copy(r.a).addScaledVector(r.dir,s);const dy=p.y-tv2.y,lat=Math.hypot(p.x-tv2.x,p.z-tv2.z);

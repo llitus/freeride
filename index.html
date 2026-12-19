@@ -2,15 +2,15 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Freeride</title>
-<meta name="version" content="1.8.17">
-<meta name="news" content="Stance, walking and lifts: K takes your skis off">
+<meta name="version" content="1.8.18">
+<meta name="news" content="New tunnels on the Kristallpass, and nobody gets stuck any more">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=1.8.17">
-<link rel="stylesheet" href="css/theme.css?v=1.8.17">
-<link rel="stylesheet" href="css/summit.css?v=1.8.17">
+<link rel="stylesheet" href="css/style.css?v=1.8.18">
+<link rel="stylesheet" href="css/theme.css?v=1.8.18">
+<link rel="stylesheet" href="css/summit.css?v=1.8.18">
 </head><body>
-<div id="identity" hidden><section><div class="brand"><svg class="logo" viewBox="0 0 44 30" aria-hidden="true"><path d="M1 29 15.5 5 22 15.5 27.5 9 43 29Z" fill="currentColor"/><path d="M15.5 5 19.6 11.8 16.8 13.6 13.6 10.4 11.4 12.2Z" fill="#fff"/><path d="M6 27.5c6-3.5 10-1.5 15-5s9-3 14-1" fill="none" stroke="#0b1828" stroke-width="1.6" stroke-linecap="round"/></svg><span>FREERIDE</span><span class="ver">v1.8.17</span></div><div class="mapchip"><i></i>Map <b id="idMap">Rißer-Tal</b></div><button type="button" id="switchLanguage" title="Language" aria-label="Language">DE / EN</button><h2 id="idTitle">Your rider name</h2>
+<div id="identity" hidden><section><div class="brand"><svg class="logo" viewBox="0 0 44 30" aria-hidden="true"><path d="M1 29 15.5 5 22 15.5 27.5 9 43 29Z" fill="currentColor"/><path d="M15.5 5 19.6 11.8 16.8 13.6 13.6 10.4 11.4 12.2Z" fill="#fff"/><path d="M6 27.5c6-3.5 10-1.5 15-5s9-3 14-1" fill="none" stroke="#0b1828" stroke-width="1.6" stroke-linecap="round"/></svg><span>FREERIDE</span><span class="ver">v1.8.18</span></div><div class="mapchip"><i></i>Map <b id="idMap">Rißer-Tal</b></div><button type="button" id="switchLanguage" title="Language" aria-label="Language">DE / EN</button><h2 id="idTitle">Your rider name</h2>
 <input type="text" id="riderName" placeholder="Nickname" maxlength="16" autocomplete="username" autocorrect="off" spellcheck="false" autocapitalize="off" aria-label="Rider name" enterkeyhint="next">
 <input type="password" id="riderPass" placeholder="Password (optional)" maxlength="64" autocomplete="current-password" aria-label="Password" enterkeyhint="go">
 <input type="password" id="riderPass2" placeholder="Repeat the password" maxlength="64" autocomplete="new-password" aria-label="Repeat the password" enterkeyhint="go" hidden>
@@ -85,48 +85,49 @@
 <div id="ready"><div id="trail"></div><button id="kick">Drop in <kbd>W</kbd></button></div>
 <div id="racebar" class="panel"></div>
 <div id="finish"><section><div class="eyebrow" id="resultLabel"></div><strong id="result"></strong><div id="breakdown"></div><div id="lbBox"></div><div id="again"><button class="btn" data-action="KeyW">Ride on · W</button><button class="btn" data-action="KeyR">Again · R</button><button class="btn" data-action="KeyM">Map · M</button><button class="btn" data-action="KeyL">All boards · L</button></div></section></div>
-<div id="load"><div class="brand big"><svg class="logo" viewBox="0 0 44 30" aria-hidden="true"><path d="M1 29 15.5 5 22 15.5 27.5 9 43 29Z" fill="currentColor"/><path d="M15.5 5 19.6 11.8 16.8 13.6 13.6 10.4 11.4 12.2Z" fill="#fff"/><path d="M6 27.5c6-3.5 10-1.5 15-5s9-3 14-1" fill="none" stroke="#0b1828" stroke-width="1.6" stroke-linecap="round"/></svg><span>FREERIDE</span></div><div class="lmap">Map · <b id="loadMap">Rißer-Tal</b></div><div class="lb"><i id="lbar"></i></div><div class="lm" id="lmsg">Loading three.js</div><div class="lv">Version 1.8.17</div></div>
-<script src="js/vendor/three.min.js?v=1.8.17"></script>
+<div id="load"><div class="brand big"><svg class="logo" viewBox="0 0 44 30" aria-hidden="true"><path d="M1 29 15.5 5 22 15.5 27.5 9 43 29Z" fill="currentColor"/><path d="M15.5 5 19.6 11.8 16.8 13.6 13.6 10.4 11.4 12.2Z" fill="#fff"/><path d="M6 27.5c6-3.5 10-1.5 15-5s9-3 14-1" fill="none" stroke="#0b1828" stroke-width="1.6" stroke-linecap="round"/></svg><span>FREERIDE</span></div><div class="lmap">Map · <b id="loadMap">Rißer-Tal</b></div><div class="lb"><i id="lbar"></i></div><div class="lm" id="lmsg">Loading three.js</div><div class="lv">Version 1.8.18</div></div>
+<script src="js/vendor/three.min.js?v=1.8.18"></script>
 <script>var MAP_ID="-v15";</script>
 <script>/* Test helpers (DEV) only on a local test copy, see CLAUDE.md */if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))document.write('<script src="js/dev.js?t='+Date.now()+'"><\/script>')</script>
-<script src="js/core.js?v=1.8.17"></script>
-<script src="js/lang.js?v=1.8.17"></script>
-<script src="js/terrain.js?v=1.8.17"></script>
-<script src="js/render.js?v=1.8.17"></script>
-<script src="js/look.js?v=1.8.17"></script>
-<script src="js/surface.js?v=1.8.17"></script>
-<script src="js/trees.js?v=1.8.17"></script>
-<script src="js/world.js?v=1.8.17"></script>
-<script src="js/lifts.js?v=1.8.17"></script>
-<script src="js/houses.js?v=1.8.17"></script>
-<script src="js/stations.js?v=1.8.17"></script>
-<script src="js/village.js?v=1.8.17"></script>
-<script src="js/park.js?v=1.8.17"></script>
-<script src="js/effects.js?v=1.8.17"></script>
-<script src="js/forms.js?v=1.8.17"></script>
-<script src="js/tunnels.js?v=1.8.17"></script>
-<script src="js/cloth.js?v=1.8.17"></script>
-<script src="js/rider.js?v=1.8.17"></script>
-<script src="js/physics.js?v=1.8.17"></script>
-<script src="js/animation.js?v=1.8.17"></script>
-<script src="js/atmosphere.js?v=1.8.17"></script>
-<script src="js/sled.js?v=1.8.17"></script>
-<script src="js/foot.js?v=1.8.17"></script>
-<script src="js/ui.js?v=1.8.17"></script>
-<script src="js/relay.js?v=1.8.17"></script>
-<script src="js/net.js?v=1.8.17"></script>
-<script src="js/input.js?v=1.8.17"></script>
-<script src="js/news.js?v=1.8.17"></script>
-<script src="js/settings.js?v=1.8.17"></script>
-<script src="js/pistemap.js?v=1.8.17"></script>
-<script src="js/maps.js?v=1.8.17"></script>
-<script src="js/wardrobe.js?v=1.8.17"></script>
-<script src="js/race.js?v=1.8.17"></script>
-<script src="js/leaderboards.js?v=1.8.17"></script>
-<script src="js/account.js?v=1.8.17"></script>
-<script src="js/band.js?v=1.8.17"></script>
-<script src="js/apres.js?v=1.8.17"></script>
-<script src="js/lodge.js?v=1.8.17"></script>
-<script src="js/snowbreak.js?v=1.8.17"></script>
-<script src="js/main.js?v=1.8.17"></script>
+<script src="js/core.js?v=1.8.18"></script>
+<script src="js/lang.js?v=1.8.18"></script>
+<script src="js/terrain.js?v=1.8.18"></script>
+<script src="js/render.js?v=1.8.18"></script>
+<script src="js/look.js?v=1.8.18"></script>
+<script src="js/surface.js?v=1.8.18"></script>
+<script src="js/trees.js?v=1.8.18"></script>
+<script src="js/world.js?v=1.8.18"></script>
+<script src="js/lifts.js?v=1.8.18"></script>
+<script src="js/houses.js?v=1.8.18"></script>
+<script src="js/stations.js?v=1.8.18"></script>
+<script src="js/village.js?v=1.8.18"></script>
+<script src="js/park.js?v=1.8.18"></script>
+<script src="js/effects.js?v=1.8.18"></script>
+<script src="js/forms.js?v=1.8.18"></script>
+<script src="js/sponsors.js?v=1.8.18"></script>
+<script src="js/tunnels.js?v=1.8.18"></script>
+<script src="js/cloth.js?v=1.8.18"></script>
+<script src="js/rider.js?v=1.8.18"></script>
+<script src="js/physics.js?v=1.8.18"></script>
+<script src="js/animation.js?v=1.8.18"></script>
+<script src="js/atmosphere.js?v=1.8.18"></script>
+<script src="js/sled.js?v=1.8.18"></script>
+<script src="js/foot.js?v=1.8.18"></script>
+<script src="js/ui.js?v=1.8.18"></script>
+<script src="js/relay.js?v=1.8.18"></script>
+<script src="js/net.js?v=1.8.18"></script>
+<script src="js/input.js?v=1.8.18"></script>
+<script src="js/news.js?v=1.8.18"></script>
+<script src="js/settings.js?v=1.8.18"></script>
+<script src="js/pistemap.js?v=1.8.18"></script>
+<script src="js/maps.js?v=1.8.18"></script>
+<script src="js/wardrobe.js?v=1.8.18"></script>
+<script src="js/race.js?v=1.8.18"></script>
+<script src="js/leaderboards.js?v=1.8.18"></script>
+<script src="js/account.js?v=1.8.18"></script>
+<script src="js/band.js?v=1.8.18"></script>
+<script src="js/apres.js?v=1.8.18"></script>
+<script src="js/lodge.js?v=1.8.18"></script>
+<script src="js/snowbreak.js?v=1.8.18"></script>
+<script src="js/main.js?v=1.8.18"></script>
 </body></html>

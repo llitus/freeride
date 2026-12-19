@@ -524,6 +524,10 @@ function growWoods(){
   if(young<MAXY&&rnd()<.55){const a=rnd()*TAU,d=1.4+rnd()*6,x=x0+Math.sin(a)*d,z=z0+Math.cos(a)*d,s=.13+rnd()*rnd()*.2;
    if(free(x,z,3,.5)){put(x,z,rnd()<.7?0:1,s,.92+rnd()*.14,.06);young++}}
  }});
+ // No tree may stick through a tunnel: the fourth one moved down the run in 1.8.18.
+ const inside=(x,z)=>TUNNELS.some(t=>tunnelHere(t,{x,z})&&Math.abs(TUN.la)<(t.A||ARCH).R+5);
+ L.forEach((l,k)=>{L[k]=l.filter(t=>!inside(t.m.elements[12],t.m.elements[14]))});
+ TREES=TREES.filter(o=>!inside(o.x,o.z)||(remCol(o),false));
  Firs.plant(L)
 }
 const treeMeshes=[],TREE_TILES=[];

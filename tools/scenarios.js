@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.17','version');
+test(VERSION==='1.8.18','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -30,10 +30,19 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
   const c=o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere),t=TUNNELS.reduce((b,t)=>{const m=t.s0+(t.count>>1),d=Math.hypot(t.p.X[m]-c.center.x,t.p.Z[m]-c.center.z);return d<b.d?{d,t}:b},{d:1e9}).t,A=t.A||ARCH,r=t.p;
   for(let i=0;i<p.count;i+=7){if(!q.getX(i))continue;const x=p.getX(i),y=p.getY(i),z=p.getZ(i);let b=1e9,n=0;for(let k=t.s0;k<=t.s0+t.count;k++){const d=(r.X[k]-x)**2+(r.Z[k]-z)**2;if(d<b){b=d;n=k}}
    const la=(x-r.X[n])*-r.DZ[n]+(z-r.Z[n])*r.DX[n],al=(x-r.X[n])*r.DX[n]+(z-r.Z[n])*r.DZ[n],h=Math.max(0,y-gridH(r.X[n]+r.DX[n]*al,r.Z[n]+r.DZ[n]*al)-A.Y0);if(Math.hypot(la/A.R,h/A.H)<.97)inside++}});
- test(TUNNELS.length===5&&shells===5&&!bad,'tunnel shells');
+ test(TUNNELS.length===5&&shells===9&&!bad,'tunnel shells');
  test(inside===0,'tunnel walls stay outside the riding space');
  const ts=[];scene.traverse(o=>{if(o.isMesh&&o.geometry.attributes.aIn)ts.push(o)});Tunnels.shadows(0);const low=ts.every(m=>!m.castShadow);Tunnels.shadows(2);test(low&&ts.every(m=>m.castShadow),'tunnel shadows follow the graphics level');Look.apply();
  test(GATES.length===PISTES.length*2,'every run keeps its two gates');
+ // No cable runs through a tunnel, and nothing solid stands in one.
+ let cable=0,solid=0;for(const t of TUNNELS){const p=t.p,R=(t.A||ARCH).R;for(let i=0;i<=t.count;i++){const n=t.s0+i;for(const L of LIFTDATA){const s=(p.X[n]-L.ax)*L.dx+(p.Z[n]-L.az)*L.dz,l=(p.X[n]-L.ax)*L.px+(p.Z[n]-L.az)*L.pz;if(s>0&&s<L.len&&Math.abs(l)<R+6)cable++}
+  for(let la=-R+2;la<R-1;la+=2)if(solidNear(p.X[n]-p.DZ[n]*la,p.Z[n]+p.DX[n]*la,.2)){solid++}}}
+ test(!cable&&!solid,'no lift and nothing solid inside a tunnel');
+ test(!Sponsors.LIST.some(s=>/torion/i.test(s.name))&&Sponsors.LIST.length===5,'sponsors in the tunnels');
+ // Riders who touch a wall, at any speed and angle, always get out again.
+ const keepG=gear.board;let stuck=0;for(const t of TUNNELS)for(const side of [1,-1])for(const v0 of [0,22])for(const off of [-1.3,.3]){const p=t.p,n=t.s0+8,la=side*((t.A||ARCH).R-1.2),y=Math.atan2(p.DX[n],p.DZ[n])-side*off;gear.board=0;teleport(p.X[n]-p.DZ[n]*la,p.Z[n]+p.DX[n]*la,y);P.v.set(Math.sin(y)*v0,0,Math.cos(y)*v0);
+  let out=false;for(let q=0;q<1800&&!out;q++){if(!tunnelHere(t,P.p)){out=true;break}const a=wrapA(Math.atan2(TUN.dx,TUN.dz)-clamp(TUN.la*-.03,-.4,.4)-P.yaw);K.KeyW=1;K.KeyA=a>.06?1:0;K.KeyD=a<-.06?1:0;simulate(1/60)}if(!out)stuck++}
+ K.KeyW=K.KeyA=K.KeyD=0;gear.board=keepG;test(stuck===0,'nobody gets stuck on a tunnel wall');
 }
 { // Rider and gear: sound geometry, colours that follow outfit and gear, every part known to the copies of other riders.
  let bad=0,n=0;for(const root of [spinner,nearScene])root.traverse(o=>{if(!o.isMesh)return;n++;for(const k of ['position','normal'])if(!o.geometry.attributes[k]?.array.every(Number.isFinite))bad++;const c=o.geometry.attributes.color;if(o.material.vertexColors&&(!c||c.count!==o.geometry.attributes.position.count||!c.array.every(Number.isFinite)))bad++});

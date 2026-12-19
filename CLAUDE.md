@@ -7,7 +7,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 - Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
 - Das Spiel heißt „Freeride“. Alle Texte im Spiel sind Englisch (seit 1.7.29); Orts-, Pisten- und Liftnamen bleiben deutsche Eigennamen.
 - **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
-  in `index.html`, 47-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
+  in `index.html`, 48-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
   Dazu in `verbindung.html`, `README.md` und den Tests in `tools/` (game-test.cjs, multiplayer-test.cjs, scenarios.js).
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
 - Bei jedem Update auch das Update-Log pflegen: neuer Eintrag vorn in `News.LOG` (`js/news.js`, Version muss stimmen), dieselben Zeilen auf Deutsch in `js/lang.js`
@@ -19,7 +19,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 
 ## Aufbau
 Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
-core → lang → terrain → render → look → surface → trees → world → lifts → houses → stations → village → park → effects → forms → tunnels → cloth → rider → physics → animation → atmosphere → sled → foot → ui → relay → net →
+core → lang → terrain → render → look → surface → trees → world → lifts → houses → stations → village → park → effects → forms → sponsors → tunnels → cloth → rider → physics → animation → atmosphere → sled → foot → ui → relay → net →
 input → news → settings → pistemap → maps → wardrobe → race → leaderboards → account → band → apres → lodge → snowbreak → main (+ `dev.js` nur auf localhost).
 
 **Achtung, Namenskonflikte:** Alle Skripte teilen sich einen globalen Namensraum. Ein doppeltes `const` oder `let`
@@ -42,7 +42,8 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | village.js | Dorf ab 1.7.28. Straßen und Wege ab 1.8.7: `vilRoad(punkte,breite,art)` als Kurven, `roadInfo(x,z)` gibt den Abstand zum Rand (`e<0` = Fahrbahn) über alle Wege zusammen, `streetAt` ja/nein, `vilSurface` baut daraus eine einzige Fläche, deshalb keine Schneeränder an Kreuzungen. `P.road` (physics.js) steuert Fahrgefühl und Geräusch. Dorfplatz mit Weihnachtsmarkt (`VIL.sq`), Kirche, Hotel, Skiverleih, neue Häuser; `genVillage()` aus main.js |
 | park.js | `GATES` (Start-/Zieltore der Zeitmessung), Wälder, `bendSigns` (Kurvenschilder), `kickerFlags`, `BRIDGES`/`haengebruecke`, `genWaldpark`, `genFeatures` |
 | forms.js | Formen und Glanz ab 1.8.15. `Forms`: `loft` (Körper aus Querschnitten, darauf `patch`, `band`, `decal`), `grid`, `slab`, `block`, `tube`, `solid` (mehrere Teile als ein Mesh, Farben als Schlüssel des Outfits, `@base`/`@trim` der Ausrüstung oder `#Farbe`), `decalMat` (Schriftzug). `Gloss.finish(mat,{coat,film})` gibt Materialien Schneelicht von unten, Himmelsspiegelung, Klarlack oder Brillenglas. **`clone()` verliert den Shader, deshalb `Gloss.copy`.** `Gloss.studio` für Fotos in Menüs, `Gloss.indoors` für die Gipfelstube |
-| tunnels.js | Tunnel ab 1.8.16 (`Tunnels`): `ice` (vier Eisgalerien am Kristallpass) und `rock` (Felstunnel am Kupferkar), Liste `TUNNELS` (Bogen `A:{R,H,Y0}`, sonst `ARCH`). `shell` baut Innenhaut, Außenhaut und Portalrand; die Innenhaut bleibt immer außerhalb der Ellipse, an der `tunnelWalls` (physics.js) die Fahrer hält. `floor` legt das Lampenlicht auf den Schnee. Unter Stufe High werfen Tunnel keinen Schatten, dafür liegt eine dunkle Fläche am Boden (`Tunnels.shadows(level)`, aus look.js) |
+| tunnels.js | Tunnel ab 1.8.16 (`Tunnels`): `glacier` (vier Tunnel am Kristallpass: außen Eis, innen seit 1.8.18 Beton, Paneele und Lichtbänder, Aussehen je Tunnel in `GALLERIES`) und `rock` (Felstunnel am Kupferkar), Liste `TUNNELS` (Bogen `A:{R,H,Y0}`, sonst `ARCH`). `shell` baut Innenhaut, Außenhaut und Portalrand; die Innenhaut bleibt immer außerhalb der Ellipse, an der `tunnelWalls` (physics.js) die Fahrer hält. `floor` legt das Lampenlicht auf den Schnee. Unter Stufe High werfen Tunnel keinen Schatten, dafür liegt eine dunkle Fläche am Boden (`Tunnels.shadows(level)`, aus look.js) |
+| sponsors.js | Werbung ab 1.8.18 (`Sponsors`): Motive in `LIST` (je Partner eine eigene `draw`-Funktion, 2048×512), `mat(k)` Material, `frame` Leuchtkasten |
 | rider.js | `gear` (board: 0 Ski, 1 Snowboard, 2 Schneemobil, 3 zu Fuß; Namen in `SPORTS`), Outfits, Skelett, `applyGear`. Ab 1.8.15 Helm (`helm`, `sag`), Brille (`gog`), Handschuhe, Schuhe, Rucksack, Ski und Board (`plank`, `skiParts`) aus `Forms`. Kleidung ab 1.8.4 aus Lagen (`garment`, `shell`, `band`), welche ein Outfit trägt, entscheidet `kitShows` |
 | physics.js | `P` (Spielerzustand, `P.mode`: ski/air/grind/lift/crash/walk), `K` (gedrückte Tasten, z. B. `K.KeyW`), `teleport`, `crash(reason)`, `simulate(dt)`, `checkGates`, `BEST`, `tunnelWalls`, `bridgeRails` |
 | sled.js | Schneemobil, `sledTurn` (Lenker und Ski), `Cockpit` (Ich-Perspektive mit Tacho und Händen, in `nearScene`), `isSled()`, `showSled()`: Wechsel aufs Mobil bricht Rennen und Zeitmessung ab |
