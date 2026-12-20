@@ -45,6 +45,8 @@ function padOf(st){
 }
 // Distance outside a station's pad (0 inside).
 const padDist=(st,x,z)=>{const [v,u]=toLocal(st,x,z),p=st.pad;return Math.hypot(Math.max(p[0]-v,0,v-p[1]),Math.max(p[2]-u,0,u-p[3]))};
+// The way in to a boarding gate, 16 m out from the open side: no tree may stand there.
+S.wayIn=(x,z)=>S.boards.some(b=>{const dx=x-b.x,dz=z-b.z,u=dx*b.ux+dz*b.uz,v=dx*b.vx+dz*b.vz;return v>0&&v<28&&u>Math.min(b.u0,b.u1)-3&&u<Math.max(b.u0,b.u1)+3});
 S.near=(x,z,r)=>{for(const st of S.list)if(Math.abs(x-st.x)<60&&Math.abs(z-st.z)<60&&padDist(st,x,z)<r)return true;return false};
 // Cut and fill: the pad becomes level, around it embankments run out into the untouched slope.
 // Called by genPistes once the runs are in the ground, so mesh, physics, trees and tracks all agree.
