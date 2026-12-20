@@ -267,7 +267,8 @@ function linkLifts(){
 // All lifts run on one clock. Fast-forward (Space on a ride) speeds up the clock, so every chair, cabin and T-bar keeps its distance.
 const LiftClock={t:0,boost:1,ridden:0,
  // While riding: returns the time the lift moves on in dt seconds.
- ride(dt){this.boost=damp(this.boost,K.Space?8:1,6,dt);const d=dt*this.boost;this.ridden+=d;return d},
+ // behind: metres to friends in the same vehicle who are further up (js/crew.js); the lift hurries until they sit together again.
+ ride(dt,behind=0){this.boost=damp(this.boost,K.Space?8:clamp(1+(behind-.15)*1.6,1,8),6,dt);const d=dt*this.boost;this.ridden+=d;return d},
  frame(dt){if(P.mode!=='lift')this.boost=damp(this.boost,1,4,dt);this.t+=this.ridden||dt*this.boost;this.ridden=0;return this.t}};
 const liftTracks=[],TRACK_DT=.12;
 function buildTrack(parts,kind){

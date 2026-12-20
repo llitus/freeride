@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.24','version');
+test(VERSION==='1.8.25','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -53,7 +53,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  test(Gloss.copy(sledModel.body).onBeforeCompile===sledModel.body.onBeforeCompile,'paint keeps its finish on other riders');
  test(sledModel.skids.length===2&&[sledModel.bars,sledModel.tread,sledModel.screen,sledModel.glow].every(Boolean),'snowmobile parts');
 }
-{ // Land without seams, calm runs (1.8.24).
+{ // Land without seams, calm runs (1.8.25).
  test(HG.every(Number.isFinite),'ground is finite');
  // Places where older versions left a step of 4 to 7 m across a few metres.
  const jump=(x,z,dx,dz)=>{let m=0;for(let d=-12;d<12;d+=1.5){const s=[0,4,8].map(q=>gridH(x+dx*(d+q),z+dz*(d+q)));m=Math.max(m,Math.abs(s[0]+s[2]-2*s[1]))}return m};
@@ -64,7 +64,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  for(const p of runs)for(const s of p.swells){const c=pisteAt(p,s),f=FEATS.find(q=>q.kind==='roller'&&Math.hypot(q.cx-c.x,q.cz-c.z)<2),fn=f.fn,a=pass(p,s);f.fn=()=>0;const b=pass(p,s);f.fn=fn;if(a.fall>b.fall)falls++;high=Math.max(high,(a.air-b.air)/60)}
  gear.board=b0;test(!falls&&high<.7,'swells ride clean, extra flight '+high.toFixed(2)+' s')
 }
-{ // Under the skis (1.8.24): powder gives way, runs and streets do not; two skis leave two tracks, braking in powder one wide one.
+{ // Under the skis (1.8.25): powder gives way, runs and streets do not; two skis leave two tracks, braking in powder one wide one.
  const spot=PISTES.filter(p=>!p.natural).flatMap(p=>[40,80,120].map(s=>pisteAt(p,Math.min(s,p.L*.5)))).filter(a=>groomAt(a.x,a.z)>.9);
  test(spot.length>40&&spot.every(a=>Powder.depth(a.x,a.z)<.1&&Powder.stone(a.x,a.z)<.1),'runs are firm and free of rock');
  const s=streetLines.filter(q=>q.w>5),on=s.filter(q=>Powder.road((q.a[0]+q.b[0])/2,(q.a[1]+q.b[1])/2,0)>.03).length;test(on/s.length>.97,'skis and boots stand on the street');
@@ -85,7 +85,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  const a=pisteAt(PISTES[0],60),y=Math.atan2(a.dx,a.dz),firm=ride(a.x,a.z,y,14,['KeyD'],1.2),brake=ride(a.x,a.z,y,14,['KeyS'],1);test(firm.hi<.08&&!firm.merged&&!brake.merged,'two ski tracks on the run, no sinking in');
  gear.board=keepG;trackReset('me');teleport(a.x,a.z,y)
 }
-{ // The village since 1.8.24: the ground stays as it is, houses stand in groups along the paths, nobody in anybody's way.
+{ // The village since 1.8.25: the ground stays as it is, houses stand in groups along the paths, nobody in anybody's way.
  const H=vilPlan().homes,fall=H.map(h=>{const [lo,hi]=vilGround(h.x,h.z,h.w,h.d,h.rot);return hi-lo}),next=H.map(h=>Math.min(...H.filter(q=>q!==h).map(q=>Math.hypot(q.x-h.x,q.z-h.z))));
  test(H.length>58&&Math.max(...fall)<3.4&&typeof levelVillage==='undefined','houses fit the slope, steepest '+Math.max(...fall).toFixed(2)+' m');
  let buried=-9;for(const h of H){const [,hi]=vilGround(h.x,h.z,h.w+.4,h.d+.4,h.rot),[,front]=vilGround(...spin(h.x,h.z,h.rot,0,h.d/2+.9),h.w*.8,1.4,h.rot),floor=Math.max(hi-1.43,Math.min(hi,front)-.82)+1.02;buried=Math.max(buried,front-floor)}test(buried<.45,'doors stay clear of the snow '+buried.toFixed(2)+' m');
@@ -342,5 +342,57 @@ if(!OFFLINE){
  test(socket.readyState===3&&sockets.length===2,'Z then R reconnects');
  sockets[1].deliver({type:'hi',peers:[]});test(srvUp,'reconnected');
  leaveMountain();closePicker()
+}
+{ // Riding lifts together (since 1.8.25): several riders, each with their own game and a slow line, share chairs and cabins.
+ const lane=k=>Stations.boards.find(b=>b.L.kind===k&&!b.L.mate),DT=1/60;
+ const sim=(kind,arrive,lag=[90,40],secs=9)=>{
+  const b=lane(kind),R=arrive.map((t,i)=>{const r={uid:'abc'+i+'xyz',t,log:[],peers:new Map(),P:{mode:'ski',p:new V3(b.x+b.ux*2+b.vx*4.3,0,b.z+b.uz*2+b.vz*4.3),v:new V3(),yaw:0,lift:null,liftS:0}};
+   r.crew=makeCrew({P:r.P,peers:r.peers,uid:r.uid,board(L,u){r.P.mode='lift';r.P.lift=L;r.P.liftS=u;r.at=now/1000;r.solo=!r.crew.here},send(){r.next=0}});r.next=i*13;return r}),Q=[];
+  let now=1000;const end=now+secs*1000;
+  for(const a of R)for(const o of R)if(a!==o)a.peers.set(o.uid,{s:Array(27).fill(0),pos:o.P.p,lf:null});
+  for(let n=0;now<end;n++){now+=DT*1000;
+   for(const r of R){
+    if(now>=r.next){r.next=now+66;const f=r.crew.field(),sp=r.P.mode==='lift'?r.P.lift.speed:0;for(const o of R)if(o!==r)Q.push([now+lag[0]+(n*7919%97)/97*lag[1],o,r.uid,f&&[...f],sp])}
+    if(r.P.mode==='lift'){const d=r.crew.behind(now);r.P.liftS+=DT*r.P.lift.speed*Math.max(.02,liftPace(r.P.lift,r.P.liftS))*clamp(1+(d-.15)*1.6,1,8);continue}
+    if(!r.crew.here&&now/1000-1>=r.t){r.start=now/1000;r.crew.enter(b,2,now)}
+    else if(r.crew.here){r.crew.wait(DT,now);r.moved=Math.max(r.moved||0,r.P.v.length())}}
+   for(let i=Q.length-1;i>=0;i--)if(Q[i][0]<=now){const [,o,u,f,sp]=Q.splice(i,1)[0],p=o.peers.get(u);p.s=[0,0,0,sp,...Array(23).fill(0)];o.crew.read(p,f,now)}
+  }
+  const crews=new Map();for(const r of R){const id=r.crew.here?.id??'solo'+r.uid;(crews.get(id)||crews.set(id,[]).get(id)).push(r)}
+  return {R,crews:[...crews.values()]}
+ };
+ const seats=g=>new Set(g.map(r=>r.crew.here.seat)).size===g.length,spread=g=>Math.max(...g.map(r=>r.P.liftS))-Math.min(...g.map(r=>r.P.liftS));
+ let a=sim('chair',[0,1,2]);
+ test(a.crews.length===1&&seats(a.crews[0])&&a.R.every(r=>r.P.mode==='lift'),'three riders share one chair');
+ test(a.R[0].at-a.R[0].start>2&&a.R[0].at-a.R[0].start<3.1&&Math.max(...a.R.map(r=>r.at))-Math.min(...a.R.map(r=>r.at))<.4,'they leave together after two to three seconds');
+ test(spread(a.crews[0])<.6,'and stay side by side '+spread(a.crews[0]).toFixed(2)+' m');
+ test(a.R.every(r=>r.moved===0&&Math.hypot(r.P.p.x-a.R[0].P.p.x,r.P.p.z-a.R[0].P.p.z)<4),'nobody moves while waiting');
+ a=sim('chair',[0,0,0]);test(a.crews.length===1&&seats(a.crews[0]),'arriving at the very same moment still makes one chair');
+ a=sim('chair',[0,.4,.8,1.2,1.5],[90,40],14);test(a.crews.every(g=>g.length<=3&&seats(g))&&a.crews.length===2&&a.R.every(r=>r.P.mode==='lift'),'five riders need two chairs: '+a.crews.map(g=>g.length));
+ a=sim('cabin',[0,.4,.8,1.2,1.5],[90,40],14);test(a.crews.every(g=>g.length<=4&&seats(g))&&a.crews.length===2,'a gondola takes four: '+a.crews.map(g=>g.length));
+ a=sim('cabin',[0,0,0,0,0,0],[220,150],16);test(a.crews.every(g=>g.length<=4&&seats(g))&&a.R.every(r=>r.P.mode==='lift'),'six at once on slow lines: '+a.crews.map(g=>g.length));
+ for(let k=0;k<40;k++){const t=Array.from({length:6},(_,i)=>(k*i*.37+i*i*.13)%3.1),c=k%2?'chair':'cabin';a=sim(c,t,[60+k*4,30+k*3],20);if(!a.crews.every(g=>g.length<=(c==='chair'?3:4)&&seats(g))||!a.R.every(r=>r.P.mode==='lift'&&r.at-r.start<7))throw Error('FAILED random arrivals '+c+' '+k+' '+t+' / '+a.crews.map(g=>g.map(r=>r.crew.here?.seat))+' / '+a.R.map(r=>(r.at-r.start).toFixed(1)))}
+ test(true,'forty random groups all find a place');
+ a=sim('chair',[0,5]);test(a.crews.length===2&&a.R.every(r=>r.P.mode==='lift'),'too late means the next chair');
+ a=sim('tow',[0,.2]);test(a.R.every(r=>r.at-r.start<.05),'T-bars leave at once');
+ a=sim('cabin',[0]);test(a.R[0].at-a.R[0].start<.05,'alone there is no waiting');
+
+ // The same in the real game with a friend nearby.
+ const b=lane('chair'),L=b.L,go=()=>{teleport(b.x+b.ux*2+b.vx*3.5,b.z+b.uz*2+b.vz*3.5,Math.atan2(L.dx,L.dz));waiting=false;paused=false;P.v.set(0,0,0)};
+ for(const id of [...peers.keys()])removePeer(id,peers.get(id));
+ go();simulate(.02);test(P.mode==='lift'&&!Crew.mine()&&!Crew.field(),'alone in the game: straight onto the lift');
+ const s=packet().slice();s[0]=b.x+b.ux*2+b.vx*4;s[1]=hAt(b.x,b.z);s[2]=b.z+b.uz*2+b.vz*4;s[3]=s[4]=s[5]=0;s[10]=0;s[11]=0;s[14]=1;
+ const mate=(lf,st=s)=>acceptPeer('m',{s:st,n:'Mate',u:'mate00',t:performance.now()+(mate.n=(mate.n||0)+1),...(lf?{lf}:{})},performance.now(),'9:m');
+ go();mate();simulate(.02);test(P.mode==='ski'&&Crew.here&&Crew.field().length===5,'with others online the rider waits');
+ vkey('KeyW',true);const x=P.p.x,z=P.p.z;for(let i=0;i<50;i++)simulate(.02);vkey('KeyW',false);test(P.mode==='ski'&&P.v.length()===0&&Math.hypot(P.p.x-x,P.p.z-z)<2.5,'and cannot ski away');
+ const f=Crew.field();mate([f[0],f[1],1,0,f[4]]);for(let i=0;i<100&&P.mode==='ski';i++)simulate(.02);
+ test(P.mode==='lift'&&P.lift===L&&Crew.mine(),'then the chair leaves');
+ const r=s.slice();r[0]=P.p.x;r[1]=P.p.y;r[2]=P.p.z;r[3]=P.v.x;r[5]=P.v.z;r[11]=3;mate([f[0],f[1],1,1,Math.round(P.liftS*100)],r);
+ liveFrame(performance.now(),.02);const m=peers.get('mate00')||[...peers.values()][0];
+ test(m.model&&!m.model.vehicle.visible&&Math.abs(m.model.body.position.x)>.6&&m.model.root.position.distanceTo(P.p)<.01,'the friend sits beside me, one chair only');
+ mate([999,1,1,1,5],r);test(!m.lf,'broken lift data is ignored');mate([f[0],f[1],7,1,5],r);test(!m.lf,'no fourth place in a chair');
+ teleport(0,600);test(!Crew.here&&!Crew.field(),'leaving the lift leaves the crew');
+ const tb=lane('tow');teleport(tb.x+tb.ux*2+tb.vx*3,tb.z+tb.uz*2+tb.vz*3,Math.atan2(tb.L.dx,tb.L.dz));waiting=false;simulate(.02);test(P.mode==='lift'&&P.lift.kind==='tow','T-bar without waiting in company');
+ for(const id of [...peers.keys()])removePeer(id,peers.get(id));teleport(0,600);
 }
 })()

@@ -151,6 +151,7 @@ function acceptPeer(id0,d,now=performance.now(),rk){
   if(p.lastT!=null&&d.t<=p.lastT)return;
   p.lastT=d.t
  }
+ Crew.read(p,d.lf,now);
  if(d.mark)SnowBreak.receive(p,s,d.mark,now);
  const changed=p.name!==name||p.s?.[10]!==s[10]||p.s?.[9]!==s[9];
  if(p.name!==name)sysMsg(p.name+' is now called '+name);
@@ -234,7 +235,7 @@ function connect(){
   if(room===R){failures++;rejoinMountain(Math.min(15000,1000*2**Math.min(4,failures)))}
  }finally{connecting=false;liveLabel()}
 }
-const statePacket=()=>({s:packet(),mark:SnowBreak.outgoing(),n:riderName,t:Math.round(performance.now()),u:UID});
+const statePacket=()=>({s:packet(),mark:SnowBreak.outgoing(),lf:Crew.field(),n:riderName,t:Math.round(performance.now()),u:UID});
 // One way to a peer closed: the peer only leaves once no way to it is left.
 function dropRoute(rk){
  const id=alias.get(rk)||rk;alias.delete(rk);const p=peers.get(id);if(!p)return;
@@ -349,7 +350,9 @@ function liveFrame(now,dt){
    trackReset('p'+id);continue
   }
   const {root,body,marker}=p.model;
-  root.visible=(spec||near>1.18)&&p.pos.distanceTo(cam.position)>.95;
+  // Friends in one chair or cabin: one vehicle, and everybody sits on their own place in it.
+  const ride=Crew.other(id,p),lead=ride&&ride.lead;if(lead)p.pos.copy(lead==='me'?P.p:peers.get(lead).pos);if(lead==='me')p.yaw=Math.atan2(P.lift.dx,P.lift.dz);
+  root.visible=lead==='me'||(spec||near>1.18)&&p.pos.distanceTo(cam.position)>.95;
   const range=p.pos.distanceTo(cam.position);
   marker.visible=range<220;
   const w=clamp(range*2*Math.tan(cam.fov*PI/360)*158/innerHeight,.72,68);
@@ -360,7 +363,7 @@ function liveFrame(now,dt){
    root.position.y=hAt(p.pos.x,p.pos.z)+p.rise-p.sink;
    normalAt(p.pos.x,p.pos.z,tv4);if(s[10]===3){root.quaternion.setFromAxisAngle(UPV,p.yaw);footSlope(p.model.actor.AN,tv4,p.yaw,dt)}else groundQuat(p.yaw,tv4,root.quaternion);if(s[10]&&s[10]!==3)root.quaternion.multiply(tq1.setFromAxisAngle(UPV,p.model.actor.AN.brakeYaw))
   }else root.quaternion.setFromAxisAngle(UPV,p.yaw);
-  body.rotation.set(p.pitch,0,0,'YXZ');
+  body.rotation.set(p.pitch,ride&&ride.back?PI:0,0,'YXZ');body.position.x=ride?ride.x:0;
   const kind=s[11]===7?'cabin':s[11]===6?'tow':s[11]===3?'chair':'';
   if(kind!==p.model.transport){
    if(p.model.vehicle)root.remove(p.model.vehicle);
@@ -370,6 +373,7 @@ function liveFrame(now,dt){
     vehicle.visible=true;vehicle.position.set(0,0,0);vehicle.quaternion.identity();root.add(vehicle);p.model.vehicle=vehicle
    }
   }
+  if(kind==='chair'||kind==='cabin')p.model.vehicle.visible=!lead;
   if(kind==='tow'){
    const v=p.model.vehicle;
    v.quaternion.copy(root.quaternion).invert().multiply(tq1.setFromAxisAngle(UPV,p.yaw));

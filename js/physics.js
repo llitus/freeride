@@ -7,7 +7,7 @@ const AN={cr:.15,crV:0,phi:0,ctr:0,tuck:0,wob:0,brakeYaw:0,spinPitch:0,slide:0,g
 const K={},KP={},KR={};let started=false,paused=false,autoPause=false,time=0,camMode=clamp(store.get('fs3d_cam',0)|0,0,3),tod=1,snowing=false,buildOpen=false;
 
 function resetAir(){P.spaceGrab=false;P.airT=0;P.spin=0;P.spinV=0;P.spinSnap=null;P.flip=0;P.flipV=0;P.flipSnap=null;P.grab=-1;P.grabT=0;P.maxAlt=0}
-function teleport(x,z,yaw){if(Lodge.inside())Lodge.detach();liftBonus=0;P.tun=null;P.sink=P.sinkV=P.deep=P.stone=P.rise=0;hill.active=false;if(race)clearRace();x=clamp(x,-WORLD+15,WORLD-15);z=clamp(z,-WORLD+15,WORLD-15);P.mode='ski';P.p.set(x,hAt(x,z),z);P.v.set(0,0,0);P.yaw=yaw==null?downhillYaw(x,z):yaw;P.sw=false;P.brake=P.tuck=P.edge=P.steer=P.latA=AN.brakeYaw=AN.land=AN.phi=0;P.brakeSide=1;resetAir();P.crashT=0;P.charge=0;P.grind=null;P.lift=null;P.run=null;$('timer').style.display='none';
+function teleport(x,z,yaw){if(Lodge.inside())Lodge.detach();Crew.drop();liftBonus=0;P.tun=null;P.sink=P.sinkV=P.deep=P.stone=P.rise=0;hill.active=false;if(race)clearRace();x=clamp(x,-WORLD+15,WORLD-15);z=clamp(z,-WORLD+15,WORLD-15);P.mode='ski';P.p.set(x,hAt(x,z),z);P.v.set(0,0,0);P.yaw=yaw==null?downhillYaw(x,z):yaw;P.sw=false;P.brake=P.tuck=P.edge=P.steer=P.latA=AN.brakeYaw=AN.land=AN.phi=0;P.brakeSide=1;resetAir();P.crashT=0;P.charge=0;P.grind=null;P.lift=null;P.run=null;$('timer').style.display='none';
  P.start={x,z,yaw:P.yaw};AN.contact=null;trackReset('me');P.prevX=x;P.prevZ=z;normalAt(x,z,P.n);AN.nrm.copy(P.n);groundQuat(P.yaw,P.n,rig.quaternion);AN.spinPitch=0;spinner.quaternion.identity();camSnap=true;closeMap()}
 function groundQuat(yaw,n,out){tv1.set(Math.sin(yaw),0,Math.cos(yaw));tv1.addScaledVector(n,-tv1.dot(n)).normalize();tv2.crossVectors(n,tv1).normalize();tm4.makeBasis(tv2,n,tv1);return out.setFromRotationMatrix(tm4)}
 
@@ -236,11 +236,14 @@ function disembark(L){
  stationTransition();
  // X during the glide through the valley station: get off there.
  if(L.curve)L=L.next.mate.down;
- const {x,z,yaw}=liftExit(L);teleport(x,z,yaw);stand(L.name+(L.down===L?' · valley station':''))
+ const seat=Crew.mine()?.i||0;let {x,z,yaw}=liftExit(L);
+ // Riders of one vehicle get off side by side.
+ if(seat){const o=[0,1.7,-1.7,3.4][seat],X=x+Math.cos(yaw)*o,Z=z-Math.sin(yaw)*o;if(!solidNear(X,Z,.8)){x=X;z=Z}}
+ teleport(x,z,yaw);stand(L.name+(L.down===L?' · valley station':''))
 }
 function stepLift(dt){
  let L=P.lift;
- const run=LiftClock.ride(dt);P.liftS+=run*L.speed*liftPace(L,P.liftS);
+ const run=LiftClock.ride(dt,Crew.behind());P.liftS+=run*L.speed*liftPace(L,P.liftS);
  // From Ostgrat the cabin glides on through the shared valley station up to Ostwand.
  const through=L.curve||L.down===L&&L.to==='Ostgrat';
  if(through&&P.liftS>=L.len){P.liftS-=L.len;L=P.lift=L.next;P.liftS=Math.min(P.liftS,4);LiftLook.reset()}
@@ -265,7 +268,8 @@ function liftCamera(dt){
  const L=P.lift,p=P.p,tow=L.kind==='tow',cabin=L.kind==='cabin';
  const seat=tow?1.46:cabin?1.26:.77,step=camMode===3?12:19;
  const liftSlope=tow?hAt(p.x+step*L.dx,p.z+step*L.dz)-p.y:cableY(L,Math.min(L.len,P.liftS+step))-cableY(L,P.liftS);
- const point=(v,d,side,h)=>v.set(p.x+d*L.dx+side*L.px,p.y+h,p.z+d*L.dz+side*L.pz);
+ const me=camMode===3&&Crew.mine(),aside=me?Math.sign(L.dz*L.px-L.dx*L.pz||1)*me.x:0,way=me&&me.back?-1:1;
+ const point=(v,d,side,h)=>v.set(p.x+way*d*L.dx+(side+aside)*L.px,p.y+h,p.z+way*d*L.dz+(side+aside)*L.pz);
  const tp=tv1,la=tv2;
  if(camMode===3){point(tp,tow?.59:cabin?-.47:.24,0,seat);point(la,step,0,seat+clamp(liftSlope*.78,-3,8)-.55)}
  else if(camMode===2){point(tp,cabin?9:6,3.3,3.4);point(la,-3,0,.6)}
@@ -299,7 +303,7 @@ function checkLifts(){
   const u=x*b.ux+z*b.uz,v=x*b.vx+z*b.vz;
   // Bumping along the closed side or the back wall: say where to get on.
   if(u>-14&&u<13&&v<.6&&v>-13&&P.v.length()<3&&time-liftHintAt>15&&!waiting&&!b.L.mate){liftHintAt=time;toast('Get on from the open side · follow the arrows')}
-  if(u>=b.u0&&u<=b.u1&&v>.95&&v<4.5&&P.v.x*b.vx+P.v.z*b.vz<1.2){boardLift(b.L,u);return true}
+  if(u>=b.u0&&u<=b.u1&&v>.95&&v<4.5&&P.v.x*b.vx+P.v.z*b.vz<1.2){Crew.enter(b,u);return true}
  }
  return false
 }
@@ -315,6 +319,7 @@ function simulate(dt){
  Lodge.tick(dt);
  if(Lodge.inside()){Lodge.step(dt);return}
  if(waiting){if(inU())depart();if(waiting)return}
+ if(Crew.wait(dt)){Powder.frame(dt);trackReset('me');accTrack=0;return}
 
  if(!race&&P.mode!=='lift'){
   const p=zoneInfo();

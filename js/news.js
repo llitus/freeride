@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.25',t:'Ride up together',l:['With others online, chairlifts and gondolas wait about 2.5 seconds, so friends can get on with you','Up to three riders share a chair, up to four a gondola, everybody on their own seat','T-bars leave at once, and alone on the mountain you never wait']},
   {v:'1.8.24',t:'The village grows back',l:['The ground in the village is natural again: houses adapt to the slope, not the other way round','The old net of winding paths and side streets is back, from the western houses to the far east','Houses stand in small groups along the paths, with their door to the path; the church faces the square']},
   {v:'1.8.23',t:'Deep snow',l:['Deep snow now lies out in open terrain, not beside runs, at lifts or in the village','You still sink in, but skis and board lie open in their own trench and stay in sight','Braking in deep snow sweeps one wide track and piles the snow up at its side']},
   {v:'1.8.22',t:'Grabs, tunnels and lifts',l:['Grabs: the skis stay clear of your body, legs and back bend the way they really do','Kristallpass tunnels: no more guard rails, exit signs and fans, timber walls on a stone base instead','Cabins and chairs coming the other way no longer vanish when they pass you']},

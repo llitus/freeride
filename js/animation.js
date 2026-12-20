@@ -208,6 +208,8 @@ function placeRig(dt){
    model.position.set(P.p.x+back.x+.24*L.dx,P.p.y+back.y-.8,P.p.z+back.z+.24*L.dz);
    towStem(model,cableY(L,P.liftS)-model.position.y)
   }else if(L.kind==='chair')rig.position.add(tv1.set(L.dx*.1,.06,L.dz*.1));
+  // With friends in the same chair or cabin everybody has a place of their own.
+  const seat=Crew.mine();if(seat){rig.position.add(tv1.set(seat.x,0,0).applyQuaternion(model.quaternion));if(seat.back)rig.quaternion.multiply(tq1.setFromAxisAngle(UPV,PI))}
   spinner.quaternion.identity();AN.spinPitch=0;return
  }
  rig.position.copy(P.p);rig.position.y+=(P.rise||0)-(P.sink||0);
