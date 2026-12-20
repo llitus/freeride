@@ -134,7 +134,7 @@ const GLSL_STONE=`float stoneMask(vec3 wq,vec3 gn,float blue,float gr){
 #endif
  return smoothstep(.24,.5,bare);
 }`;
-// pit: the opening around sunken skis (js/powder.js). Same snow without bare rock, vCord.z says how deep below the surface it is.
+// pit: tracks pressed into deep snow (js/powder.js). Same snow without bare rock. vCord: shadow of the walls, loose snow pushed up, how enclosed.
 // lamp: ground inside a tunnel, lit by its lamps (aLamp.rgb). aLamp.a is the shade of the roof where no real shadow falls (js/tunnels.js).
 const TUNSHADE={value:0},GLSL_LAMP=`reflectedLight.directDiffuse*=1.-vLamp.a*tunShade;reflectedLight.directSpecular*=1.-vLamp.a*tunShade;
 reflectedLight.indirectDiffuse+=diffuseColor.rgb*vLamp.rgb;`;
@@ -254,7 +254,7 @@ float blueShade=powder*(.15*drift+.075*nz);
 diffuseColor.rgb*=mix(mix(vec3(.79,.875,1.),vec3(1.),.38+blueShade*2.7)*(.935+.1*nz),vec3(1.),rockA);
 diffuseColor.rgb*=1.-(.5-snowHi)*.16*(1.-rockA);
 #ifdef USE_PIT
-diffuseColor.rgb*=mix(vec3(1.),vec3(.6,.71,.86),vCord.z);
+diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.69,.87),vCord.z);
 #endif
 // Corduroy: the groomer drives straight lines and turns in small steps. Two neighbouring steps are blended, so the
 // grooves keep their width in every bend. Wide passes with a seam between them show from far away.
@@ -292,11 +292,23 @@ if(closeSnow>.001){
 #endif
  normal=normalize(normal+mat3(viewMatrix)*vec3(bump.x,0.,bump.y)*closeSnow);
 }
+#ifdef USE_PIT
+// Crumbs of broken snow along the edges.
+if(vCord.y>.02&&cdist<30.){vec2 cq=vWp.xz*11.;float c0=vn2(cq);normal=normalize(normal-mat3(viewMatrix)*vec3(vn2(cq+vec2(.35,0.))-c0,0.,vn2(cq+vec2(0.,.35))-c0)*1.3*vCord.y*(1.-smoothstep(12.,30.,cdist)));}
+#endif
 // Deep snow lies in soft, rounded pillows.
 if(powder>.05&&cdist<110.){vec2 pq=vWp.xz*.46+vn2(vWp.xz*.13)*1.6;
  vec2 pl=vec2(vn2(pq+vec2(.22,0.))-vn2(pq-vec2(.22,0.)),vn2(pq+vec2(0.,.22))-vn2(pq-vec2(0.,.22)));
  normal=normalize(normal-mat3(viewMatrix)*vec3(pl.x,0.,pl.y)*.3*powder*(1.-rockA)*(1.-smoothstep(50.,110.,cdist)));}`)
+  .replace('#include <lights_fragment_begin>',`#include <lights_fragment_begin>
+#if defined( USE_PIT ) && NUM_HEMI_LIGHTS > 0
+// The walls look at snow and sky, not at the warm light from below the horizon.
+{GeometricContext up=geometry;up.normal=hemisphereLights[0].direction;irradiance=mix(irradiance,getAmbientLightIrradiance(ambientLightColor)+getHemisphereLightIrradiance(hemisphereLights[0],up),.8);}
+#endif`)
   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+#ifdef USE_PIT
+reflectedLight.directDiffuse*=1.-vCord.x;reflectedLight.directSpecular*=1.-vCord.x;
+#endif
 #ifdef USE_LAMP
 ${GLSL_LAMP}
 #endif`)
