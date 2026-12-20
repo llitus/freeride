@@ -208,16 +208,16 @@ const trLayers={};
 for(const [kind,d] of Object.entries(TRK_DEF)){
  const n=MOBILE&&!d.fixed?d.n>>1:d.n,g=new T.BufferGeometry(),idx=new Uint32Array(n*6);for(let i=0;i<n;i++){const a=i*4;idx.set([a,a+1,a+2,a+1,a+3,a+2],i*6)}
  const A=(s,k)=>{const b=new T.BufferAttribute(new Float32Array(n*4*s),s);b.setUsage(T.DynamicDrawUsage);g.setAttribute(k,b);return b};
- const pos=A(3,'position'),nor=A(3,'normal'),uv=A(2,'uv'),seq=A(1,'aSeq'),snw=A(1,'aSnow'),dir=A(3,'aDir'),bare=A(2,'aBare');g.setIndex(new T.BufferAttribute(idx,1));g.setDrawRange(0,0);
- const {map,nm}=trkTextures(kind,d.k*(kind.startsWith('deep')||kind==='foot'||kind==='plow'?1.02:.78)),u={uHead:{value:0},uN:{value:d.fixed?1e7:n},uSnow:{value:0},uDeep:{value:0},noiseTex:{value:NOISETEX},...TEXU},str=A(1,'aStr');
+ const pos=A(3,'position'),nor=A(3,'normal'),uv=A(2,'uv'),seq=A(1,'aSeq'),snw=A(1,'aSnow'),dir=A(3,'aDir'),bare=A(2,'aBare'),lamp=A(4,'aLamp');g.setIndex(new T.BufferAttribute(idx,1));g.setDrawRange(0,0);
+ const {map,nm}=trkTextures(kind,d.k*(kind.startsWith('deep')||kind==='foot'||kind==='plow'?1.02:.78)),u={uHead:{value:0},uN:{value:d.fixed?1e7:n},uSnow:{value:0},uDeep:{value:0},noiseTex:{value:NOISETEX},tunShade:TUNSHADE,...TEXU},str=A(1,'aStr');
  const m=new T.MeshStandardMaterial({map,normalMap:nm,color:0xf3f7ff,roughness:.92,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
  m.defines={...m.defines,TRK_RELIEF:''};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aSeq;attribute float aSnow;attribute float aStr;attribute vec3 aDir;attribute vec2 aBare;uniform float uHead,uN,uSnow,uDeep;varying vec3 vTrkS;varying vec3 vTrkU,vTrkV;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nvTrkU=normalMatrix*vec3(-aDir.y,0.,aDir.x)*aDir.z;vTrkV=normalMatrix*vec3(aDir.x,0.,aDir.y)*'+(1/d.len).toFixed(4)+';\nvTrkS.yz=aBare;vTrkS.x='+TRK_ALPHA.toFixed(2)+'*aStr*(1.-smoothstep(.72,1.,(uHead-aSeq)/uN))*(1.-smoothstep(0.,150.,uSnow-aSnow));\nif(uDeep>0.)vTrkS.x=min(.97,vTrkS.x*1.22);');
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTrkS;varying vec3 vTrkU,vTrkV;uniform float uDeep;\n#define vTrkA vTrkS.x\n'+GLSL_NOISE+'\n'+GLSL_SURF+'\n'+GLSL_STONE).replace('#include <map_fragment>',TRK_GLSL).replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps.replace(/texture2D\( normalMap, vUv \)/g,'TRKTEX(normalMap)'))};
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aSeq;attribute float aSnow;attribute float aStr;attribute vec3 aDir;attribute vec2 aBare;attribute vec4 aLamp;varying vec4 vLamp;uniform float uHead,uN,uSnow,uDeep;varying vec3 vTrkS;varying vec3 vTrkU,vTrkV;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvLamp=aLamp;vTrkU=normalMatrix*vec3(-aDir.y,0.,aDir.x)*aDir.z;vTrkV=normalMatrix*vec3(aDir.x,0.,aDir.y)*'+(1/d.len).toFixed(4)+';\nvTrkS.yz=aBare;vTrkS.x='+TRK_ALPHA.toFixed(2)+'*aStr*(1.-smoothstep(.72,1.,(uHead-aSeq)/uN))*(1.-smoothstep(0.,150.,uSnow-aSnow));\nif(uDeep>0.)vTrkS.x=min(.97,vTrkS.x*1.22);');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTrkS;varying vec3 vTrkU,vTrkV;varying vec4 vLamp;uniform float uDeep,tunShade;\n#define vTrkA vTrkS.x\n'+GLSL_NOISE+'\n'+GLSL_SURF+'\n'+GLSL_STONE).replace('#include <map_fragment>',TRK_GLSL).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+GLSL_LAMP).replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps.replace(/texture2D\( normalMap, vUv \)/g,'TRKTEX(normalMap)'))};
  const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.renderOrder=1;scene.add(mesh);
- trLayers[kind]={kind,n,len:d.len,g,pos,nor,uv,seq,snw,str,dir,bare,u,head:0,lo:Infinity,hi:-1}}
+ trLayers[kind]={kind,n,len:d.len,g,pos,nor,uv,seq,snw,str,dir,bare,lamp,u,head:0,lo:Infinity,hi:-1}}
 // One segment of a lane (one groove) from its last point to (x,z), w metres wide.
 // str: how clearly it shows (0..1). lead: how far the left end runs ahead of the right one, in metres. flip: mirrored.
 // The sprite surface follows the same terrain triangles as the skis.
@@ -256,8 +256,9 @@ function trkSeg(lane,kind,x,z,w,str=1,lead=0,flip=false){
  const s0=pv.lead/L.len*.5,s1=lead/L.len*.5,u0=+flip,u1=1-u0;
  L.uv.array.set([u0,v0-s0,u1,v0+s0,u0,v1-s1,u1,v1+s1],a*2);L.str.array.set([pv.str,pv.str,str,str],a);L.seq.array.fill(L.head,a,a+4);L.snw.array.fill(trkSnowClock,a,a+4);
  const b1=[bil(TCOL,x,z,3,2),clamp(groomAt(x,z),0,1)],b0=pv.b||b1;L.bare.array.set([...b0,...b0,...b1,...b1],a*2);
+ const g1=[...Tunnels.lampAt(x,z)],g0=pv.g||g1;L.lamp.array.set([...g0,...g0,...g1,...g1],a*4);
  L.head++;L.lo=Math.min(L.lo,i);L.hi=Math.max(L.hi,i);
- trPrev[lane]={x,z,kind,v:v1%64,l:cl,r:cr,n:n1,d:d1,b:b1,w,str,lead,flip};if(v1>=64){trPrev[lane].l=null;trPrev[lane].r=null}}
+ trPrev[lane]={x,z,kind,v:v1%64,l:cl,r:cr,n:n1,d:d1,b:b1,g:g1,w,str,lead,flip};if(v1>=64){trPrev[lane].l=null;trPrev[lane].r=null}}
 // A rider's tracks: call with the distance covered since the last call. board: 0 ski, 1 snowboard, 2 snowmobile, 3 boots.
 // The shape follows the stance: where the skis point (yaw + brakeYaw) against where the rider really moves decides
 // between two clean grooves and one wide scraped band; lean (edge angle) presses the outer ski in and lifts the inner one.
@@ -312,6 +313,6 @@ function trackReset(key){for(const s of['L','R','C'])delete trPrev[key+s];delete
 // Each frame: upload the segments written since the last frame, advance the fade and the snow clock.
 function trkFrame(dt){if(snowing)trkSnowClock+=dt;
  for(const L of Object.values(trLayers)){L.u.uHead.value=L.head;L.u.uSnow.value=L.kind==='tow'?0:trkSnowClock;L.u.uDeep.value=Look.level>0?TRK_DEPTH[L.kind]:0;
-  if(L.hi>=0){for(const [b,s] of [[L.pos,3],[L.nor,3],[L.uv,2],[L.seq,1],[L.snw,1],[L.str,1],[L.dir,3],[L.bare,2]]){b.updateRange.offset=L.lo*4*s;b.updateRange.count=(L.hi-L.lo+1)*4*s;b.needsUpdate=true}
+  if(L.hi>=0){for(const [b,s] of [[L.pos,3],[L.nor,3],[L.uv,2],[L.seq,1],[L.snw,1],[L.str,1],[L.dir,3],[L.bare,2],[L.lamp,4]]){b.updateRange.offset=L.lo*4*s;b.updateRange.count=(L.hi-L.lo+1)*4*s;b.needsUpdate=true}
    L.g.setDrawRange(0,Math.min(L.head,L.n)*6);L.lo=Infinity;L.hi=-1}}}
 

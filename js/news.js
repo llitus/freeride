@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.29',t:'Clear snow in the tunnels',l:['The white, see-through film on the floor of the Kristallpass tunnels is gone: grooves, tracks and skis are clearly visible again','The lamps now light the snow itself, also in the rock tunnel of the Kupferkar','A bright line across the snow at the tunnel entrances is gone']},
   {v:'1.8.28',t:'Clear way to the lift',l:['Trees no longer stand in the way at the entrances of Bogenbahn, Kesselbahn and Steinbockbahn','The lane marked with arrows is now kept clear at every lift']},
   {v:'1.8.27',t:'On time at the lift',l:['On slow phones and computers the wait at the lift took too long: it now always lasts about 2.5 seconds','Friends in one chair or gondola set off together, even if one of the games runs slowly']},
   {v:'1.8.26',t:'Lifts that lead somewhere',l:['The Bachlift (66) no longer ends in the middle of the slope: it now climbs to the ridge beside Nordgratbahn and Kesselbahn','Gamskarbahn, Gletscherbahn, Hochkogelbahn and Steinbockbahn end above their runs, so nobody has to climb to a start','The valley stations of Nordgratbahn and Bogenbahn stand right where the runs arrive','19 runs share seven wide finish gates, for example four runs above the village; times and races work as before']},

@@ -135,15 +135,21 @@ const GLSL_STONE=`float stoneMask(vec3 wq,vec3 gn,float blue,float gr){
  return smoothstep(.24,.5,bare);
 }`;
 // pit: the opening around sunken skis (js/powder.js). Same snow without bare rock, vCord.z says how deep below the surface it is.
-function snowMat(offset,edge,pit){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0});
+// lamp: ground inside a tunnel, lit by its lamps (aLamp.rgb). aLamp.a is the shade of the roof where no real shadow falls (js/tunnels.js).
+const TUNSHADE={value:0},GLSL_LAMP=`reflectedLight.directDiffuse*=1.-vLamp.a*tunShade;reflectedLight.directSpecular*=1.-vLamp.a*tunShade;
+reflectedLight.indirectDiffuse+=diffuseColor.rgb*vLamp.rgb;`;
+function snowMat(offset,edge,pit,lamp){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0});
  if(offset){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-6}
- if(edge)m.defines={USE_EDGE:''};if(pit)m.defines={USE_PIT:''};
- m.onBeforeCompile=s=>{s.uniforms.sparkle=SPARK;s.uniforms.noiseTex={value:NOISETEX};s.uniforms.groomCol={value:C_GROOM};Object.assign(s.uniforms,TEXU);
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aCord;varying vec3 vCord;varying vec3 vWp;\n#ifdef USE_EDGE\nattribute float aEdge;varying float vEdge;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\nvCord=aCord;vWp=(modelMatrix*vec4(position,1.)).xyz;\n#ifdef USE_EDGE\nvEdge=aEdge;\n#endif');
+ if(edge)m.defines={USE_EDGE:''};if(pit)m.defines={USE_PIT:''};if(lamp)m.defines={...m.defines,USE_LAMP:''};
+ m.onBeforeCompile=s=>{s.uniforms.sparkle=SPARK;s.uniforms.noiseTex={value:NOISETEX};s.uniforms.groomCol={value:C_GROOM};s.uniforms.tunShade=TUNSHADE;Object.assign(s.uniforms,TEXU);
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aCord;varying vec3 vCord;varying vec3 vWp;\n#ifdef USE_EDGE\nattribute float aEdge;varying float vEdge;\n#endif\n#ifdef USE_LAMP\nattribute vec4 aLamp;varying vec4 vLamp;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_LAMP\nvLamp=aLamp;\n#endif\nvCord=aCord;vWp=(modelMatrix*vec4(position,1.)).xyz;\n#ifdef USE_EDGE\nvEdge=aEdge;\n#endif');
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 uniform float sparkle;uniform vec3 groomCol;varying vec3 vCord;varying vec3 vWp;
 #ifdef USE_EDGE
 varying float vEdge;
+#endif
+#ifdef USE_LAMP
+varying vec4 vLamp;uniform float tunShade;
 #endif
 ${GLSL_NOISE}
 ${GLSL_SURF}`)
@@ -290,6 +296,10 @@ if(closeSnow>.001){
 if(powder>.05&&cdist<110.){vec2 pq=vWp.xz*.46+vn2(vWp.xz*.13)*1.6;
  vec2 pl=vec2(vn2(pq+vec2(.22,0.))-vn2(pq-vec2(.22,0.)),vn2(pq+vec2(0.,.22))-vn2(pq-vec2(0.,.22)));
  normal=normalize(normal-mat3(viewMatrix)*vec3(pl.x,0.,pl.y)*.3*powder*(1.-rockA)*(1.-smoothstep(50.,110.,cdist)));}`)
+  .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+#ifdef USE_LAMP
+${GLSL_LAMP}
+#endif`)
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 vec2 sc=mod(floor(vWp.xz*22.),997.)+vec2(17.,31.);
 float spk=fract(sin(dot(sc,vec2(12.9898,78.233)))*43758.5453);

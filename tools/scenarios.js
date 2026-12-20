@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.28','version');
+test(VERSION==='1.8.29','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -33,6 +33,10 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  test(TUNNELS.length===5&&shells===9&&!bad,'tunnel shells');
  test(inside===0,'tunnel walls stay outside the riding space');
  const ts=[];scene.traverse(o=>{if(o.isMesh&&o.geometry.attributes.aIn)ts.push(o)});Tunnels.shadows(0);const low=ts.every(m=>!m.castShadow);Tunnels.shadows(2);test(low&&ts.every(m=>m.castShadow),'tunnel shadows follow the graphics level');Look.apply();
+ // The lamps light the snow itself: nothing see-through lies on the floor any more (until 1.8.29 a white film).
+ let film=0,lit=0;scene.traverse(o=>{if(!o.isMesh)return;const g=o.geometry;if(g.attributes.aLamp&&o.material.defines&&'USE_LAMP' in o.material.defines){lit++;if(!g.attributes.aLamp.array.every(Number.isFinite))bad++}else if(o.material.transparent&&o.material.vertexColors&&o.material.polygonOffsetFactor<=-4&&!g.attributes.aStr)film++});
+ const dark=TUNNELS.filter(t=>{const n=t.s0+(t.count>>1),l=Tunnels.lampAt(t.p.X[n],t.p.Z[n]);return !(l[0]>.05&&l[3]>.99)}).length;
+ test(lit>0&&!bad&&!film&&!dark&&Tunnels.lampAt(0,0).every(v=>v===0),'tunnel lamps light the snow without a film on top');
  test(GATES.length===PISTES.length*2,'every run keeps its two gates');
  // No cable runs through a tunnel, and nothing solid stands in one.
  let cable=0,solid=0;for(const t of TUNNELS){const p=t.p,R=(t.A||ARCH).R;for(let i=0;i<=t.count;i++){const n=t.s0+i;for(const L of LIFTDATA){const s=(p.X[n]-L.ax)*L.dx+(p.Z[n]-L.az)*L.dz,l=(p.X[n]-L.ax)*L.px+(p.Z[n]-L.az)*L.pz;if(s>0&&s<L.len&&Math.abs(l)<R+6)cable++}
@@ -53,7 +57,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  test(Gloss.copy(sledModel.body).onBeforeCompile===sledModel.body.onBeforeCompile,'paint keeps its finish on other riders');
  test(sledModel.skids.length===2&&[sledModel.bars,sledModel.tread,sledModel.screen,sledModel.glow].every(Boolean),'snowmobile parts');
 }
-{ // Land without seams, calm runs (1.8.28).
+{ // Land without seams, calm runs (1.8.29).
  test(HG.every(Number.isFinite),'ground is finite');
  // Places where older versions left a step of 4 to 7 m across a few metres.
  const jump=(x,z,dx,dz)=>{let m=0;for(let d=-12;d<12;d+=1.5){const s=[0,4,8].map(q=>gridH(x+dx*(d+q),z+dz*(d+q)));m=Math.max(m,Math.abs(s[0]+s[2]-2*s[1]))}return m};
@@ -64,7 +68,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  for(const p of runs)for(const s of p.swells){const c=pisteAt(p,s),f=FEATS.find(q=>q.kind==='roller'&&Math.hypot(q.cx-c.x,q.cz-c.z)<2),fn=f.fn,a=pass(p,s);f.fn=()=>0;const b=pass(p,s);f.fn=fn;if(a.fall>b.fall)falls++;high=Math.max(high,(a.air-b.air)/60)}
  gear.board=b0;test(!falls&&high<.7,'swells ride clean, extra flight '+high.toFixed(2)+' s')
 }
-{ // Under the skis (1.8.28): powder gives way, runs and streets do not; two skis leave two tracks, braking in powder one wide one.
+{ // Under the skis (1.8.29): powder gives way, runs and streets do not; two skis leave two tracks, braking in powder one wide one.
  const spot=PISTES.filter(p=>!p.natural).flatMap(p=>[40,80,120].map(s=>pisteAt(p,Math.min(s,p.L*.5)))).filter(a=>groomAt(a.x,a.z)>.9);
  test(spot.length>40&&spot.every(a=>Powder.depth(a.x,a.z)<.1&&Powder.stone(a.x,a.z)<.1),'runs are firm and free of rock');
  const s=streetLines.filter(q=>q.w>5),on=s.filter(q=>Powder.road((q.a[0]+q.b[0])/2,(q.a[1]+q.b[1])/2,0)>.03).length;test(on/s.length>.97,'skis and boots stand on the street');
@@ -85,7 +89,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  const a=pisteAt(PISTES[0],60),y=Math.atan2(a.dx,a.dz),firm=ride(a.x,a.z,y,14,['KeyD'],1.2),brake=ride(a.x,a.z,y,14,['KeyS'],1);test(firm.hi<.08&&!firm.merged&&!brake.merged,'two ski tracks on the run, no sinking in');
  gear.board=keepG;trackReset('me');teleport(a.x,a.z,y)
 }
-{ // The village since 1.8.28: the ground stays as it is, houses stand in groups along the paths, nobody in anybody's way.
+{ // The village since 1.8.29: the ground stays as it is, houses stand in groups along the paths, nobody in anybody's way.
  const H=vilPlan().homes,fall=H.map(h=>{const [lo,hi]=vilGround(h.x,h.z,h.w,h.d,h.rot);return hi-lo}),next=H.map(h=>Math.min(...H.filter(q=>q!==h).map(q=>Math.hypot(q.x-h.x,q.z-h.z))));
  test(H.length>58&&Math.max(...fall)<3.4&&typeof levelVillage==='undefined','houses fit the slope, steepest '+Math.max(...fall).toFixed(2)+' m');
  let buried=-9;for(const h of H){const [,hi]=vilGround(h.x,h.z,h.w+.4,h.d+.4,h.rot),[,front]=vilGround(...spin(h.x,h.z,h.rot,0,h.d/2+.9),h.w*.8,1.4,h.rot),floor=Math.max(hi-1.43,Math.min(hi,front)-.82)+1.02;buried=Math.max(buried,front-floor)}test(buried<.45,'doors stay clear of the snow '+buried.toFixed(2)+' m');
@@ -343,7 +347,7 @@ if(!OFFLINE){
  sockets[1].deliver({type:'hi',peers:[]});test(srvUp,'reconnected');
  leaveMountain();closePicker()
 }
-{ // Riding lifts together (since 1.8.28): several riders, each with their own game and a slow line, share chairs and cabins.
+{ // Riding lifts together (since 1.8.29): several riders, each with their own game and a slow line, share chairs and cabins.
  const lane=k=>Stations.boards.find(b=>b.L.kind===k&&!b.L.mate),DT=1/60;
  const sim=(kind,arrive,lag=[90,40],secs=9)=>{
   const b=lane(kind),R=arrive.map((t,i)=>{const r={uid:'abc'+i+'xyz',t,log:[],peers:new Map(),P:{mode:'ski',p:new V3(b.x+b.ux*2+b.vx*4.3,0,b.z+b.uz*2+b.vz*4.3),v:new V3(),yaw:0,lift:null,liftS:0}};
@@ -398,7 +402,7 @@ if(!OFFLINE){
  for(const id of [...peers.keys()])removePeer(id,peers.get(id));teleport(0,600);
 }
 test(TREES.length>1000&&!TREES.some(o=>Stations.wayIn(o.x,o.z)),'no tree blocks the way into a lift');
-{ // Lifts and runs fit together (since 1.8.28): from every top station the way leads down to a start, nobody has to climb.
+{ // Lifts and runs fit together (since 1.8.29): from every top station the way leads down to a start, nobody has to climb.
  // climb(x,z) gives the least number of metres uphill on the way from there to any other place nearby.
  const climb=(x0,z0,R=440,h=8)=>{const n=Math.floor(R/h),W=2*n+1,H=new Float32Array(W*W),C=new Float32Array(W*W).fill(1e9),B=[];for(let j=0;j<W;j++)for(let i=0;i<W;i++)H[j*W+i]=hAt(x0+(i-n)*h,z0+(j-n)*h);
   const push=(c,k)=>(B[Math.round(c*4)]??=[]).push(k),o=n*W+n;C[o]=0;push(0,o);

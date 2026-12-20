@@ -39,23 +39,34 @@ const Tunnels=(()=>{
   g.setIndex(I);g.computeVertexNormals();return g
  }
  // Real shadows reach far enough only from level High on. Below that a tunnel casts none, or the edge of the shadow would travel
- // along the floor with the rider; a dark sheet over the snow stands in for it.
- const shells=[],shades=[];let real=true;
- const shadeMat=new T.MeshBasicMaterial({color:lin('#16304a'),vertexColors:true,transparent:true,depthWrite:false,fog:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
- function shadows(level){const on=level>1;real=on;shadeMat.opacity=level?.78:.46;floorMat.color.setScalar(level?1:.4);for(const m of shells)m.castShadow=on;for(const m of shades)m.visible=!on}
+ // along the floor with the rider; the snow shader takes the sun away in there instead (aLamp.a).
+ const shells=[];
+ function shadows(level){const on=level>1;TUNSHADE.value=on?0:1;for(const m of shells)m.castShadow=on}
  function put(g,mat){const m=new T.Mesh(g,mat);m.castShadow=m.receiveShadow=true;shells.push(m);scene.add(m);return m}
  function paint(g,f){const a=g.attributes.position,c=new Float32Array(a.count*3);for(let i=0;i<a.count;i++){const q=f(a.getX(i),a.getY(i),a.getZ(i),i);c[3*i]=q.r;c[3*i+1]=q.g;c[3*i+2]=q.b}g.setAttribute('color',new T.BufferAttribute(c,3))}
- // Light of the lamps on the snow floor, as a thin sheet that only adds light.
- const floorMat=new T.MeshBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5});
+ // Light of the lamps on the snow floor. It belongs to the snow itself (aLamp, see snowMat): until 1.8.28 it was a sheet above the
+ // ground, which lay like a white film over grooves, tracks and skis. light(i,la) gives the colour.
+ const LIT=new Map([[TERRMAT,snowMat(false,true,false,true)],[OVMAT,snowMat(true,false,false,true)]]),litMats=[...LIT.values()];
+ const AREAS=[],DARK=[0,0,0,0],glow=[0,0,0,0];
+ // Lamp light and roof shade at a place on the snow: [r,g,b,shade], all 0 outside the tunnels. Also asked by the tracks (effects.js).
+ function lampAt(x,z,areas=AREAS){
+  for(const {p,s0,count,R,light,b} of areas){if(x<b[0]||x>b[1]||z<b[2]||z>b[3])continue;
+   let best=Infinity,n=0;for(let i=0;i<=count;i++){const e=(p.X[s0+i]-x)**2+(p.Z[s0+i]-z)**2;if(e<best){best=e;n=i}}
+   const j=s0+n,dx=x-p.X[j],dz=z-p.Z[j],i=n+(dx*p.DX[j]+dz*p.DZ[j])/p.ds,la=dz*p.DX[j]-dx*p.DZ[j],e=Math.min(i,count-i);
+   if(e<=0||Math.abs(la)>R+4)continue;
+   const c=light(i,clamp(la,-R,R)),side=1-sstep(R+1,R+4,Math.abs(la));
+   glow[0]=c.r*side;glow[1]=c.g*side;glow[2]=c.b*side;glow[3]=side*sstep(0,1.5,e);return glow}
+  return DARK
+ }
  function floor(p,s0,count,R,light){
-  const at=frame(p,s0),P=[],C=[],I=[],W=FINE?44:20,sub=FINE?3:2,rows=count*sub;
-  for(let r=0;r<=rows;r++)for(let j=0;j<=W;j++){const la=(j/W*2-1)*(R+.3),[x,,z]=at(r/sub,la,0),c=light(r/sub,la);P.push(x,hAt(x,z)+.07+.12*Math.min(2,Math.abs(hAt(x+.5,z)-hAt(x-.5,z))+Math.abs(hAt(x,z+.5)-hAt(x,z-.5))),z);C.push(c.r,c.g,c.b);
-   if(r&&j){const k=P.length/3-1;I.push(k-W-2,k-W-1,k,k-W-2,k,k-1)}}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);
-  const up=new V3(P[3]-P[0],P[4]-P[1],P[5]-P[2]).cross(new V3(P[3*W+3]-P[0],P[3*W+4]-P[1],P[3*W+5]-P[2]));if(up.y<0)for(let i=0;i<I.length;i+=3)[I[i],I[i+1]]=[I[i+1],I[i]];
-  g.setIndex(I);const m=new T.Mesh(g,floorMat);m.renderOrder=2;scene.add(m);
-  const d=g.clone(),n=C.length/3,q=new Float32Array(n*4).fill(1);for(let k=0;k<n;k++){const r=k/(W+1)|0;q[4*k+3]=sstep(0,1.5*sub,Math.min(r,rows-r))}d.setAttribute('color',new T.BufferAttribute(q,4));
-  const s=new T.Mesh(d,shadeMat);s.renderOrder=1;s.visible=!real;shades.push(s);scene.add(s)
+  const area={p,s0,count,R,light,b:box(p,s0,count)},b=area.b;AREAS.push(area);
+  scene.traverse(o=>{
+   if(!o.isMesh||!LIT.has(o.material)&&!litMats.includes(o.material))return;
+   const g=o.geometry,P=g.attributes.position,old=g.attributes.aLamp;let q=old&&old.array,any=false;
+   for(let k=0;k<P.count;k++){const x=P.getX(k),z=P.getZ(k);if(x<b[0]||x>b[1]||z<b[2]||z>b[3])continue;
+    const l=lampAt(x,z,[area]);if(l===DARK)continue;q=q||new Float32Array(P.count*4);q.set(l,4*k);any=true}
+   if(any){if(!old)g.setAttribute('aLamp',new T.BufferAttribute(q,4));o.material=LIT.get(o.material)||o.material}
+  })
  }
  const box=(p,s0,count)=>{let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;for(let i=0;i<=count;i++){const n=s0+i;x0=Math.min(x0,p.X[n]);x1=Math.max(x1,p.X[n]);z0=Math.min(z0,p.Z[n]);z1=Math.max(z1,p.Z[n])}return [x0-40,x1+40,z0-40,z1+40]};
  // ---------- the four tunnels of the Kristallpass ----------
@@ -184,7 +195,7 @@ const Tunnels=(()=>{
    }
    // Dark steel collar with a line of light at both portals.
    {const V=[],I=[],V2=[],I2=[];for(const [i,d] of [[0,-1],[count,1]]){hoop(V,I,at,ground(i),A,i,-.9,.1,d*1.5,-d*.9);hoop(V2,I2,at,ground(i),A,i,.06,.14,-d*.35,-d*.6)}
-    const c=new T.Mesh(hoops(V,I,'#39424a'),fit);c.castShadow=false;scene.add(c);const acc=lin(look.accent).multiplyScalar(1.3);const lg=hoops(V2,I2,'#ffffff');paint(lg,()=>acc);scene.add(new T.Mesh(lg,lamps))}
+    const c=new T.Mesh(hoops(V,I,'#39424a'),fit);shells.push(c);scene.add(c);const acc=lin(look.accent).multiplyScalar(1.3);const lg=hoops(V2,I2,'#ffffff');paint(lg,()=>acc);scene.add(new T.Mesh(lg,lamps))}
    const square=i=>{const d=at(i,0,0,1),o=at(i,0,0);return Math.atan2(d[0]-o[0],d[2]-o[2])};
    // Light boxes across the road, readable from both sides, and large ones on the walls between them.
    const print=(k,M,w,h)=>{const m=new T.Mesh(Sponsors.face(w,h),Sponsors.mat(k));m.applyMatrix4(M);scene.add(m)};
@@ -199,7 +210,7 @@ const Tunnels=(()=>{
     for(let a=0;a<=nx;a++)for(let b=0;b<=ny;b++){const i=lerp(i0,i1,a/nx),M=wallAt(i,s,lerp(1.05,4.25,b/ny)),e=M.elements,d=at(i,0,0,1),o=at(i,0,0),along=e[0]*(d[0]-o[0])+e[2]*(d[2]-o[2])>0;P.push(e[12]+e[8]*.03,e[13]+e[9]*.03,e[14]+e[10]*.03);U.push(along?a/nx:1-a/nx,b/ny);if(a&&b){const k=P.length/3-1,w=ny+1;I.push(k-w-1,k-w,k,k-w-1,k,k-1)}}
     const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('uv',new T.Float32BufferAttribute(U,2));G.setIndex(I);G.computeVertexNormals();scene.add(new T.Mesh(G,art))}
    const acc=lin(look.accent);
-   floor(p,s0,count,A.R,(i,la)=>{const e=Math.min(i,count-i),k=sstep(0,5,e),w=sstep(.55,1,Math.abs(la)/A.R);return new T.Color(.15+.06*acc.r*w,.147+.06*acc.g*w,.138+.06*acc.b*w).multiplyScalar(k*(.85+.35*w))})
+   floor(p,s0,count,A.R,(i,la)=>{const e=Math.min(i,count-i),k=sstep(0,5,e),w=sstep(.55,1,Math.abs(la)/A.R);return new T.Color(.45+.16*acc.r*w,.37+.14*acc.g*w,.27+.11*acc.b*w).multiplyScalar(k*(.85+.35*w))})
   });
  }
  // ---------- rock ----------
@@ -245,7 +256,7 @@ const Tunnels=(()=>{
    return new T.Matrix4().compose(q,new T.Quaternion().setFromEuler(new T.Euler(0,Math.atan2(d[0]-o[0],d[2]-o[2]),Math.cos(a)>0?-.9:.9,'YXZ')),new V3(1,1,1))}));
   const lm=new T.InstancedMesh(new T.BoxGeometry(.42,.1,1.7).translate(0,-.1,0),new T.MeshBasicMaterial({color:lin('#ffcf85').multiplyScalar(1.5),toneMapped:false}),list.length),hs=new T.InstancedMesh(new T.BoxGeometry(.56,.2,1.9).translate(0,.05,0),MAT_STEEL,list.length);
   list.forEach((q,i)=>{lm.setMatrixAt(i,q);hs.setMatrixAt(i,q)});lm.frustumCulled=hs.frustumCulled=false;scene.add(lm,hs);
-  floor(p,s0,count,A.R,(i,la)=>{const [x,,z]=at(i,la,0),y=hAt(x,z);let s=0;for(const q of lampPos)s+=1/(1+((x-q.x)**2+(y-q.y)**2+(z-q.z)**2)*.07);s*=1-sstep(.4,1.6,y-ground(i));return lin('#ffb35c').multiplyScalar(Math.min(.42,s*.2)*sstep(0,2,Math.min(i,count-i)))});
+  floor(p,s0,count,A.R,(i,la)=>{const [x,,z]=at(i,la,0),y=hAt(x,z);let s=0;for(const q of lampPos)s+=1/(1+((x-q.x)**2+(y-q.y)**2+(z-q.z)**2)*.07);s*=1-sstep(.4,1.6,y-ground(i));return lin('#ffb35c').multiplyScalar(Math.min(1.05,s*.5)*sstep(0,2,Math.min(i,count-i)))});
   // Sign above the upper portal, facing the riders coming down.
   {const face=textTex(['ROCK TUNNEL','Kupferkar · lights on'],'#2b2f36','#ffd27a'),d=at(0,0,0,1),o=at(0,0,0),yaw=Math.atan2(o[0]-d[0],o[2]-d[2]),q=at(0,0,ground(0)+A.Y0+A.H+3.5,-3.3),G=new T.Group(),sgn=new T.Mesh(new T.PlaneGeometry(10,2.6),new T.MeshStandardMaterial({map:face,emissiveMap:face,emissive:lin('#ffffff'),emissiveIntensity:.45,roughness:.7}));
    const B=new T.BoxGeometry(),f=[[B,'#5b3a24',M4(0,0,-.12,10.5,3.1,.18)]];for(const s of [1,-1])f.push([B,'#6b452b',M4(0,s*1.42,.02,10.6,.26,.2)],[B,'#6b452b',M4(s*5.13,0,.02,.26,3.1,.2)],[B,'#3a3f47',M4(s*3.2,-1.9,-.3,.22,1.4,.22)]);
@@ -254,5 +265,5 @@ const Tunnels=(()=>{
   for(let i=0;i<=count;i+=Math.max(1,Math.round(3.5/p.ds))){const g1=ground(i);for(const la of [A.R+4,-(A.R+4)]){const q=at(i,la,0);addCol(q[0],q[2],2.6,g1+A.Y0+A.H+6)}}
   TUNNELS.push({p,s0,count,A,bb:box(p,s0,count)})
  }
- return {glacier,rock,shadows}
+ return {glacier,rock,shadows,lampAt}
 })();
