@@ -72,7 +72,7 @@ const Powder=(()=>{
  // meshes (slots) shows the chunks near the camera. Far away the flat tracks from effects.js take over.
  // Draw order keeps the mountain out of a trench without cutting it: first trench and rider, then a lid that only writes
  // depth, then the mountain.
- const C0=MOBILE?.1:.06,NC=MOBILE?28:48,W=NC+3,NV1=NC+1,SIZE=C0*NC,KEEP=MOBILE?160:420,SLOTS=MOBILE?34:170,SEE=MOBILE?34:80;
+ const C0=MOBILE?.09:.05,NC=MOBILE?31:58,W=NC+3,NV1=NC+1,SIZE=C0*NC,KEEP=MOBILE?160:420,SLOTS=MOBILE?34:170,SEE=MOBILE?34:80;
  const chunks=new Map(),slots=[],free=[],last=new Map(),sunH={x:0,z:0,tan:1,key:''};let tick=0,fillT=0;
  const skin=snowMat(false,false,true),lidMat=new T.MeshBasicMaterial({colorWrite:false});
  // Over the trench the lid is pulled towards the eye, so it surely covers the mountain. Towards the edges the pull fades out:
@@ -85,7 +85,7 @@ const Powder=(()=>{
  function stamp(s){
   // How deep the sole lies below the surface at its tail, middle and tip.
   const below=t=>hAt(s.x+s.dx*t,s.z+s.dz*t)-(s.y+s.up*t)+.02,a=below(-s.heel),b=below(0),c=below(s.nose),most=Math.max(a,b,c);if(most<.02)return;
-  const out=s.w+C0*1.7+.42*most+.34,ex=Math.abs(s.dz)*out,ez=Math.abs(s.dx)*out,f=s.nose+.12,g=s.heel+.22,xs=[s.x+s.dx*f,s.x-s.dx*g],zs=[s.z+s.dz*f,s.z-s.dz*g];
+  const out=s.w+C0*1.3+.28*most+.3,ex=Math.abs(s.dz)*out,ez=Math.abs(s.dx)*out,f=s.nose+.12,g=s.heel+.22,xs=[s.x+s.dx*f,s.x-s.dx*g],zs=[s.z+s.dz*f,s.z-s.dz*g];
   const i0=Math.floor((Math.min(...xs)-ex)/C0),i1=Math.ceil((Math.max(...xs)+ex)/C0),j0=Math.floor((Math.min(...zs)-ez)/C0),j1=Math.ceil((Math.max(...zs)+ez)/C0);
   for(let cz=Math.floor((j0-1)/NC);cz<=Math.floor((j1+1)/NC);cz++)for(let cx=Math.floor((i0-1)/NC);cx<=Math.floor((i1+1)/NC);cx++){
    let q=chunks.get(ckey(cx,cz));const u0=Math.max(-1,i0-cx*NC),u1=Math.min(NC+1,i1-cx*NC),v0=Math.max(-1,j0-cz*NC),v1=Math.min(NC+1,j1-cz*NC);
@@ -96,7 +96,7 @@ const Powder=(()=>{
     const deep=(t>0?lerp(b,c,Math.min(1,t/s.nose)):lerp(b,a,Math.min(1,-t/s.heel)))*(t>0?1-sstep(s.nose-.06,f,t):1-sstep(s.heel-.04,g,-t));if(deep<.012)continue;
     // The edge crumbles a little, deep walls lean back like real loose snow.
     if(e>s.w*.7)e+=.022*noise(X*2.7,Z*2.7)+.014*noise(X*8.3,Z*8.3);
-    const wall=C0*1.7+.42*deep,dig=deep*(1-sstep(s.w-.02,s.w-.02+wall,e)),side=1+s.push*Math.sign(d),o=(e-s.w-wall*.9-.05)/(C0*1.1+.2*deep),rim=deep*.27*side*Math.exp(-o*o);
+    const wall=C0*1.3+.28*deep,dig=deep*(1-sstep(s.w-.02,s.w-.02+wall,e)),side=1+s.push*Math.sign(d),o=(e-s.w-wall*.9-.03)/(C0*1.1+.16*deep),rim=deep*.27*side*Math.exp(-o*o);
     if(dig<.003&&rim<.003)continue;
     if(!q)q=chunk(cx,cz);const k=(j+1)*W+i+1;let hit=false;
     // New snow that fell into an old track is pressed down again.

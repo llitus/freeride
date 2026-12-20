@@ -263,7 +263,15 @@ function trkSeg(lane,kind,x,z,w,str=1,lead=0,flip=false){
 // A rider's tracks: call with the distance covered since the last call. board: 0 ski, 1 snowboard, 2 snowmobile, 3 boots.
 // The shape follows the stance: where the skis point (yaw + brakeYaw) against where the rider really moves decides
 // between two clean grooves and one wide scraped band; lean (edge angle) presses the outer ski in and lifts the inner one.
-function trackStep(key,dist,x,z,yaw,board,skid,brakeYaw,lean=0,cut=false){
+const laneV=new V3();
+// Where the skis really point. In a turn they follow the way while the rider already looks into the bend.
+const skiHead=skis=>{let a=0,b=0;for(const o of skis){o.getWorldPosition(laneV);a+=o.matrixWorld.elements[8];b+=o.matrixWorld.elements[10]}return Math.atan2(a,b)};
+// Where the two skis really are, measured across the way from the middle of the rider: the tracks lie under the skis.
+// A ski on its edge touches the snow with the lower edge only, so the track moves there.
+const skiLanes=(skis,root,ux,uz)=>{
+ const [a,b]=skis?skis.map(o=>{o.getWorldPosition(laneV);const m=o.matrixWorld.elements,e=-.045*clamp(m[1]*2.5,-1,1);return (laneV.x+m[0]*e-root.position.x)*ux+(laneV.z+m[2]*e-root.position.z)*uz}):[.124,-.124],m=(a+b)/2,h=clamp((a-b)/2,.075,.3);
+ return Math.abs(m)<.5?[m+h,m-h]:[.124,-.124]};
+function trackStep(key,dist,x,z,yaw,board,skid,brakeYaw,lean=0,cut=false,skis=null,root=null){
  if(board===3)return;trkCut=0;
  const a=(trAcc[key]||0)+dist;if(a<.36){trAcc[key]=a;return}trAcc[key]=0;
  // The track reaches a little ahead of the bindings, so its open end stays hidden below the rider.
@@ -274,7 +282,7 @@ function trackStep(key,dist,x,z,yaw,board,skid,brakeYaw,lean=0,cut=false){
  const snow=gr>.6?0:Powder.depth(x,z),deep=trDeep[key]=snow>(trDeep[key]?.2:.32),soft=.78+.22*powder;
  const fade=Math.min(1,(trWay[key]?.fade||0)+a/1.6);
  const alpha=(board===2?.42+.6*powder:.6+.48*powder)*fade*clamp(.83+Math.abs(lean)*.26+Math.abs(skid)*.28+.09*Math.min(1,a),.7,1.35);
- const way=trWay[key],mx=way?x-way.x:0,mz=way?z-way.z:0,ml=Math.hypot(mx,mz),head=yaw+(board===2?0:brakeYaw);
+ const way=trWay[key],mx=way?x-way.x:0,mz=way?z-way.z:0,ml=Math.hypot(mx,mz),head=!board&&skis?skiHead(skis):yaw+(board===2?0:brakeYaw);
  let turn=way&&ml>.05&&ml<6?wrapA(head-Math.atan2(mx,mz)):way?.turn||0;
  // Skis leave the same track forwards and backwards.
  if(turn>PI/2)turn-=PI;else if(turn<-PI/2)turn+=PI;
@@ -300,15 +308,16 @@ function trackStep(key,dist,x,z,yaw,board,skid,brakeYaw,lean=0,cut=false){
   return
  }
  if(plow){swap('C',['L','R']);trkSeg(key+'C','plow',x,z,.75+1.45*side,Math.min(1,soft*alpha*1.1),lead,turn<0);return}
- // Two skis leave two tracks, however far they are turned: the further sideways they slide, the wider each band gets and
- // the further apart the two lie, so a clean ridge of snow always stays between them.
- const gap=(.15+.035*powder)*lerp(1,flat,.25)+.3*side,smear=side>((trPrev[key+'L']||trPrev[key+'R'])?.kind==='scrape'?.15:.21);
- if(trPrev[key+'C']&&way){for(const [s,o] of [['L',1],['R',-1]])trPrev[key+s]={x:way.x+ux*o*gap,z:way.z+uz*o*gap,kind:'',v:0,l:null,r:null,w:.17,str:0,lead:0,flip:false};delete trPrev[key+'C']}
+ // Two skis leave two tracks, each right under its ski. A band gets wider the further sideways the ski slides. Far across the
+ // way the two move apart just enough to leave a clean ridge between them, and stay within the length of the skis.
+ const lanes=skiLanes(skis,root,ux,uz),mid=(lanes[0]+lanes[1])/2,gap=Math.max(lanes[0]-lanes[1],deep?0:.13+.45*side);lanes[0]=mid+gap/2;lanes[1]=mid-gap/2;
+ const smear=side>((trPrev[key+'L']||trPrev[key+'R'])?.kind==='scrape'?.15:.21);
+ if(trPrev[key+'C']&&way){for(const [s,o] of [['L',lanes[0]],['R',lanes[1]]])trPrev[key+s]={x:way.x+ux*o,z:way.z+uz*o,kind:'',v:0,l:null,r:null,w:.17,str:0,lead:0,flip:false};delete trPrev[key+'C']}
  for(const [s,o] of [['L',1],['R',-1]]){
-  const outer=lean?Math.sign(lean)!==o:true,press=outer?bank:-bank;
-  if(deep)trkSeg(key+s,'deepski',x+ux*o*gap,z+uz*o*gap,(.29+.05*press)*soft+side*.46,soft*alpha);
-  else if(smear){const w=.13+.5*side;trkSeg(key+s,'scrape',x+ux*o*gap,z+uz*o*gap,w,alpha*(.84+.24*side)*clamp(.95+.25*press,.6,1.2),clamp((turn<0?-1:1)*w*flat/Math.max(.2,side),-1,1),turn<0)}
-  else trkSeg(key+s,'ski',x+ux*o*gap,z+uz*o*gap,.16-.03*bank+side*.3,alpha*clamp(.95+.3*press,.6,1.25))
+  const outer=lean?Math.sign(lean)!==o:true,press=outer?bank:-bank,e=lanes[o>0?0:1],X=x+ux*e,Z=z+uz*e,most=gap*.94;
+  if(deep)trkSeg(key+s,'deepski',X,Z,Math.min(most,(.25+.04*press)*soft+side*.46),soft*alpha);
+  else if(smear){const w=Math.min(most,.1+.45*side);trkSeg(key+s,'scrape',X,Z,w,alpha*(.84+.24*side)*clamp(.95+.25*press,.6,1.2),clamp((turn<0?-1:1)*w*flat/Math.max(.2,side),-1,1),turn<0)}
+  else trkSeg(key+s,'ski',X,Z,Math.min(most,.145-.025*bank+side*.3),alpha*clamp(.95+.3*press,.6,1.25))
  }
 }
 function trackReset(key){for(const s of['L','R','C'])delete trPrev[key+s];delete trWay[key];delete trAcc[key];delete trAcc[key+'P'];delete trDeep[key]}

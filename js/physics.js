@@ -254,7 +254,7 @@ function stepLift(dt){
  else{x=L.ax+L.dx*s-L.px*2.5;z=L.az+L.dz*s-L.pz*2.5}
  const y=rideHeight(L,s,x,z);
  const vy=dt?(y-P.p.y)/dt:0;P.p.set(x,y,z);P.v.set(L.dx*speed,clamp(vy,-90,90),L.dz*speed);
- if(L.kind==='tow'&&dt&&!isFoot())trackStep('me',speed*dt,x,z,Math.atan2(L.dx,L.dz),gear.board,0,0);
+ if(L.kind==='tow'&&dt&&!isFoot())trackStep('me',speed*dt,x,z,Math.atan2(L.dx,L.dz),gear.board,0,0,0,false,SK.ski,rig);
  $('racebar').textContent=L.name+(L.to?' → '+(L.down===L&&L.to==='Ostwand'?'Valley':'Ostwand'===L.to||L.down===L?'Ostwand':L.to):'')+' · '+Math.max(0,Math.ceil(L.len-s))+' m · '+(touchOn?'Swipe to look':'Mouse or WASD to look')+' · V camera · Space fast-forward · '+(L.down===L||L.curve?'X valley station':'X top station')
 }
 // Free look on the lift (since 1.8.3): the mouse, WASD or the arrows turn the view, on a phone a swipe or the stick does.
@@ -347,7 +347,7 @@ function simulate(dt){
  if(hill.active)$('racebar').textContent='ADLERSCHANZE　 ·　 '+Math.max(0,Math.round(P.p.z-hill.z))+' m　 ·　 K 120　 ·　 Best '+hill.best+' m';
  P.poleT+=dt;if(P.pushPh<1)P.pushPh+=dt/.8;
  if(P.mode==='ski'){const sp=P.v.length();accTrack+=sp*dt;normalAt(P.p.x,P.p.z,tv3);fV.set(Math.sin(P.yaw),0,Math.cos(P.yaw));lV.crossVectors(tv3,fV).normalize();
-  const pw=P.deep;if(!isFoot()&&sp>.6)trackStep('me',sp*dt,P.p.x,P.p.z,P.yaw,gear.board,P.skid,AN.brakeYaw,AN.phi,P.sink>.025);
+  const pw=P.deep;if(!isFoot()&&sp>.6)trackStep('me',sp*dt,P.p.x,P.p.z,P.yaw,gear.board,P.skid,AN.brakeYaw,AN.phi,P.sink>.025,SK.ski,rig);
   if(!isFoot())rideSpray('me',P.p,P.v,P.yaw,AN.phi,P.skid,P.brake,P.brakeSide,pw,gear.board,dt)}
  else{trackReset('me');accTrack=0}}
 
