@@ -174,7 +174,7 @@ const Houses=(()=>{
   near(f,FINE);return g
  }
  function chalet(x,z,w,d,hh,rot,big){
-  const [lo,hi]=vilGround(x,z,w+.4,d+.4,rot),gh=hi-.78,seed=Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453)%1,S=STYLE[Math.floor(seed*STYLE.length)],out={parts:[],fine:[],glass:[]};
+  const [lo,hi]=vilGround(x,z,w+.4,d+.4,rot),[,front]=vilGround(...spin(x,z,rot,0,d/2+.9),w*.8,1.4,rot),gh=Math.max(hi-1.43,Math.min(hi,front)-.82),seed=Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453)%1,S=STYLE[Math.floor(seed*STYLE.length)],out={parts:[],fine:[],glass:[]};
   const {parts,fine}=out,two=hh>=4.5,split=1+(two?hh*.5:hh*.42),rise=w*.42,W=w+1.7,dark='#4b2d1c';
   const box=(px,py,pz,a,b,c,col)=>parts.push([B,col,M4(px,py,pz,a,b,c)]),bit=(px,py,pz,a,b,c,col)=>fine.push([B,col,M4(px,py,pz,a,b,c)]);
   // Plinth of field stones, ground floor, timber above it.

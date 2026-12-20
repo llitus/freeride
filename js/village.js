@@ -1,5 +1,5 @@
 // Freeride · Village update (1.7.28): main street, side streets and a net of narrow paths, village square with Christmas market,
-// church, hotel, ski rental and chalets. Since 1.8.21 all houses follow one plan (vilPlan) and stand on level ground (levelVillage).
+// church, hotel, ski rental and chalets. Since 1.8.24 streets and houses follow one plan (vilPlan) and the houses adapt to the natural ground.
 // Everything coloured is merged into a few meshes; window glow uses WINMAT so it follows the time of day.
 const VIL={glow:new T.MeshBasicMaterial({vertexColors:true}),sq:[40,1000],signs:[],streets:[]};
 
@@ -26,54 +26,72 @@ function vilRoad(S,w,kind=0){
  }
 }
 // ── Plan ─────────────────────────────────────────────────────────────────────
-// The village as one closed place since 1.8.21: house beside house on both sides of the main street, a ring of lanes round
-// church, square and hotel. Streets come first, houses line up along them with their door to the street.
-const VDIM=[[8.6,7.4,5.4],[9.4,7.2,5.7],[8,8.4,5.2],[9.9,7.8,5.1],[8,7.8,4.7],[9.4,7.1,5.9],[7.8,6.6,4.7],[8.8,7,5.4],[9.6,6.9,5.8],[9.1,8.6,5.8],[7.4,7.4,5.6],[10.1,8.2,5.5],[8.7,7.2,4.4],[9.2,7.6,5.3]];
+// The grown village since 1.8.24: the old net of main street, lift streets and winding paths, the old houses in their old corners.
+// The mountain comes first: no ground is moved for a house. Each one looks along the paths near its old place for the spot where
+// it fits the slope best, turns its door to that path and lets the uphill side sink into the snow a little (Houses.chalet).
 // The two huts on the mountain stand on the flattest spot beside their old place, door towards the level side (since 1.8.21).
 const HUTS=[[-6,-256,16,11,6,PI*1.75,true],[-332,-68,12,9,5,PI*1.5,true]];
+// Old place, width, depth, height, big: the houses of 1.4.2, then those around the square and along the road south.
+const VHOMES=[[-287,916,8.6,7.3,5.4],[383,873,7.6,7.4,5.6],[-185,929,9.4,7.2,4.6],[-94,933,8,8.4,5.2],[-207,935,9.9,7.8,4.6],[308,870,8,7.8,4.7],[-325,870,9.4,7.1,5.9],[228,906,7.8,6.4,4.7],[-362,879,8.5,7.2,5.1],[258,931.5,8.8,6.9,5.4],[-309,922,8.7,6.9,5.8],[4,870,7.2,7.2,4.6],[187,931,9.6,6.2,5.4],[63,918.5,9.9,6.7,4.8],[-334,906,9.3,8.2,5.2],[-341,885,9,6.6,5.8],[297,872,9.1,8.6,5.8],[-240,894,7.4,7.4,5.5],[-40,925,10.1,8.2,5.5],[158,915,10.4,8.6,5.8],[29,923.5,9.6,6.7,4.5],[291,913,7.8,8.4,4.5],
+ [208,988,14,10,6,true],[-232,987,9.6,7.4,5.4],[-178,986,8.2,7.6,5],[-6,990,9,7.6,5.2],[86,989,9.4,7.4,5.6],[170,988,8.6,8,5],[268,984,8.8,7.8,5.4],[10,1042,8.8,7.6,5.4],[72,1050,9.4,7.8,5.8],[12,1078,8.2,7.2,5],[82,1092,9,7.6,5.2],[-40,1050,9.8,8,5.6],[-30,1090,8.4,7.4,5],[132,1060,9.2,7.6,5.4],[-90,1030,8.6,7.2,5.2],[180,1035,9,7.8,5.6],
+ // Neighbours since 1.8.24, so every corner of the village is a small group along its path.
+ [402,908,8.4,7.2,5.3],[368,906,9.1,7.4,5.6],[-74,907,8.6,7.2,5.2],[-112,904,9.2,7.6,5.4],[211,933,8.2,7.2,5.1],[24,872,8.8,7.2,5.4],[-260,915,9,7.4,5.5],[-58,924,8.4,7,4.8],[226,1016,9.2,7.6,5.5],[-208,992,8.8,7.4,5.2],[-162,1018,9.4,7.6,5.6],[88,950,8.6,7.2,5.2],[244,1010,8.4,7.4,5.4],[30,1066,9,7.4,5.5],[-72,1046,8.8,7.2,5.3],[118,1086,8.6,7.2,5.2],[150,1082,9.2,7.6,5.6],[160,1038,8.6,7.2,5.4],[-28,948,9.2,7.6,5.6],[152,946,9,7.4,5.4],[66,1094,8.4,7.2,5.2],[-18,1076,8.8,7.4,5.4],[106,980,8.4,7,5.2],[264,1000,8.8,7.4,5.5]];
+// Houses that were built as one block: x, z, half width, half depth. Church (along the slope, tower and door to the square), hotel, ski rental, summit lodge.
+const VBIG=[[-40,1006,17,6.5],[126,1001,14.5,8.5],[-112,987,8,6],[16,988,8,7]];
 function vilPlan(){
  if(VIL.plan)return VIL.plan;
- const roads=[],homes=[],road=(pts,w,lamp=0)=>{const r={S:vilLine(pts),w,lamp};roads.push(r);return r};
- const main=road([[-174,962],[-150,962],[-90,966],[-20,964],[40,968],[110,964],[180,961],[250,964],[320,958],[358,954]],8,26);
- // To the three lifts.
+ const roads=[],homes=[],road=(pts,w,lamp=0)=>roads.push({S:vilLine(pts),w,lamp});
+ // Main street and the streets to the lifts and to the south.
+ road([[-413,954],[-385,952],[-315,957],[-245,964],[-165,962],[-90,966],[-20,964],[40,968],[110,964],[180,961],[250,964],[320,958],[385,953],[445,956]],8,26);
  road([[-139,963],[-136,942],[-132,920],[-136,898],[-143,876],[-141,856]],5,30);
  road([[110,964],[114,942],[113,920],[107,898],[109,874],[107,848]],5,30);
  road([[344,956],[349,936],[347,914],[339,892],[342,868],[353,848]],5,30);
- // South of the square, with a turning place at its end.
- const south=road([[40,1014],[42,1034],[47,1056],[49,1078],[52,1099]],6.5,28);road([[40,967],[40,986]],7);road([[51.8,1098],[52.2,1100]],15);
- // Lanes: round the church, round the hotel and round the southern houses.
- const church=road([[24,1003],[7,1005],[-10,1010],[-23,1022],[-39,1030],[-57,1031],[-72,1025],[-79,1011],[-76,995],[-71,981],[-74,966]],3.4,32);road([[-38,966],[-41,977],[-42,989]],3);
- const hotel=road([[56,1003],[74,1008],[92,1015],[110,1020],[128,1020],[145,1015],[153,1001],[152,983],[157,963]],3.4,32);
- const west=road([[-23,1022],[-19,1038],[-8,1053],[10,1061],[30,1064],[47,1063]],3,34),east=road([[111,1020],[108,1036],[101,1051],[87,1060],[68,1063],[48,1063]],3,34);
- // One house beside a street: near says where, side which side (+1: right hand of the drawing direction).
- const put=(r,near,side,big)=>{
-  let i=0,b=1e9;r.S.forEach((p,k)=>{const d=Math.hypot(p[0]-near[0],p[1]-near[1]);if(d<b){b=d;i=k}});
-  const p=r.S[i],a=r.S[Math.max(0,i-4)],q=r.S[Math.min(r.S.length-1,i+4)],l=Math.hypot(q[0]-a[0],q[1]-a[1]),nx=-(q[1]-a[1])/l*side,nz=(q[0]-a[0])/l*side;
-  const k=homes.length,[w,d,h]=big?[14,10,6]:VDIM[(k*5)%VDIM.length],back=r.w/2+4.1+1.1*noise(k*1.7,3.1)+(big?1:0)+d/2;
-  homes.push({x:p[0]+nx*back,z:p[1]+nz*back,w,d,h,rot:Math.atan2(-nx,-nz)+.07*noise(k*2.3,8.8),big:!!big,street:p})};
- for(const x of [-158,-118,-97.5,-77,-56.5,-35.5,-14.5,6.5,28,66,88,134,157,180,203,226,249,273,297,321])put(main,[x,964],-1);
- for(const x of [-161,-138,-91,-12,74,96,174])put(main,[x,964],1);put(main,[198,962],1,true);for(const x of [223,247,272,297,322])put(main,[x,960],1);
- for(const z of [1041,1084])for(const s of [-1,1])put(south,[46,z],s);
- put(west,[-2,1057],-1);put(west,[8,1060],1);put(church,[-42,1031],-1);put(church,[-65,1029],-1);
- put(hotel,[84,1012],1);put(hotel,[131,1020],1);put(east,[96,1055],-1);put(east,[106,1041],-1);
+ road([[40,1014],[42,1034],[47,1056],[49,1078],[55,1104],[69,1132],[80,1158]],6.5,28);
+ road([[40,967],[40,986]],7);road([[79.5,1157],[80,1159]],16);
+ // West: a loop around the five old houses, linked by a path behind the houses to the lift street.
+ road([[-300,957],[-297,936],[-298,915],[-306,899],[-321,893],[-337,895.6],[-351,896],[-364,893],[-375,902],[-378,921],[-372,940],[-366,954]],3,34);
+ road([[-320,893],[-316,884],[-318,876.5]],2.6);
+ road([[-299,908],[-284,900],[-266,903],[-246,904],[-228,905],[-211,898],[-194,898],[-175,905],[-156,908],[-134,908]],3,34);
+ road([[-228,963],[-223,945],[-221,925],[-228,905]],3);
+ road([[-194,898],[-196,915],[-195,932],[-196,948],[-200,963]],3,40);
+ // Middle north: past the old houses to the Parkbügel street.
+ road([[-133,914],[-118,916],[-100,921],[-80,918],[-60,911],[-41,912],[-25,918],[-13,930],[-9,947],[-15,965]],3,34);
+ road([[-40,912],[-29,897],[-14,885],[3,878],[21,884],[37,894],[46,908],[47,926],[45,946],[49,967]],3,34);
+ road([[46,907],[62,905],[80,908],[96,912],[113,914]],3);
+ // East: behind the houses, down to the Peak Three Lift and round the last house.
+ road([[113,922],[130,927],[148,926],[165,924],[177,917],[193,914],[210,918],[228,918],[245,915],[262,917],[276,922],[289,923.5],[305,921],[326,917],[347,915]],3,36);
+ road([[208,962],[209,945],[205,930],[210,918]],3);
+ road([[284,961],[277,945],[274,931],[276,922],[271,906],[276,891],[288,883],[304,881.5],[322,884],[340,893]],3,36);
+ road([[275,893],[268,878],[258,868]],3);
+ road([[343,903],[357,899],[369,889],[383,882.5],[396,886],[404,900],[404,918],[398,936],[396,954]],3,36);
+ // South-west: church, shop and the houses in the second row.
+ road([[24,1003],[7,1005],[-10,1010],[-23,1022],[-39,1030],[-57,1031],[-72,1025],[-79,1011],[-76,995],[-71,981],[-74,966]],3.4,32);
+ road([[-38,966],[-42,978],[-38,989],[-26,998],[-12,1008]],3);
+ road([[-23,1021],[-17,1038],[-14,1055],[-12,1070],[-9,1088],[2,1098],[19,1101],[37,1099],[54,1101]],3,34);
+ road([[-12,1070],[-26,1074],[-44,1071],[-57,1060],[-61,1046],[-57,1031]],3);
+ road([[-79,1011],[-98,1007],[-124,1003],[-150,1006],[-178,1001],[-205,1004],[-232,999],[-249,991],[-256,977],[-252,963]],3,36);
+ road([[-150,1006],[-146,985],[-151,963]],3);
+ // South-east: behind the hotel, with a side path down to the southern street.
+ road([[56,1003],[74,1008],[92,1015],[110,1020],[128,1020],[145,1015],[153,1001],[152,983],[157,963]],3.4,32);
+ road([[146,1015],[161,1021],[179,1024],[197,1021],[215,1011],[232,1003],[246,996],[253,982],[250,964]],3,36);
+ road([[111,1020],[107,1036],[110,1053],[105,1068],[93,1077],[76,1078],[61,1080],[49,1077]],3,34);
+ road([[107,1065],[120,1073],[136,1073],[153,1066],[164,1051],[165,1036],[161,1021]],3);
+ // Distance to the nearest street edge, for every street.
+ const way=(x,z)=>{let e=Math.hypot(x-VIL.sq[0],z-VIL.sq[1])-19.5;for(const r of roads)for(let i=0;i<r.S.length;i+=2){const p=r.S[i],d=Math.hypot(x-p[0],z-p[1])-r.w/2;if(d<e)e=d}return e};
+ for(const [ox,oz,w,d,h,big] of VHOMES){
+  const k=homes.length,R=Math.hypot(w,d)/2;let best=null;
+  for(const r of roads)for(let i=1;i<r.S.length-1;i+=2){
+   const p=r.S[i];if(Math.hypot(p[0]-ox,p[1]-oz)>32)continue;
+   const a=r.S[Math.max(0,i-3)],q=r.S[Math.min(r.S.length-1,i+3)],l=Math.hypot(q[0]-a[0],q[1]-a[1])||1,nx=-(q[1]-a[1])/l,nz=(q[0]-a[0])/l;
+   for(const s of [-1,1]){
+    const back=r.w/2+(r.w<4?2.9:4.3)+.8*noise(k*1.7,3.1)+d/2,x=p[0]+nx*s*back,z=p[1]+nz*s*back,off=Math.hypot(x-ox,z-oz);if(off>26||best&&off>best.cost)continue;
+    if(homes.some(o=>Math.hypot(o.x-x,o.z-z)<R+Math.hypot(o.w,o.d)/2+3.2)||VBIG.some(o=>Math.abs(x-o[0])<o[2]+R+1.5&&Math.abs(z-o[1])<o[3]+R+1.5))continue;
+    const rot=Math.atan2(-nx*s,-nz*s)+.09*noise(k*2.3,8.8),c=Math.cos(rot),n=Math.sin(rot);let ok=EDGE[vIdx(x,z)]>20&&!Stations.near(x,z,R+3);
+    for(const u of [-.5,0,.5])for(const v of [-.5,.5])if(ok&&way(x+u*(w+1.6)*c+v*(d+1.6)*n,z-u*(w+1.6)*n+v*(d+1.6)*c)<.9)ok=false;
+    if(!ok)continue;
+    const [lo,hi]=vilGround(x,z,w,d,rot),cost=off+Math.max(0,hi-lo-.6)*12;if(!best||cost<best.cost)best={x,z,w,d,h,rot,big:!!big,cost,fall:hi-lo}}}
+  if(best)homes.push(best)}
  return VIL.plan={roads,homes}
-}
-// Level ground for square and houses: every building gets a flat bed between its slope and its street, softly joined to the hill.
-function levelVillage(){
- const {roads,homes}=vilPlan(),[cx,cz]=VIL.sq,H=HG.slice(),old=(x,z)=>bil(H,x,z),y0=old(cx,cz),gx=(old(cx+14,cz)-old(cx-14,cz))/28,gz=(old(cx,cz+14)-old(cx,cz-14))/28;
- const beds=[...homes.map(h=>({...h,w:h.w+1,d:h.d+1})),{x:-42,z:1005,w:11,d:25,rot:0,street:[-42,991]},{x:126,z:1001,w:27,d:14,rot:0,street:[126,964]},{x:-112,z:987,w:14,d:10,rot:0,street:[-112,965]}];
- for(const b of beds){const c=Math.cos(b.rot),s=Math.sin(b.rot);let sum=0,n=0;for(const u of [-.5,-.25,0,.25,.5])for(const v of [-.5,-.25,0,.25,.5]){sum+=old(b.x+u*b.w*c+v*b.d*s,b.z-u*b.w*s+v*b.d*c);n++}
-  b.y=lerp(sum/n,old(...b.street),.3);b.c=c;b.s=s}
- const way=(x,z)=>{let e=99;for(const r of roads)for(let i=0;i<r.S.length;i+=2){const d=Math.hypot(x-r.S[i][0],z-r.S[i][1])-r.w/2;if(d<e)e=d}return e};
- for(let j=Math.floor(gxOf(860));j<=gxOf(1130);j++)for(let i=Math.floor(gxOf(-220));i<=gxOf(380);i++){
-  const v=j*NV+i,x=axis[i],z=axis[j],r=Math.hypot(x-cx,z-cz);let h=H[v];
-  const q=1-sstep(20.5,36,r);if(q>0)h=lerp(h,y0+.36*(gx*(x-cx)+gz*(z-cz)),q);
-  let W=0,Y=0,top=0;
-  for(const b of beds){const dx=x-b.x,dz=z-b.z;if(Math.abs(dx)>30||Math.abs(dz)>30)continue;
-   const u=Math.abs(dx*b.c-dz*b.s)-b.w/2,t=Math.abs(dx*b.s+dz*b.c)-b.d/2,d=Math.hypot(Math.max(0,u),Math.max(0,t))-2.2,w=1-sstep(0,7.5,d);if(w>0){W+=w*w;Y+=w*w*b.y;top=Math.max(top,w)}}
-  // The streets keep their slope; only close to a building they give a little.
-  if(W>0)h=lerp(h,Y/W,top*lerp(.25,1,sstep(0,3.2,way(x,z))));
-  HG[v]=h}
 }
 // Everything about the asphalt at one point: e = metres to its edge (negative on it), lat = place across the street (0 middle, 1 edge),
 // ruts = how clearly wheel tracks show (none at crossings), path = share of narrow path.
@@ -339,7 +357,7 @@ function genVillage(){
  vilSurface();
  for(const deg of [-110,-70,70,110]){const a=deg*PI/180;lampList.push([cx+Math.cos(a)*19.5,cz+Math.sin(a)*19.5,Math.atan2(-Math.cos(a),-Math.sin(a))])}
  vilMarket(cx,cz);
- vilChurch(-42,1008,0);vilHotel(126,1001,0);vilShop(-112,987,0);
+ vilChurch(-46,1006,-PI/2);vilHotel(126,1001,0);vilShop(-112,987,0);
  for(const h of homes)chalet(h.x,h.z,h.w,h.d,h.h,h.rot,h.big);
  // Lamps last: only where no other street, house or tree is in the way.
  vilLamps(lampList.filter(([x,z])=>roadInfo(x,z).e>.35&&!solidNear(x,z,.7)))}

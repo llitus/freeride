@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.24',t:'The village grows back',l:['The ground in the village is natural again: houses adapt to the slope, not the other way round','The old net of winding paths and side streets is back, from the western houses to the far east','Houses stand in small groups along the paths, with their door to the path; the church faces the square']},
   {v:'1.8.23',t:'Deep snow',l:['Deep snow now lies out in open terrain, not beside runs, at lifts or in the village','You still sink in, but skis and board lie open in their own trench and stay in sight','Braking in deep snow sweeps one wide track and piles the snow up at its side']},
   {v:'1.8.22',t:'Grabs, tunnels and lifts',l:['Grabs: the skis stay clear of your body, legs and back bend the way they really do','Kristallpass tunnels: no more guard rails, exit signs and fans, timber walls on a stone base instead','Cabins and chairs coming the other way no longer vanish when they pass you']},
   {v:'1.8.21',t:'Village and Christmas market',l:['The village has moved together: houses line up along the streets, no more lonely ones in the snow','Every house stands on level ground, and all stairs reach down to the snow','Market stalls with proper gable roofs, real goods on the counter and glass baubles','Round baubles and candles on the branches of the Christmas tree, firewood stacked on the ground']},
