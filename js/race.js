@@ -42,7 +42,7 @@ function go(){releaseAll();
  const peg=new T.CylinderGeometry(.105,.14,3.4,7),flag=new T.BoxGeometry(1.25,.85,.09);
  const mats=[0xff344c,0x1589ff,0xffb300].map(color=>new T.MeshBasicMaterial({color,toneMapped:false}));
  const step=mode===1?55:118;
- for(let s=Math.max(startS(p)+(mode===1?50:69),(p._start||0)+12),i=0;s<finS(p)-29;s+=step,i++){
+ for(let s=Math.max(startS(p)+(mode===1?50:69),(p._start||0)+12),i=0;s<Math.min(finS(p)-29,p.L-20);s+=step,i++){
   if(p.k===20&&s<390)continue;
   const a=pisteAt(p,s),side=i%2?1:-1,off=mode===1?side*Math.min(6.5,p.w*.41):0,w=mode===1?3.9:5.5;
   const g=new T.Group(),mat=mats[mode===1?i%2:2];
@@ -64,7 +64,7 @@ function raceHUD(){
  $('tTime').textContent=mode===2?valueOfRun(P.score-r.base):mode===3?Math.ceil(r.lead)+' m':fmtT(r.t+r.miss*3);
  $('tBest').textContent=mode===1?r.hit+' / '+r.marks.length+' gates   ·   +'+r.miss*3+' s':mode===3?'Lead  ·  '+fmtT(r.t):mode===2?'Trick points  ·  '+fmtT(r.t):r.hit+'× Turbo  ·  '+Math.round(r.peak)+' km/h';
  if(r.offLine){$('racebar').textContent='Left the Spiralgrat · X back to the last line (+2 s)';return}
- const mark=r.marks[r.next],a=mark?mark.a:pisteAt(r.p,finS(r.p)),o=mark?mark.off:0,dx=a.x-a.dz*o-P.p.x,dz=a.z+a.dx*o-P.p.z;
+ const mark=r.marks[r.next],a=mark?mark.a:r.p._aim||pisteAt(r.p,finS(r.p)),o=mark?mark.off:0,dx=a.x-(a.dz||0)*o-P.p.x,dz=a.z+(a.dx||0)*o-P.p.z;
  const ahead=(mark?mark.s:finS(r.p))-r.s;
  const target=ahead>48?pisteAt(r.p,r.s+36):null;
  const angle=wrapA((target?Math.atan2(target.x-P.p.x,target.z-P.p.z):Math.atan2(dx,dz))-(waiting?P.yaw:cs.yaw));
@@ -109,8 +109,8 @@ function raceStep(dt){
   if(r.lead<45)burst(5,r.cloud.position,P.v,12,6);
   if(r.lead<=0){finishRun(true);return}
  }
- const end=pisteAt(p,finS(p)),along=(x-end.x)*end.dx+(z-end.z)*end.dz,lat=Math.abs((z-end.z)*end.dx-(x-end.x)*end.dz);
- if(!r.offLine&&along>=0&&along<15&&lat<=p.w+2&&r.s>finS(p)-15&&P.mode!=='crash'){finishRun(false);return}
+ const end=p._goal||pisteAt(p,finS(p)),along=(x-end.x)*end.dx+(z-end.z)*end.dz,lat=Math.abs((z-end.z)*end.dx-(x-end.x)*end.dz);
+ if(!r.offLine&&along>=0&&along<15&&lat<=(p._goal?p._goal.w:p.w+2)&&r.s>finS(p)-(p._goal?60:15)&&P.mode!=='crash'){finishRun(false);return}
  raceHUD()
 }
 function unlock(){if(!AC.ctx)audioInit();if(AC.ctx&&AC.ctx.state==='suspended')AC.ctx.resume()}

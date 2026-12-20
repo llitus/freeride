@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.25','version');
+test(VERSION==='1.8.26','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -53,7 +53,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  test(Gloss.copy(sledModel.body).onBeforeCompile===sledModel.body.onBeforeCompile,'paint keeps its finish on other riders');
  test(sledModel.skids.length===2&&[sledModel.bars,sledModel.tread,sledModel.screen,sledModel.glow].every(Boolean),'snowmobile parts');
 }
-{ // Land without seams, calm runs (1.8.25).
+{ // Land without seams, calm runs (1.8.26).
  test(HG.every(Number.isFinite),'ground is finite');
  // Places where older versions left a step of 4 to 7 m across a few metres.
  const jump=(x,z,dx,dz)=>{let m=0;for(let d=-12;d<12;d+=1.5){const s=[0,4,8].map(q=>gridH(x+dx*(d+q),z+dz*(d+q)));m=Math.max(m,Math.abs(s[0]+s[2]-2*s[1]))}return m};
@@ -64,7 +64,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  for(const p of runs)for(const s of p.swells){const c=pisteAt(p,s),f=FEATS.find(q=>q.kind==='roller'&&Math.hypot(q.cx-c.x,q.cz-c.z)<2),fn=f.fn,a=pass(p,s);f.fn=()=>0;const b=pass(p,s);f.fn=fn;if(a.fall>b.fall)falls++;high=Math.max(high,(a.air-b.air)/60)}
  gear.board=b0;test(!falls&&high<.7,'swells ride clean, extra flight '+high.toFixed(2)+' s')
 }
-{ // Under the skis (1.8.25): powder gives way, runs and streets do not; two skis leave two tracks, braking in powder one wide one.
+{ // Under the skis (1.8.26): powder gives way, runs and streets do not; two skis leave two tracks, braking in powder one wide one.
  const spot=PISTES.filter(p=>!p.natural).flatMap(p=>[40,80,120].map(s=>pisteAt(p,Math.min(s,p.L*.5)))).filter(a=>groomAt(a.x,a.z)>.9);
  test(spot.length>40&&spot.every(a=>Powder.depth(a.x,a.z)<.1&&Powder.stone(a.x,a.z)<.1),'runs are firm and free of rock');
  const s=streetLines.filter(q=>q.w>5),on=s.filter(q=>Powder.road((q.a[0]+q.b[0])/2,(q.a[1]+q.b[1])/2,0)>.03).length;test(on/s.length>.97,'skis and boots stand on the street');
@@ -85,7 +85,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  const a=pisteAt(PISTES[0],60),y=Math.atan2(a.dx,a.dz),firm=ride(a.x,a.z,y,14,['KeyD'],1.2),brake=ride(a.x,a.z,y,14,['KeyS'],1);test(firm.hi<.08&&!firm.merged&&!brake.merged,'two ski tracks on the run, no sinking in');
  gear.board=keepG;trackReset('me');teleport(a.x,a.z,y)
 }
-{ // The village since 1.8.25: the ground stays as it is, houses stand in groups along the paths, nobody in anybody's way.
+{ // The village since 1.8.26: the ground stays as it is, houses stand in groups along the paths, nobody in anybody's way.
  const H=vilPlan().homes,fall=H.map(h=>{const [lo,hi]=vilGround(h.x,h.z,h.w,h.d,h.rot);return hi-lo}),next=H.map(h=>Math.min(...H.filter(q=>q!==h).map(q=>Math.hypot(q.x-h.x,q.z-h.z))));
  test(H.length>58&&Math.max(...fall)<3.4&&typeof levelVillage==='undefined','houses fit the slope, steepest '+Math.max(...fall).toFixed(2)+' m');
  let buried=-9;for(const h of H){const [,hi]=vilGround(h.x,h.z,h.w+.4,h.d+.4,h.rot),[,front]=vilGround(...spin(h.x,h.z,h.rot,0,h.d/2+.9),h.w*.8,1.4,h.rot),floor=Math.max(hi-1.43,Math.min(hi,front)-.82)+1.02;buried=Math.max(buried,front-floor)}test(buried<.45,'doors stay clear of the snow '+buried.toFixed(2)+' m');
@@ -148,8 +148,8 @@ test(OUTFITS.length===12&&OUTFITS.filter(o=>!o.need).length===6&&OUTFITS.slice(6
  test(feature.f.mesh&&FEATS.length===before+1&&store.get('fs3d_build',null)===keys,'build only kept in memory');
  build('z');test(FEATS.length===before&&BUILT.length===0,'undo restores surface');
  const validGates=PISTES.every(p=>[0,1].every(k=>GATES.filter(g=>g.k===k&&g.p===p).length===1)&&p._start<finS(p));
- test(validGates&&GATES.length===2*PISTES.length,'52 runs have 104 distinct start/finish gates');
- test(GATES.every((g,i)=>GATES.slice(0,i).every(a=>Math.hypot(a.x-g.x,a.z-g.z)>=a.span+g.span+2.99)),'gate separation');
+ test(validGates&&GATES.length===2*PISTES.length,'52 runs have a start and a finish');
+ test(GATES.every((g,i)=>GATES.slice(0,i).every(a=>g.goal&&a.goal===g.goal||Math.hypot(a.x-g.x,a.z-g.z)>=a.span+g.span+2.99)),'gate separation');
  const lines=LIFTDATA;
  test(lines.every((l,i)=>lines.slice(0,i).every(b=>{
   const q=(b.ax-l.ax)*b.px+(b.az-l.az)*b.pz,t=q/(l.dx*b.px+l.dz*b.pz),u=(l.ax+t*l.dx-b.ax)*b.dx+(l.az+t*l.dz-b.az)*b.dz;
@@ -343,7 +343,7 @@ if(!OFFLINE){
  sockets[1].deliver({type:'hi',peers:[]});test(srvUp,'reconnected');
  leaveMountain();closePicker()
 }
-{ // Riding lifts together (since 1.8.25): several riders, each with their own game and a slow line, share chairs and cabins.
+{ // Riding lifts together (since 1.8.26): several riders, each with their own game and a slow line, share chairs and cabins.
  const lane=k=>Stations.boards.find(b=>b.L.kind===k&&!b.L.mate),DT=1/60;
  const sim=(kind,arrive,lag=[90,40],secs=9)=>{
   const b=lane(kind),R=arrive.map((t,i)=>{const r={uid:'abc'+i+'xyz',t,log:[],peers:new Map(),P:{mode:'ski',p:new V3(b.x+b.ux*2+b.vx*4.3,0,b.z+b.uz*2+b.vz*4.3),v:new V3(),yaw:0,lift:null,liftS:0}};
@@ -394,5 +394,35 @@ if(!OFFLINE){
  teleport(0,600);test(!Crew.here&&!Crew.field(),'leaving the lift leaves the crew');
  const tb=lane('tow');teleport(tb.x+tb.ux*2+tb.vx*3,tb.z+tb.uz*2+tb.vz*3,Math.atan2(tb.L.dx,tb.L.dz));waiting=false;simulate(.02);test(P.mode==='lift'&&P.lift.kind==='tow','T-bar without waiting in company');
  for(const id of [...peers.keys()])removePeer(id,peers.get(id));teleport(0,600);
+}
+{ // Lifts and runs fit together (since 1.8.26): from every top station the way leads down to a start, nobody has to climb.
+ // climb(x,z) gives the least number of metres uphill on the way from there to any other place nearby.
+ const climb=(x0,z0,R=440,h=8)=>{const n=Math.floor(R/h),W=2*n+1,H=new Float32Array(W*W),C=new Float32Array(W*W).fill(1e9),B=[];for(let j=0;j<W;j++)for(let i=0;i<W;i++)H[j*W+i]=hAt(x0+(i-n)*h,z0+(j-n)*h);
+  const push=(c,k)=>(B[Math.round(c*4)]??=[]).push(k),o=n*W+n;C[o]=0;push(0,o);
+  for(let b=0;b<B.length;b++)for(const k of B[b]||[]){if(Math.round(C[k]*4)!==b)continue;const i=k%W,j=k/W|0;for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const I=i+a,J=j+c,K=J*W+I;if(I<0||J<0||I>=W||J>=W)continue;const v=C[k]+Math.max(0,H[K]-H[k])+.03;if(v<C[K]-.02){C[K]=v;push(v,K)}}}
+  return (x,z)=>{const i=Math.round((x-x0)/h)+n,j=Math.round((z-z0)/h)+n;return i<0||j<0||i>=W||j>=W?1e9:C[j*W+i]}};
+ const tops=LIFTDATA.map(L=>{const e=liftExit(L);return {L,c:climb(e.x,e.z)}}),start=p=>pisteAt(p,p._start-3),lost=[],far=[];
+ for(const {L,c} of tops)if(!PISTES.some(p=>{const a=start(p);return c(a.x,a.z)<3}))lost.push(L.name);
+ test(!lost.length,'every lift leads down to its runs '+lost);
+ // Ostbach and Kogeltal are trails that begin where other runs end.
+ for(const p of PISTES){const a=start(p);if(!['Ostbach','Kogeltal'].includes(p.name)&&!tops.some(t=>t.c(a.x,a.z)<5))far.push(p.name)}
+ test(!far.length,'every start can be reached from a lift without climbing '+far);
+ const up=[];for(const L of LIFTDATA){const b=Stations.boards.find(b=>b.L===L);if(!b)continue;const x=b.x+b.ux*4+b.vx*6,z=b.z+b.uz*4+b.vz*6;
+  const v=Math.min(...PISTES.map(p=>{const a=p._aim||pisteAt(p,finS(p));return Math.hypot(a.x-x,a.z-z)<420?climb(a.x,a.z)(x,z):1e9}));if(v>2)up.push(L.name+' '+v.toFixed(1))}
+ test(!up.length,'every valley station lies below a run '+up);
+}
+{ // Shared finishes: one wide gate, and each of its runs still ends there, in a race and in free timing.
+ const goals=[...new Set(GATES.map(g=>g.goal).filter(Boolean))],bad=[];applyGear({...gear,board:0});
+ test(goals.length===7&&goals[0].gates.length===4&&goals.every(G=>G.gates.length>1&&G.gates.every(g=>g.x===G.x&&g.z===G.z)),'seven shared finish gates for '+goals.reduce((n,G)=>n+G.gates.length,0)+' runs');
+ const before=[sel,mode],best={...BEST},rec={...records};
+ for(const G of goals)for(const g of G.gates){const p=g.p,a=p._aim,run=(fn)=>{for(let d=-24;d<=8&&!fn(d);d+=1.5);};
+  const at=d=>{P.prevX=P.p.x;P.prevZ=P.p.z;P.p.set(a.x+g.dx*d,hAt(a.x+g.dx*d,a.z+g.dz*d),a.z+g.dz*d)};
+  // free timing
+  clearRace();P.mode='ski';P.run={p,t:60};P.p.set(a.x-g.dx*25,0,a.z-g.dz*25);at(-24);let ok=false;run(d=>{at(d);if(P.run)P.run.t+=.01;checkGates();return ok=!P.run});if(!ok&&p.k!==3)bad.push(p.name+' time');
+  // race
+  mode=0;sel=order.indexOf(PISTES.indexOf(p));if(current()!==p){bad.push(p.name+' not selected');continue}go();waiting=false;P.mode='ski';at(-24);race.s=finS(p)-24;race.next=race.marks.length;done=false;run(d=>{at(d);if(race)raceStep(.02);return done});if(!done)bad.push(p.name+' race');
+  for(const m of race?.marks||[])if(m.s>finS(p)-20)bad.push(p.name+' mark');leaveFinish();clearRace()}
+ test(!bad.length,'all runs of a shared gate finish there '+bad);
+ [sel,mode]=before;Object.assign(BEST,best);for(const k in BEST)if(!(k in best))delete BEST[k];for(const k in records)if(!(k in rec))delete records[k];Object.assign(records,rec);paused=false;done=false;P.run=null;teleport(0,600)
 }
 })()

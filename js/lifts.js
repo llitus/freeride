@@ -1,9 +1,9 @@
 // Freeride · Lifts, stations, chalets and chairs
 const LIFTDATA=[];
-// oldOnly and was: tree and rock placement keeps asking about the lines as they stood before 1.8.6.
+// oldOnly and was: tree and rock placement keeps asking about the lines as they stood before they were moved (1.8.6, 1.8.26).
 function nearLift(x,z,r,oldOnly,was){
  for(const L of LIFTDATA){
-  if(oldOnly&&L.ext)continue;const A=was&&L.was||L;
+  if(oldOnly&&L.ext)continue;const A=(was||oldOnly)&&L.was||L;
   const t=clamp(((x-A.ax)*A.dx+(z-A.az)*A.dz)/A.len,0,1),ex=x-A.ax-A.dx*A.len*t,ez=z-A.az-A.dz*A.len*t;if(ex*ex+ez*ez<(r+5)*(r+5))return true
  }
  return !oldOnly&&!was&&Stations.near(x,z,Math.min(r,4))

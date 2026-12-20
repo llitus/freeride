@@ -70,12 +70,13 @@ function bendSigns(){
 }
 // A horizontal strip proportioned for the actual gate width, so the lettering
 // keeps its aspect ratio even on the widest groomed runs.
-function gateCloth(p,finish,span){
+function gateCloth(p,finish,span,runs=[p]){
  const c=document.createElement('canvas'),ctx=c.getContext('2d');
  const h=128,w=Math.round(h*span/1.48);
  c.width=(MOBILE?512:1024)*(span>16?2:1);c.height=h;ctx.scale(c.width/w,1);
  ctx.fillStyle='#132437';ctx.fillRect(0,0,w,h);
- ctx.fillStyle=p.col;ctx.fillRect(0,5,w,118);
+ // A shared gate carries the colours of all its runs side by side.
+ runs.forEach((r,i)=>{ctx.fillStyle=r.col;ctx.fillRect(w*i/runs.length,5,w/runs.length+1,118)});
  const swoop=(x,dir,color)=>{
   ctx.fillStyle=color;ctx.beginPath();
   for(const [a,b] of [[0,0],[44,0],[88,64],[44,128],[0,128],[45,64]])ctx.lineTo(x+a*dir,b);
@@ -85,7 +86,7 @@ function gateCloth(p,finish,span){
   ctx.fillStyle=(i+j)%2?'#f7f8fb':'#132437';ctx.fillRect(sx+i*32,j*32,32,32)
  }
  ctx.save();ctx.translate(w/2,0);
- const panel=Math.min(w*.32,370);
+ const panel=Math.min(w*.32,runs.length>2?620:runs.length>1?470:370);
  ctx.fillStyle='#132437';ctx.fillRect(-panel,0,2*panel,h);
  for(const dir of [-1,1]){
   for(let j=0;j<3;j++)swoop(dir*(panel+110+63*j),-dir,j===0?'#ffe098':'#f7f8fb');
@@ -94,7 +95,7 @@ function gateCloth(p,finish,span){
  ctx.textAlign='center';ctx.textBaseline='middle';
  ctx.fillStyle='#fff';ctx.font='italic 800 70px "Barlow Condensed",Arial,sans-serif';
  ctx.fillText(finish?'FINISH':'START',0,42,panel*1.6);
- ctx.font='bold 33px Arial,sans-serif';ctx.fillStyle='#ffe098';ctx.fillText(p.name.toUpperCase(),0,101,panel*1.77);ctx.restore();
+ ctx.font='bold 33px Arial,sans-serif';ctx.fillStyle='#ffe098';ctx.fillText(runs.map(r=>r.name.toUpperCase()).join('  ·  '),0,101,panel*1.77);ctx.restore();
  const shade=ctx.createLinearGradient(0,0,0,h);
  shade.addColorStop(0,'#0006');shade.addColorStop(.21,'#fff1');shade.addColorStop(.88,'#10172211');shade.addColorStop(1,'#0005');
  ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
@@ -136,6 +137,30 @@ function siteGate(p,k){
  GATES.push(best);return best
 }
 let refreshMarkers=()=>{};
+// Runs that end at the same lift share one wide finish gate (since 1.8.26): place, heading in degrees and half width.
+// Every run keeps its own entry in GATES and its own times; _aim is the spot where its line passes the gate.
+const GOALS=[
+ {runs:['Ridge Run','Adlerschanze','Snowpark','Sonnenbogen'],x:184,z:815,yaw:0,span:34},
+ {runs:['Gletscherweg','Hochtalweg','Weißgrat-Couloir','Firnhang'],x:-784,z:-1339,yaw:23,span:30},
+ {runs:['Hochkogel','Ostgrat','Ostwand'],x:1819,z:301,yaw:-32,span:23},
+ {runs:['Gamskar','Gamsrinne'],x:-1780,z:859,yaw:70,span:32},
+ {runs:['Abendrot','Spiralgrat'],x:-974,z:722,yaw:-11,span:22},
+ {runs:['Ostbach','Sonnleiten'],x:1062,z:882,yaw:-101,span:26},
+ {runs:['Drachenrücken','Schattengrat'],x:-104,z:-1030,yaw:98,span:21}
+];
+function siteGoal(G){
+ const dx=Math.sin(G.yaw*PI/180),dz=Math.cos(G.yaw*PI/180),along=(x,z)=>(x-G.x)*dx+(z-G.z)*dz,list=G.runs.map(n=>PISTES.find(p=>p.name===n));
+ const top=Math.max(...[-1,-.5,0,.5,1].map(d=>hAt(G.x-dz*d*G.span,G.z+dx*d*G.span)))+5.05;G.gates=[];
+ for(const p of list){
+  // Where the run passes the gate: on its line, or straight on where the line ends just before it.
+  let s=Math.max(startS(p)+60,p.L-150);while(s<p.L){const a=pisteAt(p,s);if(along(a.x,a.z)>=0)break;s+=1}
+  const a=pisteAt(p,Math.min(s,p.L)),gap=Math.max(0,-along(a.x,a.z)/Math.max(.3,a.dx*dx+a.dz*dz)),x=a.x+a.dx*gap,z=a.z+a.dz*gap;
+  const lat=clamp(-(x-G.x)*dz+(z-G.z)*dx,-G.span+5,G.span-5);
+  p._fin=Math.min(s,p.L)+gap;p._aim={x:G.x-dz*lat,z:G.z+dx*lat};
+  p._goal={x:G.x,z:G.z,dx,dz,p,k:1,s:p._fin,span:G.span,w:G.span+7,top,goal:G};GATES.push(p._goal);G.gates.push(p._goal)
+ }
+ return G.gates[0]
+}
 // Bamboo poles with small flags mark the edge of every bigger take-off.
 function kickerFlags(){
  const cloth=s=>{const g=new T.PlaneGeometry(.62,.42,6,1),q=g.attributes.position;for(let i=0;i<q.count;i++){const t=q.getX(i)/.62+.5;q.setXYZ(i,.02+t*.62,q.getY(i)-.06*t,.06*t*Math.sin(t*6))}if(s<0){const ix=g.index.array;for(let i=0;i<ix.length;i+=3)[ix[i],ix[i+1]]=[ix[i+1],ix[i]]}g.computeVertexNormals();return g};
@@ -181,12 +206,12 @@ function genPisteDressing(){
  };
  const gateMat=Gloss.finish(new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.1})),mound=new T.SphereGeometry(1,14,6,0,TAU,0,PI/2),plate=new T.BoxGeometry(1.5,.3,1.5),mast=new T.CylinderGeometry(.025,.035,2.3,6);
  const pad=new T.CylinderGeometry(.37,.4,1,MOBILE?12:20),ring=new T.CylinderGeometry(.397,.397,.085,14);
- for(const p of PISTES)for(const k of [0,1]){
-  const g=siteGate(p,k),ww=g.span,top=g.top,parts=[];
+ const build=(g,k,col,map)=>{
+  const ww=g.span,top=g.top,parts=[];
   const yaw=Math.atan2(g.dx,g.dz)+PI;
   for(const sd of [1,-1]){
    const x=g.x-g.dz*ww*sd,z=g.z+g.dx*ww*sd,foot=hAt(x,z)-.23,H=top-foot;
-   parts.push([pad,p.col,M4(sd*ww,-H/2,0,1,H,1)],[ring,'#263448',M4(sd*ww,0,0)]);
+   parts.push([pad,col,M4(sd*ww,-H/2,0,1,H,1)],[ring,'#263448',M4(sd*ww,0,0)]);
    for(const y of [-.25,-1.45,-H+1,-H+1.25])parts.push([ring,'#fff7dd',M4(sd*ww,y,0)]);
    // Cap, weight plate under drifted snow, and a pennant on top.
    parts.push([ring,'#263448',M4(sd*ww,.1,0,1.05,2.6,1.05)],[plate,'#39434d',M4(sd*ww,-H+.28,0)],[mound,'#eef4fb',M4(sd*(ww+.25),-H+.12,.15,1.35,.5,1.2)],[mast,"#e8edf1",M4(sd*ww,1.3,0)]);
@@ -203,10 +228,12 @@ function genPisteDressing(){
    for(const [y,z] of C)parts.push(rod([-ww,y,z],[ww,y,z],.038,'#c3ccd4',6));
    for(let j=0;j<n;j++){const m=(X(j)+X(j+1))/2;for(const z of [-.2,.2])parts.push(rod([X(j),.14,z],[m,.5,0],.02,'#aeb8c1',4),rod([m,.5,0],[X(j+1),.14,z],.02,'#aeb8c1',4));
     parts.push(rod([X(j),.14,-.2],[X(j+1),.14,.2],.018,'#aeb8c1',4));if(Math.abs(m)<ww-.6)parts.push(rod([m,.14,-.2],[m,-.06,0],.012,'#f2f4f6',4),rod([m,.14,.2],[m,-.06,0],.012,'#f2f4f6',4))}}
-  const ban=new T.Mesh(cloth,Gloss.finish(new T.MeshStandardMaterial({map:gateCloth(p,k,ww*2),side:T.DoubleSide,roughness:.78})));
+  const ban=new T.Mesh(cloth,Gloss.finish(new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.78})));
   ban.castShadow=true;const stands=new T.Mesh(mergeGeos(parts),gateMat);stands.castShadow=true;
   stands.position.set(g.x,top,g.z);stands.rotation.y=yaw;ban.position.y=-.8;stands.add(ban);scene.add(stands);detailRanges.push([stands,MOBILE?850:1320])
- }
+ };
+ for(const G of GOALS){const g=siteGoal(G);build(g,1,'#d9262f',gateCloth(g.p,1,g.span*2,G.gates.map(a=>a.p)))}
+ for(const p of PISTES)for(const k of [0,1]){if(k&&p._goal)continue;const g=siteGate(p,k);build(g,k,p.col,gateCloth(p,k,g.span*2))}
 }
 
 // The approach, take-off table and landing all share the terrain height sampler.
