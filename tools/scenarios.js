@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.26','version');
+test(VERSION==='1.8.27','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -53,7 +53,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  test(Gloss.copy(sledModel.body).onBeforeCompile===sledModel.body.onBeforeCompile,'paint keeps its finish on other riders');
  test(sledModel.skids.length===2&&[sledModel.bars,sledModel.tread,sledModel.screen,sledModel.glow].every(Boolean),'snowmobile parts');
 }
-{ // Land without seams, calm runs (1.8.26).
+{ // Land without seams, calm runs (1.8.27).
  test(HG.every(Number.isFinite),'ground is finite');
  // Places where older versions left a step of 4 to 7 m across a few metres.
  const jump=(x,z,dx,dz)=>{let m=0;for(let d=-12;d<12;d+=1.5){const s=[0,4,8].map(q=>gridH(x+dx*(d+q),z+dz*(d+q)));m=Math.max(m,Math.abs(s[0]+s[2]-2*s[1]))}return m};
@@ -64,7 +64,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  for(const p of runs)for(const s of p.swells){const c=pisteAt(p,s),f=FEATS.find(q=>q.kind==='roller'&&Math.hypot(q.cx-c.x,q.cz-c.z)<2),fn=f.fn,a=pass(p,s);f.fn=()=>0;const b=pass(p,s);f.fn=fn;if(a.fall>b.fall)falls++;high=Math.max(high,(a.air-b.air)/60)}
  gear.board=b0;test(!falls&&high<.7,'swells ride clean, extra flight '+high.toFixed(2)+' s')
 }
-{ // Under the skis (1.8.26): powder gives way, runs and streets do not; two skis leave two tracks, braking in powder one wide one.
+{ // Under the skis (1.8.27): powder gives way, runs and streets do not; two skis leave two tracks, braking in powder one wide one.
  const spot=PISTES.filter(p=>!p.natural).flatMap(p=>[40,80,120].map(s=>pisteAt(p,Math.min(s,p.L*.5)))).filter(a=>groomAt(a.x,a.z)>.9);
  test(spot.length>40&&spot.every(a=>Powder.depth(a.x,a.z)<.1&&Powder.stone(a.x,a.z)<.1),'runs are firm and free of rock');
  const s=streetLines.filter(q=>q.w>5),on=s.filter(q=>Powder.road((q.a[0]+q.b[0])/2,(q.a[1]+q.b[1])/2,0)>.03).length;test(on/s.length>.97,'skis and boots stand on the street');
@@ -85,7 +85,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  const a=pisteAt(PISTES[0],60),y=Math.atan2(a.dx,a.dz),firm=ride(a.x,a.z,y,14,['KeyD'],1.2),brake=ride(a.x,a.z,y,14,['KeyS'],1);test(firm.hi<.08&&!firm.merged&&!brake.merged,'two ski tracks on the run, no sinking in');
  gear.board=keepG;trackReset('me');teleport(a.x,a.z,y)
 }
-{ // The village since 1.8.26: the ground stays as it is, houses stand in groups along the paths, nobody in anybody's way.
+{ // The village since 1.8.27: the ground stays as it is, houses stand in groups along the paths, nobody in anybody's way.
  const H=vilPlan().homes,fall=H.map(h=>{const [lo,hi]=vilGround(h.x,h.z,h.w,h.d,h.rot);return hi-lo}),next=H.map(h=>Math.min(...H.filter(q=>q!==h).map(q=>Math.hypot(q.x-h.x,q.z-h.z))));
  test(H.length>58&&Math.max(...fall)<3.4&&typeof levelVillage==='undefined','houses fit the slope, steepest '+Math.max(...fall).toFixed(2)+' m');
  let buried=-9;for(const h of H){const [,hi]=vilGround(h.x,h.z,h.w+.4,h.d+.4,h.rot),[,front]=vilGround(...spin(h.x,h.z,h.rot,0,h.d/2+.9),h.w*.8,1.4,h.rot),floor=Math.max(hi-1.43,Math.min(hi,front)-.82)+1.02;buried=Math.max(buried,front-floor)}test(buried<.45,'doors stay clear of the snow '+buried.toFixed(2)+' m');
@@ -343,7 +343,7 @@ if(!OFFLINE){
  sockets[1].deliver({type:'hi',peers:[]});test(srvUp,'reconnected');
  leaveMountain();closePicker()
 }
-{ // Riding lifts together (since 1.8.26): several riders, each with their own game and a slow line, share chairs and cabins.
+{ // Riding lifts together (since 1.8.27): several riders, each with their own game and a slow line, share chairs and cabins.
  const lane=k=>Stations.boards.find(b=>b.L.kind===k&&!b.L.mate),DT=1/60;
  const sim=(kind,arrive,lag=[90,40],secs=9)=>{
   const b=lane(kind),R=arrive.map((t,i)=>{const r={uid:'abc'+i+'xyz',t,log:[],peers:new Map(),P:{mode:'ski',p:new V3(b.x+b.ux*2+b.vx*4.3,0,b.z+b.uz*2+b.vz*4.3),v:new V3(),yaw:0,lift:null,liftS:0}};
@@ -385,6 +385,8 @@ if(!OFFLINE){
  const mate=(lf,st=s)=>acceptPeer('m',{s:st,n:'Mate',u:'mate00',t:performance.now()+(mate.n=(mate.n||0)+1),...(lf?{lf}:{})},performance.now(),'9:m');
  go();mate();simulate(.02);test(P.mode==='ski'&&Crew.here&&Crew.field().length===5,'with others online the rider waits');
  vkey('KeyW',true);const x=P.p.x,z=P.p.z;for(let i=0;i<50;i++)simulate(.02);vkey('KeyW',false);test(P.mode==='ski'&&P.v.length()===0&&Math.hypot(P.p.x-x,P.p.z-z)<2.5,'and cannot ski away');
+ {const now=performance.now(),a=Crew.here.left;Crew.wait(.02,now);const b=Crew.here.left;Crew.wait(.02,now+700);test(a-b<.1&&Math.abs(b-Crew.here.left-.7)<.01,'waiting runs by the clock, not by the frame rate');
+  go();mate();Crew.enter(lane('chair'),2,now);Crew.wait(.02,now+1000);test(Math.abs(Crew.here.left-1.5)<.01,'a slow first frame counts too');Crew.here.t=performance.now()}
  const f=Crew.field();mate([f[0],f[1],1,0,f[4]]);for(let i=0;i<100&&P.mode==='ski';i++)simulate(.02);
  test(P.mode==='lift'&&P.lift===L&&Crew.mine(),'then the chair leaves');
  const r=s.slice();r[0]=P.p.x;r[1]=P.p.y;r[2]=P.p.z;r[3]=P.v.x;r[5]=P.v.z;r[11]=3;mate([f[0],f[1],1,1,Math.round(P.liftS*100)],r);
@@ -395,7 +397,7 @@ if(!OFFLINE){
  const tb=lane('tow');teleport(tb.x+tb.ux*2+tb.vx*3,tb.z+tb.uz*2+tb.vz*3,Math.atan2(tb.L.dx,tb.L.dz));waiting=false;simulate(.02);test(P.mode==='lift'&&P.lift.kind==='tow','T-bar without waiting in company');
  for(const id of [...peers.keys()])removePeer(id,peers.get(id));teleport(0,600);
 }
-{ // Lifts and runs fit together (since 1.8.26): from every top station the way leads down to a start, nobody has to climb.
+{ // Lifts and runs fit together (since 1.8.27): from every top station the way leads down to a start, nobody has to climb.
  // climb(x,z) gives the least number of metres uphill on the way from there to any other place nearby.
  const climb=(x0,z0,R=440,h=8)=>{const n=Math.floor(R/h),W=2*n+1,H=new Float32Array(W*W),C=new Float32Array(W*W).fill(1e9),B=[];for(let j=0;j<W;j++)for(let i=0;i<W;i++)H[j*W+i]=hAt(x0+(i-n)*h,z0+(j-n)*h);
   const push=(c,k)=>(B[Math.round(c*4)]??=[]).push(k),o=n*W+n;C[o]=0;push(0,o);

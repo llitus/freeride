@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.27',t:'On time at the lift',l:['On slow phones and computers the wait at the lift took too long: it now always lasts about 2.5 seconds','Friends in one chair or gondola set off together, even if one of the games runs slowly']},
   {v:'1.8.26',t:'Lifts that lead somewhere',l:['The Bachlift (66) no longer ends in the middle of the slope: it now climbs to the ridge beside Nordgratbahn and Kesselbahn','Gamskarbahn, Gletscherbahn, Hochkogelbahn and Steinbockbahn end above their runs, so nobody has to climb to a start','The valley stations of Nordgratbahn and Bogenbahn stand right where the runs arrive','19 runs share seven wide finish gates, for example four runs above the village; times and races work as before']},
   {v:'1.8.25',t:'Ride up together',l:['With others online, chairlifts and gondolas wait about 2.5 seconds, so friends can get on with you','Up to three riders share a chair, up to four a gondola, everybody on their own seat','T-bars leave at once, and alone on the mountain you never wait']},
   {v:'1.8.24',t:'The village grows back',l:['The ground in the village is natural again: houses adapt to the slope, not the other way round','The old net of winding paths and side streets is back, from the western houses to the far east','Houses stand in small groups along the paths, with their door to the path; the church faces the square']},

@@ -28,14 +28,15 @@ const makeCrew=me=>{
   let pick=null,wait=WAIT;
   for(const [id,list] of waitingAt(L,now)){const left=leaves(list,now);if(left<-.2)continue;
    const seat=left<LAST?-1:free(L.kind,list);if(seat<0)wait=Math.max(wait,left+2);else if(!pick||left<pick.left)pick={id,seat,left}}
-  here={L,b,u,ride:0,...(pick||{id:crewId(),seat:0,left:wait})};place();me.send?.()
+  here={L,b,u,ride:0,t:now,...(pick||{id:crewId(),seat:0,left:wait})};place();me.send?.()
  }
  // One step while waiting; true as long as the rider stands at the lane and cannot move.
  function wait(dt,now=performance.now()){
   if(!here||here.ride)return false;
   if(P.mode!=='ski'){here=null;return false}
   const {L}=here,kind=L.kind;let list=mates(now).filter(e=>!e[1].lf.ride);
-  here.left-=dt;
+  // By the real clock: with a low frame rate game time runs slower, and friends must not wait for a slow computer.
+  here.left-=Math.max(dt,(now-here.t)/1000);here.t=now;
   // Two riders came at the same moment: both crews become the one with the lower number, if everybody fits in.
   for(const [id,o] of waitingAt(L,now))if(id<here.id&&here.left>LAST&&leaves(o,now)>LAST&&o.length+list.length+1<=CAP[kind]){here.id=id;here.left=leaves(o,now);list=o;here.seat=free(kind,o);place();me.send?.()}
   // Same seat twice: the lower session id keeps it.
