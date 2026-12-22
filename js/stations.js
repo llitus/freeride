@@ -28,13 +28,16 @@ S.prepare=()=>{
    S.list.push(st)
   }
  });
- // The shared valley station of the Hochkogelbahn stands between its two line ends.
- const a=LIFTDATA.find(L=>L.key==='kogelA'),b=LIFTDATA.find(L=>L.key==='kogelB');
- a.mate=b;b.mate=a;
- let ux=a.dx+b.dx,uz=a.dz+b.dz;const l=Math.hypot(ux,uz);ux/=l;uz/=l;
- const x=(a.ax+b.ax)/2,z=(a.az+b.az)/2,vx=b.ax-a.ax,vz=b.az-a.az,q=Math.hypot(vx,vz);
- const hub={...frame(x,z,ux,uz,vx/q,vz/q),L:a,top:false,spec:HUB,H:S.H.cabin,hub:[a,b]};
- S.list.push(hub);S.hub=hub;a.lower.hub=b.lower.hub=hub;
+ // Two lines that start side by side share one station between their ends: the valley station of the Hochkogelbahn,
+ // the middle station of the Nordbahn. The twin line is the second one of the same name.
+ S.hubs=[];
+ for(const b of LIFTDATA.filter(L=>L.twin)){
+  const a=LIFTDATA.find(L=>L!==b&&L.name===b.name);a.mate=b;b.mate=a;
+  let ux=a.dx+b.dx,uz=a.dz+b.dz;const l=Math.hypot(ux,uz);ux/=l;uz/=l;
+  const x=(a.ax+b.ax)/2,z=(a.az+b.az)/2,vx=b.ax-a.ax,vz=b.az-a.az,q=Math.hypot(vx,vz);
+  const hub={...frame(x,z,ux,uz,vx/q,vz/q),L:a,top:false,spec:HUBS[a.key],H:S.H[a.kind],hub:[a,b]};
+  S.list.push(hub);S.hubs.push(hub);a.lower.hub=b.lower.hub=hub
+ }
  for(const st of S.list)st.pad=padOf(st)
 };
 // Footprint that has to be level: lanes, platform and every annex.
@@ -57,9 +60,9 @@ S.terraces=()=>{
   for(let v=p[0];v<=p[1]+.01;v+=(p[1]-p[0])/6)for(let u=p[2];u<=p[3]+.01;u+=(p[3]-p[2])/6)hs.push(bil(HG,...toWorld(st,v,u)));
   hs.sort((a,b)=>a-b);
   // Slightly below the middle, so the station is cut into the slope instead of standing on a heap.
-  st.y=hs[Math.floor(hs.length*(st.spec.sit??.45))]+(st.spec.lift||0)
+  st.y=st.spec.y??hs[Math.floor(hs.length*(st.spec.sit??.45))]+(st.spec.lift||0)
  }
- if(S.hub)for(const L of S.hub.hub)L.lower.y=S.hub.y;
+ for(const h of S.hubs)for(const L of h.hub)L.lower.y=h.y;
  const done=[],ground=HG.slice(),before=(x,z)=>bil(ground,x,z);
  for(const st of S.list){
   const i0=Math.floor(gxOf(st.x-R)),i1=Math.ceil(gxOf(st.x+R)),j0=Math.floor(gxOf(st.z-R)),j1=Math.ceil(gxOf(st.z+R));
@@ -72,13 +75,15 @@ S.terraces=()=>{
    if(S.list.some(o=>o!==st&&Math.abs(o.x-st.x)<150&&Math.abs(o.z-st.z)<150&&padDist(o,axis[i],axis[j])<raw))continue;
    const w=((Math.atan2(axis[j]-st.z,axis[i]-st.x)/TAU+1)%1)*24,q=Math.floor(w),k=lerp(steep[q%24],steep[(q+1)%24],w-q);
    const h=HG[v],give=d<6?k*d*d/12:k*(d-3);
-   let y=clamp(h,st.y-give,st.y+give);y=lerp(y,h,sstep(26,46,d));
+   // The embankments fade out before a mountain hut (since 1.8.33: the middle station of the Nordbahn stands near the hut on the old top).
+   let y=clamp(h,st.y-give,st.y+give);y=lerp(y,h,Math.max(sstep(26,46,d),hutFade(axis[i],axis[j])));
    if(Math.abs(y-h)>1e-3){if(!S.before.has(v))S.before.set(v,PREH?PREH[v]:h);HG[v]=y;done.push([v,d])}
   }
  }
  // Round off the edges of the embankments (never inside a pad).
  for(let pass=0;pass<5;pass++)for(const [v,d] of done)if(d>.01){let free=true;const x=axis[v%NV],z=axis[(v/NV)|0];for(const st of S.list)if(Math.abs(x-st.x)<40&&Math.abs(z-st.z)<40&&padDist(st,x,z)<cellAt(x,z)){free=false;break}if(free)HG[v]+=.5*(.25*(HG[v-1]+HG[v+1]+HG[v-NV]+HG[v+NV])-HG[v])}
 };
+const hutFade=(x,z)=>{let f=0;for(const [hx,hz,w,d] of HUTS){const r=Math.hypot(w,d)/2+2;f=Math.max(f,1-sstep(r,r+14,Math.hypot(x-hx,z-hz)))}return f};
 const cellAt=(x,z)=>1.5*Math.max(axis[Math.min(N,(gxOf(x)|0)+1)]-axis[gxOf(x)|0],axis[Math.min(N,(gxOf(z)|0)+1)]-axis[gxOf(z)|0]);
 // Height and steepness of a vertex as they were before the terraces (tree and rock placement draws from a fixed stream).
 S.oldGround=v=>{const h=q=>S.before.get(q)??(PREH||HG)[q];
@@ -528,6 +533,13 @@ const DESIGN={
  kogelA:[{shared:true},{ // glass lookout on a steel truss above Ostwand
    sign:['#17232b','#ffffff'],pad:[-9.5,12.5,-12,13],both:true,annex:[{v0:-5,v1:6,u0:-13,u1:-6,h:3.6,walls:'conc',c:'#9c9b96',win:'ribbon',roof:'none',door:false},{v0:-6.2,v1:7.4,u0:-14,u1:-4.6,y0:3.6,h:3.4,walls:'glass',c:'#20272c',c2:'#8a5529',win:'none',roof:'flat',rc:'#20272c',over:.8}],
    build(k){const f=R.truss(k,{v0:-7.4,v1:8.6,u0:-4.4,u1:13,h:6.2,d:1.3,c:'#8d979e',lean:.04});machine(k,{post:'vee',body:'#b3202c'});legs(k,f,[[-7.2,-3.8],[8.4,-3.8],[-7.2,12.4],[8.4,12.4]],{r:.2})}}],
+ // The Nordbahn (since 1.8.33): both ends get on and off on both sides, the middle station is in HUBS.
+ nordA:[{shared:true},{ // dark slab on leaning posts, in the saddle
+   sign:['#14635d','#ffffff'],pad:[-9.5,12.5,-14,13],y:444,both:true,down:['RIDE BACK','TO THE MIDDLE STATION AND THE VALLEY'],annex:[{v0:-5,v1:5.4,u0:-13.4,u1:-7,h:3.4,walls:'stone',c:'#7e7a73',c2:'#9b968d',win:'ribbon',roof:'none',door:false}],
+   build(k){const f=R.slab(k,{v0:-8.8,v1:8.8,u0:-6.2,u1:12.2,h:5,th:.4,c:'#1d3b38',under:'#c9d0d5',snow:.55,tip:.07});machine(k,{post:'vee',body:'#14635d'});for(const v of [-8,8])for(const u of [-5.4,11.4])k.vee(v,u,[[v*.9,f(v*.9,u-1),u-1],[v*.95,f(v*.95,u+.6),u+.6]],{r:.13,c:'#59646c',foot:.22})}}],
+ nordB:[{shared:true},{ // teal hood over the old valley station of the T-bar
+   sign:['#14635d','#ffffff'],pad:[-9.5,12.5,-14,13],both:true,valley:true,label:'VALLEY STATION  ·  CHAIRLIFT',down:['GET ON HERE','UP TO THE MIDDLE STATION AND THE TOP'],annex:[{v0:-4.6,v1:4.6,u0:-13,u1:-7.2,h:3,walls:'slat',c:'#b98350',c2:'#8a5529',win:'ribbon',roof:'mono',rc:'#14635d'}],
+   build(k){R.hood(k,{u0:-4.4,u1:11.5,w:4.1,c:'#14635d',rib:'#1f7f76',band:'#f4f6f7'});machine(k,{post:'single',body:'#14635d'})}}],
  kogelB:[{shared:true},{ // rusty gull wing above Ostgrat
    sign:['#8a4a24','#fff3d6'],both:true,annex:[{v0:-5.4,v1:5.4,u0:-12.4,u1:-6,h:3.6,walls:'stone',c:'#8d8a84',c2:'#75716b',win:'full',roof:'none',door:false,lit:.6}],
    build(k){const f=R.wave(k,{v0:-10.4,v1:10.4,u0:-13,u1:12.8,h:6,a:.95,n:2,phase:-PI/2,lean:0,top:'#9a5328',under:'#3c2a20',edge:'#b4632f',across:true});machine(k,{post:'single',body:'#8a4a24'});for(const s of [-1,1])for(const u of [-3.6,11])k.vee(s*7.4,u,[[s*5.6,f(s*5.6,u),u-.8],[s*9.4,f(s*9.4,u),u+.8]],{r:.15,c:'#8a4a24',foot:.26})}}],
@@ -544,17 +556,25 @@ const DESIGN={
    sign:['#17324f','#ffe39a'],annex:[{v0:-11,v1:-5.4,u0:-5,u1:7,h:2.9,walls:'slat',c:'#c9925c',c2:'#b0733d',win:'full',roof:'none'}],
    build(k){const f=R.shed(k,{v0:-11.8,v1:9,u0:-6.5,u1:12.5,h:3.5,rise:.17,top:'#1b3a63',under:'#c9925c',edge:'#c9d0d5',beams:5,snow:0});for(let i=0;i<8;i++)for(let j=0;j<7;j++){const v=lerp(-10.6,7.8,i/7),u=lerp(-5.2,11.2,j/6);k.box(v,f(v,u)+.42,u,2.4,.06,2.5,(i+j)%2?'#16355c':'#1d4373',{rz:Math.atan(.17),bin:'metal'})}machine(k,{body:'#17324f'});legs(k,f,[[8.2,-5.6],[8.2,11.6],[-4.9,11.6]],{r:.17,c:'#8a5529',bin:'solid',square:true})}}],
  // Surface lifts keep their slim look: a drive mast, a hut and a marked loading point at the side.
- 'Nordbügel':[{tow:0,sign:['#14635d','#ffffff']},{tow:0,sign:['#14635d','#ffffff']}],
  'Parkbügel':[{tow:1,sign:['#b03a78','#ffffff']},{tow:1,sign:['#b03a78','#ffffff']}],
  'Skicross-Lift':[{tow:2,sign:['#d2691e','#ffffff']},{tow:2,sign:['#d2691e','#ffffff']}]
 };
 
-// ---------- the shared valley station of the Hochkogelbahn ----------
-// Frame: u points uphill between the two lines, v = -q at the Ostwand end (a) and +q at the Ostgrat end (b).
-const HUB={sign:['#12222c','#ffffff'],pad:[-19,20,-18,13],sit:.5,annex:[
+// ---------- stations two lines share ----------
+// Frame: u points uphill between the two lines, v = -q at the end of the first line (a) and +q at the twin (b).
+// title: board under the roof; lane(L): board above the loading lane of each line, in its colour from cols.
+const HUB={sign:['#12222c','#ffffff'],pad:[-19,20,-18,13],sit:.5,title:['Hochkogelbahn','VALLEY STATION  ·  GONDOLA'],cols:['#b3202c','#8a4a24'],
+ lane:L=>[L.to.toUpperCase()+'  '+runNo(L.to),'GONDOLA TO THE START OF RUN '+runNo(L.to)],annex:[
  {v0:-13,v1:9,u0:-18.2,u1:-11.6,h:3.2,walls:'conc',c:'#a9a7a1',win:'full',roof:'none',lit:.5},
  {v0:-12,v1:8,u0:-17.4,u1:-11.9,y0:3.2,h:2.5,walls:'glass',c:'#20272c',c2:'#8a5529',win:'none',roof:'none'},
  {v0:-21,v1:-14.4,u0:-12,u1:-3.2,h:3.1,walls:'slat',c:'#a86d3a',c2:'#7f4d27',win:'ribbon',roof:'flat',rc:'#20272c'}]};
+// Middle station of the Nordbahn on the old top: the same plan in its teal, stone below instead of concrete.
+const NHUB={sign:['#14635d','#ffffff'],pad:[-19,20,-18,13],sit:.5,title:['Nordbahn','MIDDLE STATION  ·  CHAIRLIFT'],cols:['#14635d','#2f6b3f'],
+ lane:L=>L.key==='nordA'?['TOP STATION','CHAIRLIFT TO RUNS '+['Polarstern','Adlerschanze'].map(runNo).join(' AND ')]:['VALLEY STATION','CHAIRLIFT DOWN TO THE VALLEY'],annex:[
+ {v0:-13,v1:9,u0:-18.2,u1:-11.6,h:3.2,walls:'stone',c:'#8d8a84',c2:'#75716b',win:'full',roof:'none',lit:.5},
+ {v0:-12,v1:8,u0:-17.4,u1:-11.9,y0:3.2,h:2.5,walls:'glass',c:'#20272c',c2:'#14635d',win:'none',roof:'none'},
+ {v0:-21,v1:-14.4,u0:-12,u1:-3.2,h:3.1,walls:'slat',c:'#b98350',c2:'#8a5529',win:'ribbon',roof:'flat',rc:'#14635d'}]};
+const HUBS={kogelA:HUB,nordA:NHUB};
 
 // ---------- surface lifts ----------
 function tow(k){
@@ -581,16 +601,16 @@ function dress(k){
  const st=k.st,{L,top,spec,H}=st,c=spec.sign,f=k.roofY||(()=>99);
  const under=H+1.6;
  // Name boards under the roof edge: to the open side and along the line.
- const label=top?'TOP STATION  ·  '+Math.round(st.y+1460).toLocaleString('en-US')+' M':'VALLEY STATION  ·  '+liftType(L).toUpperCase();
+ const label=spec.label||(top?'TOP STATION  ·  '+Math.round(st.y+1460).toLocaleString('en-US')+' M':'VALLEY STATION  ·  '+liftType(L).toUpperCase());
  k.sign([L.name,label],4.6,under,4.2,6.4,1.15,'v',c);k.beam([4.5,under+.7,1.4],[2.6,H+.8,1.4],.1,.1,DARK,'metal');k.beam([4.5,under+.7,7],[2.6,H+.8,7],.1,.1,DARK,'metal');
  k.sign([L.name,label],0,H+1.75,S.REACH+1.6,5,.95,'u',c);k.beam([0,H+.9,S.REACH],[0,H+1.7,S.REACH+1.5],.2,.2,DARK,'metal');
- if(spec.both)k.sign(['RIDE DOWN',L.to==='Ostgrat'?'TO THE VALLEY AND ON TO THE '+L.mate.to.toUpperCase():'TO THE VALLEY STATION'],-4.6,under,4.2,6.4,1.15,'-v',c);
+ if(spec.both)k.sign(spec.down||['RIDE DOWN',L.to==='Ostgrat'?'TO THE VALLEY AND ON TO THE '+L.mate.to.toUpperCase():'TO THE VALLEY STATION'],-4.6,under,4.2,6.4,1.15,'-v',c);
  else railing(k,-4.7,-3.6,S.REACH);
  // Entrance of a valley station: lit pillars and lane lines that lead in from the side.
  if(!top||spec.both){const s=top?-1:1;for(const u of [-1.2,8.2]){k.box(s*7.2,.014,u,6.2,.03,.18,'#f2c230')}if(!top){totem(k,10.6,-1.9,'',c[0]);totem(k,10.6,9,'',c[0])}}
  // Light on the snow below the lamps, and around the valley stations map, skis and a bench.
  (k.lit??=[]).push([3.4,2.4,6.2,.75],[3.4,7.4,6.2,.75],[-3.4,5,5.5,.5]);
- if(!top){beside(k,3.8,[[11.9,12.3],[12.4,13.5],[11.9,-5],[9.4,13]],mapBoard);beside(k,3.4,[[11.9,-5.4],[8.4,-5.2],[12.2,16.6],[8,14.6]],skiRack);beside(k,2.4,[[8.3,-8.6],[12,-8.8],[11.8,16.4],[7.6,17.4]],bench)}
+ if(!top||spec.valley){beside(k,3.8,[[11.9,12.3],[12.4,13.5],[11.9,-5],[9.4,13]],mapBoard);beside(k,3.4,[[11.9,-5.4],[8.4,-5.2],[12.2,16.6],[8,14.6]],skiRack);beside(k,2.4,[[8.3,-8.6],[12,-8.8],[11.8,16.4],[7.6,17.4]],bench)}
  // Lamps above both lanes.
  for(const s of [-1,1])for(const u of [1.5,5,8.5])k.box(s*3.9,H+.5,u,.16,.1,1.1,'#fff2cf',{bin:'glow'})
 }
@@ -606,12 +626,12 @@ S.build=()=>{
   for(const a of st.spec.annex||[])annex(k,a);
   st.spec.build(k);dress(k);finish(k);
   if(!st.top){gate(st.L,st,-1.5,S.REACH);lead(st)}
-  // Down again from the two peaks of the Hochkogelbahn: the lane on the other side.
+  // Down again from the ends of a shared line (Hochkogelbahn, Nordbahn): the lane on the other side.
   if(st.spec.both){const d={...st,vx:-st.vx,vz:-st.vz};gate(st.L.down,d,-1.5,S.REACH);lead(d,3.6,14,2)}
  }
 };
 
-// The two lines meet in one building. Cabins from Ostgrat glide through to Ostwand and the other way round.
+// The two lines meet in one building. Vehicles glide through from one line to the other.
 S.curve=(from,to)=>{ // from, to: {x,z,dx,dz}: leave one lane, join the other
  const d=Math.hypot(to.x-from.x,to.z-from.z),h=d*(.42+.5*Math.max(0,.5-.5*(from.dx*to.dx+from.dz*to.dz)-.35)),p=[[from.x,from.z],[from.x+from.dx*h,from.z+from.dz*h],[to.x-to.dx*h,to.z-to.dz*h],[to.x,to.z]];
  const pts=[];let len=0;
@@ -620,7 +640,7 @@ S.curve=(from,to)=>{ // from, to: {x,z,dx,dz}: leave one lane, join the other
  return {pts,len,at(s){let i=1;while(i<60&&pts[i].s<s)i++;const a=pts[i-1],b=pts[i],f=clamp((s-a.s)/(b.s-a.s),0,1),dx=lerp(a.dx,b.dx,f),dz=lerp(a.dz,b.dz,f),l=Math.hypot(dx,dz);return {x:lerp(a.x,b.x,f),z:lerp(a.z,b.z,f),dx:dx/l,dz:dz/l}}}
 };
 function buildHub(k,st){
- const [a,b]=st.hub,H=st.H,y=H+.36,c=HUB.sign;
+ const [a,b]=st.hub,H=st.H,y=H+.36,sp=st.spec,c=sp.sign;
  const loc=(x,z)=>toLocal(st,x,z),A=loc(a.ax,a.az),Bp=loc(b.ax,b.az);
  // Rails: the straight ends of both lines and the two curves that join them.
  for(const L of [a,b]){
@@ -636,12 +656,12 @@ function buildHub(k,st){
  k.roofY=f;
  const V=(v,u,tips)=>k.vee(v,u,tips.map(([p,q])=>[p,f(p,q)+.4,q]),{r:.34,c:'#c9d0d4',foot:.5});
  V(0,-6.2,[[-3.4,-9.6],[3.6,-2]]);V(.6,7.6,[[-4,10.8],[5.2,10.8]]);V(16.5,-9,[[13.6,-12.4],[15.2,-4.6]]);V(20,4.5,[[17,1.4],[18.4,10]]);V(-17,1.5,[[-14.6,-3.4],[-16.2,8]]);
- for(const q of HUB.annex)annex(k,q);
- k.sign(['Hochkogelbahn','VALLEY STATION  ·  GONDOLA'],1,f(1,12.5)+.75,12.62,11,1.3,'u',c);
+ for(const q of sp.annex)annex(k,q);
+ k.sign(sp.title,1,f(1,12.5)+.75,12.62,11,1.3,'u',c);
  // One loading lane per peak, each with its own board, lights and arrows.
- for(const [L,col] of [[a,'#b3202c'],[b,'#8a4a24']]){
+ for(const [L,col] of [[a,sp.cols[0]],[b,sp.cols[1]]]){
   const d=L.lower;d.y=st.y;const q=kit(d);
-  q.sign([L.to.toUpperCase()+'  '+runNo(L.to),'GONDOLA TO THE START OF RUN '+runNo(L.to)],4.7,H+1.75,4,7.2,1.3,'v',[col,'#ffffff']);
+  q.sign(sp.lane(L),4.7,H+1.75,4,7.2,1.3,'v',[col,'#ffffff']);
   for(const u of [1.4,6.8])q.beam([4.6,H+2.2,u],[2.6,H+.8,u],.1,.1,DARK,'metal');
   q.box(2.5,.012,4,2.5,.03,12,'#333b41');q.box(3.86,.02,4,.14,.03,12,'#f2c230');
   for(const u of [-1.2,8.2])q.box(6.6,.014,u,5,.03,.18,'#f2c230');

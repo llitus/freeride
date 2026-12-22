@@ -11,7 +11,7 @@ function nearLift(x,z,r,oldOnly,was){
 // Riders sit on the side -p of the line. left mirrors a lift, so its stations open to the other side.
 function prepLifts(){
  const line=(ax,az,bx,bz)=>{const len=Math.hypot(bx-ax,bz-az);return {ax,az,bx,bz,len,dx:(bx-ax)/len,dz:(bz-az)/len}};
- LIFTS.forEach(l=>{const q=line(...l.a,...l.b),f=l.left?-1:1;LIFTDATA.push({name:l.name,key:l.key,to:l.to,twin:!!l.twin,kind:l.kind||"chair",ext:!!l.ext,...q,px:f*q.dz,pz:-f*q.dx,was:l.was?line(...l.was):null})});
+ LIFTS.forEach(l=>{const q=line(...l.a,...l.b),f=l.left?-1:1;LIFTDATA.push({name:l.name,key:l.key,to:l.to,twin:!!l.twin,thru:!!l.thru,ends:l.ends||['valley station','top station'],kind:l.kind||"chair",ext:!!l.ext,...q,px:f*q.dz,pz:-f*q.dx,was:l.was?line(...l.was):null})});
  Stations.prepare()
 }
 const textTex=(lines,bg,fg,w=512,h=160)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';
@@ -234,6 +234,9 @@ function setTowers(L){
  const list=[],tow=L.kind==='tow',air=L.kind==='cabin'?8.7:tow?4.5:6.8;
  // Pylons stand about every 62 m, but never on a run: every step takes the free spot closest to its wish.
  const spots=[];for(let s=18;s<=L.len-18;s+=2){const [x,z]=at(s);if(EDGE[vIdx(x,z)]>2.4&&!solidNear(x,z,1.2))spots.push(s)}
+ // A line that leaves a summit straight above a run (the Nordbahn above run 33, since 1.8.33) gets one pylon
+ // where the ground falls away, even on the run: without it the cable would cut the edge.
+ if(!spots.some(s=>s<=60)&&hAt(...at(40))<L.lower.y-12)for(let s=20;s<=30;s+=2){const [x,z]=at(s);if(!solidNear(x,z,1.2))spots.push(s)}
  const add=s=>{const [x,z]=at(s);list.push({s,y:hAt(x,z)+(s<32||s>L.len-32?(tow?7:9):12)})},pick=(want,lo,hi)=>{let b=null;for(const s of spots)if(s>=lo&&s<=hi&&(b==null||Math.abs(s-want)<Math.abs(b-want)))b=s;return b};
  let last=pick(22,20,60)??0;if(last)add(last);
  const end=pick(L.len-21,Math.max(last+40,L.len-64),L.len-18)??L.len;
@@ -251,15 +254,15 @@ function setTowers(L){
    if(a.st&&b.st)continue;const k=d/(f*f+(1-f)*(1-f));if(a.st)b.y+=d/Math.max(f,.45);else if(b.st)a.y+=d/Math.max(1-f,.45);else{a.y+=k*(1-f);b.y+=k*f}}
   if(worst<.03)break}
 }
-// The way back as a line of its own, and the glide through the shared valley station.
+// The way back as a line of its own, and the glide through a station two lines share (Hochkogelbahn, Nordbahn).
 function linkLifts(){
  for(const L of LIFTDATA){
   if(!L.mate)continue;
   L.down={...L,ax:L.bx,az:L.bz,bx:L.ax,bz:L.az,dx:-L.dx,dz:-L.dz,px:-L.px,pz:-L.pz,lower:L.upper,upper:L.lower,towers:L.towers.map(t=>({...t,s:L.len-t.s})).reverse()};L.down.down=L.down
  }
  for(const L of LIFTDATA){const M=L.mate;if(!M)continue;
-  const path=Stations.curve({x:M.ax+M.px*2.5,z:M.az+M.pz*2.5,dx:-M.dx,dz:-M.dz},{x:L.ax-L.px*2.5,z:L.az-L.pz*2.5,dx:L.dx,dz:L.dz}),y=Stations.hub.y+Stations.H.cabin;
-  L.link=path;L.arrive={name:L.name,kind:L.kind,speed:LIFT_SPEED.cabin,curve:path,len:path.len,next:L,to:L.to,ax:L.ax,az:L.az,bx:L.ax,bz:L.az,dx:L.dx,dz:L.dz,px:L.px,pz:L.pz,towers:[{s:0,y,st:1},{s:path.len,y,st:1}]};
+  const path=Stations.curve({x:M.ax+M.px*2.5,z:M.az+M.pz*2.5,dx:-M.dx,dz:-M.dz},{x:L.ax-L.px*2.5,z:L.az-L.pz*2.5,dx:L.dx,dz:L.dz}),y=L.lower.y+Stations.H[L.kind];
+  L.link=path;L.arrive={name:L.name,kind:L.kind,speed:LIFT_SPEED[L.kind],curve:path,len:path.len,next:L,to:L.to,thru:L.thru,ends:L.ends,ax:L.ax,az:L.az,bx:L.ax,bz:L.az,dx:L.dx,dz:L.dz,px:L.px,pz:L.pz,towers:[{s:0,y,st:1},{s:path.len,y,st:1}]};
  }
  for(const L of LIFTDATA)if(L.mate)L.down.next=L.mate.arrive
 }

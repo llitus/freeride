@@ -9,12 +9,13 @@ function mountainWoods(L){
   if(p.waldpark){waldWoods(p,L);continue}
   if(p.k===20||p.ext)continue; // Keep the entire ski jump clear; new areas grow their own woods.
   const list=[];
-  // j counts samples from the old start, so a top part added later (i0 samples) moves none of these trees.
-  for(let j=0,i0=p.i0||0;j+i0<p.n;j+=MOBILE?7:4){
-   const i=j+i0,s=j*p.ds;
+  // j counts samples of the line as it was (p.old), so a top part added later moves none of these trees.
+  const O=p.old||p;
+  for(let j=0;j<O.n;j+=MOBILE?7:4){
+   const s=j*p.ds;
    if(s<p.L*.35&&p.k!==17||Math.sin(j*.017)<-.35)continue;
    for(const d of [-1,1]){
-    const off=d*(p.k===19?18+12*Math.sin(j*3+d):p.w+1+7*Math.sin(j*3+d)),x=p.X[i]-p.DZ[i]*off,z=p.Z[i]+p.DX[i]*off,y=hAt(x,z),size=1.25+.5*Math.cos(j*1.432);
+    const off=d*(p.k===19?18+12*Math.sin(j*3+d):p.w+1+7*Math.sin(j*3+d)),x=O.X[j]-O.DZ[j]*off,z=O.Z[j]+O.DX[j]*off,y=hAt(x,z),size=1.25+.5*Math.cos(j*1.432);
     if(EDGE[vIdx(x,z)]<-1&&(p.k!==19||ZONE[vIdx(x,z)]!==19))continue;
     const M=new T.Matrix4().compose(new V3(x,y-.5,z),new T.Quaternion().setFromAxisAngle(UPV,j),new V3(size,size,size));
     list.push(M);TREES.push(addCol(x,z,size*.48,y+7*size))
@@ -116,7 +117,7 @@ function siteGate(p,k){
  for(let shift=0;shift<=Math.min(125,p.L*.29);shift+=2){
   const s=nominal+(k?-shift:shift),g=pisteAt(p,s);
   // A gate spans the whole run, so nobody can pass beside it. Narrower ones only where there is no room.
-  const maxSpan=p.key==='powder'?14:(s<0&&p.hw?p.hw:p.w)+1;
+  const maxSpan=p.key==='powder'?14:(s<(p.join||0)&&p.hw?p.hw:p.w)+1;
   for(const width of [...new Set([maxSpan,Math.min(13.5,maxSpan),Math.min(13.5,maxSpan)*.8,Math.min(7,maxSpan*.67)])]){
    const gap=GATES.reduce((r,a)=>Math.min(r,Math.hypot(a.x-g.x,a.z-g.z)-a.span-width),Infinity);
    if(gap<3)continue;
@@ -336,7 +337,8 @@ function genFeatures(){
  [[-300,-640,16],[340,-640,12],[600,300,8],[-620,300,8]].forEach(([cx,cz,n])=>{for(let i=0;i<n;i++){const x=cx+(rnd()-.5)*140,z=cz+(rnd()-.5)*140;if(free(x,z,8))all.push(add(mkPillow(x,z,1.1+rnd()*1.7,3.5+rnd()*3.5)))}});
  for(const p of PISTES.slice(5)){
   if(p.natural)continue;
-  const at=s=>pisteAt(p,s*p.L);
+  // Features above the place where a new top part joins (p.join) stay on the old line, exactly where they were.
+  const at=s=>{const u=s*p.L,O=p.old;if(O&&u<p.join){const k=Math.round(u/p.ds);return{x:O.X[k],z:O.Z[k],dx:O.DX[k],dz:O.DZ[k]}}return pisteAt(p,u)};
   if(p.k===24)for(const u of [.31,.59]){const a=at(u);all.push(add(mkCliff(a.x,a.z,a.dx,a.dz,3.8,7)))}
   if(p.k===25)for(const [i,u] of [.16,.29,.43,.58,.7,.86].entries()){
    const a=at(u),o=i%2?7:-7;all.push(add(mkRoller(a.x-a.dz*o,a.z+a.dx*o,a.dx,a.dz,1.9,19,6)))

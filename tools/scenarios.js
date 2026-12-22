@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.32','version');
+test(VERSION==='1.8.33','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -33,7 +33,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  test(TUNNELS.length===5&&shells===9&&!bad,'tunnel shells');
  test(inside===0,'tunnel walls stay outside the riding space');
  const ts=[];scene.traverse(o=>{if(o.isMesh&&o.geometry.attributes.aIn)ts.push(o)});Tunnels.shadows(0);const low=ts.every(m=>!m.castShadow);Tunnels.shadows(2);test(low&&ts.every(m=>m.castShadow),'tunnel shadows follow the graphics level');Look.apply();
- // The lamps light the snow itself: nothing see-through lies on the floor any more (until 1.8.32 a white film).
+ // The lamps light the snow itself: nothing see-through lies on the floor any more (until 1.8.33 a white film).
  let film=0,lit=0;scene.traverse(o=>{if(!o.isMesh)return;const g=o.geometry;if(g.attributes.aLamp&&o.material.defines&&'USE_LAMP' in o.material.defines){lit++;if(!g.attributes.aLamp.array.every(Number.isFinite))bad++}else if(o.material.transparent&&o.material.vertexColors&&o.material.polygonOffsetFactor<=-4&&!g.attributes.aStr)film++});
  const dark=TUNNELS.filter(t=>{const n=t.s0+(t.count>>1),l=Tunnels.lampAt(t.p.X[n],t.p.Z[n]);return !(l[0]>.05&&l[3]>.99)}).length;
  test(lit>0&&!bad&&!film&&!dark&&Tunnels.lampAt(0,0).every(v=>v===0),'tunnel lamps light the snow without a film on top');
@@ -57,7 +57,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  test(Gloss.copy(sledModel.body).onBeforeCompile===sledModel.body.onBeforeCompile,'paint keeps its finish on other riders');
  test(sledModel.skids.length===2&&[sledModel.bars,sledModel.tread,sledModel.screen,sledModel.glow].every(Boolean),'snowmobile parts');
 }
-{ // Land without seams, calm runs (1.8.32).
+{ // Land without seams, calm runs (1.8.33).
  test(HG.every(Number.isFinite),'ground is finite');
  // Places where older versions left a step of 4 to 7 m across a few metres.
  const jump=(x,z,dx,dz)=>{let m=0;for(let d=-12;d<12;d+=1.5){const s=[0,4,8].map(q=>gridH(x+dx*(d+q),z+dz*(d+q)));m=Math.max(m,Math.abs(s[0]+s[2]-2*s[1]))}return m};
@@ -68,7 +68,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  for(const p of runs)for(const s of p.swells){const c=pisteAt(p,s),f=FEATS.find(q=>q.kind==='roller'&&Math.hypot(q.cx-c.x,q.cz-c.z)<2),fn=f.fn,a=pass(p,s);f.fn=()=>0;const b=pass(p,s);f.fn=fn;if(a.fall>b.fall)falls++;high=Math.max(high,(a.air-b.air)/60)}
  gear.board=b0;test(!falls&&high<.7,'swells ride clean, extra flight '+high.toFixed(2)+' s')
 }
-{ // Under the skis (1.8.32): powder gives way, runs and streets do not; two skis leave two tracks, braking in powder one wide one.
+{ // Under the skis (1.8.33): powder gives way, runs and streets do not; two skis leave two tracks, braking in powder one wide one.
  const spot=PISTES.filter(p=>!p.natural).flatMap(p=>[40,80,120].map(s=>pisteAt(p,Math.min(s,p.L*.5)))).filter(a=>groomAt(a.x,a.z)>.9);
  test(spot.length>40&&spot.every(a=>Powder.depth(a.x,a.z)<.1&&Powder.stone(a.x,a.z)<.1),'runs are firm and free of rock');
  const s=streetLines.filter(q=>q.w>5),on=s.filter(q=>Powder.road((q.a[0]+q.b[0])/2,(q.a[1]+q.b[1])/2,0)>.03).length;test(on/s.length>.97,'skis and boots stand on the street');
@@ -78,7 +78,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  test(!!field,'open powder field');gear.board=0;
  const still=ride(...field,0,[],1.2),fast=ride(...field,15,['KeyW'],2);test(still.hi>.2&&still.hi<.7&&fast.hi<.6,'standing sinks in deep, speed carries');
  const turn=ride(...field,14,['KeyA'],1.4),stop=ride(...field,14,['KeyS'],1);const wide=trPrev.meC;test(!turn.merged&&stop.merged>20&&wide?.kind==='plow'&&wide.w>1.8&&!trPrev.meL&&!trPrev.meR,'two ski tracks in powder, one wide track while braking '+JSON.stringify([turn.merged,stop.merged,wide&&[wide.kind,+wide.w.toFixed(2)]]));
- // Tracks are pressed into the snow itself (since 1.8.32): the rider stands in the same trench that stays behind.
+ // Tracks are pressed into the snow itself (since 1.8.33): the rider stands in the same trench that stays behind.
  const step=n=>{for(let i=0;i<n;i++){simulate(1/60);placeRig(1/60);poseSkier(1/60);rig.updateMatrixWorld(true);cam.position.copy(P.p);Powder.pitFrame()}};
  for(const board of [0,1,2]){gear.board=board;showEquipment();teleport(...field);step(40);const n=normalAt(field[0],field[1],new V3()),A=Math.sin(field[2])*9,B=Math.cos(field[2])*9;P.v.set(A,-(n.x*A+n.z*B)/n.y,B);const way=[];K.KeyW=1;for(let i=0;i<12;i++){step(10);way.push([P.p.x,P.p.z])}K.KeyW=0;
   // Over the soles no snow may lie, and none of the track may be lost again.
@@ -107,7 +107,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
   test(n>20&&m>20&&carve<.06&&mean/n<.015&&slide<.08,'the tracks lie under the skis: '+(mean/n).toFixed(3)+' m off the edge, '+carve.toFixed(3)+' at most, sliding '+slide.toFixed(3)+' m beyond the skis ('+n+', '+m+')')}
  gear.board=keepG;trackReset('me');teleport(a.x,a.z,y)
 }
-{ // The village since 1.8.32: the ground stays as it is, houses stand in groups along the paths, nobody in anybody's way.
+{ // The village since 1.8.33: the ground stays as it is, houses stand in groups along the paths, nobody in anybody's way.
  const H=vilPlan().homes,fall=H.map(h=>{const [lo,hi]=vilGround(h.x,h.z,h.w,h.d,h.rot);return hi-lo}),next=H.map(h=>Math.min(...H.filter(q=>q!==h).map(q=>Math.hypot(q.x-h.x,q.z-h.z))));
  test(H.length>58&&Math.max(...fall)<3.4&&typeof levelVillage==='undefined','houses fit the slope, steepest '+Math.max(...fall).toFixed(2)+' m');
  let buried=-9;for(const h of H){const [,hi]=vilGround(h.x,h.z,h.w+.4,h.d+.4,h.rot),[,front]=vilGround(...spin(h.x,h.z,h.rot,0,h.d/2+.9),h.w*.8,1.4,h.rot),floor=Math.max(hi-1.43,Math.min(hi,front)-.82)+1.02;buried=Math.max(buried,front-floor)}test(buried<.45,'doors stay clear of the snow '+buried.toFixed(2)+' m');
@@ -284,10 +284,10 @@ for(const L of LIFTDATA){
  pt(-28,0,Math.atan2(L.dx,L.dz));run(300);if(P.mode==='lift'){liftFailures.push([L.name,'back']);disembark(L)}
 }
 console.log(LIFTDATA.length,'lifts',liftFailures);
-test(LIFTDATA.length===19&&!liftFailures.length,'19 lines: open side, closed side and back');
+test(LIFTDATA.length===20&&!liftFailures.length,'20 lines: open side, closed side and back');
 { // Stations since 1.8.6: every one its own building, flat ground right below, none in the air.
  const built=Stations.list.filter(s=>s.hub||s.L.kind!=='tow'),own=new Set(built.map(s=>s.hub?s:Stations.designs[s.L.key||s.L.name][s.top?1:0]));
- test(own.size===built.length&&built.length===31,'31 individual stations');
+ test(own.size===built.length&&built.length===34,'34 individual stations');
  let worst=0;for(const s of Stations.list){const [v0,v1,u0,u1]=s.pad;for(let v=v0;v<=v1;v+=1.5)for(let u=u0;u<=u1;u+=1.5){const [x,z]=Stations.toWorld(s,v,u);worst=Math.max(worst,Math.abs(hAt(x,z)-s.y))}}
  console.log('station ground',worst.toFixed(2));test(worst<.7,'stations stand on the ground');
  // Ostgrat, through the shared valley station without getting off, Ostwand, and back to the valley.
@@ -295,13 +295,20 @@ test(LIFTDATA.length===19&&!liftFailures.length,'19 lines: open side, closed sid
  const [s1,f1]=ride(b.down);test(s1.size===3&&s1.has(a)&&f1<1&&Math.hypot(P.p.x-a.bx,P.p.z-a.bz)<30,'Ostgrat to Ostwand in one ride');
  const [s2,f2]=ride(a.down);test(s2.size===1&&f2<1&&Math.hypot(P.p.x-a.ax,P.p.z-a.az)<45,'back to the shared valley station');
  test(PINS[PISTES.length+LIFTDATA.indexOf(a)].number===PINS[PISTES.length+LIFTDATA.indexOf(b)].number,'one number for the Hochkogelbahn');
+ // Nordbahn (since 1.8.33): valley, middle station on the old top, top station in the saddle; through the middle station both ways.
+ const [na,nb]=['nordA','nordB'].map(k=>LIFTDATA.find(l=>l.key===k));
+ const [s3,f3]=ride(nb.down);test(s3.size===3&&s3.has(na)&&f3<1&&Math.hypot(P.p.x-na.bx,P.p.z-na.bz)<30,'Nordbahn from the valley to the saddle in one ride');
+ const [s4,f4]=ride(na.down);test(s4.size===3&&s4.has(nb)&&f4<1&&Math.hypot(P.p.x-nb.bx,P.p.z-nb.bz)<30,'Nordbahn from the saddle to the valley in one ride');
+ const [s5]=ride(na);const [s6]=ride(nb);test(s5.size===1&&s6.size===1&&Math.hypot(P.p.x-nb.bx,P.p.z-nb.bz)<30,'Nordbahn: on and off at the middle station');
+ test(PINS[PISTES.length+LIFTDATA.indexOf(na)].number===PINS[PISTES.length+LIFTDATA.indexOf(nb)].number,'one number for the Nordbahn');
  test(PINS.every((p,i)=>PIN_ORDER.includes(listPin(i))&&PINS[listPin(i)].number===p.number),'every pin has a row in the trail map list');
 }
 { // One clock for all lifts: fast-forward keeps the distance to the next chair.
  applyGear({...gear,board:0});const L=LIFTDATA.find(l=>l.kind==='chair');boardLift(L,6);
- const step=n=>{for(let i=0;i<n;i++){stepLift(1/60);LiftClock.frame(1/60)}},gap=()=>{let g=1e9;for(const r of liftTracks)if(r.kind==='chair')for(let c=0;c<r.count;c++){const i=((LiftClock.t/r.period+c/r.count)%1)*r.X.length|0,dx=r.X[i]-P.p.x,dz=r.Z[i]-P.p.z,d=dx*L.dx+dz*L.dz;if(d>0&&Math.abs(dx*L.px+dz*L.pz)<1)g=Math.min(g,d)}return g};
+ const step=n=>{for(let i=0;i<n;i++){stepLift(1/60);LiftClock.frame(1/60)}},gap=()=>{let g=1e9;for(const r of liftTracks)if(r.kind==='chair')for(let c=0;c<r.count;c++){const i=((LiftClock.t/r.period+c/r.count)%1)*r.X.length|0,dx=r.X[i]-P.p.x,dz=r.Z[i]-P.p.z,d=dx*L.dx+dz*L.dz;if(d>2&&Math.abs(dx*L.px+dz*L.pz)<1)g=Math.min(g,d)}return g};
+ // (the own chair, right at the rider, does not count)
  step(900);const a=gap(),s=P.liftS;K.Space=1;step(150);K.Space=0;const b=gap();test(P.liftS-s>90&&Math.abs(a-b)<1.2,'fast-forward moves every lift');step(90);test(LiftClock.boost<1.01,'normal speed again');
- test(trLayers.tow.head>1200,'tracks under the T-bars');
+ test(trLayers.tow.head>800,'tracks under the T-bars');
  const A=LIFTDATA.find(l=>l.kind==='chair'),e=liftExit(A);teleport(e.x,e.z,e.yaw);P.mode='ski';
  press('KeyK');showEquipment();test(isFoot()&&SK.ski.every(g=>g.children.every(m=>m.visible===!!m.userData.boot)),'K takes the skis off');
  press('KeyK');showEquipment();test(gear.board===0&&SK.ski.every(g=>g.children.every(m=>m.visible)),'K puts them back on')
@@ -365,7 +372,7 @@ if(!OFFLINE){
  sockets[1].deliver({type:'hi',peers:[]});test(srvUp,'reconnected');
  leaveMountain();closePicker()
 }
-{ // Riding lifts together (since 1.8.32): several riders, each with their own game and a slow line, share chairs and cabins.
+{ // Riding lifts together (since 1.8.33): several riders, each with their own game and a slow line, share chairs and cabins.
  const lane=k=>Stations.boards.find(b=>b.L.kind===k&&!b.L.mate),DT=1/60;
  const sim=(kind,arrive,lag=[90,40],secs=9)=>{
   const b=lane(kind),R=arrive.map((t,i)=>{const r={uid:'abc'+i+'xyz',t,log:[],peers:new Map(),P:{mode:'ski',p:new V3(b.x+b.ux*2+b.vx*4.3,0,b.z+b.uz*2+b.vz*4.3),v:new V3(),yaw:0,lift:null,liftS:0}};
@@ -420,27 +427,28 @@ if(!OFFLINE){
  for(const id of [...peers.keys()])removePeer(id,peers.get(id));teleport(0,600);
 }
 test(TREES.length>1000&&!TREES.some(o=>Stations.wayIn(o.x,o.z)),'no tree blocks the way into a lift');
-{ // Lifts and runs fit together (since 1.8.32): from every top station the way leads down to a start, nobody has to climb.
+{ // Lifts and runs fit together (since 1.8.33): from every top station the way leads down to a start, nobody has to climb.
  // climb(x,z) gives the least number of metres uphill on the way from there to any other place nearby.
  const climb=(x0,z0,R=440,h=8)=>{const n=Math.floor(R/h),W=2*n+1,H=new Float32Array(W*W),C=new Float32Array(W*W).fill(1e9),B=[];for(let j=0;j<W;j++)for(let i=0;i<W;i++)H[j*W+i]=hAt(x0+(i-n)*h,z0+(j-n)*h);
   const push=(c,k)=>(B[Math.round(c*4)]??=[]).push(k),o=n*W+n;C[o]=0;push(0,o);
   for(let b=0;b<B.length;b++)for(const k of B[b]||[]){if(Math.round(C[k]*4)!==b)continue;const i=k%W,j=k/W|0;for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){const I=i+a,J=j+c,K=J*W+I;if(I<0||J<0||I>=W||J>=W)continue;const v=C[k]+Math.max(0,H[K]-H[k])+.03;if(v<C[K]-.02){C[K]=v;push(v,K)}}}
   return (x,z)=>{const i=Math.round((x-x0)/h)+n,j=Math.round((z-z0)/h)+n;return i<0||j<0||i>=W||j>=W?1e9:C[j*W+i]}};
- const tops=LIFTDATA.map(L=>{const e=liftExit(L);return {L,c:climb(e.x,e.z)}}),start=p=>pisteAt(p,p._start-3),lost=[],far=[];
+ // A line down to the valley has no top; getting off at a middle station counts as a top of its own.
+ const tops=[...LIFTDATA.filter(L=>L.ends[1]!=='valley station'),...LIFTDATA.filter(L=>L.ends[0]==='middle station').map(L=>L.down)].map(L=>{const e=liftExit(L);return {L,c:climb(e.x,e.z)}}),start=p=>pisteAt(p,p._start-3),lost=[],far=[];
  for(const {L,c} of tops)if(!PISTES.some(p=>{const a=start(p);return c(a.x,a.z)<3}))lost.push(L.name);
  test(!lost.length,'every lift leads down to its runs '+lost);
  // Ostbach and Kogeltal are trails that begin where other runs end.
  for(const p of PISTES){const a=start(p);if(!['Ostbach','Kogeltal'].includes(p.name)&&!tops.some(t=>t.c(a.x,a.z)<5))far.push(p.name)}
  test(!far.length,'every start can be reached from a lift without climbing '+far);
- const up=[];for(const L of LIFTDATA){const b=Stations.boards.find(b=>b.L===L);if(!b)continue;const x=b.x+b.ux*4+b.vx*6,z=b.z+b.uz*4+b.vz*6;
+ const up=[];for(const L of LIFTDATA){const b=Stations.boards.find(b=>b.L===L);if(!b||L.ends[0]==='middle station')continue;const x=b.x+b.ux*4+b.vx*6,z=b.z+b.uz*4+b.vz*6;
   const v=Math.min(...PISTES.map(p=>{const a=p._aim||pisteAt(p,finS(p));return Math.hypot(a.x-x,a.z-z)<420?climb(a.x,a.z)(x,z):1e9}));if(v>2)up.push(L.name+' '+v.toFixed(1))}
  test(!up.length,'every valley station lies below a run '+up);
 }
-{ // Runs lengthened up to a lift (since 1.8.32): they begin at the lift, lie on the ground, stay rideable and keep the old run in place.
- const bad=[];for(const p of PISTES.filter(p=>p.head)){const a=pisteAt(p,-p.h0),near=Math.min(...LIFTDATA.map(L=>{const e=liftExit(L);return Math.hypot(e.x-a.x,e.z-a.z)}));
+{ // Runs lengthened up to a lift (since 1.8.33): they begin at the lift, lie on the ground, stay rideable and keep the old run in place.
+ const bad=[];for(const p of PISTES.filter(p=>p.head)){const a=pisteAt(p,-p.h0),near=Math.min(...[...LIFTDATA,...LIFTDATA.filter(L=>L.ends[0]==='middle station').map(L=>L.down)].map(L=>{const e=liftExit(L);return Math.hypot(e.x-a.x,e.z-a.z)}));
   // along the middle of the new part as it is ridden: no steeper than the steepest bits of these runs (1.05 over 15 m, the coarser phone ground a little more) and never uphill
-  const h=s=>{const q=pisteAt(p,s);return hAt(q.x,q.z)};let mx=0,up=0;for(let s=-p.h0;s<15;s+=3){mx=Math.max(mx,(h(s)-h(s+15))/15);up=Math.max(up,h(s+3)-h(s))}
-  const o=pisteAt(p,0);if(near>45||mx>(MOBILE?1.15:1.05)||up>.4||Math.hypot(o.x-p.X[p.i0],o.z-p.Z[p.i0])>.01||p.h0<40)bad.push(p.name+' '+Math.round(near)+' '+mx.toFixed(2)+' '+up.toFixed(1))}
+  const h=s=>{const q=pisteAt(p,s);return hAt(q.x,q.z)};let mx=0,up=0;for(let s=-p.h0;s<(p.join||0)+15;s+=3){mx=Math.max(mx,(h(s)-h(s+15))/15);up=Math.max(up,h(s+3)-h(s))}
+  const o=pisteAt(p,0);if(near>45||mx>(MOBILE?1.15:1.05)||up>.4||Math.hypot(o.x-p.X[p.i0],o.z-p.Z[p.i0])>.01||p.hl<30)bad.push(p.name+' '+Math.round(near)+' '+mx.toFixed(2)+' '+up.toFixed(1))}
  test(PISTES.filter(p=>p.head).length>=3&&!bad.length,'lengthened runs begin at their lift and run smoothly into the old start '+bad);
 }
 { // Shared finishes: one wide gate, and each of its runs still ends there, in a race and in free timing.

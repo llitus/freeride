@@ -239,13 +239,13 @@ function disembark(L){
  const seat=Crew.mine()?.i||0;let {x,z,yaw}=liftExit(L);
  // Riders of one vehicle get off side by side.
  if(seat){const o=[0,1.7,-1.7,3.4][seat],X=x+Math.cos(yaw)*o,Z=z-Math.sin(yaw)*o;if(!solidNear(X,Z,.8)){x=X;z=Z}}
- teleport(x,z,yaw);stand(L.name+(L.down===L?' · valley station':''))
+ teleport(x,z,yaw);stand(L.name+(L.down===L?' · '+L.ends[0]:''))
 }
 function stepLift(dt){
  let L=P.lift;
  const run=LiftClock.ride(dt,Crew.behind());P.liftS+=run*L.speed*liftPace(L,P.liftS);
- // From Ostgrat the cabin glides on through the shared valley station up to Ostwand.
- const through=L.curve||L.down===L&&L.to==='Ostgrat';
+ // Down to a shared station and on up the other line: Ostgrat to Ostwand, and both ways on the Nordbahn (thru).
+ const through=L.curve||L.down===L&&L.thru;
  if(through&&P.liftS>=L.len){P.liftS-=L.len;L=P.lift=L.next;P.liftS=Math.min(P.liftS,4);LiftLook.reset()}
  const s=P.liftS;
  if(!through&&!L.curve&&s>=L.len-(L.kind==='tow'?9:2.5)){disembark(L);return}
@@ -255,7 +255,7 @@ function stepLift(dt){
  const y=rideHeight(L,s,x,z);
  const vy=dt?(y-P.p.y)/dt:0;P.p.set(x,y,z);P.v.set(L.dx*speed,clamp(vy,-90,90),L.dz*speed);
  if(L.kind==='tow'&&dt&&!isFoot())trackStep('me',speed*dt,x,z,Math.atan2(L.dx,L.dz),gear.board,0,0,0,false,SK.ski,rig);
- $('racebar').textContent=L.name+(L.to?' → '+(L.down===L&&L.to==='Ostwand'?'Valley':'Ostwand'===L.to||L.down===L?'Ostwand':L.to):'')+' · '+Math.max(0,Math.ceil(L.len-s))+' m · '+(touchOn?'Swipe to look':'Mouse or WASD to look')+' · V camera · Space fast-forward · '+(L.down===L||L.curve?'X valley station':'X top station')
+ $('racebar').textContent=L.name+(L.to?' → '+(L.curve?L.next.to:L.down===L?(L.thru?L.mate.to:'Valley'):L.to):'')+' · '+Math.max(0,Math.ceil(L.len-s))+' m · '+(touchOn?'Swipe to look':'Mouse or WASD to look')+' · V camera · Space fast-forward · '+'X '+(L.down===L||L.curve?L.ends[0]:L.ends[1])
 }
 // Free look on the lift (since 1.8.3): the mouse, WASD or the arrows turn the view, on a phone a swipe or the stick does.
 // In third person the camera circles the rider, in first person the head turns. V and every new ride start straight again.
