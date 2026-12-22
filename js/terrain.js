@@ -300,7 +300,12 @@ const HEADS={
  Adlerschanze:{pts:[[296,-322],[298,-300],[299,-282]],y0:444,keep:1,own:1},
  Sonnenbogen:{pts:[[274,-322],[268,-300],[263,-276],[259,-250],[252,-224],[246,-198],[234,-170],[226,-142],[216,-114]],y0:444,join:160,hw:6,own:1},
  Nordstern:{pts:[[281,-350],[276,-363],[268,-380],[266,-400],[264,-418],[250,-434],[232,-452],[215,-475],[201,-503],[189,-527]],y0:444,join:250,hw:8,own:1,from:100},
- Falkensturz:{pts:[[22,-322],[-2,-334],[-26,-348],[-50,-364],[-74,-380],[-94,-398]],y0:608,join:110,own:1}};
+ Falkensturz:{pts:[[22,-322],[-2,-334],[-26,-348],[-50,-364],[-74,-380],[-94,-398]],y0:608,join:110,own:1},
+ // Peak Three Lift (1.8.34): Falkengrat and Donnergrat pass under the lift south of the station, Donnergrat stays higher up the slope,
+ // Eisbrecher goes round the west side of the knoll north of the station.
+ Falkengrat:{pts:[[493,-284],[486,-266],[487,-246],[502,-231],[526,-222],[548,-210]],y0:549,join:80,own:1},
+ Donnergrat:{pts:[[493,-284],[490,-268],[503,-257],[525,-251],[550,-247],[575,-243],[600,-234],[622,-216]],y0:549,join:60,own:1,from:40},
+ Eisbrecher:{pts:[[491,-292],[472,-306],[462,-335],[462,-372],[468,-405],[478,-432]],y0:549,join:60,own:1}};
 // A longer run is a new race: its best times start again under a new key.
 for(const n in HEADS){const p=PISTES.find(p=>p.name===n),h=HEADS[n];p.head=h.pts;if(h.keep)p.keep=1;else p.key+='h';if(h.hw)p.hw=h.hw;if(h.y0)p.y0=h.y0;if(h.from)p.from=h.from;if(h.join)p.join=h.join;if(h.own)p.own=1}
 const startS=p=>(p.from||9)-(p.keep?0:p.h0||0);
