@@ -80,7 +80,7 @@ function markPin(scroll=true){
  if(scroll&&b){const box=$('maplist'),rect=b.getBoundingClientRect(),outer=box.getBoundingClientRect();if(rect.bottom+40>outer.bottom)box.scrollTop+=rect.bottom+40-outer.bottom;else if(rect.top-40<outer.top)box.scrollTop-=outer.top-rect.top+40}
  drawMapHint();drawMap([a.x,a.z]);
  const p=cursor?null:PISTES[pin],rec=p?records[p.key+'_'+draft]:null;
- $('mi').textContent=(a.n||'Free spot')+'  ·  '+(p?(p.L/1000).toFixed(2)+' km  ·  ↓ '+Math.round(p.G[0]-p.G[p.n])+' m':'Altitude '+Math.round(hAt(a.x,a.z)+1460)+' m')+(p?' · '+diffName(p)+' · '+p.label:'');
+ $('mi').textContent=(a.n||'Free spot')+'  ·  '+(p?((p.L+(p.h0||0))/1000).toFixed(2)+' km  ·  ↓ '+Math.round(p.G[0]-p.G[p.n])+' m':'Altitude '+Math.round(hAt(a.x,a.z)+1460)+' m')+(p?' · '+diffName(p)+' · '+p.label:'');
  $('tip').textContent=(p?'W S run · I J K L free · '+modes[draft][0]+' (G)':'Lifts and free spots start in free ride.')+(rec==null?'':' · Record '+(draft===2?rec+' pts':fmtT(rec)));
  $('fly').innerHTML=(a.lift?'Take lift':'Start here')+' <small>F</small>'
 }
@@ -152,7 +152,7 @@ function returnToSnow(){
  let best=Infinity,target;
  for(const p of PISTES)for(let i=0;i<=p.n;i++){
   const d=(P.p.x-p.X[i])**2+(P.p.z-p.Z[i])**2;
-  if(d<best){best=d;target=pisteAt(p,clamp(i*p.ds-5,startS(p),p.L-45))}
+  if(d<best){best=d;target=pisteAt(p,clamp(sOfI(p,i)-5,startS(p),p.L-45))}
  }
  const start=P.start;teleport(target.x,target.z,Math.atan2(target.dx,target.dz));P.start=start;stand(zoneInfo()?.name)
 }

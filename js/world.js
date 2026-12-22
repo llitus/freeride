@@ -44,6 +44,29 @@ function evenGrade(pi,lo,hi){
 }
 const SNOWBANK=new Uint8Array(NN);
 // Bank width per side of a run: the deeper the run cuts into the slope, the wider and softer its bank.
+// The new top part of a run: a smooth line from the lift down into the old start, its height from the ground below,
+// smoothed, ending exactly at the old run and never rising on the way down.
+function addHead(pi){
+ const ds=pi.ds,n0=pi.n,j=Math.min(n0,Math.round(20/ds)),ctl=[...pi.head.map(([x,z])=>new V3(x,0,z)),new V3(pi.X[0],0,pi.Z[0]),new V3(pi.X[j],0,pi.Z[j])];
+ const c=new T.CatmullRomCurve3(ctl,false,'centripetal'),tEnd=(ctl.length-2)/(ctl.length-1),F=[],acc=[0];
+ for(let i=0;i<=800;i++)F.push(c.getPoint(tEnd*i/800));for(let i=1;i<F.length;i++)acc.push(acc[i-1]+F[i].distanceTo(F[i-1]));
+ const len=acc[acc.length-1],m=Math.max(2,Math.round(len/ds)),n=n0+m,X=new Float32Array(n+1),Z=new Float32Array(n+1),G=new Float32Array(n+1),DX=new Float32Array(n+1),DZ=new Float32Array(n+1);
+ for(let i=0,q=0;i<m;i++){const s=len*i/m;while(q<acc.length-2&&acc[q+1]<s)q++;const f=clamp((s-acc[q])/(acc[q+1]-acc[q]||1),0,1);X[i]=lerp(F[q].x,F[q+1].x,f);Z[i]=lerp(F[q].z,F[q+1].z,f)}
+ X.set(pi.X,m);Z.set(pi.Z,m);G.set(pi.G,m);
+ // The ground below: the old snow surface (it holds the cuts of runs the new part shares), towards the old start the natural
+ // slope, because the old start was cut into it. The new part leaves the lift platform at its height and sinks evenly into
+ // the cut of the old start over its last metres, so the wall behind the old start becomes part of a steady slope.
+ const H=new Float32Array(m+1),hl=m*ds;for(let i=0;i<=m;i++){const x=X[Math.min(i,m)],z=Z[Math.min(i,m)];H[i]=lerp(bil(HGO||HB,x,z),bil(HB,x,z),sstep(.45,.85,i/m))}
+ smoothArr(H,5);smoothArr(H,5);const e0=(pi.y0??H[0])-H[0],eE=pi.G[0]-H[m],L0=Math.min(30,hl*.3),LE=Math.min(90,hl*.65);
+ for(let i=0;i<=m;i++){const s=i*ds;H[i]+=e0*(1-sstep(0,L0,s))+eE*clamp((s-(hl-LE))/LE,0,1)}
+ const pools=[];for(let i=0;i<=m;i++){pools.push({sum:H[i]+i*ds*.04,n:1,end:i===m});while(pools.length>1){const a=pools[pools.length-2],b=pools[pools.length-1];if(a.sum/a.n>=b.sum/b.n)break;
+  // the last sample is fixed to the old run: a pool holding it keeps its height
+  if(b.end){const y=b.sum/b.n;a.end=true;a.sum=y*(a.n+b.n);a.n+=b.n}else{a.sum+=b.sum;a.n+=b.n}pools.pop()}}
+ {let i=0;for(const a of pools)for(let l=0;l<a.n;l++,i++)H[i]=a.sum/a.n-i*ds*.04}
+ smoothArr(H.subarray(0,m+1),3);H[m]=pi.G[0];G.set(H.subarray(0,m));
+ {let mx=0,cut=0,fill=0;const w=Math.max(1,Math.round(15/ds));for(let i=0;i+w<=m+w&&i+w<=n;i++)mx=Math.max(mx,(G[i]-G[i+w])/(w*ds));for(let i=0;i<m;i++){const d=G[i]-bil(HGO||HB,X[i],Z[i]);cut=Math.min(cut,d);fill=Math.max(fill,d)}pi.headInfo={len:m*ds,mx,cut,fill}}
+ for(let i=0;i<=n;i++){const a=Math.max(0,i-1),b=Math.min(n,i+1),dx=X[b]-X[a],dz=Z[b]-Z[a],l=Math.hypot(dx,dz)||1;DX[i]=dx/l;DZ[i]=dz/l}
+ Object.assign(pi,{n,X,Z,G,DX,DZ,i0:m,h0:m*ds})}
 function bankWidths(pi){const n=pi.n,BL=new Float32Array(n+1),BR=new Float32Array(n+1);
  for(let i=0;i<=n;i++)for(const [sd,B] of [[1,BL],[-1,BR]]){const o=sd*(pi.w+18),x=pi.X[i]-pi.DZ[i]*o,z=pi.Z[i]+pi.DX[i]*o;B[i]=clamp(20+1.15*Math.abs(bil(HB,x,z)-pi.G[i]),26,BANKMAX)}
  smoothArr(BL,12);smoothArr(BR,12);pi.BL=BL;pi.BR=BR}
@@ -82,19 +105,25 @@ function genPistes(){
    smoothArr(pi.G,4);
    if(pi.grade)evenGrade(pi,...pi.grade)
   }
-  // Exact distances near the run (they decide edges, zones and the run's own surface), a coarser pass for the wide bank.
+  bed(pi,k)});
+ // Exact distances near the run (they decide edges, zones and the run's own surface), a coarser pass for the wide bank.
+ // uMax (metres along the stored line) limits it to the new top part of a lengthened run.
+ function bed(pi,k,uMax=Infinity){
+  // A new top part leaves the lift platforms alone, so the stations keep their height, and it outweighs the flat start
+  // area of the old run it covers (K), so its even slope holds there.
+  const onPad=v=>uMax<Infinity&&Stations.near(axis[v%NV],axis[(v/NV)|0],6),wAt=u=>pi.hw&&pi.h0?lerp(pi.hw,pi.w,sstep(pi.h0-40,pi.h0,u)):pi.w;
   tmpD.fill(1e9);const bw=pi.bank||23,soft=pi.groom&&pi.k!==13&&pi.k!==19&&!pi.bank;scan(pi,pi.w+bw+1,1);
-  for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const u=tmpS[v];
-   {const ed=d-pi.w;if(bw>23&&d<pi.w+bw)SNOWBANK[v]=1;
+  for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const u=tmpS[v];if(u>uMax||onPad(v))continue;const pw=wAt(u);
+   {const ed=d-pw;if(bw>23&&d<pw+bw)SNOWBANK[v]=1;
     if(ed<3&&ed<EDGE[v])ZONE[v]=k;if(ed<EDGE[v])EDGE[v]=ed;if(pi.groom&&pi.k!==19&&ed<GEDGE[v])GEDGE[v]=ed;
-    if(pi.groom){const w=(1-sstep(pi.w,pi.w+bw,d))*(pi.ext&&!pi.full?extCarve(v):1),wall=pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u)+wall+(pi.skicross?sxBank(pi,u,v):0)+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0);SUMW[v]+=w;SUMWG[v]+=w*g;if(w>MAXW[v])MAXW[v]=w;
+    if(pi.groom){const w=(1-sstep(pw,pw+bw,d))*(pi.ext&&!pi.full?extCarve(v):1),wall=pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u-(pi.h0||0))+wall+(pi.skicross?sxBank(pi,u,v):0)+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0);const K=uMax<Infinity?5-4*sstep(pi.h0,pi.h0+10,u):1;SUMW[v]+=w*K;SUMWG[v]+=w*K*g;if(w>MAXW[v])MAXW[v]=w;
      if(!soft)bankAdd(v,(d-pi.w)/bw,w,g);
      // Groomed snow ends in a soft, slightly ragged line instead of following the grid.
-     const ix=v%NV,iz=(v/NV)|0,cs=.75*(axis[Math.min(N,ix+1)]-axis[ix]),jit=1.4*noise(axis[ix]*.09+3,axis[iz]*.09-5),gw=pi.k===19?0:1-sstep(pi.w-2-cs,pi.w+1.5+cs,d+jit);
+     const ix=v%NV,iz=(v/NV)|0,cs=.75*(axis[Math.min(N,ix+1)]-axis[ix]),jit=1.4*noise(axis[ix]*.09+3,axis[iz]*.09-5),gw=pi.k===19?0:1-sstep(pw-2-cs,pw+1.5+cs,d+jit);
      if(gw>GROOM[v]){GROOM[v]=gw;const ii=Math.min(pi.n,Math.round(u/pi.ds));CORD[v*3]=pi.DX[ii];CORD[v*3+1]=pi.DZ[ii];CORD[v*3+2]=gw}}}}
   // The wide bank: a coarser pass only lowers the distances found above, so they stay true near the run.
-  if(soft){bankWidths(pi);scan(pi,pi.w+BANKMAX+1,4);for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const u=tmpS[v],i=Math.min(pi.n,Math.round(u/pi.ds)),x=axis[v%NV],z=axis[(v/NV)|0],o=-(x-pi.X[i])*pi.DZ[i]+(z-pi.Z[i])*pi.DX[i],B=o>0?pi.BL[i]:pi.BR[i];
-    const t=(d-pi.w)/B;if(t>=1)continue;bankAdd(v,t,(1-smoother(t))*(pi.ext&&!pi.full?extCarve(v):1),pisteG(pi,u))}}});
+  if(soft){bankWidths(pi);scan(pi,pi.w+BANKMAX+1,4);for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8||tmpS[v]>uMax||onPad(v))continue;const u=tmpS[v],i=Math.min(pi.n,Math.round(u/pi.ds)),x=axis[v%NV],z=axis[(v/NV)|0],o=-(x-pi.X[i])*pi.DZ[i]+(z-pi.Z[i])*pi.DX[i],B=o>0?pi.BL[i]:pi.BR[i];
+    const t=(d-wAt(u))/B;if(t>=1)continue;bankAdd(v,t,(1-smoother(t))*(pi.ext&&!pi.full?extCarve(v):1),pisteG(pi,u-(pi.h0||0)))}}}
  if(!HGO){EDGE0=EDGE.slice();HGO=new Float32Array(NN);blend(SUMW,SUMWG,MAXW,HGO)}
  // Old surface: the old relaxation around the old runs, then its slopes.
  {const fr=[],an=new Float32Array(NN);for(let j=1;j<N;j++)for(let i=1;i<N;i++){const v=j*NV+i,e=EDGE0[v];if(e<=0||e>29)continue;fr.push(v);an[v]=.015+.24*sstep(2,27,e)}
@@ -102,6 +131,10 @@ function genPistes(){
   TGXO=new Float32Array(NN);TGZO=new Float32Array(NN);
   for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++){const v=iz*NV+ix,xa=Math.max(0,ix-1),xb=Math.min(N,ix+1),za=Math.max(0,iz-1),zb=Math.min(N,iz+1);
    TGXO[v]=(HGO[iz*NV+xb]-HGO[iz*NV+xa])/(axis[xb]-axis[xa]);TGZO[v]=(HGO[zb*NV+ix]-HGO[za*NV+ix])/(axis[zb]-axis[za])}}
+ // Runs lengthened up to a lift (since 1.8.32) get their new top part only now: the old run, its jumps, tunnels and the woods
+ // stay exactly where they were. s=0 stays the old start, the new part lies before it (pisteAt with s<0, startS).
+ // The new part follows the old snow surface (HGO), which already holds the cuts of the old runs.
+ for(const pi of PISTES)if(pi.head){addHead(pi);bed(pi,pi.k,pi.h0+10)}
  // Run beds keep their exact surface; everything beside them follows the soft banks.
  blend(SUMW,SUMWG,MAXW,HG);const BK=new Float32Array(NN);for(let v=0;v<NN;v++)BK[v]=SE[v]>0?HB[v]+SED[v]/SE[v]:HB[v];
  for(let v=0;v<NN;v++)if(EDGE[v]>0)HG[v]=BK[v];

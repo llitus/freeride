@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.32',t:'Runs from the top of Lift 53 and 59',l:['Wellenritt (8) and the Flugschule park now start right at the top of Lift 53','Kristallpass (9) now starts at the top of Lift 59 and passes under the lift between two towers','The new parts follow the slope evenly and replace the steep walls behind the old starts','Longer runs, new races: best times on these three runs start again']},
   {v:'1.8.31',t:'Tracks right under the skis',l:['The two ski tracks were too far apart: they now lie exactly under the skis, on the run and in deep snow','In turns the track follows the edge the ski stands on','Trenches in deep snow are narrower, with a ridge of snow between the skis']},
   {v:'1.8.30',t:'Real tracks in deep snow',l:['The box-shaped hole around the rider in deep snow is gone: skis, board and snowmobile now press real tracks into the snow','Tracks stay behind you, with soft walls, snow pushed up at the edges and shadows inside','Braking clears a wide area, crossing tracks run into each other, and friends leave real tracks too','Falling snow slowly fills the tracks again']},
   {v:'1.8.29',t:'Clear snow in the tunnels',l:['The white, see-through film on the floor of the Kristallpass tunnels is gone: grooves, tracks and skis are clearly visible again','The lamps now light the snow itself, also in the rock tunnel of the Kupferkar','A bright line across the snow at the tunnel entrances is gone']},

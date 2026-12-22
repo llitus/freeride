@@ -92,7 +92,7 @@ function raceStep(dt){
  }r.peak=Math.max(r.peak,P.v.length()*3.6);
  let d=Infinity,idx=0;
  for(let i=0;i<=p.n;i++){const dd=(x-p.X[i])**2+(z-p.Z[i])**2;if(dd<d){d=dd;idx=i}}
- const progress=idx*p.ds+(x-p.X[idx])*p.DX[idx]+(z-p.Z[idx])*p.DZ[idx];
+ const progress=sOfI(p,idx)+(x-p.X[idx])*p.DX[idx]+(z-p.Z[idx])*p.DZ[idx];
  r.offLine=p.k===15&&(d>(p.w+12)**2||Math.abs(progress-r.s)>55);
  if(!r.offLine){r.idx=idx;r.s=progress}
  while(r.next<r.marks.length&&r.s>=r.marks[r.next].s){

@@ -9,13 +9,14 @@ function mountainWoods(L){
   if(p.waldpark){waldWoods(p,L);continue}
   if(p.k===20||p.ext)continue; // Keep the entire ski jump clear; new areas grow their own woods.
   const list=[];
-  for(let i=0;i<p.n;i+=MOBILE?7:4){
-   const s=i*p.ds;
-   if(s<p.L*.35&&p.k!==17||Math.sin(i*.017)<-.35)continue;
+  // j counts samples from the old start, so a top part added later (i0 samples) moves none of these trees.
+  for(let j=0,i0=p.i0||0;j+i0<p.n;j+=MOBILE?7:4){
+   const i=j+i0,s=j*p.ds;
+   if(s<p.L*.35&&p.k!==17||Math.sin(j*.017)<-.35)continue;
    for(const d of [-1,1]){
-    const off=d*(p.k===19?18+12*Math.sin(i*3+d):p.w+1+7*Math.sin(i*3+d)),x=p.X[i]-p.DZ[i]*off,z=p.Z[i]+p.DX[i]*off,y=hAt(x,z),size=1.25+.5*Math.cos(i*1.432);
+    const off=d*(p.k===19?18+12*Math.sin(j*3+d):p.w+1+7*Math.sin(j*3+d)),x=p.X[i]-p.DZ[i]*off,z=p.Z[i]+p.DX[i]*off,y=hAt(x,z),size=1.25+.5*Math.cos(j*1.432);
     if(EDGE[vIdx(x,z)]<-1&&(p.k!==19||ZONE[vIdx(x,z)]!==19))continue;
-    const M=new T.Matrix4().compose(new V3(x,y-.5,z),new T.Quaternion().setFromAxisAngle(UPV,i),new V3(size,size,size));
+    const M=new T.Matrix4().compose(new V3(x,y-.5,z),new T.Quaternion().setFromAxisAngle(UPV,j),new V3(size,size,size));
     list.push(M);TREES.push(addCol(x,z,size*.48,y+7*size))
    }
   }
@@ -115,7 +116,7 @@ function siteGate(p,k){
  for(let shift=0;shift<=Math.min(125,p.L*.29);shift+=2){
   const s=nominal+(k?-shift:shift),g=pisteAt(p,s);
   // A gate spans the whole run, so nobody can pass beside it. Narrower ones only where there is no room.
-  const maxSpan=p.key==='powder'?14:p.w+1;
+  const maxSpan=p.key==='powder'?14:(s<0&&p.hw?p.hw:p.w)+1;
   for(const width of [...new Set([maxSpan,Math.min(13.5,maxSpan),Math.min(13.5,maxSpan)*.8,Math.min(7,maxSpan*.67)])]){
    const gap=GATES.reduce((r,a)=>Math.min(r,Math.hypot(a.x-g.x,a.z-g.z)-a.span-width),Infinity);
    if(gap<3)continue;
@@ -297,7 +298,7 @@ const SWELLS={Panorama:2,'Ridge Run':2,Falkensturz:2,Tannenrausch:2,Donnergrat:3
 function genSwells(){
  for(const [name,count] of Object.entries(SWELLS)){const p=PISTES.find(q=>q.name===name);if(!p||!p.X)continue;
   const w=Math.max(2,Math.round(24/p.ds)),hd=i=>Math.atan2(p.DX[i],p.DZ[i]),cand=[],used=[],gap=Math.max(130,p.L/(count+1)*.6);
-  for(let i=w*3;i<p.n-w*3;i++){const s=i*p.ds;if(s<100||s>p.L-120)continue;
+  for(let i=w*3;i<p.n-w*3;i++){const s=sOfI(p,i);if(s<100||s>p.L-120)continue;
    let turn=0;for(let j=i-w;j<i+w;j++){let d=hd(j+1)-hd(j);d=((d+PI)%TAU+TAU)%TAU-PI;turn+=Math.abs(d)}
    const before=(p.G[i-w]-p.G[i])/(w*p.ds),after=(p.G[i]-p.G[i+w])/(w*p.ds);if(turn>.75||after<.07||after>.55||before<.03)continue;
    let clear=true;for(let d=-48;d<=60&&clear;d+=4){const a=pisteAt(p,s+d);for(const o of [-.8,-.4,0,.4,.8])if(featH(a.x-a.dz*o*p.w,a.z+a.dx*o*p.w)>.04)clear=false}
@@ -461,7 +462,7 @@ function genSideKickers(){
  for(const [name,count] of Object.entries(SIDEKICK)){const p=PISTES.find(q=>q.name===name);if(!p||!p.X)continue;
   const hd=i=>Math.atan2(p.DX[i],p.DZ[i]),turn=(a,b)=>{let t=0;for(let i=a;i<b;i++){let d=hd(i+1)-hd(i);d=((d+PI)%TAU+TAU)%TAU-PI;t+=d}return t};
   const w=Math.round(40/p.ds),cand=[];
-  for(let i=w+5;i<p.n-3*w;i+=2){const s=i*p.ds;if(s<120||s>p.L-140)continue;
+  for(let i=w+5;i<p.n-3*w;i+=2){const s=sOfI(p,i);if(s<120||s>p.L-140)continue;
    const tin=turn(i-w,i),tout=Math.abs(turn(i,i+w)),grade=(p.G[i]-p.G[Math.min(p.n,i+w)])/(w*p.ds);
    if(Math.abs(tin)>.45&&tout<.18&&grade>.08&&grade<.4)cand.push({i,s,side:tin>0?1:-1,score:Math.abs(tin)-tout})}
   cand.sort((a,b)=>b.score-a.score);const used=[];

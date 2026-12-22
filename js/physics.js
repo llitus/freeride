@@ -327,7 +327,7 @@ function simulate(dt){
    let d=Infinity,j=0;
    for(let i=0;i<=p.n;i++){const ds=(p.X[i]-P.p.x)**2+(p.Z[i]-P.p.z)**2;if(ds<d){j=i;d=ds}}
 
-   $('racebar').textContent=p.name+'　·　'+Math.max(0,Math.round(finS(p)-j*p.ds))+' m to the finish'
+   $('racebar').textContent=p.name+'　·　'+Math.max(0,Math.round(finS(p)-sOfI(p,j)))+' m to the finish'
   }
  }
  liftBonus=Math.max(0,liftBonus-dt);

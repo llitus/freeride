@@ -166,7 +166,7 @@ const Tunnels=(()=>{
   const p=PISTES[16],mat=iceMat(),A=ARCH,fit=fitMat(),lamps=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}),B=new T.BoxGeometry();fit.side=T.DoubleSide;
   const L=arc(A,400)[400][2],fine=arc(A,400);let ad=0;
   GALLERIES.forEach((look,sec)=>{
-   const count=Math.floor(look.len/3),s0=Math.round(look.at*p.n),at=frame(p,s0),len=count*p.ds;
+   const count=Math.floor(look.len/3),s0=(p.i0||0)+Math.round(look.at*(p.n-(p.i0||0))),at=frame(p,s0),len=count*p.ds;
    TUNNELS.push({p,s0,count,bb:box(p,s0,count)});
    const n=(i,j,k)=>noise(i*k+sec*17,j*.27*k+sec*5),ground=i=>{const [x,,z]=at(i,0,0);return gridH(x,z)};
    const g=shell({p,s0,count,A,J:FINE?44:18,sub:FINE?3:1,rim:.9,skins:'or',inner:()=>[.5,.5],
@@ -225,7 +225,7 @@ const Tunnels=(()=>{
  // mountain side and drops as a cliff on the valley side; cut stones frame both portals, steel ribs carry the lamps.
  function rock(){
   const p=PISTES.find(q=>q.name==='Kupferkar');if(!p||!p.X)return;
-  const A={R:21,H:8,Y0:3},s0=Math.round(144/p.ds),count=Math.round(70/p.ds),at=frame(p,s0),ground=i=>{const [x,,z]=at(i,0,0);return gridH(x,z)};
+  const A={R:21,H:8,Y0:3},s0=(p.i0||0)+Math.round(144/p.ds),count=Math.round(70/p.ds),at=frame(p,s0),ground=i=>{const [x,,z]=at(i,0,0);return gridH(x,z)};
   const m=(i,j,k)=>noise(i*p.ds*k+31,j*k*1.1+9),mat=rockTunnelMat(),lampAt=[];
   for(let i=4;i<count-2;i+=Math.round(10/p.ds))lampAt.push(i);
   const lampPos=lampAt.flatMap(i=>[3,13].map(j=>{const a=PI*j/16;return new V3(...at(i,(A.R-.75)*Math.cos(a),ground(i)+A.Y0+(A.H-.75)*Math.sin(a)))}));

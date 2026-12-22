@@ -279,11 +279,22 @@ for(const l of LIFTS)if(['Summit Express','Peak Three Lift','Westgondel','Kessel
 Object.assign(PISTES.find(p=>p.name==='Gletscherpipe'),{grade:[.22,.58],bank:46});
 // Runs whose first metres lead through a lift station start behind it: metres along the run (default 9).
 for(const [n,s] of [['Kogelwald',30],['Ostgrat',50],['Kogeltal',52]])PISTES.find(p=>p.name===n).from=s;
-const startS=p=>p.from||9;
+// Runs lengthened up to a lift (since 1.8.32): the new top part, from the lift down to the old start (addHead in world.js).
+// pts: points from the lift exit down to the old start; hw: half width of the new part where it must pass between lift towers;
+// y0: height of the lift platform; from: metres from the lift to the start, where the first metres are shared with another run.
+const HEADS={
+ Wellenritt:{pts:[[-66,-205],[-100,-200],[-135,-182],[-150,-145],[-138,-105],[-112,-74]],y0:576,from:95},
+ Flugschule:{pts:[[-24,-186],[-30,-166],[-20,-142],[-1,-127]],hw:14,y0:578},
+ Kristallpass:{pts:[[1026,-372],[1027,-352],[1002,-345],[978,-334]],hw:11,y0:684}};
+// A longer run is a new race: its best times start again under a new key.
+for(const n in HEADS){const p=PISTES.find(p=>p.name===n),h=HEADS[n];p.head=h.pts;p.key+='h';if(h.hw)p.hw=h.hw;if(h.y0)p.y0=h.y0;if(h.from)p.from=h.from}
+const startS=p=>(p.from||9)-(p.h0||0);
 // Fully groomed into the terrain, also where they run close to the old area (they used to keep its bumps).
 for(const n of ['Murmeltier','Ostgrat'])PISTES.find(p=>p.name===n).full=1;
 function smoothArr(a,r){const b=Float32Array.from(a),n=a.length;for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.max(0,i-r);j<=Math.min(n-1,i+r);j++){s+=b[j];c++}a[i]=s/c}}
 function monotone(a,d){for(let i=1;i<a.length;i++)if(a[i]>a[i-1]-d)a[i]=a[i-1]-d}
-function pisteG(pi,s){const f=clamp(s/pi.ds,0,pi.n),i=Math.min(pi.n-1,f|0);return lerp(pi.G[i],pi.G[i+1],f-i)}
-function pisteAt(pi,s){const i=clamp(Math.round(s/pi.ds),0,pi.n);return{x:pi.X[i],z:pi.Z[i],dx:pi.DX[i],dz:pi.DZ[i]}}
+// s counts from the old start of a run; a top part added later (addHead) lies at s<0, i0 samples long.
+const sOfI=(p,i)=>(i-(p.i0||0))*p.ds;
+function pisteG(pi,s){const f=clamp(s/pi.ds+(pi.i0||0),0,pi.n),i=Math.min(pi.n-1,f|0);return lerp(pi.G[i],pi.G[i+1],f-i)}
+function pisteAt(pi,s){const i=clamp(Math.round(s/pi.ds)+(pi.i0||0),0,pi.n);return{x:pi.X[i],z:pi.Z[i],dx:pi.DX[i],dz:pi.DZ[i]}}
 
