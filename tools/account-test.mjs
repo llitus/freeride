@@ -2,12 +2,13 @@
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const src=readFileSync(new URL('../cloudflare/worker.js',import.meta.url),'utf8')
- .replace("import {DurableObject} from 'cloudflare:workers';","class DurableObject {constructor(ctx){this.ctx=ctx}}");
-const {Accounts,default:worker}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
+ .replace("import {DurableObject} from 'cloudflare:workers';","class DurableObject {constructor(ctx,env){this.ctx=ctx;this.env=env}}");
+const {Accounts,Mountain,default:worker}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
 const database=new Map();
 let lock=Promise.resolve();
 const ctx={
- storage:{async get(k){return structuredClone(database.get(k))},async put(k,v){database.set(k,structuredClone(v))}},
+ storage:{async get(k){return structuredClone(database.get(k))},async put(k,v){database.set(k,structuredClone(v))},async delete(k){return database.delete(k)},
+  async list({prefix,limit,startAfter=''}){return new Map([...database].filter(([k])=>k.startsWith(prefix)&&k>startAfter).sort(([a],[b])=>a<b?-1:1).slice(0,limit).map(e=>structuredClone(e)))}},
  blockConcurrencyWhile(fn){const r=lock.then(fn);lock=r.catch(()=>{});return r}
 };
 const accounts=new Accounts(ctx,{});
@@ -101,3 +102,19 @@ assert.deepEqual([...first.state()],['en',0,11000,141000]);
  const back=JSON.parse(device(await call('login',{key})).times());assert.deepEqual([back[0].Panorama,back[1]['0_0'],back[2]],[61,60,131]);
  console.log('PASS  One account keeps the times of both maps apart')}
 console.log('PASS  Two account clients, idle-device polling, language, equipment and server debit');
+{ // Admin: list of all accounts and deleting one, only through a signed-in admin room.
+ const own=new Map(),room=new Mountain({storage:{async get(k){return own.get(k)},async put(k,v){own.set(k,v)}},blockConcurrencyWhile:f=>f(),getWebSockets:()=>[ws]},{...env,ADMIN_KEY:'local test'});
+ const got=[],ws={a:{role:'a'},send:t=>got.push(JSON.parse(t)),close(){},serializeAttachment(v){this.a=v},deserializeAttachment(){return structuredClone(this.a)}};
+ const say=async o=>{got.length=0;await room.webSocketMessage(ws,JSON.stringify(o));return got.slice()};
+ for(let i=0;i<450;i++)database.set('u:bulk'+i,{name:'Bulk'+i,salt:'s',h:'secret',toks:['secret'],data:{steez:i,lbkey:'secret'},made:1,seen:2});
+ assert.deepEqual(await say({cmd:'accounts'}),[]);assert.deepEqual(await say({cmd:'accountDelete',name}),[]);
+ assert.equal((await say({cmd:'auth',key:'wrong'}))[0].ok,false);assert.deepEqual(await say({cmd:'accounts'}),[]);
+ for(const op of ['admin-list','admin-delete','accounts','list'])assert.notEqual((await worker.fetch(new Request('https://local.invalid/acct/'+op,{method:'POST',headers:{origin:'http://localhost:8765'},body:JSON.stringify({name})}),env)).headers.get('Content-Type'),'application/json');
+ assert.ok(await load(a));assert.equal((await say({cmd:'auth',key:'local test'}))[0].ok,true);
+ const [{list}]=await say({cmd:'accounts'}),mine=list.find(x=>x[0]===name),held=await load(a);
+ assert.equal(list.length,451);assert.deepEqual(mine.slice(1,3),[held.steez,held.spent]);assert.ok(!JSON.stringify(list).includes('secret'));
+ const gone=await say({cmd:'accountDelete',name:name.toUpperCase()});assert.equal(gone[0].type,'accountGone');assert.equal(gone[0].name,name);
+ assert.equal((await call('load',{token:a.token})).err,'token');assert.equal((await call('save',{token:a.token,data:{steez:5}})).err,'token');assert.equal((await call('check')).taken,false);
+ assert.equal((await say({cmd:'accounts'}))[0].list.length,450);assert.ok((await say({cmd:'accountDelete',name}))[0].bad)
+}
+console.log('PASS  Admin lists and deletes accounts, nobody else can');

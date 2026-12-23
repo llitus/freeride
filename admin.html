@@ -91,6 +91,18 @@ textarea{width:100%;min-height:120px;resize:vertical}
 #chat div{padding:5px 0;border-bottom:1px solid #eef2f7}
 #chat time{color:var(--ink2);font-size:12px;margin-right:8px}
 #chat b{color:var(--blue);margin-right:6px}
+/* mountain switch */
+.swap{display:flex;padding:3px;border-radius:9px;background:#ffffff1a}
+.swap button{border:0;border-radius:7px;padding:6px 14px;background:none;color:#fff;font:600 17px/1.1 var(--disp);cursor:pointer;opacity:.75}
+.swap button:hover{opacity:1}
+.swap button[aria-pressed=true]{background:#fff;color:var(--ink);opacity:1}
+/* accounts */
+.acctbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.acctbar input{flex:1 1 180px}
+.acctlist{max-height:460px;overflow:auto}
+.acctlist thead th{position:sticky;top:0;background:var(--board)}
+.acctlist td,.acctlist th{padding-right:14px}
+.acctlist td:first-child{font-weight:600;overflow-wrap:anywhere}
+.acctlist td.num b{font:700 18px/1 var(--disp)}
 /* console tabs */
 .console{grid-column:1/2}
 .tabs{display:flex;gap:4px;padding:10px 10px 0;border-bottom:1px solid var(--rule);overflow-x:auto}
@@ -111,8 +123,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .meter{height:12px;background:#e6ecf4;border-radius:6px;overflow:hidden;flex:1;min-width:140px}.meter i{display:block;height:100%;background:var(--green);border-radius:6px}
 .spark{display:flex;align-items:flex-end;gap:3px;height:70px;margin:6px 0 16px}
 .spark i{flex:1;background:var(--blue);border-radius:3px 3px 0 0;min-height:2px}
-@media(max-width:1100px){#map{width:100%}.desk{grid-template-columns:1fr}.side{position:static;grid-column:auto;grid-row:auto}.console{grid-column:auto}}
-@media(max-width:600px){.bar{flex-wrap:wrap;gap:10px;padding:10px 14px}.desk{padding:12px;gap:12px}.brand small{display:none}}
+@media(max-width:1100px){#map{width:100%}.desk,.side{grid-template-columns:minmax(0,1fr)}.side{position:static;grid-column:auto;grid-row:auto}.console{grid-column:auto}}
+@media(max-width:600px){.acctlist .opt{display:none}.bar{flex-wrap:wrap;gap:10px;padding:10px 14px}.desk{padding:12px;gap:12px}.brand small{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -131,6 +143,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 <div id="app" hidden>
  <header class="bar">
   <div class="brand">Freeride<small>Control room</small></div>
+  <div class="swap" id="swap" role="group" aria-label="Mountain"><button type="button" data-zt="0" aria-pressed="true">Rißer-Tal</button><button type="button" data-zt="1" aria-pressed="false">Zirbental</button></div>
   <div class="live"><b id="count">0</b><span>on the mountain</span></div>
   <div class="conn" id="status"><i></i><span>connecting …</span></div>
   <span id="toastA" role="status"></span>
@@ -172,6 +185,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <button class="tab" role="tab" aria-selected="true" data-tab="say">Announce</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="sky">Weather</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="mod">Moderation</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="acct">Accounts</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="num">Stats</button>
    </div>
    <div class="pane" data-pane="say">
@@ -220,6 +234,11 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
      </div>
     </div>
    </div>
+   <div class="pane" data-pane="acct" hidden>
+    <div class="acctbar"><h3 id="acctCount" style="margin:0">Accounts</h3><input id="acctFind" type="search" placeholder="Find a name" aria-label="Find a name"><select id="acctSort" aria-label="Sort by"><option value="steez">Most Steez</option><option value="name">Name A to Z</option><option value="seen">Last online</option><option value="made">Newest</option></select><button id="acctLoad" class="btn" type="button">Refresh</button></div>
+    <div class="acctlist"><table><thead><tr><th>Name</th><th class="num">Steez</th><th class="num opt">Earned in total</th><th class="opt">Last online</th><th class="opt">Created</th><th></th></tr></thead><tbody id="accts"></tbody></table></div>
+    <p class="dim" style="font-size:13px;margin:12px 0 0">Accounts count for both mountains. Deleting one does not ban the rider: use Moderation for that.</p>
+   </div>
    <div class="pane" data-pane="num" hidden>
     <div class="cols">
      <div>
@@ -246,7 +265,7 @@ const APPS={live:'freeride-summit-multiplayer-v1'+MAPID,test:'freeride-summit-lo
 const MODES=['riding','in the air','in the air','on the chairlift','on a rail','crashed','on the T-bar','in the gondola'];
 const MODECOL=['#1d63d6','#f2b705','#f2b705','#1f8a5b','#7a3ad6','#d7263d','#1f8a5b','#1f8a5b'];
 const $=id=>document.getElementById(id);
-let ws=null,key='',st=null,riders=new Map(),sel=null,tp=null,reconnectT=0,loggedIn=false;
+let ws=null,key='',st=null,riders=new Map(),sel=null,tp=null,reconnectT=0,loggedIn=false,tab='say',accts=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtT=t=>t?'until '+new Date(t).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'permanent';
 const ago=t=>{const s=Math.floor((Date.now()-t)/1000);return s<60?s+' s':s<3600?Math.floor(s/60)+' min':Math.floor(s/3600)+' h '+Math.floor(s/60)%60+' min'};
@@ -267,10 +286,12 @@ setInterval(()=>{if(ws&&ws.readyState===1)ws.send('ping')},15000);
 function handle(m){
  if(m.type==='auth'){
   if(!m.ok){loggedIn=false;$('err').textContent=m.why||'Sign-in failed';$('login').hidden=false;$('app').hidden=true;try{ws.close()}catch{};return}
-  loggedIn=true;$('login').hidden=true;$('app').hidden=false;setConn(true,$('roomSel').selectedOptions[0].textContent);pickMap();requestAnimationFrame(drawMap);return
+  loggedIn=true;$('login').hidden=true;$('app').hidden=false;setConn(true,/test$/.test($('roomSel').value)?'connected, local test':'connected');pickMap();showSwap();if(tab==='acct')send({cmd:'accounts'});requestAnimationFrame(drawMap);return
  }
  if(m.type==='admin'){st=m;riders.clear();for(const p of m.peers)riders.set(p.id,{...p});renderAll();return}
- if(m.type==='ok'){note(m.text);return}
+ if(m.type==='ok'){note(m.text,m.bad);return}
+ if(m.type==='accounts'){accts=m.list.map(([name,earned,spent,made,seen])=>({name,earned,steez:Math.max(0,earned-spent),made,seen}));renderAccts();return}
+ if(m.type==='accountGone'){if(accts){accts=accts.filter(a=>a.name!==m.name);renderAccts()}return}
  if(m.type==='join'||m.type==='peer'){const r=riders.get(m.id)||{};riders.set(m.id,{...r,...m});renderPlayers();return}
  if(m.type==='leave'){riders.delete(m.id);if(sel===m.id)sel=null;renderPlayers();return}
  if(m.a==='st'&&m.d&&Array.isArray(m.d.s)){
@@ -383,7 +404,26 @@ $('filterBtn').onclick=()=>send({cmd:'filter',words:$('filter').value.split('\n'
 $('clearChat').onclick=()=>{if(confirm('Clear the chat history on the server?'))send({cmd:'clearChat'})};
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
  document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',String(x===t)));
- document.querySelectorAll('.pane').forEach(p=>p.hidden=p.dataset.pane!==t.dataset.tab)});
+ document.querySelectorAll('.pane').forEach(p=>p.hidden=p.dataset.pane!==t.dataset.tab);
+ tab=t.dataset.tab;if(tab==='acct')send({cmd:'accounts'})});
+// ---- accounts: one list for both mountains, fetched when the tab opens ----------------------------
+const SORTS={steez:(a,b)=>b.steez-a.steez,name:(a,b)=>a.name.localeCompare(b.name),seen:(a,b)=>b.seen-a.seen,made:(a,b)=>b.made-a.made},ROWS=300;
+const day=t=>t?new Date(t).toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'}):'–',big=n=>n.toLocaleString('en-GB');
+function renderAccts(){
+ if(!accts)return;const q=$('acctFind').value.trim().toLowerCase(),hit=accts.filter(a=>a.name.toLowerCase().includes(q)).sort(SORTS[$('acctSort').value]);
+ $('acctCount').textContent=accts.length+(accts.length===1?' account':' accounts');
+ $('accts').innerHTML=hit.slice(0,ROWS).map(a=>'<tr><td>'+esc(a.name)+'</td><td class="num"><b>'+big(a.steez)+'</b></td><td class="num opt">'+big(a.earned)+'</td><td class="opt">'+day(a.seen)+'</td><td class="opt">'+day(a.made)+'</td><td class="num"><button class="btn small danger" type="button" data-drop="'+esc(a.name)+'" aria-label="Delete the account '+esc(a.name)+'">Delete</button></td></tr>').join('')
+  +(hit.length>ROWS?'<tr><td colspan="6" class="dim">'+(hit.length-ROWS)+' more. Search for a name to find them.</td></tr>':'')||'<tr><td colspan="6" class="dim">'+(accts.length?'No account with this name.':'No accounts yet.')+'</td></tr>'
+}
+$('acctFind').oninput=$('acctSort').onchange=renderAccts;$('acctLoad').onclick=()=>send({cmd:'accounts'});
+$('accts').addEventListener('click',e=>{const n=e.target.dataset.drop,a=n&&accts.find(x=>x.name===n);
+ if(a&&confirm('Delete the account '+a.name+'?\n\nIts '+big(a.steez)+' Steez, best times and outfit are gone for good. This cannot be undone.'))send({cmd:'accountDelete',name:a.name})});
+// ---- change the mountain without signing in again: same password, other room -----------------------
+function showSwap(){document.querySelectorAll('#swap button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.zt==='1')===onZT())))}
+$('swap').onclick=e=>{const b=e.target.closest('button');if(!b||(b.dataset.zt==='1')===onZT())return;
+ const test=/test$/.test($('roomSel').value);$('roomSel').value=b.dataset.zt==='1'?(test?'ztest':'zirbe'):test?'test':'live';
+ if(ws){ws.onclose=ws.onmessage=ws.onopen=null;try{ws.close()}catch{}}
+ st=null;sel=null;aim(null);riders.clear();view.s=1;view.ox=view.oz=0;$('chat').innerHTML='';showSwap();pickMap();renderPlayers();drawMap();setConn(false,'connecting …');connect()};
 $('loginBtn').onclick=()=>{key=$('pw').value;if(!key)return;$('err').textContent='';connect()};
 $('logout').onclick=()=>{loggedIn=false;key='';try{ws.close()}catch{};location.reload()};
 setInterval(()=>{if(loggedIn)send({cmd:'state'})},60000);

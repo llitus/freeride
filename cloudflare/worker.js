@@ -296,9 +296,15 @@ export class Mountain extends DurableObject{
     this.s.filter=(Array.isArray(c.words)?c.words:[]).map(w=>lower(w).trim()).filter(w=>w.length>=2).slice(0,300);await this.save('filter');
     for(const r of this.riders()){const i=this.info(r);if(i.name&&this.badWord(i.name))this.drop(r,'badname')}
     ok('Word filter saved');break}
+   // Accounts are shared by all mountains, so they live in their own object. Only a signed-in admin gets here.
+   case 'accounts':{const r=await this.accounts('admin-list',{});this.send(ws,{type:'accounts',list:r.list||[]});break}
+   case 'accountDelete':{
+    const r=await this.accounts('admin-delete',{name:String(c.name||'')});
+    if(r.ok){this.toAdmins({type:'accountGone',name:r.name});ok('Account '+r.name+' deleted')}else this.send(ws,{type:'ok',bad:true,text:'This account no longer exists'});break}
    case 'clearChat':{this.s.chat=[];await this.save('chat');ok('Chat history cleared');this.send(ws,this.adminState());break}
   }
  }
+ async accounts(op,body){return (await this.env.ACCOUNTS.get(this.env.ACCOUNTS.idFromName('all')).fetch('https://acct/'+op,{method:'POST',body:JSON.stringify(body)})).json()}
  async webSocketClose(ws){this.leave(ws)}
  async webSocketError(ws){this.leave(ws)}
  leave(ws){
@@ -370,12 +376,28 @@ export class Accounts extends DurableObject{
  async fetch(req){
   const op=new URL(req.url).pathname.slice(1),ip=req.headers.get('X-IP')||'?',J=(o)=>new Response(JSON.stringify(o));
   let b;try{b=JSON.parse(await req.text())}catch{return J({ok:false,err:'bad'})}
+  // Only the admin room (Mountain.accounts) calls these two; acctRoute lets nothing through that is not in ACCT_OPS.
+  if(op==='admin-list')return J({ok:true,list:await this.list()});
   const name=String(b&&b.name||'');if(!NAME_RE.test(name))return J({ok:false,err:'name'});
   // Serialize the read/check/write sequence, including the asynchronous token digest.
   return this.ctx.blockConcurrencyWhile(()=>this.accountOp(op,ip,b,name,J))
  }
+ // Every account as [name, Steez earned, Steez spent, created, last seen]. Password hashes, tokens and keys stay here.
+ async list(){
+  const out=[];let startAfter;
+  for(;;){
+   const page=await this.ctx.storage.list({prefix:'u:',limit:200,...(startAfter&&{startAfter})});
+   for(const [k,a] of page){startAfter=k;out.push([a.name,a.data?.steez||0,a.data?.spent||0,a.made||0,a.seen||0])}
+   if(page.size<200)return out
+  }
+ }
  async accountOp(op,ip,b,name,J){
   const low=lower(name),key='u:'+low,st=this.ctx.storage;
+  // Its devices lose their session with it: the next save or load answers 'token' and signs them out.
+  if(op==='admin-delete'){
+   const gone=await st.get(key);if(!gone)return J({ok:false,err:'none'});
+   await st.delete(key);await st.put('count',Math.max(0,((await st.get('count'))||0)-1));return J({ok:true,name:gone.name})
+  }
   if(op==='check'){if(!this.limit('c'+ip,120,60e3))return J({ok:false,err:'slow'});return J({ok:true,taken:!!(await st.get(key))})}
   if(op==='register'){
    if(!HEX64.test(String(b.key)))return J({ok:false,err:'bad'});

@@ -114,6 +114,7 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
   (setzen oder ändern: in `cloudflare/` → `npx.cmd wrangler secret put ADMIN_KEY`, das Passwort tippt der Nutzer selbst).
 - Funktionen: Spielerliste und Karte live, Kick, Ban (Name und Sitzungs-ID, mit Zeit), Stummschalten, Ansage, Countdown,
   Wetter und Tageszeit für alle, Teleport (einzeln oder alle), private Nachricht, Wortfilter, Chat-Verlauf, Statistik für 30 Tage.
+- Ab 1.8.49 Reiter „Accounts“: alle Konten mit Steez, Suche, Sortierung und Löschen (Befehle `accounts` und `accountDelete`; der Raum fragt das Durable Object `Accounts` über `admin-list` und `admin-delete`, die `acctRoute` nie von außen durchlässt). Oben wechselt man die Karte ohne neue Anmeldung (`#swap`).
 - Server: `adminMessage` in `cloudflare/worker.js`. Spiel: `netSys` am Ende von `js/net.js`.
 - `MAPID` steht in admin.html fest auf `-v15`, `MAPZT` auf `-zt1`. Jede Karte ist im Login ein eigener Berg mit eigenen Fahrern, Sperren und Chat (Bild `img/adminmap-zirbental.jpg`, Ausschnitt in `BOUNDS`). Wenn sich `MAP_ID` in index.html ändert, dort mitändern.
 - Die Admin-Karte ist das Bild `img/adminmap.jpg` (Ausschnitt `MB` in admin.html, bei neuem Bild auch `?v=` dort erhöhen), erzeugt aus `miniBase` im Spiel
