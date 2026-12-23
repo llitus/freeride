@@ -175,7 +175,7 @@ const Powder=(()=>{
  const ALL=[-1,NC+1,-1,NC+1],todo=[];
  // After all riders are posed: press the player's own soles, then show what lies near the camera.
  function pitFrame(){
-  if((P.mode==='ski'||P.mode==='crash'&&P.p.y<hAt(P.p.x,P.p.z)+.1)&&!isFoot()&&P.sink>.025)press('me',gear.board,SK.ski,deck,sledModel.tread);
+  if(P.mode==='ski'&&!Tumble.on(BONES)&&!isFoot()&&P.sink>.025)press('me',gear.board,SK.ski,deck,sledModel.tread);
   const l=Math.hypot(sunDir.x,sunDir.z)||1,key=sunDir.x.toFixed(3)+sunDir.z.toFixed(3);if(key!==sunH.key){sunH.x=sunDir.x/l;sunH.z=sunDir.z/l;sunH.tan=Math.max(.05,sunDir.y/l);sunH.key=key;for(const c of chunks.values())c.stale=true}
   // Falling snow slowly fills the tracks again.
   if(Math.abs(trkSnowClock-fillT)>2){fillT=trkSnowClock;for(const c of chunks.values()){const f=1-sstep(0,150,trkSnowClock-c.clock);if(f<=.02){if(c.slot)drop(c.slot);chunks.delete(c.k)}else if(f<c.fill-.01){c.fill=f;c.stale=true}}}

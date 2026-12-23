@@ -107,7 +107,7 @@ function makeRider(s,name){
  const skeleton=new T.Skeleton(bones,BINV.map(m=>m.clone()));
  skin.bind(skeleton,new T.Matrix4());for(const x of SKINX)get(x.mesh)?.bind(skeleton,new T.Matrix4());root.add(body);
  const actor={BONES:bones,SK:{head:get(SK.head),ski:SK.ski.map(get),cuff:SK.cuff.map(get),pole:SK.pole.map(get),body:skin},
-  deck:get(deck),bootGaiters:bootGaiters.map(get),gear:equipment,
+  sled:get(sledModel.g),deck:get(deck),bootGaiters:bootGaiters.map(get),gear:equipment,
   AN:{...AN,cr:.2,crV:0,phi:0,ctr:0,wob:0,land:0,grabW:0,grabK:0,lean:0,wind:0,tuck:0,slide:0,brakeYaw:0,pole:[0,0]},
   P:{v:new V3(),pre:{s:0,f:0},pushPh:1,poleT:2,airT:1,toGround:1,brakeSide:1}};
  actor.SK.head.children.forEach(o=>o.visible=true);applyKitForm(kit,get);
@@ -127,7 +127,7 @@ function makeRider(s,name){
  root.add(marker);scene.add(root);return {root,body,marker,actor,owned,skeleton,finishes,tread:get(sledModel.tread),bars:get(sledModel.bars),skids:sledModel.skids.map(get)}
 }
 function freeRider(p){
- const m=p.model;if(!m)return;
+ const m=p.model;if(!m)return;Tumble.clear(m.actor.BONES);
  m.root.parent?.remove(m.root);m.owned.forEach(g=>g.dispose());m.finishes.forEach(f=>f.dispose());m.skeleton.dispose?.();
  m.marker.material.map.dispose();m.marker.material.dispose();p.model=null
 }
@@ -373,7 +373,8 @@ function liveFrame(now,dt){
    if(near<140){const px=p.pos.x,pz=p.pos.z,k=1-Math.exp(-8*dt);p.deep=lerp(p.deep||0,s[11]?0:Powder.depth(px,pz),k);p.sink=lerp(p.sink||0,Powder.goal(s[10],p.deep,Math.hypot(s[3],s[5]),.5*Math.abs(p.lean||0)),k);p.rise=lerp(p.rise||0,Powder.road(px,pz,p.yaw,s[10]===3?0:.75),1-Math.exp(-30*dt))}else p.deep=p.sink=p.rise=0;
    root.position.y=hAt(p.pos.x,p.pos.z)+p.rise-p.sink;
    normalAt(p.pos.x,p.pos.z,tv4);if(s[10]===3){root.quaternion.setFromAxisAngle(UPV,p.yaw);footSlope(p.model.actor.AN,tv4,p.yaw,dt)}else groundQuat(p.yaw,tv4,root.quaternion);if(s[10]&&s[10]!==3)root.quaternion.multiply(tq1.setFromAxisAngle(UPV,p.model.actor.AN.brakeYaw))
-  }else root.quaternion.setFromAxisAngle(UPV,p.yaw);
+  }else if(s[11]===5&&s[10]!==3)groundQuat(p.yaw,normalAt(p.pos.x,p.pos.z,tv4),root.quaternion);
+  else root.quaternion.setFromAxisAngle(UPV,p.yaw);
   body.rotation.set(p.pitch,ride&&ride.back?PI:0,0,'YXZ');body.position.x=ride?ride.x:0;
   const kind=s[11]===7?'cabin':s[11]===6?'tow':s[11]===3?'chair':'';
   if(kind!==p.model.transport){
@@ -407,6 +408,7 @@ function liveFrame(now,dt){
    poseSkier(Math.min(dt+(p.model.poseDebt||0),.08),a);p.model.poseDebt=0;
    p.model.poseTime=now+(range>140?70:38)
   }else p.model.poseDebt=(p.model.poseDebt||0)+dt;
+  a.P.deep=p.deep||0;a.P.yaw=p.yaw;
   if((!s[11]||s[11]===6)&&near<160)trackStep('p'+id,Math.hypot(s[3],s[5])*dt,p.pos.x,p.pos.z,p.yaw,s[10],s[19]/100,a.AN.brakeYaw,a.AN.phi,near<45&&p.sink>.025,range<70?a.SK.ski:null,root);else trackReset('p'+id);
   if(!s[11]&&s[10]<3&&near<45&&p.sink>.025){root.updateMatrixWorld(true);Powder.press('p'+id,s[10],a.SK.ski,a.deck,p.model.tread)}
   // Friends close by throw up snow as well.

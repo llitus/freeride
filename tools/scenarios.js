@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.53','version');
+test(VERSION==='1.8.54','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -283,6 +283,23 @@ enterAs('Tester');test(acctSpent===100000&&wallet()===20000&&BEST.ski===13&&gear
  press('Digit1');test(seen.at(-1)==='steez','first group: Steez');press('KeyD');press('KeyS');test(seen.at(-1)==='adler','then the ski jump');press('KeyS');test(/_4$/.test(seen.at(-1)),'scrolling on reaches the runs');
  const gs=lbGroups();let ok=lbBoards().length===gs.reduce((n,g)=>n+g.items.length,0)&&PISTES.every((p,i)=>!p.timed||lbBoards().includes(i));gs.forEach((g,n)=>{press('Digit'+(n+1));ok=ok&&lbBoards()[lbView.i]===g.items[0]});test(ok,'a number key per difficulty, no run missing');
  press('KeyD');test(/_0$/.test(seen.at(-1)),'A D change the mode');press('KeyL');test(!helpOn(),'L closes the boards');lbShow=keep
+}
+{ // Falls (js/tumble.js): the body stays whole and near the rider, skis let go and come back, every sport gets up again.
+ const kit={...gear},p=PISTES[0],at=pisteAt(p,p.L*.4),dt=1/60,bad=[],kids=()=>SK.ski.map(g=>g.children.length).join(),had=kids();let flew=0;
+ const tickFall=()=>{simulate(dt);time+=dt;placeRig(dt);poseSkier(dt);rig.updateMatrixWorld(true)};
+ for(let board=0;board<4;board++)for(const [sp,up] of [[2,0],[18,0],[34,0],[24,3]]){
+  applyGear({...gear,board});teleport(at.x,at.z,Math.atan2(at.dx,at.dz));waiting=paused=false;P.v.set(at.dx*sp,0,at.dz*sp);for(let i=0;i<3;i++)tickFall();P.p.y+=up;crash('Test');
+  let n=0,low=0,far=0;for(;n<600&&(P.mode==='crash'||Tumble.on(BONES));n++){tickFall();
+   for(const b of BONES.slice(0,10))if(!Number.isFinite(b.position.lengthSq()+b.quaternion.lengthSq()))bad.push('NaN');
+   if(Tumble.on(BONES)){const st=Tumble.states.get(BONES);if(!board&&kids()!==had)flew++;for(let i=0;i<13;i++){far=Math.max(far,st.p[i].distanceTo(P.p));if(!st.u)low=Math.max(low,hAt(st.p[i].x,st.p[i].z)-st.p[i].y)}}}
+  if(n>=600||P.mode==='crash')bad.push('stays down '+board+' '+sp);if(far>4.5)bad.push('far '+far.toFixed(1)+' '+board+' '+sp);if(low>.25)bad.push('under the snow '+low.toFixed(2)+' '+board+' '+sp);if(kids()!==had)bad.push('skis lost')}
+ test(!bad.length,'falls '+[...new Set(bad)].join(', '));test(flew>20,'bindings let go');
+ // Leaving in the middle of a fall puts everything back at once.
+ applyGear({...gear,board:0});teleport(at.x,at.z);P.v.set(at.dx*20,0,at.dz*20);crash('Test');for(let i=0;i<30;i++)tickFall();teleport(at.x+80,at.z+80);for(let i=0;i<30;i++)tickFall();test(kids()===had&&!Tumble.on(BONES),'teleport ends a fall');
+ // A friend falls with the state 5 that every version sends.
+ const s5=packet();s5[0]+=5;s5[3]=at.dx*16;s5[5]=at.dz*16;s5[10]=0;s5[11]=0;let now=performance.now();acceptPeer('faller',{s:s5.slice(),n:'Faller'});const go5=n=>{for(let i=0;i<n;i++){now+=16;const q=peers.get('faller');q.at=now;liveFrame(now,.016)}};go5(3);
+ const q=peers.get('faller'),B=q.model?.actor.BONES;q.s[11]=5;(q.buf||[]).forEach(b=>b.s[11]=5);go5(30);test(!!B&&Tumble.on(B),'friends fall too');q.s[11]=0;go5(60);test(!!B&&!Tumble.on(B),'friends get up');q.s[11]=5;go5(5);removePeer('faller',q);test(!Tumble.on(B),'a friend who leaves takes the fall along');
+ applyGear(kit);teleport(at.x,at.z)
 }
 { // No dots between pieces of information; commas and colons translate just as well.
  const de=LANG,dot=/[·•∙]/;setLang('de',true);

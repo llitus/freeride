@@ -19,7 +19,7 @@ function takePhotos(){
  const prior=OUT,sport=gear.board,old=renderer.getRenderTarget(),bg=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
  const restore=arr=>arr.forEach(([o,p,q,v])=>{o.position.copy(p);o.quaternion.copy(q);o.visible=v});
  try{
-  restore(neutral);gear.board=0;showEquipment();SK.head.children.forEach(o=>{if(o.isMesh)o.visible=kitOn(o)});studio.add(rig);rig.position.set(0,0,0);rig.quaternion.identity();spinner.quaternion.identity();
+  Tumble.clear(BONES);restore(neutral);gear.board=0;showEquipment();SK.head.children.forEach(o=>{if(o.isMesh)o.visible=kitOn(o)});studio.add(rig);rig.position.set(0,0,0);rig.quaternion.identity();spinner.quaternion.identity();
   renderer.setClearColor(0,0);renderer.setRenderTarget(rt);
   for(let i=0;i<OUTFITS.length;i++){
    OUT=OUTFITS[i];repaint();Gloss.studio(()=>renderer.render(studio,camera));

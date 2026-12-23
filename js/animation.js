@@ -7,7 +7,7 @@ function ik2(a,c,l1,l2,hn,outK,outE){tv1.subVectors(c,a);let d=tv1.length();if(d
 // [hand side, ski, x, y, z on that ski]: Mute, Tail, Safety, Japan.
 const GRABPT=[[1,1,0,.1,.26],[-1,1,0,.1,-.55],[-1,1,-.07,.09,.0],[1,1,.05,.1,.16]];
 function poseSkier(dt,actor){
- const a=actor||{P,AN,SK,BONES,gear,deck,bootGaiters};poseRider(dt,a);Cloth.step(dt,a.BONES,a.P.v,a.P);
+ const a=actor||{P,AN,SK,BONES,gear,deck,bootGaiters,sled:sledModel.g};Tumble.before(a);poseRider(dt,a);Tumble.after(dt,a);Cloth.step(dt,a.BONES,a.P.v,a.P);
  if(a.gear.board===3&&a.P.mode==='ski'&&dt>.001)footSteps(a,!actor);
  else a.AN.contact=null
 }
@@ -15,18 +15,17 @@ const m0=P=>P.mode==='ski'||P.mode==='air';
 // Room between hips and skis in metres, measured square to the ski: seat, boots and bindings fit into it in every trick.
 const SEAT_GAP=.43;
 function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
- const foot=gear.board===3&&P.mode==='ski',walking=P.mode==='walk'||foot;
+ const foot=gear.board===3&&(P.mode==='ski'||P.mode==='crash'),walking=P.mode==='walk'||foot;
  const cab=P.mode==='lift'&&P.lift?.kind==='cabin',tow=P.mode==='lift'&&P.lift?.kind==='tow';
  if(cab||gear.board===3||P.mode==='lift'&&P.lift&&P.lift.kind!=='tow'&&gear.board===2)gear={...gear,board:0};
  AN.bar=damp(AN.bar||0,m0(P)?clamp(P.steer,-1,1):0,9,dt);
- const m=tow?'ski':P.mode,sp=P.v.length(),air=m==='air',lift=m==='lift'||gear.board===2&&m!=='crash',crashM=m==='crash',grind=m==='grind',idle=m==='ski'&&sp<.3&&P.idleT>.6,ch=m==='ski'?P.charge:0,realAir=air&&(P.airT>.22||!P.ollie&&P.maxAlt>.5||P.ollie);
+ const m=tow||P.mode==='crash'?'ski':P.mode,sp=P.v.length(),air=m==='air',lift=m==='lift'||gear.board===2,crashM=P.mode==='crash',grind=m==='grind',idle=m==='ski'&&sp<.3&&P.idleT>.6,ch=m==='ski'?P.charge:0,realAir=air&&(P.airT>.22||!P.ollie&&P.maxAlt>.5||P.ollie);
  let crT=.2,phiT=0,ctrT=0,tuckT=0,spread=0,leanT=0,windT=0;
- if(m==='ski'){crT=idle?.04:.22+Math.min(.12,sp*.005)+Math.abs(AN.phi)*.28+ch*.62+P.tuck*.58+P.brake*.2;phiT=clamp(Math.atan2(P.latA,G),-1.05,1.05);ctrT=-P.edge*.16-AN.brakeYaw*.8;
+ if(crashM)crT=.95;/* the squat a fallen rider gets up from, see tumble.js */else if(m==='ski'){crT=idle?.04:.22+Math.min(.12,sp*.005)+Math.abs(AN.phi)*.28+ch*.62+P.tuck*.58+P.brake*.2;phiT=clamp(Math.atan2(P.latA,G),-1.05,1.05);ctrT=-P.edge*.16-AN.brakeYaw*.8;
   if(ch>.02){windT=-P.pre.s*ch;leanT=P.pre.f*ch}}
  else if(air){const spinning=Math.abs(P.spinV)>2,flipping=Math.abs(P.flipV)>1.5;tuckT=realAir&&P.airT>.12?Math.min(1,.3+(P.grab>=0?.65:0)+(flipping?.6:0)+(spinning?.15:0)):0;if(P.toGround<.22)tuckT*=.15;
   crT=realAir?.24+AN.tuck*.3+(P.grab>=0?.22:0):.25;ctrT=spinning?clamp(P.spinV*.06,-.45,.45):0;leanT=flipping?clamp(P.flipV*.06,-.3,.3):0}
  else if(grind){crT=.36;ctrT=-AN.slide*.95}
- else if(crashM){crT=.5;spread=.24}
  else if(lift){crT=0}
  // Semi-implicit spring in short steps keeps knee compression stable on slower frames.
  if(walking)crT=.055;
@@ -77,7 +76,7 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
   deck.rotation.set(lift?.22:-tk*.13+ln*.12,P.sw?PI:0,roll,'ZXY')
  }
  const grabPitch=gw*(AN.grabK===3?.55:AN.grabK===1?.56:0);
- let seat=0;const skiPose=(k,s)=>{const inside=Math.sign(phi)===s?1:0;skP[k].set(s*(.124+spread+.036*Math.abs(phi))+Math.sin(phi)*.07,tk*.52+gw*.06+(air||crashM?0:Math.abs(Math.sin(phi))*.05+inside*Math.abs(phi)*.09),inside*Math.abs(phi)*.12+tk*.1);skQ[k].setFromEuler(te.set(-tk*.12+grabPitch+ln*.15*tk,s*spread*.8,air||crashM?0:-phi*1.12,'YXZ'))};
+ let seat=0;const skiPose=(k,s)=>{const inside=Math.sign(phi)===s?1:0;skP[k].set(s*(.124+spread+.036*Math.abs(phi))+Math.sin(phi)*.07,tk*.52+gw*.06+(air?0:Math.abs(Math.sin(phi))*.05+inside*Math.abs(phi)*.09),inside*Math.abs(phi)*.12+tk*.1);skQ[k].setFromEuler(te.set(-tk*.12+grabPitch+ln*.15*tk,s*spread*.8,air?0:-phi*1.12,'YXZ'))};
  if(!lift&&!boarding&&!walking){
   // However hard the knees are pulled up, the skis stop below the seat: both give way, the legs bend to fit.
   let miss=0;for(let k=0;k<2;k++){skiPose(k,k?-1:1);miss=Math.max(miss,SEAT_GAP-tmpA.subVectors(pelv,skP[k]).dot(tmpB.set(0,1,0).applyQuaternion(skQ[k])))}
@@ -133,7 +132,7 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
   tv4.subVectors(endP,ank[k]);SK.ski[k].position.copy(skP[k]).add(tv4);SK.ski[k].quaternion.copy(skQ[k])}
  const breath=idle?Math.sin(time*1.7)*.025:0,push=P.pushPh<1?Math.sin(P.pushPh*PI):0;
  const rest=foot&&P.snowPause>0?Math.sin(PI*P.snowPause/1.8):0;
- const tPitch0=lift?(gear.board===2&&m!=='lift'?.38:-.08):.18+cr*.7+P.tuck*.28+tk*.38+gw*.3+push*.35+breath+ln*.4+(crashM?Math.sin(time*7)*.3:0),tPitch=walking?.036+.18*rest+.05*AN.stride+.16*rn+clamp(gz,-.1,.5)*.35*AN.stride:air?Math.min(tPitch0+gw*.12,.95+.3*gw):tPitch0;
+ const tPitch0=lift?(gear.board===2&&m!=='lift'?.38:-.08):.18+cr*.7+P.tuck*.28+tk*.38+gw*.3+push*.35+breath+ln*.4,tPitch=walking?.036+.18*rest+.05*AN.stride+.16*rn+clamp(gz,-.1,.5)*.35*AN.stride:air?Math.min(tPitch0+gw*.12,.95+.3*gw):tPitch0;
  torQ.setFromEuler(te.set(tPitch,walking?(.1+.05*rn)*Math.sin(AN.gait)*AN.stride:AN.ctr+wd*.55,-phi*.38+wb*.25,'ZYX'));
  if(boarding)torQ.multiply(tq1.setFromAxisAngle(UPV,.8*lead));
  if(dw>.01)torQ.multiply(tq1.setFromEuler(te.set(.06*dw*Math.cos(eb*2),-.34*dw*Math.sin(eb),-.12*dw*Math.sin(eb))));
@@ -163,7 +162,7 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
   if(push){hz+=lerp(.22,-.3,P.pushPh)*1.2*push;hy+=lerp(.15,-.12,P.pushPh)}
   if(air){const spn=Math.min(1,Math.abs(P.spinV)/5);hx=lerp(hx,s*.42,.55*(1-spn));hy=lerp(hy,.13,.55*(1-spn));hz=lerp(hz,.18,.55);hx=lerp(hx,s*.16,Math.max(tk*.5,spn*.7));hz=lerp(hz,.34,Math.max(tk*.5,spn*.6));if(P.toGround<.3){hz=lerp(hz,.42,.6);hy=lerp(hy,-.02,.6)}}
   hy+=AN.land*-.06;hz+=AN.land*.08;
-  if(grind||crashM){hx=s*.5;hy=.09+(crashM?Math.sin(time*9+k*2)*.25:Math.sin(time*5+k)*.05);hz=.12}
+  if(grind){hx=s*.5;hy=.09+Math.sin(time*5+k)*.05;hz=.12}
   if(lift){hx=s*.2;hy=-.23;hz=.32}if(gear.board===2&&m!=='lift'){hx=s*.36;hy=.1;hz=.5}
   if(cab){hx=s*.18;hy=-.14;hz=.32}
   if(tow&&gear.board!==2){hx=s*.31;hy=-.025;hz=.32}
@@ -190,7 +189,7 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
   tip.set(s*.1,-.82,-.55).normalize().applyQuaternion(torQ).multiplyScalar(1.12).add(gp0);
   if(idle)tip.set(s*.44,0,.2);else if(pk)tip.lerp(tv3.set(s*.42,.02,.72),pk);
   if(push)tip.lerp(tv3.set(s*.3,0,lerp(.35,-.6,P.pushPh)),push);
-  if(lift)tip.set(s*.32,-1.15,.55);if(air||grind||crashM)tip.set(s*.35,-.55,-.85).normalize().applyQuaternion(torQ).multiplyScalar(1.12).add(gp0);
+  if(lift)tip.set(s*.32,-1.15,.55);if(air||grind)tip.set(s*.35,-.55,-.85).normalize().applyQuaternion(torQ).multiplyScalar(1.12).add(gp0);
   SK.pole[k].position.copy(gp0);tv3.subVectors(tip,gp0).normalize();SK.pole[k].quaternion.setFromUnitVectors(DOWNV,tv3)}}
 
 const cufM=new T.Matrix4(),cufD=new V3(),cufF=new V3(),cufS=new V3();
@@ -220,8 +219,7 @@ function placeRig(dt){
   rig.quaternion.slerp(qT,1-Math.exp(-20*dt));AN.spinPitch=damp(AN.spinPitch,0,11,dt);spinner.quaternion.setFromAxisAngle(XAX,AN.spinPitch)}
  else if(m==='air'){qT.setFromAxisAngle(UPV,P.yaw+P.spin+(P.sw&&!gear.board?PI:0));rig.quaternion.slerp(qT,1-Math.exp(-30*dt));AN.spinPitch=P.flip+P.pitch;spinner.quaternion.setFromAxisAngle(XAX,AN.spinPitch)}
  else if(m==='grind'){const r=P.grind;tv1.copy(r.dir);tv2.crossVectors(UPV,tv1).normalize();tv3.crossVectors(tv1,tv2).normalize();tm4.makeBasis(tv2,tv3,tv1);qT.setFromRotationMatrix(tm4);tq1.setFromAxisAngle(UPV,AN.slide+(P.sw?PI:0));qT.multiply(tq1);rig.quaternion.slerp(qT,1-Math.exp(-25*dt));spinner.quaternion.identity();AN.spinPitch=0}
- else if(m==='crash'){qT.setFromAxisAngle(UPV,P.yaw);rig.quaternion.slerp(qT,1-Math.exp(-6*dt));
-  if(P.crashT>.6){const w=P.tw.length();if(w>1e-3){tq1.setFromAxisAngle(tv1.copy(P.tw).multiplyScalar(1/w),w*dt);P.crashQ.premultiply(tq1)}}else P.crashQ.slerp(tq2.identity(),1-Math.exp(-7*dt));spinner.quaternion.copy(P.crashQ)}}
+ else if(m==='crash'){AN.nrm.copy(normalAt(P.p.x,P.p.z,tv4));if(isFoot())rig.quaternion.setFromAxisAngle(UPV,P.yaw);else groundQuat(P.yaw,AN.nrm,rig.quaternion);AN.spinPitch=0;spinner.quaternion.identity()}}
 
 const fpQ=new T.Quaternion(),FPOFF=new T.Quaternion().setFromEuler(new T.Euler(-.2,PI,0,'YXZ'));let fpSnap=true;
 let camShake=0,camSnap=true;const cs={yaw:0,look:new V3(),tri:new V3(),triOK:false,sl:0};
@@ -261,6 +259,8 @@ function updateCam(dt){
  fpQ.setFromEuler(te.set(cs.pitch-.13-flip,facing+PI+spin,-P.edge*(isSled()?.1:.055),'YXZ'));
  if(camSnap||fpSnap||trick)cam.quaternion.copy(fpQ);
  else cam.quaternion.slerp(fpQ,1-Math.exp(-19*dt));
+ // Lying in the snow: the eyes are where the head is.
+ const eye=Tumble.eye();if(eye){cam.position.x+=(eye.x-p.x)*eye.w*.7;cam.position.z+=(eye.z-p.z)*eye.w*.7;cam.position.y=Math.max(hAt(cam.position.x,cam.position.z)+.25,lerp(cam.position.y,eye.y,eye.w));cs.roll=damp(cs.roll||0,eye.roll*eye.w,9,dt);cam.rotateZ(cs.roll)}else cs.roll=0;
  fpSnap=false;camSnap=false;cam.fov=62+(camDist-5)*3;cam.updateProjectionMatrix();return}
 fpSnap=true;let ty=hs>1.5&&!isFoot()?Math.atan2(v.x,v.z):P.yaw+(P.mode==='ski'&&P.sw&&hs<1.5?0:0);
  if(camSnap)cs.yaw=ty;cs.yaw+=wrapA(ty-cs.yaw)*(1-Math.exp(-(air?1.4:P.mode==='crash'?.8:3)*dt));

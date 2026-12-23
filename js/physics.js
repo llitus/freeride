@@ -1,7 +1,7 @@
 // Freeride · Rider state, controls, skiing, air, tricks, crashes, rails, lifts and the simulation step
 const G=9.81;
 const P={p:new V3(),v:new V3(),yaw:0,mode:'ski',sw:false,n:new V3(0,1,0),steer:0,latA:0,skid:0,snowG:1,deep:0,stone:0,sink:0,sinkV:0,rise:0,tuck:0,brake:0,charge:0,airT:0,spin:0,spinV:0,spinSnap:null,flip:0,flipV:0,flipSnap:null,pitch:0,
- grab:-1,grabT:0,grabName:'',takeSw:false,maxAlt:0,crashT:0,crashQ:new T.Quaternion(),tw:new V3(),grind:null,gs:0,gu:0,gSlide:0,gTime:0,gPts:0,lift:null,liftS:0,impact:0,idleT:0,pushT:0,pushPh:1,poleT:9,poleSide:1,lastSteer:0,
+ grab:-1,grabT:0,grabName:'',takeSw:false,maxAlt:0,crashT:0,grind:null,gs:0,gu:0,gSlide:0,gTime:0,gPts:0,lift:null,liftS:0,impact:0,idleT:0,pushT:0,pushPh:1,poleT:9,poleSide:1,lastSteer:0,
  combo:0,comboT:0,score:0,run:null,start:null,lastAir:0,lock:{L:0,R:0,U:0,D:0},trackAcc:0,prevX:0,prevZ:0,brakeSide:1,toGround:9,edge:0,pre:{s:0,f:0,g:-1},skidT:0,ollie:false,road:0};
 const AN={cr:.15,crV:0,phi:0,ctr:0,tuck:0,wob:0,brakeYaw:0,spinPitch:0,slide:0,grabW:0,grabK:0,nrm:new V3(0,1,0),look:0,pole:[0,0],pop:0,lean:0,wind:0,arm:0,land:0};
 const K={},KP={},KR={};let started=false,paused=false,autoPause=false,time=0,camMode=clamp(store.get('fs3d_cam',0)|0,0,3),tod=1,snowing=false,buildOpen=false;
@@ -143,13 +143,16 @@ function scoreTrick(name,pts,sub){
  }
  say(name,'+'+tot.toLocaleString('en-US')+' Steez'+(bonus?', Lift ×2':'')+(sub?', '+sub:''));sfx.chime(P.combo)
 }
-function crash(reason){liftBonus=0;hill.active=false;P.mode='crash';P.crashT=1.35;P.charge=0;P.grind=null;sfx.grind(0);P.tw.set((rnd()-.5)*3,(rnd()-.5)*4,0).add(tv1.set(Math.cos(P.yaw),0,-Math.sin(P.yaw)).multiplyScalar(5+rnd()*4));
- P.crashQ.copy(spinner.quaternion);P.combo=0;P.comboT=0;say('WIPEOUT',reason,'bad');sfx.land(14);burst(60,P.p,P.v,5,.9);camShake=.45}
-function stepCrash(h){const p=P.p,v=P.v;P.crashT-=h;const gh=hAt(p.x,p.z);
- if(p.y>gh+.05){v.y-=G*h}else{const n=normalAt(p.x,p.z,P.n);v.y-=G*h;vt.copy(v).addScaledVector(n,-v.dot(n));const l=vt.length();if(l>1e-4)v.addScaledVector(vt,-Math.min(l/h,G*.55+.05*l*l)*h/l)}
- p.addScaledVector(v,h);clampWorld();const g2=hAt(p.x,p.z);if(p.y<g2){p.y=g2;normalAt(p.x,p.z,tv3);const vn=v.dot(tv3);if(vn<0)v.addScaledVector(tv3,-vn*1.25)}
- P.tw.multiplyScalar(Math.exp(-1.3*h));
- if(P.crashT<=0){P.mode='ski';P.v.multiplyScalar(0);P.sw=false;P.yaw=downhillYaw(p.x,p.z);P.steer=P.edge=P.skidT=0;P.v.set(Math.sin(P.yaw),0,Math.cos(P.yaw)).projectOnPlane(normalAt(p.x,p.z,P.n)).setLength(6);resetAir();AN.spinPitch=0;spinner.quaternion.identity();AN.cr=.6}}
+function crash(reason){liftBonus=0;hill.active=false;P.mode='crash';P.crashT=Tumble.fallTime(P.v.length());P.fallen=false;P.fallAir=0;P.charge=P.brake=P.tuck=P.edge=P.steer=P.latA=0;P.grab=-1;P.pushPh=1;P.grind=null;sfx.grind(0);
+ P.combo=0;P.comboT=0;say('WIPEOUT',reason,'bad');sfx.land(14);burst(26,P.p,P.v,4,.6);camShake=.45}
+function stepCrash(h){const p=P.p,v=P.v,gh=hAt(p.x,p.z);P.crashT-=h;
+ // Thrown through the air: the fall only counts from the snow on.
+ if(!P.fallen&&p.y>gh+.5&&(P.fallAir+=h)<1.6)P.crashT=Math.max(P.crashT,Tumble.RISE+.7);
+ if(p.y>gh+.05){v.y-=G*h}else{const n=normalAt(p.x,p.z,P.n);v.y-=G*h;vt.copy(v).addScaledVector(n,-v.dot(n));const l=vt.length();if(l>1e-4)v.addScaledVector(vt,-Math.min(l/h,G*.52+.026*l*l)*h/l)}
+ // The last part belongs to getting up (tumble.js): the slide ends and the rider turns downhill.
+ if(P.crashT<Tumble.RISE){v.multiplyScalar(Math.exp(-6*h));if(!P.fallen){P.fallen=true;P.sw=false;P.yaw=downhillYaw(p.x,p.z)}}
+ p.addScaledVector(v,h);clampWorld();const g2=hAt(p.x,p.z);if(p.y<g2){p.y=g2;normalAt(p.x,p.z,tv3);const vn=v.dot(tv3);if(vn<0){v.addScaledVector(tv3,-vn*1.12);const l=v.length();if(l>.1)v.multiplyScalar(1-Math.min(.6,-vn*.4/l))}}
+ if(P.crashT<=0){P.mode='ski';P.v.multiplyScalar(0);P.sw=false;P.yaw=downhillYaw(p.x,p.z);P.steer=P.edge=P.skidT=0;P.v.set(Math.sin(P.yaw),0,Math.cos(P.yaw)).projectOnPlane(normalAt(p.x,p.z,P.n)).setLength(6);resetAir()}}
 let collisionPass=0;
 function collide(){const stamp=++collisionPass,p=P.p,i0=Math.floor(p.x/CBS),j0=Math.floor(p.z/CBS);
  for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++){const a=COLB.get(ckey(i,j));if(!a)continue;for(const o of a){if(p.y>o.top||o.pass===stamp)continue;
@@ -346,7 +349,7 @@ function simulate(dt){
  for(let i=0;i<n;i++){const first=i===0;
   if(isFoot()&&(P.mode==='ski'||P.mode==='air')){if(P.mode==='ski')stepFoot(h,first&&KP.Space);else stepFootAir(h)}else if(P.mode==='ski')stepSki(h,first&&pop);else if(P.mode==='air')stepAir(h,first&&pop);else if(P.mode==='grind')stepGrind(h,first&&pop);else if(P.mode==='crash')stepCrash(h);
   if(Lodge.approach()||checkLifts())return;
-  if(P.mode==='ski'||P.mode==='air'){checkGrind();if(P.mode!=='grind'){collide();tunnelWalls(false);bridgeRails()}}else if(P.mode==='crash')tunnelWalls(true)}
+  if(P.mode==='ski'||P.mode==='air'){checkGrind();if(P.mode!=='grind'){collide();tunnelWalls(false);bridgeRails()}}else if(P.mode==='crash'){collide();tunnelWalls(true);bridgeRails();if(P.mode==='crash'&&!isFoot()&&P.p.y<hAt(P.p.x,P.p.z)+.12&&P.v.length()>2)trackStep('me',P.v.length()*h,P.p.x,P.p.z,Math.atan2(P.v.x,P.v.z),1,1,1.3)}}
  if(P.impact>1.6)AN.crV+=Math.min(3,P.impact*.07);P.impact=0;
  if(race)raceStep(dt);else{if(P.mode!=='lift')checkGates();if(P.run)P.run.t+=dt}if(P.comboT>0){P.comboT-=dt;if(P.comboT<=0)P.combo=0}
  if(hill.active)$('racebar').textContent=(ZT?'FALKENSCHANZE':'ADLERSCHANZE')+', '+Math.max(0,Math.round(P.p.z-hill.z))+' m, K 120, Best '+hill.best+' m';

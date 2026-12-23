@@ -8,7 +8,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 - Das Spiel heißt „Freeride“. Alle Texte im Spiel sind Englisch (seit 1.7.29); Orts-, Pisten- und Liftnamen bleiben deutsche Eigennamen.
 - **Fertige und getestete Änderungen immer sofort auf GitHub veröffentlichen** (Commit und Push auf `main`), ohne nachzufragen (Wunsch des Nutzers vom 24.12.2026). Für `wrangler deploy` gilt das nicht, da weiter vorher fragen.
 - **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
-  in `index.html`, 56-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`. Gibt der Nutzer selbst eine Nummer vor, steht sie als `"version"` in notes.json (release.mjs).
+  in `index.html`, 57-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`. Gibt der Nutzer selbst eine Nummer vor, steht sie als `"version"` in notes.json (release.mjs).
   Dazu in `verbindung.html`, `README.md` und den Tests in `tools/` (game-test.cjs, multiplayer-test.cjs, scenarios.js).
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
 - Bei jedem Update auch das Update-Log pflegen: neuer Eintrag vorn in `News.LOG` (`js/news.js`, Version muss stimmen), dieselben Zeilen auf Deutsch in `js/lang.js`
@@ -31,7 +31,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 
 ## Aufbau
 Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
-core → lang → terrain → zirbental → render → look → surface → trees → world → relief → lifts → houses → stations → village → park → powder → effects → forms → sponsors → tunnels → cloth → rider → physics → animation → atmosphere → sled → foot → ui → relay → net → crew →
+core → lang → terrain → zirbental → render → look → surface → trees → world → relief → lifts → houses → stations → village → park → powder → effects → forms → sponsors → tunnels → cloth → rider → physics → animation → tumble → atmosphere → sled → foot → ui → relay → net → crew →
 input → touch → news → settings → pistemap → maps → wardrobe → race → leaderboards → account → band → apres → lodge → snowbreak → zirbental-build → zirbental-props → main (+ `dev.js` nur auf localhost).
 
 **Achtung, Namenskonflikte:** Alle Skripte teilen sich einen globalen Namensraum. Ein doppeltes `const` oder `let`
@@ -60,6 +60,7 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | sponsors.js | Werbung ab 1.8.18 (`Sponsors`): Motive in `LIST` (je Partner eine eigene `draw`-Funktion, 2048×512), `mat(k)` Material, `frame` Leuchtkasten |
 | rider.js | `gear` (board: 0 Ski, 1 Snowboard, 2 Schneemobil, 3 zu Fuß; Namen in `SPORTS`), Outfits, Skelett, `applyGear`. Ab 1.8.15 Helm (`helm`, `sag`), Brille (`gog`), Handschuhe, Schuhe, Rucksack, Ski und Board (`plank`, `skiParts`) aus `Forms`. Kleidung ab 1.8.4 aus Lagen (`garment`, `shell`, `band`), welche ein Outfit trägt, entscheidet `kitShows` |
 | physics.js | `P` (Spielerzustand, `P.mode`: ski/air/grind/lift/crash/walk), `K` (gedrückte Tasten, z. B. `K.KeyW`), `teleport`, `crash(reason)`, `simulate(dt)`, `checkGates`, `BEST`, `tunnelWalls`, `bridgeRails` |
+| tumble.js | Stürze ab 1.8.54 (`Tumble`): Der Körper ist eine Kette aus 13 Gelenken mit Gewicht (Punkte `p`, Längen `LINKS`, Muskeln, Reibung im Schnee), je Fahrer ein Eintrag in `states`, auch für Mitspieler (Zustand 5, kein neues Netzformat). Nur Bild: `P.p` aus `stepCrash` (physics.js) bleibt maßgeblich, der Körper folgt. `before` merkt sich die letzte Haltung, `poseRider` rechnet das Ziel (Hocke), `after` überschreibt die Knochen. Ski lösen sich (`thing`, hängen solange in einer eigenen Gruppe in der Szene, `finish` steckt sie zurück), das Board bleibt am Fuß, das Schneemobil rutscht allein weiter. `fallTime` = Dauer, die letzten `RISE` Sekunden sind das Aufstehen. Bilderbogen zum Prüfen: `tools/fallsheet.js` |
 | sled.js | Schneemobil, `sledTurn` (Lenker und Ski), `Cockpit` (Ich-Perspektive mit Tacho und Händen, in `nearScene`), `isSled()`, `showSled()`: Wechsel aufs Mobil bricht Rennen und Zeitmessung ab |
 | cloth.js | Kleidung in Bewegung ab 1.8.4 (`Cloth`): `step` rechnet gedämpfte Federn für Hosenbeine, Ärmel, Saum und Kapuze (Knochen 10–15, 16 = Wind), `compile` macht Flattern, Falten und Stoffstruktur im Shader |
 | foot.js | Zu Fuß ab 1.8.4 (`isFoot()`, `noTimes()` = kein Rennen, keine Zeiten): `switchFeet` (Taste K: Ski ab und an, ab 1.8.17), `stepFoot`, `stepFootAir`, `footSlope`, `footSteps`. `P.mode` bleibt draußen `ski`, `walk` heißt weiter „in der Gipfelstube“ |
