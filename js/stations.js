@@ -516,7 +516,7 @@ const DESIGN={
    sign:['#6b4a2c','#fff3d6'],annex:[{v0:-14,v1:-5.8,u0:-9,u1:9,h:3.3,walls:'stone',c:'#938e86',c2:'#7b766f',win:'full',roof:'deck',rc:'#6b4a2c',lit:.5},{v0:-13,v1:-7.4,u0:-7.6,u1:3.4,y0:3.62,h:3,walls:'slat',c:'#a86d3a',c2:'#8a5529',win:'full',roof:'flat',rc:'#6b4a2c',lit:.6,door:false}],
    build(k){const f=R.shed(k,{v0:-5.2,v1:10.2,u0:-7.5,u1:12.5,h:6.1,rise:-.02,along:.04,top:'#6b4a2c',beams:8,snow:.94});machine(k,{post:'vee',body:'#6b4a2c'});legs(k,f,[[-4.9,-6.8],[-4.9,11.8],[9.4,-6.8],[9.4,11.8]],{r:.2,c:'#6b4a2c',square:true,bin:'solid'})}},
   { // lookout tower with a cantilever
-   sign:['#e9eef1','#39434b'],annex:[{v0:-10.4,v1:-5.6,u0:-6.5,u1:-1.7,h:13,walls:'conc',c:'#b3b1ab',win:'slits',roof:'none',door:false},{v0:-11.2,v1:-4.8,u0:-7.3,u1:-.9,y0:13,h:2.6,walls:'glass',c:'#39434b',c2:'#8a5529',win:'none',roof:'flat',rc:'#39434b'}],
+   y:764,sign:['#e9eef1','#39434b'],annex:[{v0:-10.4,v1:-5.6,u0:-6.5,u1:-1.7,h:13,walls:'conc',c:'#b3b1ab',win:'slits',roof:'none',door:false},{v0:-11.2,v1:-4.8,u0:-7.3,u1:-.9,y0:13,h:2.6,walls:'glass',c:'#39434b',c2:'#8a5529',win:'none',roof:'flat',rc:'#39434b'}],
    build(k){const f=R.wing(k,{v0:-6.5,v1:9.8,u0:-5.5,u1:13.5,h:5.5,up:.11,th:.6,narrow:-.12,top:'#4a555d',edge:'#e9eef1'});machine(k,{post:'single',body:'#39434b'});for(const u of [1,9])k.rod([-5.8,11.5,-4],[4.5,f(4.5,u)+.6,u],.06,'#c9d0d5');legs(k,f,[[8.6,-4.6],[-5.4,11.6]],{r:.2})}}],
  Gletscherbahn:[{ // block of ice
    sign:['#0f5d7a','#e9fbff'],annex:[{v0:-13.5,v1:-5.6,u0:-8,u1:8,h:6,walls:'glass',c:'#d7ecf4',c2:'#7fb4c9',win:'none',roof:'flat',rc:'#d7ecf4'}],

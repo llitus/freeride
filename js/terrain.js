@@ -273,14 +273,14 @@ LIFTS.push({name:'Kesselbahn',a:[-858,855],b:[-1020,-429]},{name:'Ostbahn',a:[10
 LIFTS.push({name:'Bogenbahn',kind:'cabin',a:[54,-1146],b:[-12,-1622],was:[99,-1110,-12,-1622]});
 // Lifts of the new areas. Each valley station collects the runs of its area. Since 1.8.26 every top station stands above the runs
 // it serves, so nobody has to climb to a start: before moving one, check it with the test "every lift leads down to its runs".
-LIFTS.push({name:'Gamskarbahn',kind:'cabin',ext:1,a:[-1735,880],b:[-2402,-402],was:[-1735,880,-2325,-375]},{name:'Gletscherbahn',kind:'cabin',ext:1,a:[-800,-1310],b:[-1420,-2458],was:[-800,-1310,-1310,-2415]},{name:'Bachlift',ext:1,a:[-735,-1235],b:[-1022,-480],was:[-735,-1235,-665,-985]},{name:'Hochkogelbahn',key:'kogelA',to:'Ostwand',kind:'cabin',ext:1,a:[1812,363],b:[2518,-1080],was:[1805,345,2405,-1045]},{name:'Hochkogelbahn',key:'kogelB',to:'Ostgrat',twin:1,thru:1,kind:'cabin',ext:1,a:[1795.3,366],b:[1069,-408],was:[1776,362,1090,-385]},{name:'Kogellift',ext:1,a:[1865,410],b:[2585,160]},{name:'Sonnleitenbahn',ext:1,a:[1470,1365],b:[2190,1965]},{name:'Skicross-Lift',kind:'tow',ext:1,a:[-790,1292],b:[-742,892]});
+LIFTS.push({name:'Gamskarbahn',kind:'cabin',ext:1,a:[-1735,880],b:[-2350,-376],was:[-1735,880,-2325,-375]},{name:'Gletscherbahn',kind:'cabin',ext:1,a:[-800,-1310],b:[-1420,-2458],was:[-800,-1310,-1310,-2415]},{name:'Bachlift',ext:1,a:[-735,-1235],b:[-1022,-480],was:[-735,-1235,-665,-985]},{name:'Hochkogelbahn',key:'kogelA',to:'Ostwand',kind:'cabin',ext:1,a:[1812,363],b:[2518,-1080],was:[1805,345,2405,-1045]},{name:'Hochkogelbahn',key:'kogelB',to:'Ostgrat',twin:1,thru:1,kind:'cabin',ext:1,a:[1795.3,366],b:[1069,-408],was:[1776,362,1090,-385]},{name:'Kogellift',ext:1,a:[1865,410],b:[2585,160]},{name:'Sonnleitenbahn',ext:1,a:[1470,1365],b:[2190,1965]},{name:'Skicross-Lift',kind:'tow',ext:1,a:[-790,1292],b:[-742,892]});
 // Lift 54 since 1.8.33: the Nordbügel became a chairlift with three stations. Up the old line to the old top, now the
 // middle station, and on down to the top station in the saddle between Polarstern and Adlerschanze. Like the Hochkogelbahn
 // both lines start in the shared station and chairs ride on through it (thru); the twin runs from there to the valley,
 // so its "top" is the valley station.
 LIFTS.push({name:'Nordbahn',key:'nordB',to:'Valley station',twin:1,thru:1,ext:1,ends:['middle station','valley station'],a:[39.3,-311.1],b:[150,-870],was:[150,-870,45,-305]});
 // Riders get on and off at the right-hand side of the line; at these lifts at the left, where their runs meet the stations.
-for(const l of LIFTS)if(['Summit Express','Peak Three Lift','Westgondel','Kesselbahn','Nordgratbahn','Park Express','Steinbockbahn','Hochkogelbahn','Nordbahn','Kogellift','Sonnleitenbahn','Skicross-Lift'].includes(l.name))l.left=1;
+for(const l of LIFTS)if(['Summit Express','Peak Three Lift','Westgondel','Kesselbahn','Nordgratbahn','Park Express','Steinbockbahn','Hochkogelbahn','Nordbahn','Kogellift','Sonnleitenbahn','Skicross-Lift','Gamskarbahn'].includes(l.name))l.left=1;
 Object.assign(PISTES.find(p=>p.name==='Gletscherpipe'),{grade:[.22,.58],bank:46});
 // Runs whose first metres lead through a lift station start behind it: metres along the run (default 9).
 for(const [n,s] of [['Kogelwald',30],['Ostgrat',50],['Kogeltal',52]])PISTES.find(p=>p.name===n).from=s;
@@ -314,7 +314,12 @@ const HEADS={
  Schattengrat:{pts:[[-602,-318],[-607,-302],[-606,-285],[-597,-272],[-582,-278],[-566,-292],[-546,-306],[-522,-322],[-498,-338],[-478,-352]],y0:523,own:1,cap:.6,from:165,like:['Lärchenweg',176]},
  Lärchenweg:{pts:[[-602,-318],[-607,-302],[-606,-285],[-597,-272],[-582,-278],[-566,-292],[-546,-306],[-522,-322],[-500,-334],[-480,-332],[-466,-315],[-460,-292]],y0:523,join:40,own:1,cap:.5,from:165},
  Abendrot:{pts:[[-605,-328],[-631,-331],[-656,-318],[-683,-305],[-716,-289],[-750,-275],[-785,-260],[-815,-243],[-845,-221],[-868,-192]],hw:8,y0:523,join:120,own:1,cap:.5,from:120},
- Wolfszahn:{pts:[[-601,-332],[-602,-343],[-593,-351],[-577,-351],[-563,-349],[-549,-353],[-536,-363],[-523,-383],[-508,-406],[-499,-430],[-503,-458],[-513,-485]],hw:6,y0:523,join:80,own:1,cap:.8,from:40}};
+ Wolfszahn:{pts:[[-601,-332],[-602,-343],[-593,-351],[-577,-351],[-563,-349],[-549,-353],[-536,-363],[-523,-383],[-508,-406],[-499,-430],[-503,-458],[-513,-485]],hw:6,y0:523,join:80,own:1,cap:.8,from:40},
+ // Gamskarbahn (1.8.36): the top station moved down onto a shelf in the lowered nose (lowerNose in world.js); Gamsrinne leaves
+ // it to the south, Westtal and Hochtalweg go round its north end together.
+ Gamsrinne:{pts:[[-2360,-370],[-2368,-350],[-2376,-328],[-2380,-308]],hw:9,y0:764,join:30,own:1,cap:.6},
+ Westtal:{pts:[[-2364,-368],[-2369,-381],[-2366,-394],[-2355,-402],[-2340,-404],[-2322,-396],[-2302,-386],[-2282,-380]],hw:9,y0:764,join:40,own:1,cap:.65,from:60,like:['Hochtalweg',45]},
+ Hochtalweg:{pts:[[-2364,-368],[-2369,-381],[-2366,-394],[-2355,-402],[-2340,-407],[-2326,-418],[-2312,-435]],hw:9,y0:764,join:40,own:1,cap:.26,from:62}};
 // A longer run is a new race: its best times start again under a new key.
 for(const n in HEADS){const p=PISTES.find(p=>p.name===n),h=HEADS[n];p.head=h.pts;if(h.keep)p.keep=1;else p.key+='h';if(h.hw)p.hw=h.hw;if(h.y0)p.y0=h.y0;if(h.from)p.from=h.from;if(h.join)p.join=h.join;if(h.own)p.own=1;if(h.cap)p.cap=h.cap;if(h.like)p.like=h.like}
 const startS=p=>(p.from||9)-(p.keep?0:p.h0||0);

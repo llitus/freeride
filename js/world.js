@@ -174,6 +174,7 @@ function genPistes(){
    for(let j=0;j<=N;j++){const vx=j*NV+i,vz=i*NV+j;
     HG[vx]+=w*((HG[vx-1]*dr+HG[vx+1]*dl)/(dl+dr)-HG[vx]);HG[vz]+=w*((HG[vz-NV]*dr+HG[vz+NV]*dl)/(dl+dr)-HG[vz])}}}
  mendGround();
+ lowerNose();
  Stations.terraces();
  for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++){const v=iz*NV+ix,xa=Math.max(0,ix-1),xb=Math.min(N,ix+1),za=Math.max(0,iz-1),zb=Math.min(N,iz+1);
   TGX[v]=(HG[iz*NV+xb]-HG[iz*NV+xa])/(axis[xb]-axis[xa]);TGZ[v]=(HG[zb*NV+ix]-HG[za*NV+ix])/(axis[zb]-axis[za])}}
@@ -185,6 +186,16 @@ let EDGE_OLD=null,EDGE0=null,HGO=null,TGXO=null,TGZO=null;
 const GEDGE=new Float32Array(NN).fill(1e9);
 // Inside the old box, new runs may only shape the empty outer band far away from every old run.
 function extCarve(v){const x=axis[v%NV],z=axis[(v/NV)|0],R=Math.max(Math.abs(x),Math.abs(z));return Math.max(sstep(OW+15,OW+120,R),EDGE0?sstep(1250,1330,R)*sstep(90,170,EDGE0[v]):0)}
+// The nose of the ridge at the top of the Gamskarbahn (since 1.8.36): it used to stand 45 m above the starts of its three runs.
+// From the shelf of the station the ground now rises evenly (.6) until it meets the ridge; the runs keep their surface.
+function lowerNose(){
+ const A=[-2354,-402],B=[-2366,-350],y0=764,ex=B[0]-A[0],ez=B[1]-A[1],l2=ex*ex+ez*ez;
+ for(let j=Math.floor(gxOf(-560));j<=gxOf(-290);j++)for(let i=Math.floor(gxOf(-2520));i<=gxOf(-2230);i++){
+  const v=j*NV+i,x=axis[i],z=axis[j],t=clamp(((x-A[0])*ex+(z-A[1])*ez)/l2,0,1),d=Math.hypot(x-A[0]-ex*t,z-A[1]-ez*t);
+  // Broad waves and a rest of the old shape keep the slope from looking like a cut plane; near the shelf it stays even.
+  const wild=sstep(18,55,d),over=HG[v]-(y0+.58*Math.max(0,d-16)+wild*(16*fbm(x*.013+2,z*.013-4,3)+3*noise(x*.06,z*.06))),w=(1-sstep(85,140,d))*(1-sstep(-385,-312,z+.25*(x+2400)));
+  if(over>0&&w>0)HG[v]-=w*(1-.16*wild)*over*over/(over+4)}
+}
 // Smooth joints (1.8.20). Older map versions left steps where a ridge begins, straight diagonals towards the corners
 // and needle-sharp rock. Creases are found by their curvature and eased out over a width that fits their size.
 // PREH keeps the ground from before: woods and rocks draw their places from it, so they stay where they were.
