@@ -12,6 +12,8 @@ const OFFLINE=window.FREERIDE_DEMO===true;
 const PERSONAL=['fs3d_best','alpine_records','adlerPB','fs3d_lbkey','fs3d_kitname','fs3d_kit','alpinGear7','fs3d_unsent'];
 let profileId='';
 const MAPID=typeof MAP_ID==='string'?MAP_ID:'',MAPKEYS=['fs3d_best','alpine_records','adlerPB'],mk=k=>(OFFLINE?'demo:':'')+k+(MAPKEYS.includes(k)?MAPID:'')+(profileId&&PERSONAL.includes(k)?':'+profileId:'');
+// The Zirbental (second map, since 1.8.46) is loaded instead of the Rißer-Tal: js/zirbental.js. Which map it is decides the small script in index.html.
+const ZT=MAPID==='-zt1';
 const store={get(k,d){try{const v=localStorage.getItem(mk(k));return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(mk(k),JSON.stringify(v))}catch(e){}}};
 // Assign pre-1.8 device-wide records once, to the last player on that device.
 function selectProfile(name){

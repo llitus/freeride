@@ -313,7 +313,7 @@ function checkLifts(){
  return false
 }
 function checkGates(){const x=P.p.x,z=P.p.z;if(noTimes()){P.prevX=x;P.prevZ=z;return}for(const g of GATES){const a0=(P.prevX-g.x)*g.dx+(P.prevZ-g.z)*g.dz,a1=(x-g.x)*g.dx+(z-g.z)*g.dz,lat=Math.abs(-(x-g.x)*g.dz+(z-g.z)*g.dx);
- if(g.p.k!==3&&a0<0&&a1>=0&&lat<g.w){if(g.k===0){P.run={p:g.p,t:0};$('timer').style.display='block';$('tName').textContent=g.p.name;const b=BEST[g.p.key];$('tBest').textContent=b?'Best '+fmtT(b):'No best time yet';sfx.chime(1)}
+ if(!g.p.park&&a0<0&&a1>=0&&lat<g.w){if(g.k===0){P.run={p:g.p,t:0};$('timer').style.display='block';$('tName').textContent=g.p.name;const b=BEST[g.p.key];$('tBest').textContent=b?'Best '+fmtT(b):'No best time yet';sfx.chime(1)}
   else if(P.run&&P.run.p===g.p){const t=P.run.t,b=BEST[g.p.key],nb=!b||t<b;if(nb){BEST[g.p.key]=t;store.set('fs3d_best',BEST);lbPublish(g.p.key+'_4',t)}say(fmtT(t),nb?'Best time on '+g.p.name+'!':g.p.name+' · best '+fmtT(b));sfx.chime(4);P.run=null;setTimeout(()=>{if(!P.run&&!race)$('timer').style.display='none'},2600)}}}
  P.prevX=x;P.prevZ=z}
 const BEST=scoresFor('fs3d_best');
@@ -349,7 +349,7 @@ function simulate(dt){
   if(P.mode==='ski'||P.mode==='air'){checkGrind();if(P.mode!=='grind'){collide();tunnelWalls(false);bridgeRails()}}else if(P.mode==='crash')tunnelWalls(true)}
  if(P.impact>1.6)AN.crV+=Math.min(3,P.impact*.07);P.impact=0;
  if(race)raceStep(dt);else{if(P.mode!=='lift')checkGates();if(P.run)P.run.t+=dt}if(P.comboT>0){P.comboT-=dt;if(P.comboT<=0)P.combo=0}
- if(hill.active)$('racebar').textContent='ADLERSCHANZE　 ·　 '+Math.max(0,Math.round(P.p.z-hill.z))+' m　 ·　 K 120　 ·　 Best '+hill.best+' m';
+ if(hill.active)$('racebar').textContent=(ZT?'FALKENSCHANZE':'ADLERSCHANZE')+'　 ·　 '+Math.max(0,Math.round(P.p.z-hill.z))+' m　 ·　 K 120　 ·　 Best '+hill.best+' m';
  P.poleT+=dt;if(P.pushPh<1)P.pushPh+=dt/.8;
  if(P.mode==='ski'){const sp=P.v.length();accTrack+=sp*dt;normalAt(P.p.x,P.p.z,tv3);fV.set(Math.sin(P.yaw),0,Math.cos(P.yaw));lV.crossVectors(tv3,fV).normalize();
   const pw=P.deep;if(!isFoot()&&sp>.6)trackStep('me',sp*dt,P.p.x,P.p.z,P.yaw,gear.board,P.skid,AN.brakeYaw,AN.phi,P.sink>.025,SK.ski,rig);

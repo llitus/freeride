@@ -8,8 +8,8 @@
 // Lines, widths, stations, trees and jumps keep their places (the old ground stays in PREH for them). Nothing here draws from rnd().
 const Relief=(()=>{
  // Steepest grade along a run over a few metres, by colour. A run that falls more than that on average gets an even slope instead.
- const CAP={gruen:.42,blau:.5,rot:.62,lila:.74,schwarz:.9,gelb:.74,pink:.6},LOW=.025;
- const capOf=p=>Math.max(CAP[p.diff],1.28*(p.G0[0]-p.G0[p.n])/(p.n*p.ds));
+ const CAP={gruen:.42,blau:.5,rot:.62,lila:.74,schwarz:.9,gelb:.74,pink:.6},LOW=ZT?.04:.025;
+ const capOf=p=>Math.max(p.steep||CAP[p.diff],1.28*(p.G0[0]-p.G0[p.n])/(p.n*p.ds));
  const widthAt=(p,i)=>p.hw&&p.hl?lerp(p.hw,p.w,sstep(p.hl-40,p.hl,i*p.ds)):p.w;
  // On the inside of a tight bend the even bed ends before the centre of the bend: the two arms of a hairpin differ in height,
  // the slope between them belongs to the mountain. p.IN: half width on either side, at most .8 of the largest circle that touches
@@ -21,7 +21,7 @@ const Relief=(()=>{
  // Level places: {x,z,r,y,dist(x,z) = metres outside it}. Lift stations keep their height y, mountain huts (free) take that of the slope.
  let pads=[];
  // The village and the valley floor below the runs were fine: there the ground stays as it was (1 = keep).
- const valley=(x,z)=>z<830||z>1650?0:sstep(830,905,z)*(1-sstep(1500,1650,z))*(1-sstep(920,1020,Math.abs(x)));
+ const valley=(x,z)=>ZT||z<830||z>1650?0:sstep(830,905,z)*(1-sstep(1500,1650,z))*(1-sstep(920,1020,Math.abs(x)));
  const info={};
  function runs(){
   for(const p of PISTES){if(!p.groom||p.natural){smoothArr(p.G,5);smoothArr(p.G,5)}p.G0=p.G.slice()}
@@ -76,7 +76,7 @@ const Relief=(()=>{
    for(let h=0;h<hits;h++){const v=HIT[h],d=Math.sqrt(D[v]),i=S[v],a=Math.min(p.n-1,i|0),f=i-a,q=IN[B[v]],w=Math.min(widthAt(p,i),lerp(q[a],q[a+1],f)),e=d-w;D[v]=1e9;if(e<RD[v])RD[v]=e;
     const c=1-sstep(-3,9,e);if(c<=0)continue;
     const wild=p.groom?0:.3*clamp(land[v]-lerp(L[a],L[a+1],f),-7,7);
-    SW[v]+=c;SG[v]+=c*(lerp(p.G[a],p.G[a+1],f)+bedShape(p,(i-(p.i0||0))*p.ds,v,d));WILD[v]+=c*wild;RUNS[v]++;CORE[v]=Math.max(CORE[v],1-sstep(.2,.55,d/w));if(p.k===13||p.k===19||p.skicross)KEEP[v]=1;if(c>CV[v])CV[v]=c}});
+    SW[v]+=c;SG[v]+=c*(lerp(p.G[a],p.G[a+1],f)+bedShape(p,(i-(p.i0||0))*p.ds,v,d));WILD[v]+=c*wild;RUNS[v]++;CORE[v]=Math.max(CORE[v],1-sstep(.2,.55,d/w));if(!ZT&&(p.k===13||p.k===19)||p.skicross)KEEP[v]=1;if(c>CV[v])CV[v]=c}});
   for(let v=0;v<NN;v++)if(SW[v]>0)SG[v]=(SG[v]+(RUNS[v]<2?WILD[v]:0))/SW[v];
   // Stations and huts hold the ground too.
   const level=p=>{const R=p.r+14,[x0,x1,z0,z1]=box(p.x-R,p.x+R,p.z-R,p.z+R);for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){
@@ -98,7 +98,7 @@ const Relief=(()=>{
   spread(RD);
   for(let v=0;v<NN;v++)HG[v]=lerp(land[v]+T_[v],SG[v],CV[v]);
   // No slope steeper than it could be: gentle beside the runs, bolder further away, real faces only high up in the rock.
-  const lim=new Float32Array(NN);for(let v=0;v<NN;v++)lim[v]=RD[v]>150&&land[v]>560?1.75:lerp(lerp(.82,1.12,sstep(6,55,RD[v])),1.75,sstep(60,150,RD[v])*sstep(380,560,land[v]));
+  const lim=new Float32Array(NN);for(let v=0;v<NN;v++)lim[v]=RD[v]>(ZT?70:150)&&land[v]>(ZT?430:560)?1.75:lerp(lerp(.82,1.12,sstep(6,55,RD[v])),1.75,sstep(60,150,RD[v])*sstep(380,560,land[v]));
   ease(lim,CV);
   // The shoulder of a run is round: a sharp edge that crosses the grid at an angle would show teeth. Pipe, park waves and Skicross keep their shape.
   const rim=[],soft=[]; // further out where the grid is coarse (phones)

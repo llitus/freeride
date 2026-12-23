@@ -41,6 +41,7 @@ const VBIG=[[-40,1006,17,6.5],[126,1001,14.5,8.5],[-112,987,8,6],[16,988,8,7]];
 function vilPlan(){
  if(VIL.plan)return VIL.plan;
  const roads=[],homes=[],road=(pts,w,lamp=0)=>roads.push({S:vilLine(pts),w,lamp});
+ if(ZT)for(const r of Zirbe.ROADS)road(...r);else{
  // Main street and the streets to the lifts and to the south.
  road([[-413,954],[-385,952],[-315,957],[-245,964],[-165,962],[-90,966],[-20,964],[40,968],[110,964],[180,961],[250,964],[320,958],[385,953],[445,956]],8,26);
  road([[-139,963],[-136,942],[-132,920],[-136,898],[-143,876],[-141,856]],5,30);
@@ -76,6 +77,7 @@ function vilPlan(){
  road([[146,1015],[161,1021],[179,1024],[197,1021],[215,1011],[232,1003],[246,996],[253,982],[250,964]],3,36);
  road([[111,1020],[107,1036],[110,1053],[105,1068],[93,1077],[76,1078],[61,1080],[49,1077]],3,34);
  road([[107,1065],[120,1073],[136,1073],[153,1066],[164,1051],[165,1036],[161,1021]],3);
+ }
  // Distance to the nearest street edge, for every street.
  const way=(x,z)=>{let e=Math.hypot(x-VIL.sq[0],z-VIL.sq[1])-19.5;for(const r of roads)for(let i=0;i<r.S.length;i+=2){const p=r.S[i],d=Math.hypot(x-p[0],z-p[1])-r.w/2;if(d<e)e=d}return e};
  for(const [ox,oz,w,d,h,big] of VHOMES){
@@ -222,7 +224,7 @@ function vilHotel(x,z,ry){
   for(let i=0;i<40;i++){const t=i/39;lit((t-.5)*(w-1),h0+3.3-.25*Math.abs(Math.sin(t*PI*6)),-d/2-1.85,.11,['#ffb642','#ff5a5a','#7ad1ff','#b6ff7a'][i%4])}
   for(const u of [-8,6])box(u,h0+13.6,2.4,1,3,1,'#8b857d'),box(u,h0+15.15,2.4,1.25,.1,1.25,'#50555a'),box(u,h0+15.3,2.4,1.16,.2,1.16,'#f5fbff')
  },8);
- const [lo,hi]=vilGround(x,z,w,d,ry),s=vilSign('HOTEL SUMMIT',9,1.6,'#13233a','#f5d58a'),hold=new T.Group();hold.add(s);
+ const [lo,hi]=vilGround(x,z,w,d,ry),s=vilSign(ZT?'HOTEL ZIRBE':'HOTEL SUMMIT',9,1.6,'#13233a','#f5d58a'),hold=new T.Group();hold.add(s);
  hold.position.set(x,lo,z);hold.rotation.y=ry;s.position.set(0,hi-lo+VPLINTH+5.2,-d/2-3.36);s.scale.setScalar(.72);s.rotation.y=PI;scene.add(hold);
  Houses.spots.push([...spin(x,z,ry,0,-d/2-3),7,1],[...spin(x,z,ry,-8,-d/2-2),5,.45],[...spin(x,z,ry,8,-d/2-2),5,.45]);return g}
 
@@ -357,7 +359,7 @@ function genVillage(){
  vilSurface();
  for(const deg of [-110,-70,70,110]){const a=deg*PI/180;lampList.push([cx+Math.cos(a)*19.5,cz+Math.sin(a)*19.5,Math.atan2(-Math.cos(a),-Math.sin(a))])}
  vilMarket(cx,cz);
- vilChurch(-46,1006,-PI/2);vilHotel(126,1001,0);vilShop(-112,987,0);
+ vilChurch(-46,1006,-PI/2);vilHotel(126,1001,0);vilShop(-112,ZT?1004:987,0);
  for(const h of homes)chalet(h.x,h.z,h.w,h.d,h.h,h.rot,h.big);
  // Lamps last: only where no other street, house or tree is in the way.
  vilLamps(lampList.filter(([x,z])=>roadInfo(x,z).e>.35&&!solidNear(x,z,.7)))}

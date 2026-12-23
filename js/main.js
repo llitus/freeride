@@ -102,7 +102,7 @@ function frame(now){requestAnimationFrame(frame);
   if((toastT-=dt)<=0)$('toast').style.opacity=0;
   for(const k in KP)delete KP[k];for(const k in KR)delete KR[k];return
  }
- if(dt>0){updateChairs(LiftClock.frame(dt));liftLights(time,dt);Apres.smoke();updateParticles(dt);updateWeather(dt);updateSnowfall(dt);Firs.wind(dt);trkFrame(dt)}
+ if(dt>0){updateChairs(LiftClock.frame(dt));liftLights(time,dt);Apres.smoke();if(ZT)Zirbe.live(dt);updateParticles(dt);updateWeather(dt);updateSnowfall(dt);Firs.wind(dt);trkFrame(dt)}
  placeRig(Math.max(dt,1e-4));poseSkier(Math.max(dt,1e-4));rig.visible=camMode!==3||!!spec;showEquipment();
 {const fp=camMode===3&&started&&!spec;SK.head.children.forEach(c=>{if(c.isMesh)c.visible=!fp&&kitOn(c)})}
  rig.updateMatrixWorld(true);Powder.pitFrame();if(picker){updateWeather(still);updateSnowfall(still)}updateCam(picker?Math.max(still,1e-4):Math.max(dt,1e-4));Lodge.sway();
@@ -112,6 +112,7 @@ function frame(now){requestAnimationFrame(frame);
 
 /*TEST*/const tick=()=>new Promise(r=>setTimeout(r,20)),setLoad=(f,m)=>{$('lbar').style.width=f*100+'%';$('lmsg').textContent=m};
 (async()=>{
+ if(ZT)await Zirbe.build();else{
  setLoad(.06,'Raising mountains');await tick();genBase();
  setLoad(.32,'Grooming runs');await tick();prepLifts();genPistes();markNaturalRuns();
  setLoad(.48,'Spreading snow');await tick();genTerrainMesh();genRing();
@@ -120,7 +121,8 @@ function frame(now){requestAnimationFrame(frame);
  setLoad(.74,'Planting forests');await tick();RS=1562121003;genTrees();
  setLoad(.86,'Building lifts and village');await tick();RS=240103754;genLifts();buildArrows();genPisteDressing();Tunnels.glacier();bendSigns();Tunnels.rock();haengebruecke();layTowRuts();
  chalet(...HUTS[0]);chalet(...HUTS[1]);genVillage();Powder.drawFirst(rig);Lodge.outside();Houses.buildPools();growWoods();
+ }
  // Built objects belong to this page session only. Ignore legacy saved builds.
  setLoad(.95,'Drawing the trail map');await tick();RS=977741435;genMap();setKit(OUTFITS.indexOf(OUT));applyTOD();Look.apply();
  sel=Math.floor(Math.random()*PISTES.length);go();captureNeutral();
- readyToPlay=true;setLoad(1,'Ready');if(!gpuLost)$('load').style.display='none';askName();requestAnimationFrame(frame)})();
+ readyToPlay=true;setLoad(1,'Ready');if(!gpuLost)$('load').style.display='none';askName();mapHop();requestAnimationFrame(frame)})();

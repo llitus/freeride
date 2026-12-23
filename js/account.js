@@ -47,19 +47,23 @@ async function acctKey(name,pw){
  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('freeride-acct:'+name.toLowerCase()),iterations:100000},base,256);
  return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,'0')).join('')
 }
+// The account keeps the times of both maps together. Runs of the Zirbental have keys that start with z-, and its longest jump travels as
+// the record z-hill_2 (the server keeps the higher value of everything that ends in _2). Each map only takes what is its own (since 1.8.46).
+const acctHill=(records,m)=>ZT?{records:m?{...records,'z-hill_2':m}:records,adler:0}:{records,adler:m||0};
+const acctMine=k=>k.startsWith('z-')===ZT&&k!=='z-hill_2';
 // Everything that makes up a rider's progress, read from the running game.
 function acctCollect(){
  return {steez,gear:safeGear(gear),kit:OUT.name,
-  best:{...BEST},records:{...records},adler:hill.best||0,lbkey:store.get('fs3d_lbkey',''),lang:LANG}
+  best:{...BEST},...acctHill({...records},hill.best),lbkey:store.get('fs3d_lbkey',''),lang:LANG}
 }
 // Server data merged into the running game: higher Steez and better times win, looks come from the account.
 function acctApply(d){
  if(!d)return;
  if(d.steez>steez){steez=d.steez;store.set(steezKey(),steez)}
  setSpent(Math.max(acctSpent,d.spent||0));
- for(const [k,v] of Object.entries(d.best||{}))if(!(k in BEST)||v<BEST[k])BEST[k]=v;store.set('fs3d_best',BEST);
- for(const [k,v] of Object.entries(d.records||{})){const hi=/_2$/.test(k);if(!(k in records)||(hi?v>records[k]:v<records[k]))records[k]=v}store.set('alpine_records',records);
- if(d.adler>(hill.best||0)){hill.best=d.adler;store.set('adlerPB',d.adler)}
+ for(const [k,v] of Object.entries(d.best||{}))if(acctMine(k)&&(!(k in BEST)||v<BEST[k]))BEST[k]=v;store.set('fs3d_best',BEST);
+ for(const [k,v] of Object.entries(d.records||{})){const hi=/_2$/.test(k);if(acctMine(k)&&(!(k in records)||(hi?v>records[k]:v<records[k])))records[k]=v}store.set('alpine_records',records);
+ {const m=ZT?d.records?.['z-hill_2']:d.adler;if(m>(hill.best||0)){hill.best=m;store.set('adlerPB',m)}}
  if(d.lbkey&&d.lbkey!==store.get('fs3d_lbkey','')){store.set('fs3d_lbkey',d.lbkey);lbMe=null}
  if(d.lang&&d.lang!==LANG)setLang(d.lang,true);
  // Without an outfit from the account the saved one counts: it may have been locked until the Steez arrived a moment ago.
@@ -158,7 +162,7 @@ function acctCollectFor(name){
   selectProfile(name);riderName=name;
   return {steez:Number(store.get(steezKey(),0))||0,spent:Number(store.get(spentKey(),0))||0,
    kit:store.get('fs3d_kitname','Ember'),gear:store.get('alpinGear7',{}),lang:LANG,
-   best:store.get('fs3d_best',{}),records:store.get('alpine_records',{}),adler:store.get('adlerPB',0),lbkey:store.get('fs3d_lbkey','')}
+   best:store.get('fs3d_best',{}),...acctHill(store.get('alpine_records',{}),store.get('adlerPB',0)),lbkey:store.get('fs3d_lbkey','')}
  }finally{riderName=was;profileId=previous}
 }
 // Poll idle devices too. Send only settings that were edited on this device.

@@ -76,10 +76,13 @@ const Firs=(()=>{
   t.generateMipmaps=true;t.anisotropy=MOBILE?2:8;t.needsUpdate=true;return t
  }
  // ---------- Two trees: 0 broad fir, 1 tall slender spruce ----------
- const SHAPE=[{H:6.9,R:1.95,n:MOBILE?8:10,y0:.6,pw:.82,seed:71},{H:8.1,R:1.72,n:MOBILE?9:12,y0:.75,pw:.95,seed:113}];
+ // In the Zirbental the wide tree is a Swiss stone pine: bare trunk below, round crown, branches that hardly hang.
+ const SHAPE=[ZT?{H:6.3,R:2.05,n:MOBILE?8:10,y0:1.25,pw:.5,seed:71,sag:.5}:{H:6.9,R:1.95,n:MOBILE?8:10,y0:.6,pw:.82,seed:71},{H:8.1,R:1.72,n:MOBILE?9:12,y0:.75,pw:.95,seed:113}];
+ // Dwarf mountain pine (Zirbental): only rising branches, no trunk.
+ if(ZT)SHAPE.push({H:1.55,R:1.55,n:MOBILE?3:4,y0:.02,pw:.42,seed:29,sag:-.62,low:1});
  const WHITE=[.981,.5];
  function geo(kind){
-  const {H,R,n,y0,pw,seed}=SHAPE[kind],P0=[],N0=[],U0=[],C0=[];
+  const {H,R,n,y0,pw,seed,sag=1,low}=SHAPE[kind],P0=[],N0=[],U0=[],C0=[];
   const tri=(a,b,c)=>{for(const v of [a,b,c]){P0.push(...v.p);N0.push(...v.n);U0.push(...v.u);C0.push(v.c[0],v.c[1],v.c[2])}};
   const V=(p,n,u,c)=>({p,n,u,c:typeof c==='number'?[c,c,c]:c});
   const rgb=h=>{const q=lin(h);return [q.r,q.g,q.b]};
@@ -88,14 +91,14 @@ const Firs=(()=>{
    const at=(a,y,r,c)=>{const l=Math.hypot(1,up);return V([Math.sin(a)*r,y,Math.cos(a)*r],[Math.sin(a)/l,up/l,Math.cos(a)/l],WHITE,c)};
    const a=at(q[0],y1,r1,c1),b=at(q[1],y1,r1,c1),c=at(q[0],y2,r2,c2),d=at(q[1],y2,r2,c2);tri(a,b,d);tri(a,d,c)}};
   withSeed(seed,()=>{
-   turn(-.3,.2,H*.55,.1,6,rgb('#3b2b21'),rgb('#2b2019'),0);
-   turn(y0+.1,R*.3,H*.93,.02,6,rgb('#0a2018'),rgb('#0c261c'),.4);
+   if(!low)turn(-.3,.2,H*.55,.1,6,rgb('#3b2b21'),rgb('#2b2019'),0);
+   if(!low)turn(y0+.1,R*.3,H*.93,.02,6,rgb('#0a2018'),rgb('#0c261c'),.4);
    // A little snow cone where the trunk meets the ground.
    turn(.02,1.05,.42,.2,8,rgb('#e9f2fb'),rgb('#f7fbff'),1.4);
    for(let i=0;i<n;i++){
     const t=i/(n-1),y=y0+(H-.72-y0)*Math.pow(t,.92),reach=(R*Math.pow(1-t,pw)+.25),count=t<.45?7:t<.8?6:5,two=t<.55;
     for(let j=0;j<count;j++){
-     const a=i*2.4+(j+(rnd()-.5)*.55)/count*TAU,r=reach*(.84+rnd()*.3),fall=.58+.14*t+rnd()*.2,w=r*(.43+.05*rnd())+.07,u0=rnd()<.3?.4902:.0117;
+     const a=i*2.4+(j+(rnd()-.5)*.55)/count*TAU,r=reach*(.84+rnd()*.3),fall=(.58+.14*t+rnd()*.2)*sag,w=r*(.43+.05*rnd())+.07,u0=rnd()<.3?.4902:.0117;
      const sa=Math.sin(a),ca=Math.cos(a),yy=y+(rnd()-.5)*(H/n)*.75;
      // d: along the branch, s: across. The spine stays high, both sides hang a little.
      const at=(d,s)=>{const dd=d*r,h=yy+.1-fall*dd-(two?.1*d*d*r:0)-Math.abs(s)*w*.3,c=.5+.5*Math.min(1,d*1.25);
@@ -106,7 +109,7 @@ const Firs=(()=>{
     }
    }
    // The leader at the very top, seen from all sides.
-   for(let i=0;i<4;i++){const a=i*PI/2+.4,ca=Math.cos(a),sa=Math.sin(a),at=(s,v)=>V([ca*s*(.2-.15*v)+sa*.02,H-.95+v*1.0,-sa*s*(.2-.15*v)+ca*.02],[sa*.5,.86,ca*.5],[.0117+(s*.5+.5)*.4551,.004+v*.992],.95);
+   for(let i=0;i<(low?0:4);i++){const a=i*PI/2+.4,ca=Math.cos(a),sa=Math.sin(a),at=(s,v)=>V([ca*s*(.2-.15*v)+sa*.02,H-.95+v*1.0,-sa*s*(.2-.15*v)+ca*.02],[sa*.5,.86,ca*.5],[.0117+(s*.5+.5)*.4551,.004+v*.992],.95);
     const A=at(-1,0),B=at(1,0),C=at(-1,1),D=at(1,1);tri(A,B,D);tri(A,D,C)}
   });
   // Every triangle must face the way its normals point, because undersides are painted dark green.
@@ -154,14 +157,14 @@ const Firs=(()=>{
   const tex=paintBranches(),near=[geo(0),geo(1)],mat=dress(soft({map:tex,vertexColors:true,alphaTest:.42,side:T.DoubleSide}),'near');
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:tex,alphaTest:.42,side:T.DoubleSide});
   depth.customProgramCacheKey=()=>'fir-depth';depth.onBeforeCompile=s=>sway(s,false);
-  return set={near,mat,depth,far:near.map((g,k)=>photo(g,tex,k))}
+  return set={near,mat,depth,bush:ZT?geo(2):null,far:near.map((g,k)=>photo(g,tex,k))}
  }
- // Tiles of 250 m: close tiles show the full trees, distant tiles the pictures in the same place.
+ // Tiles of 250 m (125 m in the dense woods of the Zirbental): close tiles show the full trees, distant tiles the pictures in the same place.
  // list[k]: {m: matrix, c: brightness} of every tree of kind k.
  const GRID=new Map(),GC=8,cell=(x,z)=>(Math.floor(x/GC)+2048)*4096+Math.floor(z/GC)+2048;
  function plant(list){
   for(const all of list)for(const t of all){const e=t.m.elements,o={x:e[12],y:e[13],z:e[14],s:Math.hypot(e[0],e[1],e[2]),at:-9},k=cell(o.x,o.z);if(!GRID.has(k))GRID.set(k,[]);GRID.get(k).push(o)}
-  const S=make(),TS=250,tint=new T.Color();
+  const S=make(),TS=ZT?125:250,tint=new T.Color();
   list.forEach((all,k)=>{
    const tiles=new Map();
    for(const t of all){const e=t.m.elements,i=Math.floor((e[12]+WORLD)/TS),j=Math.floor((e[14]+WORLD)/TS),key=i+','+j;if(!tiles.has(key))tiles.set(key,{i,j,a:[]});tiles.get(key).a.push(t)}

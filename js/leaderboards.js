@@ -105,7 +105,7 @@ function lbGroups(){
 }
 const lbBoards=()=>lbGroups().flatMap(g=>g.items);
 const lbKey=it=>typeof it==='number'?PISTES[it].key+'_'+lbView.m:it;
-const lbName=it=>it==='steez'?'Steez':it==='adler'?'Adlerschanze':PISTES[it].name;
+const lbName=it=>it==='steez'?'Steez':it==='adler'?ZT?'Falkenschanze':'Adlerschanze':PISTES[it].name;
 function lbMine(b){
  if(b==='steez')return steez||null;if(b==='adler')return hill.best||null;
  const p=lbPiste(b);if(!p)return null;if(/_4$/.test(b))return BEST[p.key]||null;return records[b]??null

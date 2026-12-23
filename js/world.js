@@ -44,7 +44,7 @@ function evenGrade(pi,lo,hi){
 }
 // What a run adds to its even bed: the walls of the pipe, the berms of the Skicross, gentle waves on the Skyline Park.
 // u: metres along the stored line, d: metres from it.
-function bedShape(pi,u,v,d){return pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):pi.skicross?sxBank(pi,u,v):pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0}
+function bedShape(pi,u,v,d){return ZT?0:pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):pi.skicross?sxBank(pi,u,v):pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0}
 const SNOWBANK=new Uint8Array(NN);
 // Bank width per side of a run: the deeper the run cuts into the slope, the wider and softer its bank.
 // The new top part of a run: a smooth line from the lift down into the old start, its height from the ground below,
@@ -106,7 +106,7 @@ function genPistes(){
   const c=new T.CatmullRomCurve3(contourRoute(pi,k),false,'centripetal');if(pi.high)c.arcLengthDivisions=1400;const L=c.getLength(),n=Math.max(8,Math.round(L/3)),sp=c.getSpacedPoints(n);
   Object.assign(pi,{k,L,n,ds:L/n,X:new Float32Array(n+1),Z:new Float32Array(n+1),DX:new Float32Array(n+1),DZ:new Float32Array(n+1),G:new Float32Array(n+1)});
   for(let i=0;i<=n;i++){pi.X[i]=sp[i].x;pi.Z[i]=sp[i].z}
-  keepApart(pi);
+  if(!ZT)keepApart(pi);
   for(let i=0;i<=n;i++){const a=Math.max(0,i-1),b=Math.min(n,i+1),dx=pi.X[b]-pi.X[a],dz=pi.Z[b]-pi.Z[a],l=Math.hypot(dx,dz)||1;pi.DX[i]=dx/l;pi.DZ[i]=dz/l;pi.G[i]=bil(HB,pi.X[i],pi.Z[i])}
   // Natural runs keep their slope: they hold the neighbours' banks off with a bank of untouched ground.
   if(pi.natural){tmpD.fill(1e9);scan(pi,pi.w+31,1);for(let v=0;v<NN;v++){const d=tmpD[v];if(d<1e8){const t=(d-pi.w)/30;if(t<1)bankAdd(v,t,1-smoother(t),HB[v])}}return}
@@ -132,10 +132,10 @@ function genPistes(){
   // A new top part leaves the lift platforms alone, so the stations keep their height, and it outweighs the flat start
   // area of the old run it covers (K), so its even slope holds there; with own (since 1.8.33) it outweighs every run it passes.
   const onPad=v=>uMax<Infinity&&Stations.near(axis[v%NV],axis[(v/NV)|0],6),wAt=u=>pi.hw&&pi.hl?lerp(pi.hw,pi.w,sstep(pi.hl-40,pi.hl,u)):pi.w;
-  tmpD.fill(1e9);const bw=pi.bank||23,soft=pi.groom&&pi.k!==13&&pi.k!==19&&!pi.bank;scan(pi,pi.w+bw+1,1);
+  tmpD.fill(1e9);const bw=pi.bank||23,soft=pi.groom&&(ZT||pi.k!==13&&pi.k!==19)&&!pi.bank;scan(pi,pi.w+bw+1,1);
   for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const u=tmpS[v];if(u>uMax||onPad(v))continue;const pw=wAt(u);
    {const ed=d-pw;if(bw>23&&d<pw+bw)SNOWBANK[v]=1;
-    if(ed<3&&ed<EDGE[v])ZONE[v]=k;if(ed<EDGE[v])EDGE[v]=ed;if(pi.groom&&pi.k!==19&&ed<GEDGE[v])GEDGE[v]=ed;
+    if(ed<3&&ed<EDGE[v])ZONE[v]=k;if(ed<EDGE[v])EDGE[v]=ed;if(pi.groom&&(ZT||pi.k!==19)&&ed<GEDGE[v])GEDGE[v]=ed;
     if(pi.groom){const w=(1-sstep(pw,pw+bw,d))*(pi.ext&&!pi.full?extCarve(v):1),g=pisteG(pi,u-(pi.h0||0))+bedShape(pi,u,v,d);const K=uMax<Infinity?1+(pi.own?39*(1-sstep(pw*.6,pw+(pi.hw?9:3),d)):4)*(1-sstep(pi.hl,pi.hl+10,u)):1;SUMW[v]+=w*K;SUMWG[v]+=w*K*g;if(w>MAXW[v])MAXW[v]=w;
      if(!soft)bankAdd(v,(d-pi.w)/bw,w,g);
      // Groomed snow ends in a soft, slightly ragged line instead of following the grid.
@@ -171,16 +171,16 @@ function genPistes(){
    HG[v]+=1.45*(avg+(BK[v]-avg)*anchor[v]-HG[v])
   }
  }
- easeSeams();
+ if(!ZT)easeSeams();
  // Since 1.8.40 all of this is only the old ground: woods, rocks and side kickers draw their places from it (PREH, G0).
  // The ground of the game is shaped anew from the untouched mountain, for all runs, stations and huts together (relief.js).
  PREH=HG.slice();Stations.levels();
  for(const p of PISTES)if(!p.groom||p.natural)for(let i=0;i<=p.n;i++)p.G[i]=bil(HB,p.X[i],p.Z[i]);
  for(let v=0;v<NN;v++)HG[v]=lerp(HB[v],PREH[v],Relief.valley(axis[v%NV],axis[(v/NV)|0]));
- easeSeams();mendGround();lowerNose();
+ if(!ZT){easeSeams();mendGround();lowerNose()}
  Relief.pads=[...Stations.pads(),...HUTS.map(([x,z,w,d])=>{const r=Math.hypot(w,d)/2+3;return {x,z,r,free:true,dist:(a,b)=>Math.max(0,Math.hypot(a-x,b-z)-r)}})];
  Relief.runs();Relief.ground(HG.slice());
- Stations.terraces();
+ Stations.terraces();if(ZT)Zirbe.carve();
  for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++){const v=iz*NV+ix,xa=Math.max(0,ix-1),xb=Math.min(N,ix+1),za=Math.max(0,iz-1),zb=Math.min(N,iz+1);
   TGX[v]=(HG[iz*NV+xb]-HG[iz*NV+xa])/(axis[xb]-axis[xa]);TGZ[v]=(HG[zb*NV+ix]-HG[za*NV+ix])/(axis[zb]-axis[za])}}
 
@@ -340,10 +340,10 @@ function genRing(){
  }
  g.setAttribute('color',new T.BufferAttribute(cc,3));g.setAttribute('aCord',new T.Float32BufferAttribute(cor,3));
  const m=new T.Mesh(g,snowMat(false));m.frustumCulled=false;scene.add(m);
- const tn=MOBILE?1500:4000,ftg=new T.ConeGeometry(4,16,6);ftg.translate(0,8,0);paintFlat(ftg,'#1f3a2c');
+ const tn=MOBILE?ZT?2200:1500:ZT?7500:4000,ftg=ZT?Zirbe.farTree():new T.ConeGeometry(4,16,6);if(!ZT){ftg.translate(0,8,0);paintFlat(ftg,'#1f3a2c')}
  // The old world drew its distant forest from the shared random stream; replay those draws so
  // every later placement (jumps, trees, rocks, chalets) lands exactly where it always did.
- {let c=0;for(let i=0;i<tn*8&&c<tn;i++){const a=rnd()*TAU,r=1000+rnd()*2600,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<OW+10&&Math.abs(z)<OW+10)continue;const h=baseH(x,z);if(h>330||fbm(x*.004,z*.004,2)<-.05)continue;
+ if(!ZT){let c=0;for(let i=0;i<tn*8&&c<tn;i++){const a=rnd()*TAU,r=1000+rnd()*2600,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<OW+10&&Math.abs(z)<OW+10)continue;const h=baseH(x,z);if(h>330||fbm(x*.004,z*.004,2)<-.05)continue;
   const e=.35,sl=Math.hypot(baseH(x+e*20,z)-baseH(x-e*20,z),baseH(x,z+e*20)-baseH(x,z-e*20))/(e*40);if(sl>.7)continue;rnd();rnd();c++}}
  const far=new T.InstancedMesh(ftg,new T.MeshStandardMaterial({vertexColors:true,roughness:.9}),tn);let c=0;
  withSeed(424242,()=>{for(let i=0;i<tn*8&&c<tn;i++){const a=rnd()*TAU,r=WORLD+60+rnd()*3200,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<WORLD+40&&Math.abs(z)<WORLD+40)continue;const h=rawH(x,z);if(h>480||fbm(x*.004,z*.004,2)<-.05)continue;
@@ -618,7 +618,7 @@ function growWoods(){
  const L=WOODS,base=[];WOODS=null;L.forEach((l,k)=>l.forEach(t=>base.push(t.m.elements[12],t.m.elements[14],k)));
  const MAXB=MOBILE?2200:16000,MAXY=MOBILE?1500:10000,q=new T.Quaternion(),n=base.length/3;let big=0,young=0;
  const free=(x,z,e,m)=>{if(Math.max(Math.abs(x),Math.abs(z))>WORLD-14)return false;const v=vIdx(x,z);
-  return !(EDGE[v]<e||HG[v]<1||Math.hypot(TGX[v],TGZ[v])>.85||featH(x,z)>.01||nearLift(x,z,9)||roadInfo(x,z).e<3||!snowHere(x,z)||solidNear(x,z,m))};
+  return !(EDGE[v]<e||HG[v]<1||Math.hypot(TGX[v],TGZ[v])>.85||featH(x,z)>.01||nearLift(x,z,9)||roadInfo(x,z).e<3||!snowHere(x,z)||solidNear(x,z,m)||ZT&&Zirbe.keepOff.some(o=>Math.hypot(o[0]-x,o[1]-z)<o[2]))};
  const put=(x,z,k,s,c,sink)=>L[k].push({m:new T.Matrix4().compose(new V3(x,hAt(x,z)-sink,z),q.setFromEuler(te.set((rnd()-.5)*.07,rnd()*TAU,(rnd()-.5)*.07)).clone(),new V3(s,s*(.85+rnd()*.35),s)),c});
  withSeed(40417,()=>{for(let round=0;round<9;round++)for(let i=0;i<n;i++){
   // Thick groves with open snow between them instead of an even scatter.
@@ -713,13 +713,13 @@ function genTrees(){
  rocks.forEach((m,k)=>tileRocks(m,used[k],SEEDS[k]));EDGE_OLD=HGO=TGXO=TGZO=PREH=null}
 // Rock batches use tight world-space bounds in r128. Share the vertex and
 // instance buffers, swapping only the geometry when a tile moves out of range.
-const rockTiles=[];
+const rockTiles=[],ROCK_TILE=ZT?210:630,ROCK_NEAR=ZT?MOBILE?170:240:MOBILE?290:400;
 function tileRocks(src,count,seed){
  scene.remove(src);
  const groups=new Map(),farGeo=rockGeo(seed,MOBILE?0:1),farMat=new T.MeshLambertMaterial({vertexColors:true});
  for(let i=0;i<count;i++){
   const m=new T.Matrix4();src.getMatrixAt(i,m);
-  const a=m.elements,key=Math.floor(a[12]/630)+','+Math.floor(a[14]/630);
+  const a=m.elements,key=Math.floor(a[12]/ROCK_TILE)+','+Math.floor(a[14]/ROCK_TILE);
   if(!groups.has(key))groups.set(key,[]);
   groups.get(key).push(m)
  }
@@ -738,7 +738,7 @@ function tileRocks(src,count,seed){
 }
 function rockLOD(p){
  for(const t of rockTiles){
-  const far=t.bounds.distanceToPoint(p)>(MOBILE?290:400)+(t.distant?-36:36);
+  const far=t.bounds.distanceToPoint(p)>ROCK_NEAR+(t.distant?-36:36);
   if(far===t.distant)continue;
   t.distant=far;t.mesh.geometry=far?t.far:t.near;t.mesh.material=far?t.farMat:t.mat;
   t.mesh.castShadow=t.mesh.receiveShadow=!far&&!MOBILE

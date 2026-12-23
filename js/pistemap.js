@@ -36,6 +36,7 @@ function genMap(){
   const cum=[0],bb=[1e9,-1e9,1e9,-1e9];pts.forEach((q,k)=>{if(k)cum.push(cum[k-1]+Math.hypot(q[0]-pts[k-1][0],q[1]-pts[k-1][1]));bb[0]=Math.min(bb[0],q[0]);bb[1]=Math.max(bb[1],q[0]);bb[2]=Math.min(bb[2],q[1]);bb[3]=Math.max(bb[3],q[1])});
   X0=Math.min(X0,bb[0]);X1=Math.max(X1,bb[1]);Y0=Math.min(Y0,bb[2]);Y1=Math.max(Y1,bb[3]);return{pts,cum,bb}});
  LIFTDATA.forEach(L=>{for(const [a,b] of [mp(L.ax,L.az),mp(L.bx,L.bz)]){X0=Math.min(X0,a);X1=Math.max(X1,a);Y0=Math.min(Y0,b);Y1=Math.max(Y1,b)}});
+ if(ZT)Y1=Math.max(Y1,mp(0,1110)[1]); // village and lake belong on the plan
  const m=140/MS;MAPX.bb=[Math.max(0,X0-m),Math.min(MW,X1+m),Math.max(0,Y0-m),Math.min(MW,Y1+m)];
  PINS=[...PISTES.map(p=>{const a=pisteAt(p,10-(p.h0||0));return{n:p.name,col:diffCol(p),x:a.x,z:a.z,yaw:Math.atan2(a.dx,a.dz)}}),...LIFTDATA.map(L=>({n:L.name+(L.to?' → '+L.to:'')+' · '+liftType(L),col:L.kind==='tow'?'#207878':L.kind==='cabin'?'#bc3f14':'#c4142a',x:L.ax+L.dx*4-L.px*12,z:L.az+L.dz*4-L.pz*12,lift:1})),{n:'Village',col:'#7a4e2d',x:0,z:880,village:true},{n:'Après-Ski · Gipfelstube',col:'#be712d',x:16,z:974,yaw:0,lodge:true}];
  // List order: green → blue → red → purple → black, then ungroomed and parks, then lifts.
@@ -143,8 +144,8 @@ function renderMap(){
    const nr=[mx-hb,my-vb,mx+hb,my+vb];if(free(nr)){placed.push(nr);draw.push({t:'ln',x:mx,y:my,a,txt:L.name})}}}});
  // Places.
  const poi=(wx,wz,name,kind,min)=>{if(pxm<min)return;const txt=trS(name);const[a,b]=mp(wx,wz),x=X(a),y=Y(b);c.font='bold 12px Arial';const tw=c.measureText(txt).width,r=[x-9,y-9,x+14+tw,y+9];if(!free(r))return;placed.push(r);draw.push({t:'poi',x,y,txt,kind})};
- poi(16,988,'Gipfelstube','house',.04);poi(0,880,'Village','house',0);for(const B of BRIDGES)poi(B.P0[0]+B.ux*B.L/2-B.px*14,B.P0[1]+B.uz*B.L/2-B.pz*14,'Suspension bridge','bridge',.12);
- for(const T0 of TUNNELS){const n=T0.s0+Math.round(T0.count/2);poi(T0.p.X[n],T0.p.Z[n],T0.A?'Rock tunnel':'Tunnel','tunnel',.22)}
+ poi(16,988,'Gipfelstube','house',.04);poi(0,880,'Village','house',0);if(ZT)for(const q of Zirbe.PLACES)poi(...q);for(const B of BRIDGES)poi(B.P0[0]+B.ux*B.L/2-B.px*14,B.P0[1]+B.uz*B.L/2-B.pz*14,'Suspension bridge','bridge',.12);
+ for(const T0 of TUNNELS){const n=T0.s0+Math.round(T0.count/2);poi(T0.p.X[n],T0.p.Z[n],ZT?'Silver mine':T0.A?'Rock tunnel':'Tunnel','tunnel',.22)}
  for(const it of draw){
   if(it.t==='b'){const [x0,y0,x1,y1]=it.r;rrect(c,x0,y0,x1-x0,y1-y0,4);c.fillStyle=diffCol(it.p);c.fill();c.lineWidth=it.act?3:1.6;c.strokeStyle=it.act?'#ffce21':'#fff';c.stroke();
    c.fillStyle=it.p.diff==='gelb'?'#1a1404':'#fff';c.font=bfont;c.textAlign='center';c.textBaseline='middle';c.fillText(it.num,(x0+x1)/2,(y0+y1)/2+.5)}
@@ -154,6 +155,8 @@ function renderMap(){
   else if(it.t==='poi'){const {x,y}=it;c.fillStyle='#fff';c.strokeStyle='#081b32';c.lineWidth=1.5;c.beginPath();c.arc(x,y,8,0,TAU);c.fill();c.stroke();c.fillStyle='#081b32';c.strokeStyle='#081b32';c.lineWidth=1.6;
    if(it.kind==='house'){c.beginPath();c.moveTo(x-4.5,y);c.lineTo(x,y-4.5);c.lineTo(x+4.5,y);c.lineTo(x+3.2,y);c.lineTo(x+3.2,y+4);c.lineTo(x-3.2,y+4);c.lineTo(x-3.2,y);c.closePath();c.fill()}
    else if(it.kind==='bridge'){c.beginPath();c.moveTo(x-5,y+2);c.quadraticCurveTo(x,y-5,x+5,y+2);c.moveTo(x-5,y+3);c.lineTo(x+5,y+3);c.stroke()}
+   else if(it.kind==='peak'){c.beginPath();c.moveTo(x-5,y+3.5);c.lineTo(x,y-4.5);c.lineTo(x+5,y+3.5);c.closePath();c.fill()}
+   else if(it.kind==='lake'){c.beginPath();for(const d of [-2.2,1.8]){c.moveTo(x-5,y+d);c.quadraticCurveTo(x-2.5,y+d-3,x,y+d);c.quadraticCurveTo(x+2.5,y+d+3,x+5,y+d)}c.stroke()}
    else{c.beginPath();c.arc(x,y+3,4.5,PI,0);c.lineTo(x+4.5,y+3);c.stroke()}
    c.textAlign='left';c.textBaseline='middle';halo(c,it.txt,x+12,y,'#081b32','bold 12px Arial')}}
  // Riders, player, free cursor.

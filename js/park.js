@@ -45,11 +45,12 @@ function bendSigns(){
  };
  for(const r of PISTES){
   if(r.natural)continue;
-  for(let s=42;s<r.L-50;s+=r.k===15?38:56){
+  for(let s=42;s<r.L-50;s+=!ZT&&r.k===15?38:56){
    const a=pisteAt(r,s),lateral=t=>(t.x-a.x)*a.dz-(t.z-a.z)*a.dx;
    const bend=lateral(pisteAt(r,s+42)),side=Math.sign(bend);
    if(Math.abs(bend)<2.4||side*lateral(pisteAt(r,s+23))<.32)continue;
    const d=side*(r.w+1.6),x=a.x-a.dz*d,z=a.z+a.dx*d,y=hAt(x,z);
+   if(ZT&&s>finS(r)-105)continue;
    if(solidNear(x,z,1)||featH(x,z)>.1||TUNNELS.some(t=>tunnelHere(t,{x,z})))continue;
    const mat=M4(x,y+2.46,z,1,1,1,Math.atan2(a.dx,a.dz));
    frames.push(mat);faces[side>0?1:0].push(mat);addCol(x+.2*a.dx,z+.2*a.dz,.09,y+2.8)

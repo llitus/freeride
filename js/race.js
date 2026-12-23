@@ -25,7 +25,7 @@ function stand(name){hill.active=false;
 function depart(){
  if(naming||!waiting||picker||paused||wardrobe||mapOn()||done||$('help').classList.contains('on'))return;
  waiting=false;$('ready').style.display='none';
- launch(isFoot()?0:race?13:11);if(!race)freeBar();if(current().k===20)toast('Ride in straight · '+(touchOn?'let go of JUMP':'release Space')+' at the lip · K 120')
+ launch(isFoot()?0:race?13:11);if(!race)freeBar();if(current().jump)toast('Ride in straight · '+(touchOn?'let go of JUMP':'release Space')+' at the lip · K 120')
 }
 
 function freeBar(){$('racebar').textContent=OFFLINE||touchOn?barText():'M map · T chat · Z riders · H help'}
@@ -44,7 +44,7 @@ function go(){releaseAll();
  const mats=[0xff344c,0x1589ff,0xffb300].map(color=>new T.MeshBasicMaterial({color,toneMapped:false}));
  const step=mode===1?55:118;
  for(let s=Math.max(startS(p)+(mode===1?50:69),(p._start||0)+12),i=0;s<Math.min(finS(p)-29,p.L-20);s+=step,i++){
-  if(p.k===20&&s<390)continue;
+  if(s<p.jump)continue;
   const a=pisteAt(p,s),side=i%2?1:-1,off=mode===1?side*Math.min(6.5,p.w*.41):0,w=mode===1?3.9:5.5;
   const g=new T.Group(),mat=mats[mode===1?i%2:2];
   for(const sign of [-1,1]){
@@ -82,7 +82,7 @@ function finishRun(lost){
 }
 function raceStep(dt){
  const r=race,p=r.p,x=P.p.x,z=P.p.z;r.t+=dt;
- if(p.k===6&&P.mode==='ski'&&P.v.length()>17){
+ if((ZT?p.woods:p.k===6)&&P.mode==='ski'&&P.v.length()>17){
   const near=COLB.get(ckey(Math.floor(x/CBS),Math.floor(z/CBS)));
   if(near)for(const o of near){
    const gap=colDist(o,x,z)[0]-.3;
@@ -94,7 +94,7 @@ function raceStep(dt){
  let d=Infinity,idx=0;
  for(let i=0;i<=p.n;i++){const dd=(x-p.X[i])**2+(z-p.Z[i])**2;if(dd<d){d=dd;idx=i}}
  const progress=sOfI(p,idx)+(x-p.X[idx])*p.DX[idx]+(z-p.Z[idx])*p.DZ[idx];
- r.offLine=p.k===15&&(d>(p.w+12)**2||Math.abs(progress-r.s)>55);
+ r.offLine=!ZT&&p.k===15&&(d>(p.w+12)**2||Math.abs(progress-r.s)>55);
  if(!r.offLine){r.idx=idx;r.s=progress}
  while(r.next<r.marks.length&&r.s>=r.marks[r.next].s){
   const m=r.marks[r.next++],a=m.a,lat=(z-a.z)*a.dx-(x-a.x)*a.dz-m.off;m.g.visible=false;
@@ -105,7 +105,7 @@ function raceStep(dt){
   }else if(mode===1){r.miss++;toast('Gate missed  +3 s')}
  }
  if(mode===3){
-  const front=-55+r.t*(p.k===4?12:p.k===3?16:p.high?25:21);r.lead=r.s-front;
+  const front=-55+r.t*(p.pace||(p.high&&!ZT?25:21));r.lead=r.s-front;
   const a=pisteAt(p,front);r.cloud.visible=front>=0;r.cloud.position.set(a.x,hAt(a.x,a.z),a.z);r.cloud.rotation.y=Math.atan2(a.dx,a.dz);
   if(r.lead<45)burst(5,r.cloud.position,P.v,12,6);
   if(r.lead<=0){finishRun(true);return}

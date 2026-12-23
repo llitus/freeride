@@ -7,7 +7,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 - Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
 - Das Spiel heißt „Freeride“. Alle Texte im Spiel sind Englisch (seit 1.7.29); Orts-, Pisten- und Liftnamen bleiben deutsche Eigennamen.
 - **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
-  in `index.html`, 53-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
+  in `index.html`, 56-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`. Gibt der Nutzer selbst eine Nummer vor, steht sie als `"version"` in notes.json (release.mjs).
   Dazu in `verbindung.html`, `README.md` und den Tests in `tools/` (game-test.cjs, multiplayer-test.cjs, scenarios.js).
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
 - Bei jedem Update auch das Update-Log pflegen: neuer Eintrag vorn in `News.LOG` (`js/news.js`, Version muss stimmen), dieselben Zeilen auf Deutsch in `js/lang.js`
@@ -19,8 +19,8 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 
 ## Aufbau
 Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
-core → lang → terrain → render → look → surface → trees → world → relief → lifts → houses → stations → village → park → powder → effects → forms → sponsors → tunnels → cloth → rider → physics → animation → atmosphere → sled → foot → ui → relay → net → crew →
-input → touch → news → settings → pistemap → maps → wardrobe → race → leaderboards → account → band → apres → lodge → snowbreak → main (+ `dev.js` nur auf localhost).
+core → lang → terrain → zirbental → render → look → surface → trees → world → relief → lifts → houses → stations → village → park → powder → effects → forms → sponsors → tunnels → cloth → rider → physics → animation → atmosphere → sled → foot → ui → relay → net → crew →
+input → touch → news → settings → pistemap → maps → wardrobe → race → leaderboards → account → band → apres → lodge → snowbreak → zirbental-build → zirbental-props → main (+ `dev.js` nur auf localhost).
 
 **Achtung, Namenskonflikte:** Alle Skripte teilen sich einen globalen Namensraum. Ein doppeltes `const` oder `let`
 bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest. Vor neuen globalen Namen deshalb
@@ -60,7 +60,10 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | touch.js, css/touch.css | Touch ab 1.8.39: schwebender Joystick (`joyStart`, `joyMove`, `joyEnd`) füllt `stick.x/y` (physics.js). Lenken immer über `steerIn()` (−1 bis 1, Kurve `stickCurve`, Stärke `stickSharp` aus den Einstellungen), Bremsen über `brakeIn()`; W A S D drückt der Joystick zusätzlich erst ab halbem Ausschlag (Salto, Spin, Gipfelstube). Tasten je Lage über `data-ctx` an `#tui` (ride, air, lift, off, spec), Menü `#tgrid` hinter ☰. Knöpfe in Menüs: `touchFoot([[Taste, Text, Hauptknopf]])` oder `data-action="KeyX"`. **style.css sperrt alle Zeiger, deshalb muss jedes neue antippbare Element in die Liste oben in touch.css.** Tastenhinweise am Touch weglassen (`touchOn`) |
 | settings.js | Einstellungen (Taste N, seit 1.8.7): `Settings.ROWS` mit Regler (`bar`/`set`), Schalter (`step`) oder Aktion (`go`). Kameraabstand, Lautstärke, Wetter, Tageszeit, Sprache, Touch, Bauen, Passwort. Neue Einstellungen hier eintragen, keine neuen Hotkeys |
 | pistemap.js | Pistenplan (Taste M): Relief, Zoom, Legende, Liste. `PINS` hat mehr Einträge als die Liste Zeilen: beide Linien der Hochkogelbahn teilen sich eine, Zeile immer über `listPin(i)` (ui.js) suchen, nie über den Index |
-| maps.js | Kartenauswahl im Pistenplan (Taste B): `MAPS`, `curMap` (aktuell nur Rißer-Tal, weitere als „Coming soon“) |
+| maps.js | Kartenauswahl im Pistenplan (Taste B, im Startfenster F4): `MAPS`, `curMap`, `rideMap(m)` wechselt durch Neuladen, `mapHop` bringt denselben Fahrer danach direkt auf die Piste. `facts` und `pic` (`img/map-*.jpg`) zeigen die nicht geladene Karte, nach neuen Pisten erneuern |
+| zirbental.js | Zweite Karte „Zirbental“ ab 1.8.46 (`Zirbe`), nur geladen, wenn `ZT` (core.js) wahr ist. `ZT` kommt aus `fs3d_map`, das kleine Skript in index.html setzt danach `MAP_ID` (`-zt1` statt `-v15`), dadurch sind Rekorde, Bestenlisten und Online-Räume je Karte getrennt. Die Datei enthält Berg (`land`), Pisten, Lifte, Wald (`forest`), Gebietsnamen (`region`), See (`shore(x,z)` = Abstand zum Ufer, negativ auf dem Eis), Bach, Straßen und Häuser. Pistenschlüssel beginnen mit `z-`. Das Konto hält beide Karten in denselben Listen, `acctMine` (account.js) nimmt nur die eigenen, der Schanzenrekord reist als `z-hill_2`. **Änderungen an gemeinsamem Code immer mit `ZT` absichern: das Rißer-Tal bleibt bitgleich** |
+| zirbental-build.js | Bauschritte der zweiten Karte (`Zirbe.build`), Sprünge, Buckel, Park, Wald (`woods`, `gardens`), Felsen. `Zirbe.spot(p,s,o)` gibt Punkte neben der Piste ohne Sprünge (anders als `pisteAt`), `lane(s)` die freie Linie im Zauberwald, `keepOff` hält Plätze baumfrei |
+| zirbental-props.js | Alle Kleinteile (`Zirbe.props`) und ihre Bewegung (`Zirbe.live`): `KIND` + `put` für viele gleiche Dinge (Pflanzen, Wichtel, Schneekanonen), `at(x,z,Drehung)` mit `box`, `cyl`, `ball`, `rod` … für Einzelstücke, `near(x,z)` sucht den nächsten freien Platz |
 | css/theme.css | Design seit 1.7.30, lädt nach style.css und überschreibt nur Optik. Hinweis: style.css sperrt mit `*{pointer-events:none}` alle Mausklicks am Desktop, bedient wird per Tastatur; auf Touch sind Pistenplan und Menüs antippbar |
 | terrain.js: Lifte ab 1.8.26 | Jede Bergstation steht oberhalb der Pisten, die sie bedient, jede Talstation unterhalb eines Pistenendes; niemand soll hochlaufen müssen (Wunsch des Nutzers, der Test „every lift leads down to its runs“ rechnet es nach). Beim Verlegen die alte Linie als `was` eintragen, sonst verschieben sich Bäume und Felsen, danach `img/adminmap.jpg` und `MB` in admin.html erneuern |
 | park.js: gemeinsame Ziele ab 1.8.26 | `GOALS`: Pisten, die am selben Lift enden, teilen sich ein breites Zieltor (Ort, Richtung in Grad, halbe Breite). Jede Piste behält ihren eigenen Eintrag in `GATES` (`goal` zeigt auf das gemeinsame Tor), dazu `p._goal` und `p._aim` (Stelle, an der ihre Linie durchs Tor geht) |
@@ -92,7 +95,7 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 - Automatische Tests mit Node (`C:\Program Files\nodejs`): `node tools/account-test.mjs` prüft Server und Konten ohne echten Server.
   `tools/game-test.cjs` prüft die Spiellogik (braucht `@napi-rs/canvas`, am besten in einer Kopie außerhalb des Projekts installieren).
 - Eigenes Prüfskript im geladenen Spiel ohne Browser: `TEST_SCRIPT=pfad.js node tools/game-test.cjs` (mit `--mobile` in der Handy-Variante).
-- Alle Tests zusammen (etwa 45 s, am PC und in der Handy-Variante): `bash tools/test-all.sh`.
+- Alle Tests zusammen (etwa 45 s, beide Karten, am PC und in der Handy-Variante): `bash tools/test-all.sh`. Für das Zirbental prüft `tools/zirbental.js`, dass jede Piste sturzfrei abfahrbar ist, die Farben stimmen und alle Lifte und Modi laufen; einzeln: `MAP=zirbental TEST_SCRIPT=tools/zirbental.js node tools/game-test.cjs`.
 - Neue Version schreiben: `node tools/release.mjs notes.json` (zählt hoch, trägt Update-Log, deutsche Texte und Hinweis ein; Aufbau der Datei steht im Skript).
 - Pisten und Lifte vermessen, Probefahrten, Karte mit Hangneigung: `tools/measure.js`. Bilder aus dem Spiel: `tools/photos.js` mit `tools/receive.cjs`. Bilder danach löschen.
 - Bei kleinen Änderungen reicht ein kurzer Test. Gründlich testen bei Physik, Multiplayer und Rennen.
@@ -112,6 +115,6 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 - Funktionen: Spielerliste und Karte live, Kick, Ban (Name und Sitzungs-ID, mit Zeit), Stummschalten, Ansage, Countdown,
   Wetter und Tageszeit für alle, Teleport (einzeln oder alle), private Nachricht, Wortfilter, Chat-Verlauf, Statistik für 30 Tage.
 - Server: `adminMessage` in `cloudflare/worker.js`. Spiel: `netSys` am Ende von `js/net.js`.
-- `MAPID` steht in admin.html fest auf `-v15`. Wenn sich `MAP_ID` in index.html ändert, dort mitändern.
+- `MAPID` steht in admin.html fest auf `-v15`, `MAPZT` auf `-zt1`. Jede Karte ist im Login ein eigener Berg mit eigenen Fahrern, Sperren und Chat (Bild `img/adminmap-zirbental.jpg`, Ausschnitt in `BOUNDS`). Wenn sich `MAP_ID` in index.html ändert, dort mitändern.
 - Die Admin-Karte ist das Bild `img/adminmap.jpg` (Ausschnitt `MB` in admin.html, bei neuem Bild auch `?v=` dort erhöhen), erzeugt aus `miniBase` im Spiel
   (Ausschnitt `MAPX.bb`). Wenn Pisten oder Lifte dazukommen, das Bild neu erzeugen.

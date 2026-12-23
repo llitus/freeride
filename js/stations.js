@@ -552,7 +552,27 @@ const DESIGN={
    build(k){const f=R.shed(k,{v0:-11.8,v1:9,u0:-6.5,u1:12.5,h:3.5,rise:.17,top:'#1b3a63',under:'#c9925c',edge:'#c9d0d5',beams:5,snow:0});for(let i=0;i<8;i++)for(let j=0;j<7;j++){const v=lerp(-10.6,7.8,i/7),u=lerp(-5.2,11.2,j/6);k.box(v,f(v,u)+.42,u,2.4,.06,2.5,(i+j)%2?'#16355c':'#1d4373',{rz:Math.atan(.17),bin:'metal'})}machine(k,{body:'#17324f'});legs(k,f,[[8.2,-5.6],[8.2,11.6],[-4.9,11.6]],{r:.17,c:'#8a5529',bin:'solid',square:true})}}],
  // Surface lifts keep their slim look: a drive mast, a hut and a marked loading point at the side.
  'Parkbügel':[{tow:1,sign:['#b03a78','#ffffff']},{tow:1,sign:['#b03a78','#ffffff']}],
- 'Skicross-Lift':[{tow:2,sign:['#d2691e','#ffffff']},{tow:2,sign:['#d2691e','#ffffff']}]
+ 'Skicross-Lift':[{tow:2,sign:['#d2691e','#ffffff']},{tow:2,sign:['#d2691e','#ffffff']}],
+ // The Zirbental (since 1.8.46): one family of stone, dark larch and copper.
+ Zirbenbahn:[{ // timber hall on trees, stone base with tall windows
+   sign:['#5a2f1b','#ffe7c2'],annex:[{v0:-13.6,v1:-6,u0:-8,u1:9,h:3.9,walls:'stone',c:'#8f8a82',c2:'#77726a',win:'tall',roof:'none',door:false,lit:.6}],
+   build(k){const f=R.butterfly(k,{v0:-14.4,v1:10.8,u0:-9,u1:12.6,h:4.6,tilt:.15,m:-6.4,top:'#6b3f24',under:'#a86d3a',edge:'#5a2f1b'});machine(k,{post:'vee',body:'#7a3f22'});tree(k,f,9.2,-4.4);tree(k,f,9.4,11.4,{w:1.3});legs(k,f,[[-5.2,11.6],[-13.8,-8.4],[-13.8,11.8]],{r:.2,c:'#8a5529',square:true,bin:'solid'})}},
+  { // copper wing over a stone room, below the summit cross
+   sign:['#5a2f1b','#ffe7c2'],annex:[{v0:-11,v1:-5.6,u0:-6,u1:7,h:3.5,walls:'stone',c:'#87827a',c2:'#6f6a63',win:'ribbon',roof:'none',door:false,lit:.6}],
+   build(k){const f=R.wing(k,{v0:-11.6,v1:9.8,u0:-7,u1:13.4,h:4.2,up:.12,th:.5,narrow:-.06,top:'#a9663a',under:'#5a3a28',edge:'#c27a47'});machine(k,{post:'single',body:'#7a3f22'});k.vee(9,-4.2,[[8,f(8,-6)+.2,-6],[8.4,f(8.4,1)+.2,1]],{c:'#8a5529'});k.post(8.8,12,f(8.8,12),{r:.2,c:'#8a5529',bin:'solid'})}}],
+ Kesselgratbahn:[{ // small shingled hood, hut of logs beside it
+   sign:['#2c4434','#fff0cf'],annex:[{v0:-11.6,v1:-6,u0:-3,u1:5,h:2.9,walls:'slat',c:'#7a4f2e',c2:'#5e3b21',win:'ribbon',roof:'mono',rc:'#2c4434',lit:.6}],
+   build(k){R.hood(k,{u0:-4.6,u1:11.6,w:4.6,c:'#5b3b25',rib:'#7a5233',band:'#e6d2ae'});machine(k,{post:'single',body:'#2c4434'})}},
+  { // stone windbreak with a thick quilt of snow
+   sign:['#2c4434','#fff0cf'],sit:.5,annex:[{v0:-9.8,v1:-5.6,u0:-6,u1:8,h:3.7,walls:'stone',c:'#837e77',c2:'#6d6861',win:'port',roof:'none',door:false,lit:.5}],
+   build(k){const f=R.slab(k,{v0:-10.2,v1:9,u0:-6.6,u1:12.2,h:4.9,th:.45,c:'#5b4632',under:'#a86d3a',snow:.6,tip:.05});machine(k,{post:'vee',body:'#2c4434'});k.box(-7.7,4.3,1,3.8,1.2,13.6,'#6d6861');for(const u of [-5.6,11.4])k.vee(8.2,u,[[7.4,f(7.4,u-1),u-1],[7.8,f(7.8,u+.6),u+.6]],{r:.14,c:'#8a5529',foot:.24})}}],
+ Almbahn:[{ // light lean-to of glulam with a shop window
+   sign:['#c2631f','#fff6e0'],annex:[{v0:-12.8,v1:-5.8,u0:-7.4,u1:7,h:3.5,walls:'slat',c:'#b0733d',c2:'#8f5a2e',win:'full',roof:'none',lit:.6}],
+   build(k){const f=R.shed(k,{v0:-13.6,v1:10.2,u0:-8.4,u1:12.5,h:3.9,rise:.12,beams:7,snow:.74,top:'#6b4327',edge:'#c2631f'});machine(k,{body:'#c2631f'});legs(k,f,[[9.3,-6.8],[9.3,-3.6],[9.3,11.6],[-5.2,11.6]],{r:.17,c:'#8a5529',bin:'solid',square:true})}},
+  { // round shell of larch, open to the sun
+   sign:['#c2631f','#fff6e0'],pad:[-12,12,-11,13],
+   build(k){R.shell(k,{v:.6,u:1.5,r:11,h:8.2,top:'#8a5a36',rib:'#5e3b21'});machine(k,{post:'single',body:'#c2631f'});k.box(-6.4,1.2,-3.6,3,2.4,3,'#a86d3a');k.box(-6.4,1.7,-2.06,2.4,1,.06,'#fff',{bin:'warm'})}}],
+ Fichtenlift:[{tow:0,sign:['#2f6b3f','#ffffff']},{tow:0,sign:['#2f6b3f','#ffffff']}]
 };
 
 // ---------- stations two lines share ----------

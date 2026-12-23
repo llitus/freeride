@@ -125,6 +125,7 @@ addEventListener('keydown',e=>{
   if(e.key==='Tab'||document.activeElement===$('switchLanguage')&&['Enter',' '].includes(e.key))return;
   if(e.key==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(!e.repeat&&!$('identity').hidden)submitName();return}
   if(pwMode&&e.key==='Escape'){e.preventDefault();pwClose();return}
+  if(e.key==='F4'&&!e.altKey){e.preventDefault();if(!pwMode&&!acctBusy)rideMap(nextMap());return}
   if(e.key==='F2'){e.preventDefault();if(!pwMode)acctLogout();return}
   if(!['riderName','riderPass','riderPass2'].includes(document.activeElement?.id)&&!$('identity').hidden){
    const f=$(pwMode?'riderPass':'riderName');f.focus();

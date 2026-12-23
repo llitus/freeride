@@ -55,7 +55,7 @@ console.log('PASS  Registration, login, two devices, records, concurrent purchas
 const {runInNewContext}=await import('node:vm');
 const riderJS=readFileSync(new URL('../js/rider.js',import.meta.url),'utf8');
 const accountJS=riderJS.slice(riderJS.indexOf('const palette='),riderJS.indexOf('const SPORTS='))+readFileSync(new URL('../js/account.js',import.meta.url),'utf8');
-function device(session){
+function device(session,ZT=false){
  const values=new Map();
  return runInNewContext(accountJS+`
   const setLang=l=>LANG=l,applyGear=g=>gear=g,savedKit=()=>undefined,kitLocked=()=>true;
@@ -65,10 +65,12 @@ function device(session){
    sync:acctSync, buy:acctOrder,
    prefs:(lang,board)=>{LANG=lang;gear.board=board},
    state:()=>[LANG,gear.board,wallet(),steez],
-   award:amount=>{steez+=amount}
+   award:amount=>{steez+=amount},
+   ride:(best,rec,jump)=>{Object.assign(BEST,best);Object.assign(records,rec);hill.best=jump},
+   times:()=>JSON.stringify([BEST,records,hill.best||0])
   })
  `,{
-  OFFLINE:false,name,token:session.token,initial:structuredClone(session.data),
+  ZT,OFFLINE:false,name,token:session.token,initial:structuredClone(session.data),
   fetch:(url,opts)=>worker.fetch(new Request(url,{...opts,headers:{origin:'http://localhost:8765'}}),env),
   setInterval:()=>{},addEventListener:()=>{},setTimeout,clearTimeout,AbortController,crypto,
   hexOf:b=>Buffer.from(b).toString('hex'),steezKey:()=>'earnings',
@@ -90,4 +92,12 @@ assert.equal(await second.buy('fine'),false);
 first.award(100000);assert.ok(await first.sync());assert.ok(await second.sync());
 assert.ok(await second.buy('fine'));assert.ok(await first.sync());
 assert.deepEqual([...first.state()],['en',0,11000,141000]);
+// One account on two maps (since 1.8.46): the server keeps everything, each map only reads its own times.
+{const old=device(await call('login',{key})),zirbe=device(await call('login',{key}),true);
+ old.ride({Panorama:61},{'0_0':60},131);zirbe.ride({'z-alm':88},{'z-alm_0':87},104);
+ assert.ok(await old.sync());assert.ok(await zirbe.sync());assert.ok(await old.sync());assert.ok(await zirbe.sync());
+ const [a,b]=[old,zirbe].map(d=>JSON.parse(d.times()));assert.ok(a[0].Panorama===61&&!('z-alm' in a[0])&&!('z-alm_0' in a[1])&&a[2]===131);assert.ok(b[0]['z-alm']===88&&!('Panorama' in b[0])&&!('0_0' in b[1])&&b[2]===104);
+ const again=session=>device(session,true),fresh=JSON.parse(again(await call('login',{key})).times());assert.deepEqual([fresh[0]['z-alm'],fresh[1]['z-alm_0'],fresh[2]],[88,87,104]);
+ const back=JSON.parse(device(await call('login',{key})).times());assert.deepEqual([back[0].Panorama,back[1]['0_0'],back[2]],[61,60,131]);
+ console.log('PASS  One account keeps the times of both maps apart')}
 console.log('PASS  Two account clients, idle-device polling, language, equipment and server debit');

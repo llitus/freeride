@@ -121,7 +121,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
  <form class="gate" onsubmit="return false">
   <h1>Control room</h1>
   <p class="dim">Freeride · Admin for the multiplayer mountain</p>
-  <label>Mountain<select id="roomSel"><option value="live">Live mountain with all riders</option><option value="test">Local test mountain</option></select></label>
+  <label>Mountain<select id="roomSel"><option value="live">Rißer-Tal · all riders</option><option value="zirbe">Zirbental · all riders</option><option value="test">Rißer-Tal · local test</option><option value="ztest">Zirbental · local test</option></select></label>
   <label>Admin password<input id="pw" type="password" autocomplete="current-password" autofocus></label>
   <button id="loginBtn" class="btn main" type="submit">Sign in</button>
   <div id="err" role="alert"></div>
@@ -240,8 +240,9 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 <script>
 // Freeride Summit admin dashboard. Talks to the Cloudflare room (cloudflare/worker.js) over one WebSocket.
 // The password is only sent to the server; it is never stored in this page or in the browser.
-const SERVER='wss://freeride-mp.freeride-sumit.workers.dev',MAPID='-v15';
-const APPS={live:'freeride-summit-multiplayer-v1'+MAPID,test:'freeride-summit-lokal-test'+MAPID};
+const SERVER='wss://freeride-mp.freeride-sumit.workers.dev',MAPID='-v15',MAPZT='-zt1';
+// Every map is a mountain of its own with its own riders, bans and chat.
+const APPS={live:'freeride-summit-multiplayer-v1'+MAPID,test:'freeride-summit-lokal-test'+MAPID,zirbe:'freeride-summit-multiplayer-v1'+MAPZT,ztest:'freeride-summit-lokal-test'+MAPZT},onZT=()=>/^z/.test($('roomSel').value);
 const MODES=['riding','in the air','in the air','on the chairlift','on a rail','crashed','on the T-bar','in the gondola'];
 const MODECOL=['#1d63d6','#f2b705','#f2b705','#1f8a5b','#7a3ad6','#d7263d','#1f8a5b','#1f8a5b'];
 const $=id=>document.getElementById(id);
@@ -266,7 +267,7 @@ setInterval(()=>{if(ws&&ws.readyState===1)ws.send('ping')},15000);
 function handle(m){
  if(m.type==='auth'){
   if(!m.ok){loggedIn=false;$('err').textContent=m.why||'Sign-in failed';$('login').hidden=false;$('app').hidden=true;try{ws.close()}catch{};return}
-  loggedIn=true;$('login').hidden=true;$('app').hidden=false;setConn(true,$('roomSel').value==='live'?'Live mountain':'Test mountain');requestAnimationFrame(drawMap);return
+  loggedIn=true;$('login').hidden=true;$('app').hidden=false;setConn(true,$('roomSel').selectedOptions[0].textContent);pickMap();requestAnimationFrame(drawMap);return
  }
  if(m.type==='admin'){st=m;riders.clear();for(const p of m.peers)riders.set(p.id,{...p});renderAll();return}
  if(m.type==='ok'){note(m.text);return}
@@ -312,8 +313,9 @@ function renderPlayers(){
 setInterval(()=>{if(loggedIn){renderPlayers();drawMap()}},1000);
 // ---- map: the game's trail map (img/adminmap.jpg, made from the piste map in the game), north (−z) up.
 // MB = world area of the picture [x0,x1,z0,z1]. Wheel zooms, drag pans.
-const MB=[-2520,2824,-2843,2340],cv=$('map'),cx=cv.getContext('2d'),mapImg=new Image();
-mapImg.onload=()=>drawMap();mapImg.src='img/adminmap.jpg?v=8';
+const BOUNDS=[[-2520,2824,-2843,2340],[-961,869,-885,1250]],cv=$('map'),cx=cv.getContext('2d'),mapImg=new Image();
+let MB=BOUNDS[0];mapImg.onload=()=>drawMap();
+function pickMap(){const z=onZT();MB=BOUNDS[+z];mapImg.src=z?'img/adminmap-zirbental.jpg?v=1':'img/adminmap.jpg?v=8'}pickMap();
 const view={s:1,ox:0,oz:0};
 const baseS=()=>cv.width/(MB[1]-MB[0]);
 const toPx=(x,z)=>{const s=baseS()*view.s;return [(x-MB[0])*s-view.ox,(z-MB[2])*s-view.oz]};

@@ -73,7 +73,7 @@ const spires=[
 function alpineHorizon(x,z){
  const wx=x+fbm(x*.00068+14,z*.00068,3)*240,wz=z+fbm(x*.00063,z*.00063+27,3)*224;
  let mass=0;
- for(const [cx,cz,peak,w,d] of spires){
+ for(const [cx,cz,peak,w,d] of ZT?Zirbe.PEAKS:spires){
   const u=(wx-cx)/w,v=(wz-cz)/d;
   if(Math.abs(u)>1.65||Math.abs(v)>1.65)continue;
   const r=Math.sqrt(u*u+v*v);
@@ -97,7 +97,7 @@ function alpineHorizon(x,z){
 //  Sonnleiten (south-east): a low wooded dome for long, easy cruising.
 // The north-east valley and the low hills in the south-west stay free for later.
 // Ridges: [x,z,height,width] polylines. Width grows with relief, so the flanks stay rideable and only the summits turn to rock.
-const OW=1720,XR=[
+const OW=ZT?1190:1720,XR=[
  {p:[[-2760,-1060,815,380],[-2600,-740,770,400],[-2520,-420,935,460],[-2560,-20,790,420],[-2700,430,610,400],[-2610,900,420,380],[-2700,1350,260,360]]},
  {p:[[-2520,-420,935,420],[-2200,-560,700,330],[-1880,-580,470,300],[-1480,-545,489,300]]},
  {p:[[-2520,-420,935,360],[-2260,-90,690,330],[-2080,260,470,310],[-2000,640,250,300],[-2080,980,110,300]]},
@@ -136,7 +136,7 @@ function seamAt(s){
  if(!SEAM){const n=PER/10,raw=new Float32Array(n);for(let i=0;i<n;i++){const [x,z]=borderPt(i*10);raw[i]=baseH(x,z)-extH(x,z)}
   SEAM=new Float32Array(n);for(let i=0;i<n;i++){let a=0,c=0;for(let j=-12;j<=12;j++){const w=13-Math.abs(j);a+=raw[(i+j+n)%n]*w;c+=w}SEAM[i]=a/c}}
  const n=SEAM.length,f=s/10,i=Math.floor(f);return lerp(SEAM[(i%n+n)%n],SEAM[((i+1)%n+n)%n],f-i)}
-function rawH(x,z){const R=Math.max(Math.abs(x),Math.abs(z));if(R<=OW)return baseH(x,z);
+function rawH(x,z){if(ZT)return Zirbe.land(x,z);const R=Math.max(Math.abs(x),Math.abs(z));if(R<=OW)return baseH(x,z);
  const q=borderOf(x,z),fade=800+260*lerp(noise(q.s*.0021+3.3,.5),noise((q.s-PER)*.0021+3.3,.5),sstep(PER-400,PER,q.s)),// border length wraps at the NW corner: no jump there (1.7.27)
  Rr=Math.pow(x**4+z**4,.25)+40*noise(x*.003+1.7,z*.003-4.1),far=sstep(WORLD-350,WORLD+900,Rr);
  let h=extH(x,z)+seamAt(q.s)*(1-sstep(0,fade,q.d));const w=sstep(0,230,q.d);
@@ -147,12 +147,13 @@ function rawH(x,z){const R=Math.max(Math.abs(x),Math.abs(z));if(R<=OW)return bas
 // Grid: the old core keeps its cells (±960 m, then ±1240 m); from there to CORE the cells stay as fine as in the
 // core, so the outer areas get no steps or hard corners. Only the last band up to WORLD grows coarser.
 // N is a multiple of 32, so every terrain chunk divides evenly into its detail levels.
-const WORLD=3000,CORE=2640,INNER=MOBILE?384:576,OLD=MOBILE?72:96,BAND=MOBILE?24:36,FC=MOBILE?5.4:3.4,EXT=(()=>{const e=Math.round((CORE-1240)/FC),n=INNER+2*(BAND+OLD+e);return e+((32-n%32)%32)/2})(),
- RIM=BAND+OLD+EXT,N=INNER+2*RIM,CELL=1920/INNER,OUTCELL=280/OLD,FAR=(CORE-1240)/EXT,NV=N+1,NN=NV*NV;
+// The Zirbental has one even grid instead (since 1.8.46): 2.2 m cells, 3.6 m on phones.
+const WORLD=ZT?1250:3000,CORE=2640,INNER=MOBILE?384:576,OLD=MOBILE?72:96,BAND=MOBILE?24:36,FC=MOBILE?5.4:3.4,EXT=(()=>{const e=Math.round((CORE-1240)/FC),n=INNER+2*(BAND+OLD+e);return e+((32-n%32)%32)/2})(),
+ RIM=BAND+OLD+EXT,N=ZT?MOBILE?704:1152:INNER+2*RIM,CELL=ZT?2*WORLD/N:1920/INNER,OUTCELL=280/OLD,FAR=(CORE-1240)/EXT,NV=N+1,NN=NV*NV;
 const BDL=(2*(WORLD-CORE)/BAND-2*FAR)/(BAND-1),bandD=j=>FAR*j+BDL*j*(j-1)/2;
 function bandG(d){let j=Math.floor((-(FAR-BDL/2)+Math.sqrt((FAR-BDL/2)**2+2*BDL*d))/BDL);j=clamp(j,0,BAND-1);if(j<BAND-1&&bandD(j+1)<=d)j++;else if(j>0&&bandD(j)>d)j--;return j+(d-bandD(j))/(FAR+BDL*j)}
-const gxOf=x=>x<-CORE?BAND-bandG(-CORE-x):x>CORE?N-BAND+bandG(x-CORE):x<-1240?BAND+(x+CORE)/FAR:x>1240?N-BAND-(CORE-x)/FAR:x<-960?RIM+(x+960)/OUTCELL:x>960?N-RIM+(x-960)/OUTCELL:RIM+(x+960)/CELL;
-const axis=Float64Array.from({length:NV},(_,i)=>i<BAND?-CORE-bandD(BAND-i):i>N-BAND?CORE+bandD(i-N+BAND):i<BAND+EXT?-CORE+(i-BAND)*FAR:i>N-BAND-EXT?CORE-(N-BAND-i)*FAR:i<RIM?-1240+(i-BAND-EXT)*OUTCELL:i>N-RIM?1240-(N-BAND-EXT-i)*OUTCELL:(i-RIM)*CELL-960);
+const gxOf=ZT?x=>(x+WORLD)/CELL:x=>x<-CORE?BAND-bandG(-CORE-x):x>CORE?N-BAND+bandG(x-CORE):x<-1240?BAND+(x+CORE)/FAR:x>1240?N-BAND-(CORE-x)/FAR:x<-960?RIM+(x+960)/OUTCELL:x>960?N-RIM+(x-960)/OUTCELL:RIM+(x+960)/CELL;
+const axis=Float64Array.from({length:NV},(_,i)=>ZT?i*CELL-WORLD:i<BAND?-CORE-bandD(BAND-i):i>N-BAND?CORE+bandD(i-N+BAND):i<BAND+EXT?-CORE+(i-BAND)*FAR:i>N-BAND-EXT?CORE-(N-BAND-i)*FAR:i<RIM?-1240+(i-BAND-EXT)*OUTCELL:i>N-RIM?1240-(N-BAND-EXT-i)*OUTCELL:(i-RIM)*CELL-960);
 const HB=new Float32Array(NN),HG=new Float32Array(NN),TGX=new Float32Array(NN),TGZ=new Float32Array(NN),GROOM=new Float32Array(NN),ZONE=new Int8Array(NN).fill(-1),EDGE=new Float32Array(NN).fill(1e9),CORD=new Float32Array(NN*3),TCOL=new Float32Array(NN*3),DENS=new Float32Array(NN);
 function gridH(x,z){let gx=gxOf(x),gz=gxOf(z);gx=clamp(gx,0,N-1e-4);gz=clamp(gz,0,N-1e-4);const ix=gx|0,iz=gz|0,fx=gx-ix,fz=gz-iz,i=iz*NV+ix,ha=HG[i],hb=HG[i+1],hc=HG[i+NV],hd=HG[i+NV+1];
  return fx+fz<=1?ha+(hb-ha)*fx+(hc-ha)*fz:hd+(hc-hd)*(1-fx)+(hb-hd)*(1-fz)}
@@ -182,7 +183,7 @@ const PISTES=[
  {key:'black',name:'North Couloir',label:'Black piste · north face',col:'#15171c',w:13,groom:1,timed:1,pts:[[20,-295],[60,-380],[40,-460],[100,-540],[80,-630],[140,-720],[150,-810]]},
  {key:'park',name:'Snowpark',label:'Snowpark',col:'#ff9f1c',w:30,groom:1,timed:0,pts:[[180,250],[205,380],[215,510],[195,640],[165,770]]},
  {key:'powder',name:'West Face',label:'Freeride route',col:'#ffd23f',w:30,groom:0,timed:1,pts:[[-600,-345],[-680,-300],[-760,-210],[-800,-90],[-760,40],[-820,160],[-790,290],[-850,410],[-800,540],[-850,690]]}];
-PISTES[3].timed=1;
+PISTES[3].timed=PISTES[3].park=1;PISTES[3].pace=16;PISTES[4].pace=12;
 [
  ['Falkensturz','Black · steep face and long rollers','#22293b',15,[[-85,-306],[-113,-417],[-183,-519],[-180,-620],[-241,-746],[-280,-878]]],
  ['Tannenrausch','Forest · narrow gaps and tree islands','#08785f',16,[[-554,-235],[-522,-87],[-565,60],[-533,220],[-602,380],[-569,510],[-623,656],[-576,800]]],
@@ -236,6 +237,7 @@ const RATING={Panorama:'gruen','Lärchenweg':'gruen',Sonnenbogen:'gruen',
  'North Couloir':'schwarz',Falkensturz:'schwarz',Eisbrecher:'schwarz',Wolfszahn:'schwarz',Adlerklamm:'schwarz',Falkengrat:'schwarz',
  'West Face':'gelb',Wildbruch:'gelb',
  Snowpark:'pink',Flugschule:'pink',Gletscherpipe:'pink',Polarstern:'pink','Skyline Park':'pink',Adlerschanze:'pink'};
+PISTES.find(p=>p.name==='Adlerschanze').jump=390;
 // New areas beyond the old ±1720 m box, each with its own character:
 // West (Gamskar) long traverses and powder, north-west (Weißgrat) glacier bowls and couloirs,
 // east (Hochkogel) big red and black lines plus a forest run, south-east (Sonnleiten) gentle sunny valleys.

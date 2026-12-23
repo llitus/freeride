@@ -2,7 +2,7 @@
 const say=(t,s,cls)=>{$('trick').innerHTML='<div class="t '+(cls||'')+'">'+t+'</div>'+(s?'<div class="s">'+s+'</div>':'');trickT=2.4};let trickT=0,toastT=0;
 const toast=t=>{const e=$('toast');e.textContent=t;e.style.opacity=1;toastT=2.6};
 
-function regionName(x,z){const h=hAt(x,z);
+function regionName(x,z){const h=hAt(x,z);if(ZT)return Zirbe.region(x,z,h);
  // New areas beyond the old core.
  if(Math.max(Math.abs(x),Math.abs(z))>1250){
   if(x<-1250&&z>-1150)return h>560?'Gamsspitze':z>500?'Westtal':'Gamskar';
@@ -12,7 +12,7 @@ function regionName(x,z){const h=hAt(x,z);
   if(z<-1250)return 'Nordbogen';
   return 'Hinterland'}
  if(z>800)return 'Village';if(h>470)return 'High Ridge';if(z<-420)return x<-150?'North-West Bowl':x>330?'North-East Face':'North Face';if(x<-620)return 'West Face';if(x<-110)return 'South-West Valley';if(x>640)return 'East Spur';if(x>260)return 'East Valley';return 'Central Spur'}
-function zoneInfo(){const v=vIdx(P.p.x,P.p.z),z=ZONE[v];if(featH(P.p.x,P.p.z)>.05&&z===3)return PISTES[3];return z>=0?PISTES[z]:null}
+function zoneInfo(){const v=vIdx(P.p.x,P.p.z),z=ZONE[v];if(!ZT&&featH(P.p.x,P.p.z)>.05&&z===3)return PISTES[3];return z>=0?PISTES[z]:null}
 let hudT=0;
 function updateHUD(dt){
  trickT-=dt;if(trickT<=0)$('trick').innerHTML='';toastT-=dt;if(toastT<=0)$('toast').style.opacity=0;
