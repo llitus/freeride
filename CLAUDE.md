@@ -12,7 +12,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
   Dazu in `verbindung.html`, `README.md` und den Tests in `tools/` (game-test.cjs, multiplayer-test.cjs, scenarios.js).
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
 - Bei jedem Update auch das Update-Log pflegen: neuer Eintrag vorn in `News.LOG` (`js/news.js`, Version muss stimmen), dieselben Zeilen auf Deutsch in `js/lang.js`
-  und `<meta name="news">` in `index.html` (steht im Update-Hinweis im Chat). Dem Nutzer dazu einen kurzen Text zum Posten geben.
+  und `<meta name="news">` in `index.html` (steht im Update-Hinweis im Chat). Dem Nutzer dazu einen Text für Discord geben, **immer im selben Format** im Codeblock: `<Emoji> Freeride 1.8.41 – Kurzer Titel`, Leerzeile, dann 2 bis 5 Zeilen mit `• ` am Anfang, ohne Punkt am Ende, kein Fließtext, kein Schlusssatz.
 - Commit-Nachricht auf Deutsch: `Version X: was neu ist`. Dazu die Co-Authored-By-Zeile.
 - Die alte Karte bleibt. Neue Ideen kommen als kleine Updates dazu.
 - Code darf auf mehrere Dateien verteilt sein.
