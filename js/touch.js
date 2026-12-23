@@ -1,0 +1,82 @@
+// Freeride · Touch controls (since 1.8.39): a floating joystick that steers in fine steps, a few big buttons and menus made for fingers.
+// The stick fills stick.x and stick.y (physics.js) and, once it is pushed far enough, also presses W A S D, so everything that
+// knows keys (spins, flips, lifts, the Gipfelstube) works with it too. Buttons press keys through vkey.
+// Anything in a menu with data-action="KeyX" is a button that presses that key.
+const JOY_R=58,joy={id:null,ox:0,oy:0,held:new Set(),ctx:'',menu:false,hold:0};
+const touchSheet=()=>$('tgrid').classList.contains('on');
+// Buttons for the foot of a menu, shown instead of the key hints: [key, label, main button].
+const touchFoot=list=>'<div class="tfoot">'+list.map(([k,t,main])=>'<button type="button" class="'+(main?'cta':'btn')+'" data-action="'+k+'">'+t+'</button>').join('')+'</div>';
+function joyKeys(){
+ // The keys take hold later and let go earlier than the stick itself: a gentle curve is no spin and no brake.
+ const want=new Set(),on=(k,v)=>{if(v>(joy.held.has(k)?.38:.5))want.add(k)};
+ on('KeyA',-stick.x);on('KeyD',stick.x);on('KeyW',-stick.y);on('KeyS',stick.y);
+ for(const k of [...joy.held])if(!want.has(k)){joy.held.delete(k);vkey(k,false)}
+ for(const k of want)if(!joy.held.has(k)){joy.held.add(k);vkey(k,true)}
+}
+function joyRelease(){const h=[...joy.held];joy.held.clear();stick.on=false;stick.x=stick.y=0;for(const k of h)vkey(k,false)}
+function joyPaint(){
+ const pad=$('joy');pad.firstChild.style.transform='translate('+stick.x*JOY_R+'px,'+stick.y*JOY_R+'px)';pad.classList.toggle('held',joy.id!==null);
+ pad.style.left=joy.id===null?'':joy.ox-pad.offsetWidth/2+'px';pad.style.top=joy.id===null?'':joy.oy-pad.offsetHeight/2+'px';pad.style.bottom=joy.id===null?'':'auto'
+}
+function joyStart(id,x,y){joy.id=id;joy.ox=x;joy.oy=y;stick.on=true;stick.x=stick.y=0;joyPaint()}
+function joyMove(x,y){
+ let dx=x-joy.ox,dy=y-joy.oy;const r=Math.hypot(dx,dy);
+ // Pulled further than the rim, the whole stick comes along, so turning the other way answers at once.
+ if(r>JOY_R){const m=1-JOY_R/r;joy.ox+=dx*m;joy.oy+=dy*m;dx=x-joy.ox;dy=y-joy.oy}
+ stick.on=true;stick.x=clamp(dx/JOY_R,-1,1);stick.y=clamp(dy/JOY_R,-1,1);joyPaint();joyKeys()
+}
+function joyEnd(){joy.id=null;joyRelease();joyPaint()}
+function toggleSheet(on=!touchSheet()){$('tgrid').classList.toggle('on',on);if(on)releaseAll()}
+// Once per frame: which buttons show, what they say, and keys that a menu or a fall took away from a finger still on the stick.
+function tuiSync(){
+ const menu=(uiOpen()&&!spec)||touchSheet()||chatOpen||paused,cl=document.body.classList;cl.toggle('tmenu',menu);
+ if(menu!==joy.menu){joy.menu=menu;if(menu)joyEnd()}
+ if(!waiting&&!paused)for(const k of joy.held)if(!K[k])K[k]=1;
+ const ctx=spec?'spec':P.mode==='lift'?'lift':P.mode==='air'&&P.airT>.25?'air':race&&race.offLine?'off':'ride';
+ if(ctx!==joy.ctx){
+  joy.ctx=ctx;$('tui').dataset.ctx=ctx;
+  $('tJump').textContent=ctx==='lift'?'FASTER':ctx==='air'?'GRAB':'JUMP';$('tLeave').textContent=ctx==='off'?'BACK TO RUN':'GET OFF'
+ }
+}
+function setTouch(on){
+ touchOn=on;store.set('fs3d_touch2',on);document.body.classList.toggle('touch',on);
+ joyEnd();toggleSheet(false);toast(on?'Touch controls on':'Touch controls off')
+}
+// Always wired; the controls only show while touch is on (settings, N).
+{
+ const press=k=>{vkey(k,true);vkey(k,false)};
+ // A touch anywhere on the free left half puts the stick under the finger.
+ const skip='button,a,input,textarea,select,label,.tb,#tgrid,#mm,#map,#chatbar,#bp,#picker,#closet,#help,#finish,#identity,#lodge button,#news,[data-action]';
+ addEventListener('pointerdown',e=>{
+  if(touchOn&&chatOpen&&!e.target.closest?.('#chatbar')){e.preventDefault();closeChat();return}
+  if(!touchOn||naming||joy.menu||spec||joy.id!==null||e.clientX>innerWidth*.52||e.target.closest?.(skip))return;
+  e.preventDefault();unlock();joyStart(e.pointerId,e.clientX,e.clientY)
+ },{passive:false});
+ addEventListener('pointermove',e=>{if(e.pointerId===joy.id)joyMove(e.clientX,e.clientY)});
+ for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId===joy.id)joyEnd()});
+ addEventListener('blur',()=>{if(joy.id!==null)joyEnd()});
+ // Held buttons: down as long as the finger is.
+ document.querySelectorAll('#tui>.tb').forEach(b=>{
+  const k=b.dataset.k;let down=false;
+  b.addEventListener('pointerdown',e=>{
+   e.preventDefault();unlock();if(k==='MENU'){toggleSheet();return}
+   down=true;b.classList.add('on');vkey(k,true);try{b.setPointerCapture(e.pointerId)}catch{}
+  });
+  const up=()=>{if(!down)return;down=false;b.classList.remove('on');vkey(k,false)};
+  for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up)
+ });
+ $('tui').addEventListener('contextmenu',e=>e.preventDefault());
+ addEventListener('gesturestart',e=>{if(!mapOn())e.preventDefault()},{passive:false});
+ // The menu sheet: tap a tile, or anywhere beside it to close.
+ $('tgrid').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b&&e.target!==$('tgrid'))return;unlock();toggleSheet(false);if(b&&b.dataset.k!=='CLOSE')press(b.dataset.k)});
+ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-action]');if(!b)return;e.preventDefault();unlock();press(b.dataset.action)});
+ $('mm').addEventListener('click',()=>{if(touchOn&&!uiOpen()){unlock();openMap()}});
+ // Game mode and gear: tap a row, or its arrows. A second tap on the chosen mode starts it.
+ $('pickcard').addEventListener('click',e=>{
+  if(picker!=='mode'&&picker!=='gear')return;const r=e.target.closest('.pickrow');if(!r)return;unlock();
+  const i=+r.dataset.row,step=e.target.closest('[data-step]');
+  if(picker==='mode'){if(row===i){pickKey('KeyF');return}row=i}
+  else{row=i;cycleGear(step?+step.dataset.step:1)}
+  drawPicker()
+ })
+}

@@ -94,7 +94,7 @@ function frame(now){requestAnimationFrame(frame);
  if(gpuLost||innerWidth<1||innerHeight<1){last=now;return}
  recoverState();if(touchOn)tuiSync();let dt=clamp((now-last)/1000,0,.085);
  perfTick(now-last,now);last=now;if(started&&!naming)liveFrame(now,dt);const still=dt;if((picker&&picker!=='settings')||wardrobe||mapOn()){frameSound(now);return}
- if(naming||paused||helpOn()||picker)dt=0;time+=dt;
+ if(naming||paused||helpOn()||picker||touchSheet())dt=0;time+=dt;
  if(started&&dt>0&&!spec&&!DBG.freeze&&!adminFrozen){simulate(dt);recoverState()}
  SnowBreak.tick();
  if(Lodge.inside()){

@@ -1,4 +1,4 @@
-// Freeride · Key map, help, sound, spectator, keyboard and touch controls
+// Freeride · Key map, help, sound, spectator, keyboard and buttons
 // ---- Keys: only letters, digits, Space and Shift --------------------------------------------------
 const KEYMAP=[
  ['Riding',[['W','Push · start'],['S','Brake'],['A D','Steer'],['Space','Hold to charge, release to jump'],['X','Back to the run'],['R','Restart'],['P','Pause']]],
@@ -13,6 +13,14 @@ const HELPTEXT=[
  ['Rails','A D for boardslides, Space to pop off.'],
  ['Steez','Every trick earns Steez, double under a lift. Steez and records are saved.']
 ];
+const TOUCHTEXT=[
+ ['Steer','Put your thumb anywhere on the left. A little to the side is a wide turn, all the way a tight one.'],
+ ['Speed','Push the stick up to push off and tuck. Pull it down or hold BRAKE to slow down.'],
+ ['Jump','Hold JUMP to charge, let go to take off. In the air the stick spins and flips, GRAB grabs. Let go before landing.'],
+ ['Lifts','Glide in from the open side, where the arrows are. Swipe on the right to look around, hold FASTER to speed up.'],
+ ['Menu','Tap ☰ for runs, modes, gear, chat and settings. Tap the small map to open the big one.'],
+ ['Settings','Steering there makes the stick calmer or sharper.']
+];
 let helpKind='';
 const helpOn=()=>$('help').classList.contains('on');
 function keyCaps(k){return k?k.split(' ').map(x=>'<kbd>'+x+'</kbd>').join(' '):''}
@@ -20,14 +28,10 @@ function keyCaps(k){return k?k.split(' ').map(x=>'<kbd>'+x+'</kbd>').join(' '):'
 function openHelp(){
  releaseAll();helpKind='help';const h=$('help');h.classList.add('wide');
  h.innerHTML='<header class="hhead"><h2>Help</h2><span><kbd>H</kbd> close</span></header>'
-  +'<div class="kgrid">'+KEYMAP.map(([t,rows])=>'<section><h3>'+t+'</h3><div class="keys">'+rows.map(([k,d])=>k?'<span>'+keyCaps(k)+'</span><span>'+d+'</span>':'<span class="knote">'+d+'</span>').join('')+'</div></section>').join('')+'</div>'
-  +'<div class="tips">'+HELPTEXT.map(([t,d])=>'<p><b>'+t+'</b>'+d+'</p>').join('')+'</div>'
-  +'<div class="pdots"><b>Runs</b>'+DIFFORDER.map(k=>'<span><i style="background:'+DIFF[k][0]+'"></i>'+DIFF[k][1]+' · '+DIFF[k][2]+'</span>').join('')+'</div>';
+  +(touchOn?'<div class="tips">'+TOUCHTEXT.map(([t,d])=>'<p><b>'+t+'</b>'+d+'</p>').join('')+'</div>':'<div class="kgrid">'+KEYMAP.map(([t,rows])=>'<section><h3>'+t+'</h3><div class="keys">'+rows.map(([k,d])=>k?'<span>'+keyCaps(k)+'</span><span>'+d+'</span>':'<span class="knote">'+d+'</span>').join('')+'</div></section>').join('')+'</div>'
+  +'<div class="tips">'+HELPTEXT.map(([t,d])=>'<p><b>'+t+'</b>'+d+'</p>').join('')+'</div>')
+  +'<div class="pdots"><b>Runs</b>'+DIFFORDER.map(k=>'<span><i style="background:'+DIFF[k][0]+'"></i>'+DIFF[k][1]+' · '+DIFF[k][2]+'</span>').join('')+'</div>'+touchFoot([['KeyH','Close',1]]);
  h.classList.add('on')
-}
-function setTouch(on){
- touchOn=on;store.set('fs3d_touch2',on);document.body.classList.toggle('touch',on);
- joyRelease();$('tgrid').classList.remove('on');toast(on?'Touch controls on':'Touch controls off')
 }
 function closeHelp(){$('help').classList.remove('on');helpKind=''}
 function openCrew(){releaseAll();closeHelp();picker='crew';crewPage=0;$('picker').hidden=false;roster()}
@@ -50,11 +54,11 @@ function setVol(v){
 // Spectator: follow other riders. Your own rider waits where it is.
 let spec=null;
 function specList(){return Array.from(peers.entries()).filter(([,p])=>p.s&&p.s[11]!==8).sort((a,b)=>a[1].name.localeCompare(b[1].name,'de')).map(([id])=>id)}
-function specBar(){const p=spec&&peers.get(spec.id);if(p)$('racebar').textContent='Spectating · '+p.name+' · Y next · X back to you'}
+function specBar(){const p=spec&&peers.get(spec.id);if(p)$('racebar').textContent='Spectating · '+p.name+(touchOn?'':' · Y next · X back to you')}
 function spectate(){
  const list=specList();
  if(!list.length){spec&&stopSpec();toast(!netOK?'Not connected to the mountain yet':'Nobody else is on the mountain right now');return}
- if(!spec&&race){toast('Spectating works in free ride · X ends the race');return}
+ if(!spec&&race){toast('Spectating works in free ride'+(touchOn?'':' · X ends the race'));return}
  const i=spec?list.indexOf(spec.id)+1:0;
  if(spec&&i>=list.length){stopSpec();return}
  if(!spec){releaseAll();closeBuild();P.charge=0;$('ready').style.display='none';spec={id:'',pos:new V3(),look:new V3(),snap:true}}
@@ -62,7 +66,7 @@ function spectate(){
 }
 function stopSpec(){
  if(!spec)return;spec=null;camSnap=true;cs.triOK=false;releaseAll();
- if(waiting){$('racebar').textContent=STANDBAR;$('ready').style.display='flex'}else if(!race)freeBar();
+ if(waiting){$('racebar').textContent=barText();$('ready').style.display='flex'}else if(!race)freeBar();
  toast('Back to you')
 }
 function specKey(c){
@@ -146,53 +150,13 @@ addEventListener('keydown',e=>{
  if(!K[c])KP[c]=1;K[c]=1;uiKey(c);if(c==='KeyW'||c==='ArrowUp')depart()
 });
 addEventListener('keyup',e=>{const raw=keyCode(e),c=actions[raw]||raw;if(K[c])KR[c]=1;K[c]=0;K[raw]=0});
-// ---- Touch controls: a joystick and buttons that press the same keys as the keyboard ----
+// ---- Keys pressed by code (touch.js, buttons in menus) and everything that can be clicked ----
 const uiOpen=()=>!!(picker||wardrobe||mapOn()||!started||done||helpOn()||spec||naming);
 function vkey(code,down){
  const key=code==='Space'?' ':code==='ShiftLeft'?'Shift':/^Key/.test(code)?code.slice(3).toLowerCase():/^Digit/.test(code)?code.slice(5):code;
  dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,key,bubbles:true}))
 }
-const joy={id:null,ox:0,oy:0,held:new Set(),pulse:'',pulseT:0,menu:false};
-function joyDirs(dx,dy){const r=Math.hypot(dx,dy),s=new Set();if(r<16)return s;const a=Math.atan2(dy,dx);
- if(Math.abs(dx)>r*.38)s.add(dx<0?'KeyA':'KeyD');if(Math.abs(dy)>r*.38)s.add(dy<0?'KeyW':'KeyS');return s}
-function joyRelease(){for(const k of joy.held)vkey(k,false);joy.held.clear();joy.pulse=''}
-function joyMove(dx,dy){
- const r=Math.hypot(dx,dy),m=Math.min(r,52)/(r||1);$('joy').firstChild.style.transform='translate('+dx*m+'px,'+dy*m+'px)';
- const dirs=joyDirs(dx,dy);
- if(uiOpen()){
-  // Menus get single presses, repeating while the stick is held.
-  if(joy.held.size)joyRelease();
-  const main=Math.abs(dx)>Math.abs(dy)?(dx<0?'KeyA':'KeyD'):(dy<0?'KeyW':'KeyS'),k=r>30?main:'';
-  if(k!==joy.pulse){joy.pulse=k;joy.pulseT=performance.now()+380;if(k){vkey(k,true);vkey(k,false)}}
-  return
- }
- joy.pulse='';
- for(const k of [...joy.held])if(!dirs.has(k)){vkey(k,false);joy.held.delete(k)}
- for(const k of dirs)if(!joy.held.has(k)){joy.held.add(k);vkey(k,true)}
-}
-function tuiSync(){
- const menu=uiOpen();document.body.classList.toggle('tmenu',menu);document.body.classList.toggle('tmap',mapOn()||naming||chatOpen||picker==='settings');
- if(menu!==joy.menu){joy.menu=menu;joyRelease()}
- if(joy.pulse&&performance.now()>joy.pulseT){joy.pulseT=performance.now()+140;vkey(joy.pulse,true);vkey(joy.pulse,false)}
-}
-// Always wired; the controls only show while touch is on (settings, N).
 {
- const pad=$('joy');
- pad.addEventListener('pointerdown',e=>{e.preventDefault();unlock();joy.id=e.pointerId;try{pad.setPointerCapture(e.pointerId)}catch{}const r=pad.getBoundingClientRect();joy.ox=r.left+r.width/2;joy.oy=r.top+r.height/2;joyMove(e.clientX-joy.ox,e.clientY-joy.oy)});
- pad.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)joyMove(e.clientX-joy.ox,e.clientY-joy.oy)});
- const end=e=>{if(e.pointerId!==joy.id)return;joy.id=null;joyRelease();pad.firstChild.style.transform=''};
- pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);
- document.querySelectorAll('#tui .tb').forEach(b=>{
-  const k=b.dataset.k;let down=null;
-  b.addEventListener('pointerdown',e=>{
-   e.preventDefault();unlock();
-   if(k==='MENU'){$('tgrid').classList.toggle('on');return}
-   if(b.parentNode.id==='tgrid')$('tgrid').classList.remove('on');
-   down=k==='OK'?(picker||mapOn()?'KeyF':'Enter'):k;b.classList.add('on');vkey(down,true);try{b.setPointerCapture(e.pointerId)}catch{}
-  });
-  const up=()=>{if(!down)return;vkey(down,false);down=null;b.classList.remove('on')};
-  b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up)
- });
  $('switchLanguage').addEventListener('click',()=>{setLang(LANG==='de'?'en':'de',true);$('riderName').focus()});
  $('nameGo').addEventListener('pointerdown',e=>{e.preventDefault();if(naming&&!$('identity').hidden)submitName()});
  $('acctInfo').addEventListener('click',e=>{if(e.target.id==='acctOut'){e.preventDefault();acctLogout()}});
@@ -209,7 +173,6 @@ function tuiSync(){
  const tap=(el,fn)=>el&&el.addEventListener('click',e=>{e.preventDefault();unlock();fn(e)});
  tap($('zoom'),()=>mapKey('KeyZ'));tap($('zin'),()=>zoomMap(1.4));tap($('zout'),()=>zoomMap(1/1.4));tap($('mx'),()=>closeMap());tap($('fly'),()=>mapKey('KeyF'));
  tap($('pins'),e=>{const b=e.target.closest('button[data-i]');if(!b)return;const i=+b.dataset.i;if(!cursor&&pin===i)mapKey('KeyF');else focusPin(i)});
- document.querySelectorAll('[data-action]').forEach(b=>tap(b,()=>{vkey(b.dataset.action,true);vkey(b.dataset.action,false)}));
  tap($('ready'),()=>{if(waiting){vkey('KeyW',true);setTimeout(()=>vkey('KeyW',false),120)}});
  tap($('bp'),e=>{const b=e.target.closest('[data-b]');if(!b)return;if(b.dataset.b==='x')closeBuild();else build(b.dataset.b)});
  tap($('pickcard'),e=>{if(picker==='crew'&&e.target.closest('[data-retry]')){crewKey('KeyR');return}const r=e.target.closest('.crew[data-n]');if(r&&picker==='crew'){const p=crewRows[+r.dataset.n];if(p)beamTo(p)}})
@@ -226,18 +189,4 @@ addEventListener('resize',()=>{if(typeof resizeView==='function')resizeView()});
   if(e.pointerType==='mouse'){if(free())LiftLook.turn(clamp(e.movementX,-120,120)*.0042,clamp(e.movementY,-120,120)*.0034);return}
   if(e.pointerId!==id)return;if(free())LiftLook.turn((e.clientX-lx)*.008,(e.clientY-ly)*.006);lx=e.clientX;ly=e.clientY});
  const end=e=>{if(e.pointerId===id)id=null};addEventListener('pointerup',end);addEventListener('pointercancel',end)
-}
-// Dynamic stick: a touch anywhere on the free left half of the screen puts the joystick under the finger.
-{
- const pad=$('joy'),skip='button,a,input,textarea,select,label,.tb,#tools,#mm,#map,#chat,#bp,.panel,[data-action],#joy';
- const home=()=>{pad.classList.remove('dyn');pad.style.left=pad.style.top=pad.style.bottom='';pad.firstChild.style.transform=''};
- addEventListener('pointerdown',e=>{
-  if(!touchOn||naming||joy.id!==null||e.clientX>innerWidth/2||document.body.classList.contains('tmap'))return;
-  if(e.target.closest&&e.target.closest(skip))return;
-  e.preventDefault();unlock();joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;
-  const h=pad.offsetWidth/2;pad.classList.add('dyn');pad.style.left=(e.clientX-h)+'px';pad.style.top=(e.clientY-h)+'px';pad.style.bottom='auto';joyMove(0,0)
- },{passive:false});
- addEventListener('pointermove',e=>{if(e.pointerId===joy.id&&pad.classList.contains('dyn'))joyMove(e.clientX-joy.ox,e.clientY-joy.oy)});
- const end=e=>{if(e.pointerId!==joy.id||!pad.classList.contains('dyn'))return;joy.id=null;joyRelease();home()};
- addEventListener('pointerup',end);addEventListener('pointercancel',end)
 }

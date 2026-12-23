@@ -1,20 +1,20 @@
 // Freeride · On foot: the fourth choice next to ski, snowboard and snowmobile (gear.board===3), since 1.8.4.
 // The rider keeps P.mode 'ski' on the ground, so lifts, the Gipfelstube, the map and multiplayer work as usual.
-// W walks, Shift runs (on a phone the stick always runs), S steps back, A D turn, Space jumps.
+// W walks, Shift runs (on a phone: stick all the way up), S steps back, A D turn, Space jumps.
 const FOOT={walk:4.6,run:6.5,back:1.4,jump:3.7};
 const isFoot=()=>gear.board===3,noTimes=()=>gear.board>1;
 // K: out of the bindings and back in again, with whatever was ridden last.
 let lastRide=gear.board===3?0:gear.board;
 function switchFeet(){
  if(adminFrozen||!['ski','walk'].includes(P.mode)||Lodge.inside())return;
- if(!isFoot()&&P.v.length()>8){toast('Slow down first · K '+(gear.board===2?'gets you off the snowmobile':'takes your '+(gear.board?'board':'skis')+' off'));return}
+ if(!isFoot()&&P.v.length()>8){toast('Slow down first · '+(touchOn?'Walk ':'K ')+(gear.board===2?'gets you off the snowmobile':'takes your '+(gear.board?'board':'skis')+' off'));return}
  const board=isFoot()?lastRide:3;if(!isFoot())lastRide=gear.board;
  applyGear({...gear,board});sfx.land?.(1.2);burst(10,P.p,P.v,.8,.16)
 }
 function stepFoot(h,jump){
  const p=P.p,v=P.v,n=normalAt(p.x,p.z,P.n,.55),deep=P.deep*(1-P.road),hs0=Math.hypot(v.x,v.z),buzz=Lodge.effect;P.snowG=1-deep;
  P.edge=P.tuck=P.brake=P.charge=P.skid=P.skidT=P.latA=0;P.sw=false;
- const st=(inL()?1:0)-(inR()?1:0),way=(inU()?1:0)-(inD()?1:0),run=way>0&&(K.ShiftLeft||K.ShiftRight||touchOn);
+ const st=steerIn(),way=(inU()?1:0)-(inD()?1:0),run=way>0&&(K.ShiftLeft||K.ShiftRight||stick.y<-.82);
  P.steer=damp(P.steer,st,st?9:14,h);P.yaw+=(P.steer*2.7+(hs0>.5?buzz*1.1*Math.sin(time*1.7):0))*h;
  const fx=Math.sin(P.yaw),fz=Math.cos(P.yaw),rise=-(n.x*fx+n.z*fz)/Math.max(.2,n.y);
  // Deep snow and climbing cost speed; a slope steeper than about 50 degrees carries nobody.

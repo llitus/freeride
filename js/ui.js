@@ -41,9 +41,9 @@ let picker='',row=0,kitDraft=null;
 const choices=[4,0,1,2,3];
 function drawPicker(){
  const isMode=picker==='mode';
- const page=isMode?'Game mode':'Gear',details=isMode?modes[choices[row]][1]:gearHint();
- const body=isMode?choices.map((m,i)=>'<div class="pickrow '+(row===i?'on':'')+'"><strong>'+(i+1)+'</strong><b>'+modes[m][0]+'</b><em>'+(m===mode?'Active':'')+'</em></div>').join(''):gearPreview();
- $('pickcard').innerHTML='<small>FREERIDE　/　'+(isMode?current().name.toUpperCase():'WORKSHOP')+'</small><h2>'+page+'</h2>'+body+'<p>'+details+'</p><footer><span>W S select · '+(isMode?'1–5 pick':'A D change')+'</span><b>F '+(isMode&&mode!==choices[row]?'Restart':'Apply')+'</b><span>'+(isMode?'G':'I')+' back</span></footer>'
+ const page=isMode?'Game mode':'Gear',details=isMode?touchOn&&choices[row]===4?'Ride through a start gate for timing or explore the mountain your own way.':modes[choices[row]][1]:gearHint();
+ const body=isMode?choices.map((m,i)=>'<div class="pickrow '+(row===i?'on':'')+'" data-row="'+i+'"><strong>'+(i+1)+'</strong><b>'+modes[m][0]+'</b><em>'+(m===mode?'Active':'')+'</em></div>').join(''):gearPreview();
+ $('pickcard').innerHTML='<small>FREERIDE　/　'+(isMode?current().name.toUpperCase():'WORKSHOP')+'</small><h2>'+page+'</h2>'+body+'<p>'+details+'</p><footer><span>W S select · '+(isMode?'1–5 pick':'A D change')+'</span><b>F '+(isMode&&mode!==choices[row]?'Restart':'Apply')+'</b><span>'+(isMode?'G':'I')+' back</span></footer>'+touchFoot(isMode?[['Escape','Back'],['KeyF',mode!==choices[row]?'Start':'Apply',1]]:[['Escape','Back'],['KeyO','All outfits'],['KeyF','Apply',1]])
 }
 function openPicker(which){
  releaseAll();$('help').classList.remove('on');picker=which;row=which==='mode'?choices.indexOf(mode):0;
@@ -81,7 +81,7 @@ function markPin(scroll=true){
  drawMapHint();drawMap([a.x,a.z]);
  const p=cursor?null:PISTES[pin],rec=p?records[p.key+'_'+draft]:null;
  $('mi').textContent=(a.n||'Free spot')+'  ·  '+(p?((p.L+(p.h0||0))/1000).toFixed(2)+' km  ·  ↓ '+Math.round(p.G[0]-p.G[p.n])+' m':'Altitude '+Math.round(hAt(a.x,a.z)+1460)+' m')+(p?' · '+diffName(p)+' · '+p.label:'');
- $('tip').textContent=(p?'W S run · I J K L free · '+modes[draft][0]+' (G)':'Lifts and free spots start in free ride.')+(rec==null?'':' · Record '+(draft===2?rec+' pts':fmtT(rec)));
+ $('tip').textContent=(p?touchOn?modes[draft][0]:'W S run · I J K L free · '+modes[draft][0]+' (G)':'Lifts and free spots start in free ride.')+(rec==null?'':' · Record '+(draft===2?rec+' pts':fmtT(rec)));
  $('fly').innerHTML=(a.lift?'Take lift':'Start here')+' <small>F</small>'
 }
 function openMap(){
@@ -204,9 +204,9 @@ function roster(){
  const own='<div class="crew me"><b>'+riderName+' · You</b><span>'+wallet().toLocaleString(LANG)+' Steez · '+SPORTS[gear.board]+'</span></div>';
  const names=rows.map((p,i)=>'<div class="crew" data-n="'+i+'"><b>'+(i<9?'<kbd>'+(i+1)+'</kbd>':'')+p.name+'</b><span>'+p.s[26].toLocaleString('en-US')+' Steez · '+SPORTS[p.s[10]]+' · '+Math.round(p.pos.distanceTo(P.p))+' m'+(p.ping?' · '+p.ping+' ms':'')+'</span></div>').join('');
  const info=OFFLINE?'Offline':connectionText()+' · '+(NET_APP.includes('lokal-test')?'Test':'Live')+' / '+ROOM+' '+MAPID.slice(1)+' · '+NET_VERSION;
- const retry=OFFLINE?'':'<button type="button" class="netRetry" data-retry>R · '+(LANG==='de'?'Neu verbinden':'Reconnect')+'</button>';
+ const retry=OFFLINE?'':'<button type="button" class="netRetry" data-retry>'+(touchOn?'':'R · ')+(LANG==='de'?'Neu verbinden':'Reconnect')+'</button>';
  $('pickcard').innerHTML='<small>'+info+'</small>'+retry+'<h2>On the mountain · '+(sorted.length+1)+'</h2>'+own+names+
- '<p>'+(OFFLINE?'Offline':!netOK?connectionText():!sorted.length?'You are alone on the mountain right now. Everyone who opens the game lands here automatically.':(pages>1?'W S page · '+(crewPage+1)+' / '+pages+' · ':'')+'1–9 teleport to a rider · Y spectate')+'</p><footer><span>N change name'+(acctOn||OFFLINE?'':' · P add a password')+' · T chat</span><b>1–9 teleport</b><span>Z back</span></footer>'
+ '<p>'+(OFFLINE?'Offline':!netOK?connectionText():!sorted.length?'You are alone on the mountain right now. Everyone who opens the game lands here automatically.':(pages>1?(touchOn?'Page ':'W S page · ')+(crewPage+1)+' / '+pages+' · ':'')+(touchOn?'Tap a rider to teleport':'1–9 teleport to a rider · Y spectate'))+'</p><footer><span>N change name'+(acctOn||OFFLINE?'':' · P add a password')+' · T chat</span><b>1–9 teleport</b><span>Z back</span></footer>'+touchFoot([['KeyZ','Back'],...(pages>1?[['KeyW','‹'],['KeyS','›']]:[]),['KeyN','Change name'],...(acctOn||OFFLINE?[]:[['KeyP','Add a password']]),['KeyY','Watch'],['KeyT','Chat',1]])
 }
 let crewRows=[];
 function crewKey(c){

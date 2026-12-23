@@ -68,6 +68,8 @@ function cycleGear(dir){
  do{kitDraft[key]=(kitDraft[key]+n+dir)%n}while((row===1||row===2)&&kitDraft.base===kitDraft.trim)
 }
 function gearHint(){
+ if(touchOn&&row===0)return 'Ski, snowboard, snowmobile or on foot. Races only on ski or snowboard.';
+ if(touchOn&&row===4)return 'Your outfit. All outfits shows every one large.';
  return ['Ski with two edges, snowboard with a sideways stance, a snowmobile at 100 km/h, or on foot: W walk, Shift run, Space jump. Races only on ski or snowboard.','Pick the base color. It stays when you change outfits.','The accent color shows on the base and the tips.','The graphic is visible from both camera views.','Your outfit. A D or 1–9 to switch, O shows all outfits large.'][row]
 }
 function design(u,t,k){
@@ -98,7 +100,7 @@ function gearPreview(){
  };
  let top=row===4||k.board===3?'<div class="kitshot"><img alt="" src="'+outfitShot(k.outfit)+'"><span>'+[o.jacket,o.yoke,o.pants,o.helmet].map(c=>'<i style="background:'+c+'"></i>').join('')+'</span></div>':'<svg viewBox="0 0 500 122">'+(k.board===2?sledSvg(a[1],b[1]):k.board?slab(22,78,0):slab(21,32,0)+slab(69,32,1))+'</svg>';
  if(row!==4&&k.board===2){const shot=typeof sledShot==='function'?sledShot(k.base,k.trim):'';if(shot)top='<div class="sledshot"><img alt="Snowmobile" src="'+shot+'"></div>'}
- return top+['Sport','Base color','Accent','Design','Outfit'].map((name,i)=>'<div class="pickrow '+(row===i?'on':'')+'"><b>'+name+'</b><em>'+(i===1||i===2?'<i class="chip" style="background:'+palette[i===1?k.base:k.trim][1]+'"></i>':i===4?'<i class="chip" style="background:'+o.jacket+'"></i>':'')+'‹　'+names[i]+'　›</em></div>').join('')
+ return top+['Sport','Base color','Accent','Design','Outfit'].map((name,i)=>'<div class="pickrow '+(row===i?'on':'')+'" data-row="'+i+'"><b>'+name+'</b><em>'+(i===1||i===2?'<i class="chip" style="background:'+palette[i===1?k.base:k.trim][1]+'"></i>':i===4?'<i class="chip" style="background:'+o.jacket+'"></i>':'')+'<i class="pkarr" data-step="-1">‹</i><span>'+names[i]+'</span><i class="pkarr" data-step="1">›</i></em></div>').join('')
 }
 const PAINTS=[];
 const okey=(k,o)=>k[0]==='#'?k:o[k];
@@ -446,7 +448,7 @@ function applyGear(k){
  const same=Object.keys(g).every(key=>g[key]===gear[key]);
  gear=g;store.set('alpinGear7',gear);trackReset('me');
  if(!same){repaint();showEquipment();photos.length=0;shots.length=0}
- toast(locked?kitNeed(OUTFITS[outfit]):SPORTS[gear.board]+(gear.board===3?' · W walk · Shift run · Space jump':' · '+patterns[gear.style])+(changed?' · '+OUT.name:''))
+ toast(locked?kitNeed(OUTFITS[outfit]):SPORTS[gear.board]+(gear.board===3?touchOn?' · Stick walks, all the way up runs':' · W walk · Shift run · Space jump':' · '+patterns[gear.style])+(changed?' · '+OUT.name:''))
 }
 const blades=SK.ski.map(ski=>{const copy=ski.clone(false);for(const item of ski.children)if(!item.userData.boot)copy.add(item.clone());nearScene.add(copy);return copy});
 const rimLight=new T.DirectionalLight(0xffdfbd,2.15);rimLight.position.set(-2,3,-2);

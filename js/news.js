@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.39',t:'Better touch controls',l:['The joystick now steers in fine steps: a little to the side is a wide, smooth curve, all the way a tight one','Every menu works by touch: gear, game mode, riders, boards, help, outfits and the map','New BRAKE button, a tidy menu behind ☰ and more room for the map on phones held sideways','Settings: Steering makes the joystick calmer or sharper']},
   {v:'1.8.38',t:'Lift 55 up to the Gletscherpipe',l:['The Peak Three Lift (55) now ends 35 m higher, right beside the Gletscherpipe (47)','Ridge Run (18), Donnergrat (20), Eisbrecher (35) and Falkengrat (38) start from the new top station','New starts, new races: best times on these four runs start again, those of the Gletscherpipe stay']},
   {v:'1.8.37',t:'Fair leaderboards',l:['Cheated entries no longer show on the world leaderboards','Anyone caught cheating disappears from every list, even under a new name']},
   {v:'1.8.36',t:'Lower top station for Lift 64',l:['The top station of the Gamskarbahn (64) now stands 45 m lower, the knoll under it has become an even slope','Hochtalweg (15), Westtal (25) and Gamsrinne (39) start right at the station','The valley station now opens towards the finish of Gamskar and Gamsrinne','Longer runs, new races: best times on these three runs start again']},

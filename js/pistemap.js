@@ -72,7 +72,7 @@ function fitBox(b,maxZ){const w=Math.max(b[1]-b[0],30),h=Math.max(b[3]-b[2],30),
 function pinBox(i){if(PISTES[i])return MAPX.paths[i].bb;const L=LIFTDATA[i-PISTES.length];if(L){const[a,b]=mp(L.ax,L.az),[c,d]=mp(L.bx,L.bz);return[Math.min(a,c),Math.max(a,c),Math.min(b,d),Math.max(b,d)]}const p=PINS[i],[x,y]=mp(p.x,p.z);return[x-20,x+20,y-20,y+20]}
 function focusPin(i){pin=i;cursor=null;fitBox(pinBox(i));markPin()}
 function mapToggleZoom(){if(MV.tz>1.3){const b=MAPX.bb;setView(1,(b[0]+b[1])/2,(b[2]+b[3])/2)}else fitBox(pinBox(pin));drawMapHint()}
-function drawMapHint(){$('zoom').textContent=MV.tz>1.3?'Overview · Z':'Zoom · Z'}
+function drawMapHint(){$('zoom').textContent=(MV.tz>1.3?'Overview':'Zoom')+(touchOn?'':' · Z')}
 function mapOpened(){requestAnimationFrame(()=>{mapSize();const b=MAPX.bb;setView(1,(b[0]+b[1])/2,(b[2]+b[3])/2,true);drawMapHint()})}
 addEventListener('resize',()=>{if(mapOn()){mapSize();setView(MV.tz,MV.tcx,MV.tcy)}});
 

@@ -12,26 +12,32 @@ function teleport(x,z,yaw){if(Lodge.inside())Lodge.detach();Crew.drop();liftBonu
 function groundQuat(yaw,n,out){tv1.set(Math.sin(yaw),0,Math.cos(yaw));tv1.addScaledVector(n,-tv1.dot(n)).normalize();tv2.crossVectors(n,tv1).normalize();tm4.makeBasis(tv2,n,tv1);return out.setFromRotationMatrix(tm4)}
 
 const inL=()=>K.KeyA||K.ArrowLeft,inR=()=>K.KeyD||K.ArrowRight,inU=()=>K.KeyW||K.ArrowUp,inD=()=>K.KeyS||K.ArrowDown;
+// Joystick of the touch controls (touch.js): x 1 = right, y 1 = down. Keys always steer fully; the stick steers in fine steps, gently
+// around the middle. stickSharp: 0 calm … 10 sharp, from the settings.
+const stick={on:false,x:0,y:0};let stickSharp=clamp(Number(store.get('fs3d_tsteer',5)),0,10)||0;
+function stickCurve(v){const a=clamp((Math.abs(v)-.09)/.91,0,1),q=stickSharp/10,lin=lerp(.12,.8,q);return Math.sign(v)*a*(lin+(1-lin)*a*a)*Math.min(1,lerp(.72,1.12,q))}
+const steerIn=()=>stick.on?stickCurve(-stick.x):(inL()?1:0)-(inR()?1:0);
+const brakeIn=()=>K.ArrowDown||!stick.on?(inD()?1:0):clamp((stick.y-.38)/.5,.15,1);
 const grabKey=()=>K.KeyQ?1:K.KeyF?2:(K.ShiftLeft||K.ShiftRight)?3:K.Space&&P.spaceGrab?0:-1;
 const fV=new V3(),lV=new V3(),acc=new V3(),vt=new V3(),gt=new V3();
 function lipBonus(p,v,n){const hs=Math.hypot(v.x,v.z);if(hs<3)return 0;const dx=v.x/hs,dz=v.z/hs,gh=hAt(p.x,p.z),sl=-(n.x*dx+n.z*dz)/n.y;let best=0;
  for(const d of[1.2,2.4,3.6]){const drop=gh+sl*d-hAt(p.x+dx*d,p.z+dz*d);best=Math.max(best,drop/(.12*d))}const up=featH(p.x,p.z)>.25&&sl>.15?.6:0;return clamp(Math.max(best,up),0,1)}
 function stepSki(h,pop){
  const p=P.p,v=P.v,n=normalAt(p.x,p.z,P.n,.55),sp=v.length(),road=P.road,gr=Math.max(road,groomAt(p.x,p.z)),stone=P.stone||0,pw=(1-gr)*(1-stone),load=!!K.Space;P.snowG=gr;
- const st=(inL()?1:0)-(inR()?1:0);
- if(load){if(P.charge===0){P.pre.s=0;P.pre.f=0;P.pre.g=-1}P.charge=Math.min(1,P.charge+h*1.5);P.pre.s=st;P.pre.f=(inU()?1:0)-(inD()?1:0);P.pre.g=grabKey()}
+ const st=steerIn(),dir=Math.abs(st)>.3?Math.sign(st):0;
+ if(load){if(P.charge===0){P.pre.s=0;P.pre.f=0;P.pre.g=-1}P.charge=Math.min(1,P.charge+h*1.5);P.pre.s=(inL()?1:0)-(inR()?1:0);P.pre.f=(inU()?1:0)-(inD()?1:0);P.pre.g=grabKey()}
  // Drunk: the skis wander off in slow curves, now and then with a sudden lurch, and the legs answer late.
  const buzz=Lodge.effect;
  const drift=buzz?buzz*sstep(1,7,sp)*(.4*Math.sin(time*1.74)+.2*Math.sin(time*3.47+.4)+.5*Math.max(0,noise(time*.55,31)-.35)*Math.sign(Math.sin(time*.41))):0;
  const demand=clamp(st*(1-.3*buzz)+drift,-1,1);
- P.steer=damp(P.steer,demand*(load?.22:1),(st?8:13)*(1-.68*buzz),h);P.edge=damp(P.edge,P.steer,lerp(15,10,sstep(6,26,sp))*(1-.36*pw),h);
- P.tuck=damp(P.tuck,inU()&&sp>2.5&&!inD()&&!load?1:0,5,h);P.brake=damp(P.brake,inD()&&!load?1:0,inD()?6.5:5,h);
+ P.steer=damp(P.steer,demand*(load?.22:1),(stick.on?6:st?8:13)*(1-.68*buzz),h);P.edge=damp(P.edge,P.steer,lerp(15,10,sstep(6,26,sp))*(1-.36*pw),h);
+ P.tuck=damp(P.tuck,inU()&&sp>2.5&&!inD()&&!load?1:0,5,h);P.brake=damp(P.brake,inD()&&!load?brakeIn():0,inD()?6.5:5,h);
  const grip=lerp(15,31,Math.max(gr,.4*stone))*(1-.24*road)*(1-.3*stone)*(1-.14*buzz)*(1-.4*P.brake)*(gear.board===1?1.06:1),R=(lerp(10.5,14,pw)+P.tuck*9)*(gear.board===1?.86:1),pivot=lerp(2.0,1.4,pw)*(1-sstep(3,13,sp))+.3;
  const wmax=Math.min(2.4,Math.max(pivot,Math.min(sp/R,grip*1.15/Math.max(sp,.5)))),yr=P.edge*wmax;
  P.yaw+=yr*h;
- Powder.ride(h,sp,st&&st!==P.lastSteer);
- if(st&&st!==P.lastSteer){P.lastSteer=st;if(sp>4&&P.poleT>.5&&!load){P.poleT=0;P.poleSide=st}}
- if(st&&(!gear.board||P.brake<.35))P.brakeSide=st;
+ Powder.ride(h,sp,dir&&dir!==P.lastSteer);
+ if(dir&&dir!==P.lastSteer){P.lastSteer=dir;if(sp>4&&P.poleT>.5&&!load){P.poleT=0;P.poleSide=dir}}
+ if(dir&&(!gear.board||P.brake<.35))P.brakeSide=dir;
  fV.set(Math.sin(P.yaw),0,Math.cos(P.yaw)).addScaledVector(n,-fV.set(Math.sin(P.yaw),0,Math.cos(P.yaw)).dot(n)).normalize();lV.crossVectors(n,fV).normalize();
  acc.set(0,-G,0);gt.copy(acc).addScaledVector(n,-acc.dot(n));
  vt.copy(v).addScaledVector(n,-v.dot(n));const vl=vt.dot(lV);
@@ -255,14 +261,14 @@ function stepLift(dt){
  const y=rideHeight(L,s,x,z);
  const vy=dt?(y-P.p.y)/dt:0;P.p.set(x,y,z);P.v.set(L.dx*speed,clamp(vy,-90,90),L.dz*speed);
  if(L.kind==='tow'&&dt&&!isFoot())trackStep('me',speed*dt,x,z,Math.atan2(L.dx,L.dz),gear.board,0,0,0,false,SK.ski,rig);
- $('racebar').textContent=L.name+(L.to?' → '+(L.curve?L.next.to:L.down===L?(L.thru?L.mate.to:'Valley'):L.to):'')+' · '+Math.max(0,Math.ceil(L.len-s))+' m · '+(touchOn?'Swipe to look':'Mouse or WASD to look')+' · V camera · Space fast-forward · '+'X '+(L.down===L||L.curve?L.ends[0]:L.ends[1])
+ $('racebar').textContent=L.name+(L.to?' → '+(L.curve?L.next.to:L.down===L?(L.thru?L.mate.to:'Valley'):L.to):'')+' · '+Math.max(0,Math.ceil(L.len-s))+' m · '+(touchOn?'Swipe to look':'Mouse or WASD to look · V camera · Space fast-forward · X '+(L.down===L||L.curve?L.ends[0]:L.ends[1]))
 }
 // Free look on the lift (since 1.8.3): the mouse, WASD or the arrows turn the view, on a phone a swipe or the stick does.
 // In third person the camera circles the rider, in first person the head turns. V and every new ride start straight again.
 const LiftLook={yaw:0,pitch:0,y:0,p:0,
  reset(){this.yaw=this.pitch=this.y=this.p=0},
  turn(dx,dy){this.yaw-=dx;this.pitch=clamp(this.pitch+dy,-1.35,1.35)},
- step(dt){const a=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),b=(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);
+ step(dt){const a=stick.on?-steerIn():(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),b=(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);
   if(a||b)this.turn(a*1.7*dt,b*1.1*dt);const k=1-Math.exp(-16*dt);this.y+=(this.yaw-this.y)*k;this.p+=(this.pitch-this.p)*k}};
 function liftCamera(dt){
  const L=P.lift,p=P.p,tow=L.kind==='tow',cabin=L.kind==='cabin';
@@ -293,7 +299,7 @@ function liftCamera(dt){
  cam.lookAt(cs.look);cam.fov=camMode===3?64:55;cam.updateProjectionMatrix();cs.yaw=liftYaw;camSnap=false;fpSnap=true
 }
 // Boarding: ski or walk from the open side onto the marked lane under the cable. u = where along the platform.
-function boardLift(L,u=3){stationTransition();rideSlot=null;LiftLook.reset();trackReset("me");P.mode='lift';P.lift=L;P.liftS=clamp(u,1,8);P.yaw=Math.atan2(L.dx,L.dz);P.sw=false;P.charge=0;resetAir();P.tuck=P.edge=P.steer=P.brake=AN.brakeYaw=0;camSnap=true;stepLift(0);P.run=null;$('timer').style.display='none';$('racebar').textContent=L.name+' · '+liftType(L)+' · V camera · Space fast-forward · X top station';sfx.chime?.(1)}
+function boardLift(L,u=3){stationTransition();rideSlot=null;LiftLook.reset();trackReset("me");P.mode='lift';P.lift=L;P.liftS=clamp(u,1,8);P.yaw=Math.atan2(L.dx,L.dz);P.sw=false;P.charge=0;resetAir();P.tuck=P.edge=P.steer=P.brake=AN.brakeYaw=0;camSnap=true;stepLift(0);P.run=null;$('timer').style.display='none';$('racebar').textContent=L.name+' · '+liftType(L)+(touchOn?'':' · V camera · Space fast-forward · X top station');sfx.chime?.(1)}
 let liftHintAt=-99;
 function checkLifts(){
  if(race||P.mode!=='ski')return false;

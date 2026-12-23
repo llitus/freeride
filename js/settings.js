@@ -11,18 +11,20 @@ const Settings=(()=>{
   {t:'Weather',v:()=>WEATHERS[weather],step(dir){if(!locked())setWeather((weather+WEATHERS.length+dir)%WEATHERS.length)},d:()=>['Open sky with drifting clouds.','Flakes fall from the sky and the light turns grey.','Wind drives the snow across the slopes and you barely see the next marker.','A sea of fog fills the valley, the peaks stand in the sun.'][weather]},
   {t:'Time of day',v:()=>TOD[tod].name,step(dir){if(!locked()){tod=TODORDER[(TODORDER.indexOf(tod)+TOD.length+dir)%TOD.length];applyTOD()}},d:()=>'Day, golden hour, sunset or a night under the moon.'},
   {t:'Language',v:()=>LANG==='de'?'Deutsch':'English',step(){setLang(LANG==='de'?'en':'de',true)},d:()=>'Names of places, runs and lifts stay German.'},
-  {t:'Touch controls',v:()=>onOff(touchOn),step(){if(touchOn&&!matchMedia('(any-pointer:fine)').matches){toast('Phones and tablets always use touch');return}setTouch(!touchOn)},d:()=>'Joystick and buttons on the screen.'},
+  {t:'Touch controls',v:()=>onOff(touchOn),step(){if(touchOn&&!matchMedia('(any-pointer:fine)').matches){toast('Phones and tablets always use touch');return}setTouch(!touchOn);if(picker==='settings')Settings.open()},d:()=>'Joystick and buttons on the screen.'},
   {t:'Build',v:()=>'Open',go(){if(!outdoors())return;if(race){toast('Building only in free ride');return}closePicker();if(spec)stopSpec();leaveFinish();resumePlay();buildOpen=true;$('bp').classList.add('on')},d:()=>'Put kickers, boxes, rails and trees in front of you.'},
   {t:'Password',v:()=>acctOn&&ACCT?'Change':'Add',go(){if(!outdoors())return;if(OFFLINE){toast('Accounts need a connection');return}closePicker();if(spec)stopSpec();leaveFinish();resumePlay();acctProtect()},d:()=>acctOn&&ACCT?'Set a new password for your account. Your progress stays.':'Protect your name and take your progress to every device.'},
   {t:'What\'s new',v:()=>News.LOG[0].v,go(){closePicker();News.show(30)},d:()=>'Shows the latest update again.'}
  ];
+ // Only with touch on, shown right below its switch; the numbers of the other rows never change.
+ const STEER={t:'Steering',bar:()=>stickSharp,set(v){stickSharp=clamp(Math.round(v),0,10);store.set('fs3d_tsteer',stickSharp)},v:()=>stickSharp<4?'Calm':stickSharp>6?'Sharp':'Balanced',d:()=>'How quickly the joystick turns you. Calm makes wide, smooth curves easier.'};
  let at=0,els=[],drag=null;
  const slider=()=>!!ROWS[at].bar;
  const put=(el,s)=>{if(el._s!==s){el._s=s;el.textContent=s}};
  // The rows are built once and then only updated, so a finger can keep dragging a slider.
  function open(){
-  const card=$('pickcard');els=[];
-  card.innerHTML='<small>FREERIDE</small><button type="button" class="btn setx">Done</button><h2>Settings</h2><div class="sets">'+ROWS.map((r,i)=>'<div class="set" data-set="'+i+'"><strong>'+(i+1)%10+'</strong><b>'+r.t+'</b>'+(r.bar?'<span class="sbar"><i></i></span>':'')+'<em></em></div>').join('')+'</div><p></p><footer><span>W S select</span><b></b><span>N close</span></footer>';
+  const card=$('pickcard'),k=ROWS.indexOf(STEER);els=[];if(touchOn&&k<0)ROWS.push(STEER);if(!touchOn&&k>=0)ROWS.splice(k,1);at=Math.min(at,ROWS.length-1);
+  card.innerHTML='<small>FREERIDE</small><button type="button" class="btn setx">Done</button><h2>Settings</h2><div class="sets">'+ROWS.map((r,i)=>'<div class="set" data-set="'+i+'" style="order:'+(r===STEER?13:i*2)+'"><strong>'+(i<10?(i+1)%10:'')+'</strong><b>'+r.t+'</b>'+(r.bar?'<span class="sbar"><i></i></span>':'')+'<em></em></div>').join('')+'</div><p></p><footer><span>W S select</span><b></b><span>N close</span></footer>';
   card.querySelectorAll('.set').forEach(el=>els.push({el,em:el.querySelector('em'),bar:el.querySelector('.sbar i')}));draw()
  }
  function draw(){

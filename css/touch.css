@@ -1,0 +1,97 @@
+/* Touch controls and finger-sized menus (since 1.8.39, js/touch.js). Loads last. style.css switches every element off for the
+   pointer, so whatever a finger may tap has to be listed here. */
+#tui,#tgrid,.tfoot,.tonly{display:none}
+body.touch{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body.touch.playing{touch-action:none;overscroll-behavior:none}
+body.touch #tui{display:block;position:fixed;inset:0;z-index:6;touch-action:none}
+body.tmenu #tui,body.tmenu #news,body.tmenu #ready{display:none!important}
+
+/* What a finger may tap */
+body.touch :is(#tui>.tb,#tgrid,#tgrid button,.tfoot button,#mm,#pickcard,#pickcard .pickrow,#pickcard .pkarr,#pickcard .crew[data-n],#help,#help *,#map,#map *,#bp [data-b],#closet .ward,#closet .btn,#closet .cta,#kits,#finish section,#finish button,#lbBox,#lbPanel,#ready,#kick,#pause,#news,#chatbar,#chatIn,#riderName,#riderPass,#riderPass2,#nameGo,#acctOut,[data-action]){pointer-events:auto!important}
+body.touch :is(#help,#pickcard,#maplist,#kits,#tgrid,#lbPanel,#finish section){touch-action:pan-y;overscroll-behavior:contain}
+/* Key hints mean nothing without a keyboard */
+body.touch :is(#ready,#map,#closet,#finish,#again,#nameGo,#bp,#pickcard .crew) kbd,body.touch :is(#wear,#fly) small,body.touch #help .hfoot,body.touch #help .hhead span,body.touch .ward footer span{display:none!important}
+body.touch .tonly{display:inline-flex}
+
+/* Joystick: a quiet ring at rest, under the thumb while held */
+#joy{position:fixed;left:calc(26px + env(safe-area-inset-left,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px));width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,#0a244000 38%,#0a2440a8);border:2px solid #ffffff52;opacity:.5}
+#joy.held{opacity:1;border-color:#ffffffa6}
+#joy i{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:#eef4f9e0;box-shadow:0 4px 14px #0006}
+/* Buttons: jump under the right thumb, brake beside it */
+#tui>.tb{position:fixed;display:none;place-items:center;right:calc(var(--x) + env(safe-area-inset-right,0px));bottom:calc(var(--y) + env(safe-area-inset-bottom,0px));width:var(--s);height:var(--s);border-radius:50%;background:#0a2440c4;border:2px solid #ffffff80;color:#fff;font:800 17px/1.05 'Barlow Condensed',sans-serif;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none}
+#tui>.tb.on{background:#ffda48!important;color:#041328;border-color:#ffda48}
+#tui #tJump{display:grid;--s:124px;--x:22px;--y:24px;font-size:23px;background:#ff8a1fd9}
+#tui #tBrake{display:grid;--s:82px;--x:158px;--y:18px}
+#tui #tMenu{display:grid;--s:52px;top:calc(182px + env(safe-area-inset-top,0px));bottom:auto;right:calc(26px + env(safe-area-inset-right,0px));border-radius:14px;font-size:24px}
+#tui #tLeave,#tui #tNext,#tui #tBack{--s:82px;--x:52px;--y:160px}
+#tui[data-ctx=lift] #tLeave,#tui[data-ctx=off] #tLeave{display:grid}
+#tui[data-ctx=lift] #tBrake,#tui[data-ctx=spec] :is(#joy,#tJump,#tBrake,#tMenu){display:none}
+#tui[data-ctx=spec] :is(#tNext,#tBack){display:grid;--y:26px}#tui[data-ctx=spec] #tNext{--x:26px}#tui[data-ctx=spec] #tBack{--x:120px}
+
+/* Menu sheet */
+#tgrid.on{position:fixed;inset:0;z-index:120;display:grid;place-items:center;overflow-y:auto;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#061428b3;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#tgrid>div{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;width:min(100%,430px)}
+#tgrid button{min-height:58px;padding:6px;border:1px solid #ffffff38;border-radius:12px;background:#12304fed;color:#fff;font:700 19px/1.1 'Barlow Condensed',sans-serif}
+#tgrid button:active,body.touch .tfoot button:active{background:#ffda48;color:#07192b}
+#tgrid button:last-child{background:#ffda48;color:#07192b}
+
+/* Gear, game mode, riders, boards, help */
+body.touch #pickcard{overflow-y:auto;box-sizing:border-box;max-height:calc(100dvh - 12px)}
+body.touch #pickcard footer{display:none}
+body.touch .pickrow{min-height:46px;box-sizing:border-box}
+.pkarr{display:inline-block;font-style:normal;padding:0 8px}
+.pickrow em{display:flex;align-items:center}
+body.touch .pkarr{min-width:44px;margin:-6px 0;padding:0;text-align:center;font:700 27px/42px Barlow,sans-serif;border-radius:9px;background:#ffffff1c}
+body.touch .pickrow.on .pkarr{background:#07192b24}
+body.touch .pickrow em span{min-width:112px;padding:0 6px;text-align:center}
+body.touch #pickcard .crew{min-height:46px;box-sizing:border-box}
+body.touch .tfoot{display:flex;flex-wrap:wrap;gap:9px;position:sticky;bottom:calc(-1*var(--pad,14px));margin-top:10px;padding:8px 0;background:#0b1c30f2}
+body.touch .tfoot button{flex:1 1 auto;width:auto;min-width:64px;min-height:46px;margin:0;padding:4px 14px;display:grid;place-items:center;place-content:center;text-align:center;font-size:19px}
+body.touch #help{box-sizing:border-box;width:min(720px,96vw);max-height:calc(100dvh - 12px);overflow-y:auto}
+body.touch #again{flex-wrap:wrap}body.touch #again .btn{flex:1 1 auto;min-height:46px;justify-content:center}
+body.touch #finish section{box-sizing:border-box;max-height:calc(100dvh - 12px);overflow-y:auto}
+body.touch #pins button[data-i]{min-height:42px}
+body.touch :is(#wearClose,#mx,#zoom,#zin,#zout,#listT,#map .tonly){min-height:42px}
+/* The phone keyboard covers the lower half: type at the top */
+body.touch #chatbar{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto;left:50%;width:min(420px,72vw);margin-left:calc(min(420px,72vw)/-2);z-index:130}
+body.touch #chatlog{bottom:calc(190px + env(safe-area-inset-bottom,0px))}
+
+/* The line with lift, race and distance sits between stick and buttons */
+#racebar:empty{display:none!important}
+body.touch #racebar{top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(44vw,420px)}
+body.touch :is(#toast,#charge,#chl){left:50%;right:auto;transform:translateX(-50%);margin:0;text-align:center;max-width:min(46vw,420px)}
+body.touch #charge{bottom:calc(56px + env(safe-area-inset-bottom,0px));width:min(220px,30vw)}body.touch #chl{bottom:calc(70px + env(safe-area-inset-bottom,0px))}body.touch #toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+body.touch #feedback{bottom:calc(164px + env(safe-area-inset-bottom,0px));max-width:44vw}
+body.touch #ready{bottom:calc(48px + env(safe-area-inset-bottom,0px))}
+@media(max-width:480px){body.touch .pickrow{gap:8px;padding-inline:12px}body.touch .pickrow b{font-size:20px}body.touch .pickrow em{font-size:13px}body.touch .pickrow em span{min-width:80px;padding:0 2px}body.touch .pickrow .pkarr{min-width:42px}body.touch .tfoot button{padding:4px 9px;font-size:18px}}
+@media(orientation:portrait){
+ #tui #tBrake{--x:44px;--y:164px}#tui[data-ctx=off] #tLeave{--y:260px}body.touch #feedback{bottom:calc(270px + env(safe-area-inset-bottom,0px))}
+ body.touch #ready{bottom:32%}
+ body.touch :is(#toast,#chl){max-width:92vw}body.touch #charge{bottom:calc(248px + env(safe-area-inset-bottom,0px));width:52vw}body.touch #chl{bottom:calc(262px + env(safe-area-inset-bottom,0px))}body.touch #toast{bottom:calc(296px + env(safe-area-inset-bottom,0px))}
+ body.touch #racebar{bottom:calc(196px + env(safe-area-inset-bottom,0px));max-width:92vw}
+}
+@media(orientation:landscape) and (max-height:560px){
+ /* Outfits: the rider on the left, two rows of six beside it */
+ body.touch .ward{width:calc(100vw - 20px);height:calc(100dvh - 12px)}body.touch .showroom{grid-template:minmax(0,1fr)/26fr 74fr;gap:10px}body.touch #kits{grid-template:repeat(2,minmax(0,1fr))/repeat(6,minmax(0,1fr))}body.touch .look span{font-size:12px;bottom:4px}
+ body.touch .ward :is(.cap,.caption){display:none}body.touch .ward footer{border:0;padding:0;justify-content:flex-end}body.touch #full{height:100%}
+ /* Trail map: one line on top, the map as large as it gets, runs beside it */
+ body.touch #mapc{display:flex;flex-direction:column;gap:6px;box-sizing:border-box;width:calc(100vw - 12px);height:calc(100dvh - 12px);max-height:none;padding:7px 12px}
+ body.touch #mapc header{flex:none;margin:0;flex-wrap:nowrap}body.touch :is(#legend,#liveWrap){display:none!important}
+ body.touch #mapgrid{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/1.7fr 1fr}
+ body.touch :is(#maplist,#mapwrap){display:block!important}body.touch #listT{display:none}
+ body.touch #mapwrap,body.touch #mc{height:100%!important;min-height:0}body.touch #maplist{height:100%;max-height:100%!important;min-height:0;overflow-y:auto}
+ body.touch #mapc footer{flex:none;margin:0;padding:4px 0 0;align-items:center;flex-wrap:nowrap}body.touch #mapc footer #fly{width:auto;min-height:42px;padding:4px 18px}body.touch #mi{min-height:0;max-width:none}
+ #tgrid>div{grid-template-columns:repeat(6,1fr);width:min(100%,760px)}
+ #joy{width:124px;height:124px}
+ #tui #tJump{--s:110px;--x:18px;--y:16px}#tui #tBrake{--s:76px;--x:140px;--y:12px}
+ #tui #tLeave{--s:76px;--x:35px;--y:136px}
+ #tui #tMenu{top:calc(14px + env(safe-area-inset-top,0px));right:calc(112px + env(safe-area-inset-right,0px))}
+ body.touch #pickcard{width:min(96vw,760px);padding:8px 16px}
+
+ body.touch #pickcard>small{display:none}
+ body.touch .pickrow{min-height:42px;padding:2px 12px;margin:4px 0}
+ body.touch #pickcard :is(svg,.kitshot,.sledshot){height:62px;margin:4px 0}
+ body.touch #pickcard p{min-height:0;margin:4px 0;font-size:13px!important}
+ body.touch .tfoot{margin-top:4px;padding:5px 0}body.touch .tfoot button{min-height:42px}
+}
+@media(orientation:landscape) and (max-height:380px){body.touch #pickcard :is(svg,.kitshot,.sledshot){height:40px}body.touch .pickrow{min-height:40px;margin:3px 0}}

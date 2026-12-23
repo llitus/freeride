@@ -12,7 +12,7 @@ const DEV={
  },
  // Load, set a name, start riding. online:false keeps tests off the network.
  async start({name='Tester',online=false}={}){
-  await DEV.ready();
+  await DEV.ready();lbPublish=async()=>false; // test rides never reach the world leaderboards
   if(naming){if(!online)enterAs(name);else{$('riderName').value=name;submitName();while(acctBusy)await DEV.sleep(25)}}
   if(!online){leaveMountain();retryAt=Infinity}
   else if(!room&&!connecting)connect();

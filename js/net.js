@@ -26,7 +26,7 @@ function liveLabel(){
  netOK=srvUp||peers.size>0;
  const txt=connectionText()+(peers.size?' · +'+peers.size:'');
  if(picker==='crew')roster();
- $('online').textContent=txt+' · Z';$('online').classList.toggle('off',!netOK);
+ $('online').textContent=txt+(touchOn?'':' · Z');$('online').classList.toggle('off',!netOK);
  $('liveMap').textContent='● '+txt
 }
 // Riders beyond the minimap's rim sit on the rim as small arrows pointing towards them.

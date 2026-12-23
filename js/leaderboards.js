@@ -112,7 +112,7 @@ function drawBoards(){
  const mine=lbMine(b);
  h.innerHTML='<h2>Leaderboards</h2><div class="lbsub">'+escH(sub)+'</div><div id="lbPanel"></div>'+
   '<div class="lbown">Your record: <b>'+(mine==null?'–':lbFormat(b,mine))+'</b></div>'+
-  '<p class="hfoot"><kbd>A</kbd> <kbd>D</kbd> run · '+(typeof it==='number'?'<kbd>W</kbd> <kbd>S</kbd> mode · ':'')+'<kbd>L</kbd> close</p>';
+  '<p class="hfoot"><kbd>A</kbd> <kbd>D</kbd> run · '+(typeof it==='number'?'<kbd>W</kbd> <kbd>S</kbd> mode · ':'')+'<kbd>L</kbd> close</p>'+touchFoot([['KeyA','‹ Run'],['KeyD','Run ›'],...(typeof it==='number'?[['KeyS','Mode']]:[]),['KeyL','Close',1]]);
  lbShow($('lbPanel'),b,title,mine)
 }
 function boardsKey(c){

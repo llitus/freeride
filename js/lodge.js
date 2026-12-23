@@ -231,7 +231,7 @@ const Lodge=(()=>{
   return atBar()?'bar':x>=3.94&&z<-.35?'darts':x<=-3.94&&z<-.35?'fire':''
  };
  function step(dt){
-  let u=Number(!!inR())-Number(!!inL()),v=Number(!!inD())-Number(!!inU());
+  let u=-steerIn(),v=stick.on?stickCurve(stick.y):Number(!!inD())-Number(!!inU());
   if(game){aimDarts(dt,u,v);P.v.set(0,0,0);return}
   if(u||v){
    dancing=false;

@@ -20,7 +20,7 @@
 #lodgeMenu kbd{font:800 12px Barlow,Arial,sans-serif;background:#18252224;border-radius:5px;padding:3px 7px;color:inherit}
 .hutAction{max-width:94vw}
 #buzz{top:14%;left:50%;transform:translateX(-50%);padding:7px 13px;color:#ffd082;font-weight:700;font-size:14px;white-space:nowrap}
-body.atLodge :is(#hud,#vig,#racebar,#feedback,#mm,#tools,#charge,#chl,#timer,#ready,#tJump,#tMenu,#tgrid,#online){display:none!important}
+body.atLodge :is(#hud,#vig,#racebar,#feedback,#mm,#tools,#charge,#chl,#timer,#ready,#tui>.tb,#tgrid,#online){display:none!important}
 body.atLodge #toast{z-index:20}
 @media(max-width:550px){
  #identity #switchLanguage{top:11px;right:12px;padding:6px 8px;font-size:11px}
@@ -48,8 +48,6 @@ body.atLodge #toast{z-index:20}
  #identity #nameGo kbd{font-size:10px!important}
 }
 
-#tgrid.on{max-height:calc(100dvh - 238px - env(safe-area-inset-top,0px));overflow-y:auto;pointer-events:auto!important;overscroll-behavior:contain}
-@media(max-height:520px){#tgrid.on{max-height:calc(100dvh - 72px - env(safe-area-inset-top,0px))}}
 @media(max-width:440px){#lodge .hutTop div{padding:9px 10px}#lodge .hutTop button{padding:8px}#lodge #cash{font-size:12px}}
 body.atLodge #buzz{top:max(16px,env(safe-area-inset-top))}
 @media(max-width:550px){

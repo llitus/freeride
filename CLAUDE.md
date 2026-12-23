@@ -7,7 +7,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 - Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
 - Das Spiel heißt „Freeride“. Alle Texte im Spiel sind Englisch (seit 1.7.29); Orts-, Pisten- und Liftnamen bleiben deutsche Eigennamen.
 - **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
-  in `index.html`, 50-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
+  in `index.html`, 52-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`.
   Dazu in `verbindung.html`, `README.md` und den Tests in `tools/` (game-test.cjs, multiplayer-test.cjs, scenarios.js).
   Größere Änderungen bekommen mehrere Schritte oder werden auf mehrere Updates verteilt.
 - Bei jedem Update auch das Update-Log pflegen: neuer Eintrag vorn in `News.LOG` (`js/news.js`, Version muss stimmen), dieselben Zeilen auf Deutsch in `js/lang.js`
@@ -20,7 +20,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 ## Aufbau
 Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
 core → lang → terrain → render → look → surface → trees → world → lifts → houses → stations → village → park → powder → effects → forms → sponsors → tunnels → cloth → rider → physics → animation → atmosphere → sled → foot → ui → relay → net → crew →
-input → news → settings → pistemap → maps → wardrobe → race → leaderboards → account → band → apres → lodge → snowbreak → main (+ `dev.js` nur auf localhost).
+input → touch → news → settings → pistemap → maps → wardrobe → race → leaderboards → account → band → apres → lodge → snowbreak → main (+ `dev.js` nur auf localhost).
 
 **Achtung, Namenskonflikte:** Alle Skripte teilen sich einen globalen Namensraum. Ein doppeltes `const` oder `let`
 bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest. Vor neuen globalen Namen deshalb
@@ -55,6 +55,7 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | net.js | Multiplayer über `mountainLink`, dazu Trystero 0.27 mit Nostr und MQTT als Ausweichwege (`NET_WAYS`), Peers nach Sitzungs-ID `u` zusammengeführt, Zeitstempel-Puffer für flüssige Wiedergabe. Ohne TURN-Server |
 | crew.js | Gemeinsam Lift fahren ab 1.8.25 (`Crew`, je Spieler ein `makeCrew`): Sind andere online, wartet man am Einstieg 2,5 s (`WAIT`), wer dazukommt, sitzt im selben Sessel (3) oder in derselben Gondel (4, zwei schauen rückwärts). Kein Gastgeber: jede Zustandsnachricht trägt fünf Zahlen `lf` = [Lift, Gruppe, Platz, 0 wartet/1 fährt, ms bis Abfahrt oder cm Strecke], alle rechnen daraus dasselbe. Wer zurückliegt, holt über `behind` auf; `other` sagt net.js, wessen Fahrzeug gezeichnet wird. Schlepplift und allein: sofort los. Der Server reicht `lf` unverändert weiter |
 | news.js | Update-Log im Spiel ab 1.8.9 (`News`): Karte rechts, einmal je Version für bekannte Spieler, jederzeit über Einstellungen → „What's new“ |
+| touch.js, css/touch.css | Touch ab 1.8.39: schwebender Joystick (`joyStart`, `joyMove`, `joyEnd`) füllt `stick.x/y` (physics.js). Lenken immer über `steerIn()` (−1 bis 1, Kurve `stickCurve`, Stärke `stickSharp` aus den Einstellungen), Bremsen über `brakeIn()`; W A S D drückt der Joystick zusätzlich erst ab halbem Ausschlag (Salto, Spin, Gipfelstube). Tasten je Lage über `data-ctx` an `#tui` (ride, air, lift, off, spec), Menü `#tgrid` hinter ☰. Knöpfe in Menüs: `touchFoot([[Taste, Text, Hauptknopf]])` oder `data-action="KeyX"`. **style.css sperrt alle Zeiger, deshalb muss jedes neue antippbare Element in die Liste oben in touch.css.** Tastenhinweise am Touch weglassen (`touchOn`) |
 | settings.js | Einstellungen (Taste N, seit 1.8.7): `Settings.ROWS` mit Regler (`bar`/`set`), Schalter (`step`) oder Aktion (`go`). Kameraabstand, Lautstärke, Wetter, Tageszeit, Sprache, Touch, Bauen, Passwort. Neue Einstellungen hier eintragen, keine neuen Hotkeys |
 | pistemap.js | Pistenplan (Taste M): Relief, Zoom, Legende, Liste. `PINS` hat mehr Einträge als die Liste Zeilen: beide Linien der Hochkogelbahn teilen sich eine, Zeile immer über `listPin(i)` (ui.js) suchen, nie über den Index |
 | maps.js | Kartenauswahl im Pistenplan (Taste B): `MAPS`, `curMap` (aktuell nur Rißer-Tal, weitere als „Coming soon“) |

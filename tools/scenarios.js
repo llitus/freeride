@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.38','version');
+test(VERSION==='1.8.39','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -14,7 +14,7 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  test(WX.mist===1&&WX.storm===0&&WX.snow===0,'the storm leaves, fog fills the valley');press('KeyF');test(weather===0,'clear sky again');for(let i=0;i<400;i++)updateWeather(1/60);test(Math.abs(scene.fog.density-TOD[tod].fog)<1e-9,'clear air after the weather');
  {const keep=[tod,weather];applyAdminWorld({tod:3,snow:true});test(TOD[tod].name==='Sunset'&&snowing,'admin sets sunset and snowfall');applyAdminWorld(null);tod=keep[0];setWeather(keep[1]);test([...TODORDER].sort().join()===TOD.map((_,i)=>i).join(),'every time of day can be chosen')}
  const t=tod;press('Digit5');press('KeyD');test(tod===TODORDER[(TODORDER.indexOf(t)+1)%TOD.length],'time of day');press('KeyA');test(tod===t,'time of day back');
- const on=touchOn;press('Digit7');if(!on){press('KeyF');test(touchOn,'touch switch');setTouch(false)}
+ const on=touchOn;press('Digit7');if(!on){press('KeyF');test(touchOn&&Settings.ROWS.some(r=>r.t==='Steering'),'touch switch');setTouch(false)}
  press('Digit8');press('KeyF');test(buildOpen&&!picker,'build from settings');press('KeyX');test(!buildOpen,'X ends building');
  if(!OFFLINE){press('KeyN');press('Digit9');press('KeyF');test(naming&&pwMode==='add','add a password');pwClose();
   const keep=[ACCT,acctOn];ACCT={name:'Tester',token:'x'};acctOn=true;press('KeyN');press('Digit9');press('KeyF');test(pwMode==='change','change the password');pwClose();[ACCT,acctOn]=keep}
@@ -24,6 +24,17 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  press('KeyN');press('Digit2');press('KeyD');test(Look.level===0&&picker==='settings','graphics stay Low without support');test(TEXU.texOn.value===0&&!Surface.ready,'no photo surfaces on Low');press('KeyN');
  setLang('de',true);test(News.LOG[0].l.every(x=>trS(x)!==x)&&trS(News.LOG[0].t)!==News.LOG[0].t,'update log in German');setLang('en',true);
  const before=at();for(const k of ['KeyB','KeyU','KeyC','KeyK','KeyE','Digit9'])press(k);test(at()===before,'old hotkeys are free')
+}
+{ // Touch: the joystick steers in fine steps, keys stay at full lock, and a gentle curve presses no key.
+ const on=touchOn,sharp=stickSharp,turn=(set,s=5)=>{stickSharp=s;sel=order.indexOf(PISTES.findIndex(p=>p.name==='Panorama'));mode=4;go();waiting=false;K.KeyW=1;for(let i=0;i<900&&!(P.mode==='ski'&&P.v.length()>13);i++)simulate(1/60);releaseAll();const y=P.yaw;set();for(let i=0;i<60;i++)simulate(1/60);const d=wrapA(P.yaw-y);joyEnd();releaseAll();return d*180/Math.PI};
+ touchOn=true;const at=(x,y=0)=>()=>{joyStart(1,200,200);joyMove(200+x*JOY_R,200+y*JOY_R)};
+ const a=[.05,.3,.6,1].map(x=>Math.abs(turn(at(x)))),key=Math.abs(turn(()=>K.KeyD=1));
+ test(a[0]<.2&&a[1]>1&&a[1]<15&&a[2]>a[1]*1.6&&a[3]>a[2]*1.6&&a[3]<=key,'joystick steers in fine steps '+JSON.stringify([...a,key].map(v=>+v.toFixed(1))));
+ test(Math.sign(turn(at(.7)))===Math.sign(turn(()=>K.KeyD=1))&&Math.sign(turn(at(-.7)))===Math.sign(turn(()=>K.KeyA=1)),'joystick and keys turn the same way');
+ test(Math.abs(turn(at(.6),0))<a[2]&&Math.abs(turn(at(.6),10))>a[2],'steering setting makes the stick calmer or sharper');
+ at(.4)();test(!K.KeyD&&!K.KeyW&&!K.KeyS,'a gentle curve presses no key');joyMove(200+JOY_R,200);test(K.KeyD&&!K.KeyA,'full deflection also presses the key');joyMove(200,200-JOY_R);test(K.KeyW&&!K.KeyD,'stick up pushes off');
+ openPicker('gear');tuiSync();test(!stick.on&&!joy.held.size&&joy.id===null,'a menu lets go of the joystick');test($('pickcard').innerHTML.includes('data-action="KeyF"')&&$('pickcard').innerHTML.includes('data-step="1"'),'gear menu has buttons');closePicker();tuiSync();
+ touchOn=on;stickSharp=sharp
 }
 { // Tunnels: five of them, nothing solid reaches into the space riders use, all numbers sound, shadows follow the graphics level.
  let bad=0,inside=0,shells=0;scene.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.aIn)return;shells++;const p=o.geometry.attributes.position,q=o.geometry.attributes.aIn;if(!p.array.every(Number.isFinite)||!o.geometry.attributes.normal.array.every(Number.isFinite))bad++;
