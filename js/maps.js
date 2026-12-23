@@ -13,13 +13,12 @@ function mapFacts(){let top=-1e9,low=1e9;for(const p of PISTES){top=Math.max(top
  const km=PISTES.reduce((a,p)=>a+p.L,0)/1000;
  return[PISTES.length,LIFTDATA.filter(l=>!l.twin).length,Math.round(km),Math.round(top+1460),Math.round(top-low)]}
 const factRow=f=>[[f[0],'runs'],[f[1],'lifts'],[f[2],'km of runs'],[f[3].toLocaleString('en-US')+' m','top'],[f[4]+' m','vertical']];
-// Leave for another map. From the slope the same rider goes straight on (mapHop), from the start window it opens again.
+// Leave for another map: the same rider goes straight on there (mapHop). Maps are only chosen on the trail map (since 1.8.47).
 function rideMap(m){
- store.set('fs3d_map',m.id);if(!naming)try{sessionStorage.setItem('fs3d_hop','1')}catch(e){}
+ store.set('fs3d_map',m.id);try{sessionStorage.setItem('fs3d_hop','1')}catch(e){}
  toast('Off to '+m.name);const go=()=>location.reload();
  if(acctOn)Promise.race([acctSync(),new Promise(r=>setTimeout(r,1500))]).then(go,go);else setTimeout(go,250)}
 function mapHop(){let hop=null;try{hop=sessionStorage.getItem('fs3d_hop');sessionStorage.removeItem('fs3d_hop')}catch(e){}if(hop&&$('riderName').value)submitName()}
-const nextMap=()=>{const l=MAPS.filter(m=>m.live);return l[(l.indexOf(curMap)+1)%l.length]};
 
 function mapsInit(){
  const h=$('mapc').querySelector('header strong');if(!h)return;
@@ -30,8 +29,7 @@ function mapsInit(){
  s.addEventListener('click',e=>{const c=e.target.closest('[data-map]');if(e.target.closest('#msx')||e.target===s){toggleMapSheet(false);return}if(!c)return;
   const m=MAPS.find(x=>x.id===c.dataset.map);if(m.soon){c.classList.remove('nope');void c.offsetWidth;c.classList.add('nope');toast('This map is coming soon');return}
   toggleMapSheet(false);if(m===curMap)toast(m.name+' · you are here');else rideMap(m)})
- for(const id of ['loadMap','idMap'])if($(id))$(id).textContent=curMap.name;
- $('idMapGo').lastChild.textContent=nextMap().name;$('idMapGo').addEventListener('click',()=>rideMap(nextMap()))}
+ $('loadMap').textContent=curMap.name}
 
 function mapSheetOn(){return $('mapsheet')?.classList.contains('on')}
 function toggleMapSheet(on=!mapSheetOn()){const s=$('mapsheet');if(!s)return;

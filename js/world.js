@@ -332,7 +332,7 @@ function genRing(){
   const cliff=damp*sstep(.155,.43,1-ny+.075*noise(x*.011,z*.011)+.06*nm.getX(i));
   const stone=.14+.055*noise(x*.008+h*.02,z*.008)+.031*Math.sin(h*.12+x*.022);
   const mist=.29*sstep(3700,8600,r)+.13*damp*(1-sstep(140,650,h));
-  const woods=damp*(1-sstep(165,398,h))*sstep(.04,.32,fbm(x*.004,z*.004,3))*.67;
+  const woods=ZT?damp*Zirbe.grove(x,z,h)*.8:damp*(1-sstep(165,398,h))*sstep(.04,.32,fbm(x*.004,z*.004,3))*.67;
   for(let c=0;c<3;c++){
    const snow=cc[j+c]*(1-woods*(1-c*.115));
    cc[j+c]=lerp(lerp(snow,stone*(.87+c*.13),cliff),.48+c*.155,mist)
@@ -340,16 +340,19 @@ function genRing(){
  }
  g.setAttribute('color',new T.BufferAttribute(cc,3));g.setAttribute('aCord',new T.Float32BufferAttribute(cor,3));
  const m=new T.Mesh(g,snowMat(false));m.frustumCulled=false;scene.add(m);
- const tn=MOBILE?ZT?2200:1500:ZT?7500:4000,ftg=ZT?Zirbe.farTree():new T.ConeGeometry(4,16,6);if(!ZT){ftg.translate(0,8,0);paintFlat(ftg,'#1f3a2c')}
+ const tn=MOBILE?ZT?3000:1500:ZT?10500:4000,ftg=ZT?Zirbe.farTree():new T.ConeGeometry(4,16,6);if(!ZT){ftg.translate(0,8,0);paintFlat(ftg,'#1f3a2c')}
  // The old world drew its distant forest from the shared random stream; replay those draws so
  // every later placement (jumps, trees, rocks, chalets) lands exactly where it always did.
  if(!ZT){let c=0;for(let i=0;i<tn*8&&c<tn;i++){const a=rnd()*TAU,r=1000+rnd()*2600,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<OW+10&&Math.abs(z)<OW+10)continue;const h=baseH(x,z);if(h>330||fbm(x*.004,z*.004,2)<-.05)continue;
   const e=.35,sl=Math.hypot(baseH(x+e*20,z)-baseH(x-e*20,z),baseH(x,z+e*20)-baseH(x,z-e*20))/(e*40);if(sl>.7)continue;rnd();rnd();c++}}
  const far=new T.InstancedMesh(ftg,new T.MeshStandardMaterial({vertexColors:true,roughness:.9}),tn);let c=0;
- withSeed(424242,()=>{for(let i=0;i<tn*8&&c<tn;i++){const a=rnd()*TAU,r=WORLD+60+rnd()*3200,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<WORLD+40&&Math.abs(z)<WORLD+40)continue;const h=rawH(x,z);if(h>480||fbm(x*.004,z*.004,2)<-.05)continue;
-  const e=.35,sl=Math.hypot(rawH(x+e*20,z)-rawH(x-e*20,z),rawH(x,z+e*20)-rawH(x,z-e*20))/(e*40);if(sl>.7)continue;const s=.7+rnd()*.8;
+ withSeed(424242,()=>{for(let i=0;i<tn*8&&c<tn;i++){const a=rnd()*TAU,r=WORLD+60+rnd()*3200,x=Math.cos(a)*r,z=Math.sin(a)*r;const near=ZT?1700:WORLD+40;if(Math.abs(x)<near&&Math.abs(z)<near)continue;const h=rawH(x,z);if(ZT?rnd()>Zirbe.grove(x,z,h):h>480||fbm(x*.004,z*.004,2)<-.05)continue;
+  const e=.35,sl=Math.hypot(rawH(x+e*20,z)-rawH(x-e*20,z),rawH(x,z+e*20)-rawH(x,z-e*20))/(e*40);if(sl>(ZT?.95:.7))continue;const s=(.7+rnd()*.8)*(ZT?1+.8*sstep(WORLD,3600,r):1);
+  if(ZT){// A whole clump of trees, sheared so that it follows the slope.
+   const w=rnd()*TAU,g=s*(.85+rnd()*.3),gx=(rawH(x+9,z)-rawH(x-9,z))/18,gz=(rawH(x,z+9)-rawH(x,z-9))/18,C=Math.cos(w)*g,S=Math.sin(w)*g;
+   far.setMatrixAt(c,new T.Matrix4().makeBasis(new V3(C,gx*C-gz*S,-S),new V3(0,g*(.85+rnd()*.35),0),new V3(S,gx*S+gz*C,C)).setPosition(x,h-1.5,z));const b=.82+rnd()*.3;far.setColorAt(c++,new T.Color(b,b,b));continue}
   far.setMatrixAt(c,new T.Matrix4().compose(new V3(x,h-1,z),new T.Quaternion(),new V3(s,s*(0.8+rnd()*.5),s)));far.setColorAt(c++,new T.Color(1,1,1))}});
- far.count=c;far.frustumCulled=false;if(c)scene.add(far)}
+ far.count=c;far.frustumCulled=false;if(c)scene.add(far);if(ZT)Zirbe.rim()}
 
 function paintFlat(g,hex){const c=lin(hex),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}g.setAttribute('color',new T.BufferAttribute(a,3));return g}
 function mergeGeos(parts){let pc=0;const gs=parts.map(([g,col,m])=>{const n=g.index?g.toNonIndexed():g.clone();if(m)n.applyMatrix4(m);pc+=n.attributes.position.count;return[n,col]});
@@ -616,7 +619,7 @@ let TREES=[],WOODS=null;
 // get neighbours in loose groups, plus young firs that are too small to stop anybody.
 function growWoods(){
  const L=WOODS,base=[];WOODS=null;L.forEach((l,k)=>l.forEach(t=>base.push(t.m.elements[12],t.m.elements[14],k)));
- const MAXB=MOBILE?2200:16000,MAXY=MOBILE?1500:10000,q=new T.Quaternion(),n=base.length/3;let big=0,young=0;
+ const MAXB=MOBILE?2200:ZT?21000:16000,MAXY=MOBILE?1500:10000,q=new T.Quaternion(),n=base.length/3;let big=0,young=0;
  const free=(x,z,e,m)=>{if(Math.max(Math.abs(x),Math.abs(z))>WORLD-14)return false;const v=vIdx(x,z);
   return !(EDGE[v]<e||HG[v]<1||Math.hypot(TGX[v],TGZ[v])>.85||featH(x,z)>.01||nearLift(x,z,9)||roadInfo(x,z).e<3||!snowHere(x,z)||solidNear(x,z,m)||ZT&&Zirbe.keepOff.some(o=>Math.hypot(o[0]-x,o[1]-z)<o[2]))};
  const put=(x,z,k,s,c,sink)=>L[k].push({m:new T.Matrix4().compose(new V3(x,hAt(x,z)-sink,z),q.setFromEuler(te.set((rnd()-.5)*.07,rnd()*TAU,(rnd()-.5)*.07)).clone(),new V3(s,s*(.85+rnd()*.35),s)),c});
@@ -745,7 +748,7 @@ function rockLOD(p){
  }
 }
 // Distant tree tiles swap to pictures of the same trees (js/trees.js).
-const TREE_FAR=MOBILE?380:620,TREE_NEAR=MOBILE?90:140;
+const TREE_FAR=MOBILE?380:620,TREE_NEAR=MOBILE?90:ZT?95:140;
 function treeLOD(p){for(const t of TREE_TILES){const dx=Math.max(t.x0-p.x,0,p.x-t.x1),dz=Math.max(t.z0-p.z,0,p.z-t.z1),f=Math.hypot(dx,dz)>TREE_NEAR+(t.f?-30:30);if(f!==t.f){t.f=f;t.near.visible=!f;t.far.visible=f}}
  for(const f of EXTF){const v=Math.hypot(f.cx-p.x,f.cz-p.z)<TREE_FAR;if(f.mesh.visible!==v)f.mesh.visible=v}}
 

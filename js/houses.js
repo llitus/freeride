@@ -173,6 +173,7 @@ const Houses=(()=>{
   for(const o of [g,f]){o.position.set(x,y,z);o.rotation.y=ry;scene.add(o)}
   near(f,FINE);return g
  }
+ const chimneys=[]; // [x, z, height] of every chimney top, for the smoke in the Zirbental
  function chalet(x,z,w,d,hh,rot,big){
   const [lo,hi]=vilGround(x,z,w+.4,d+.4,rot),[,front]=vilGround(...spin(x,z,rot,0,d/2+.9),w*.8,1.4,rot),gh=Math.max(hi-1.43,Math.min(hi,front)-.82),seed=Math.abs(Math.sin(x*12.9898+z*78.233)*43758.5453)%1,S=STYLE[Math.floor(seed*STYLE.length)],out={parts:[],fine:[],glass:[]};
   const {parts,fine}=out,two=hh>=4.5,split=1+(two?hh*.5:hh*.42),rise=w*.42,W=w+1.7,dark='#4b2d1c';
@@ -217,6 +218,7 @@ const Houses=(()=>{
   // Chimney of field stone with a slate cap.
   const cx=w*.22,cz=d*.2,cy=1+hh+rise*.45;box(cx,cy+.75,cz,.78,2.6,.78,'#8b857d');for(let i=0;i<5;i++)bit(cx,cy+.2+i*.4,cz,.83,.05,.83,'#736d66');
   for(const a of [-1,1])for(const b of [-1,1])bit(cx+a*.3,cy+2.15,cz+b*.3,.12,.24,.12,'#736d66');box(cx,cy+2.3,cz,1.05,.09,1.05,'#50555a');box(cx,cy+2.42,cz,.98,.17,.98,'#f5fbff');
+  if(ZT)chimneys.push([...spin(x,z,rot,cx,cz),gh+cy+2.5]);
   const g=raise(out,x,gh,z,rot,seed);near(g,MOBILE?1160:1820);
   {const u=(gate+.5)*w/nw-w/2+.6,v=d/2+1.1;spots.push([x+u*c+v*s,z-u*s+v*c,3.4,.75])}
   addRect(x,z,(w+.4)/2,(d+.4)/2,rot,gh+1+hh+w*.42,.2);return g // collider = stone base under the walls (since 1.7.26)
@@ -245,6 +247,6 @@ const Houses=(()=>{
   U.uBounce.value.copy(sun.color).multiplyScalar(sun.intensity*Math.max(0,sunDir.y)*.8);U.uWin.value=win;U.uLampL.value=lerp(.35,1.15,dark);
   poolMat.color.setScalar(.42*dark);for(const m of pools)m.visible=dark>.02
  }
- return {B,mat,matStation,surface,panes,snowCap,icicles,roof,facade,raise,stairs,chalet,spots,buildPools,light,U}
+ return {B,mat,matStation,surface,panes,snowCap,icicles,roof,facade,raise,stairs,chalet,chimneys,spots,buildPools,light,U}
 })();
 const chalet=Houses.chalet;

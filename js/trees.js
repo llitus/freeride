@@ -20,9 +20,9 @@ const Firs=(()=>{
   return p+(d*mat3(M))/k;
  }`;
  const sway=(s,far)=>{Object.assign(s.uniforms,W);
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+(far?'#define FIR_FAR\n':'')+GLSL_WIND+'\nvarying vec3 vFirV;')
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+(far?'#define FIR_FAR\n':'')+GLSL_WIND+'\nvarying vec3 vFirV;'+(far&&ZT?'varying float vFirS;':''))
    .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\ntransformed=firWind(transformed,instanceMatrix);\n#else\ntransformed=firWind(transformed,modelMatrix);\n#endif')
-   .replace('#include <project_vertex>','#include <project_vertex>\nvFirV=mvPosition.xyz;')};
+   .replace('#include <project_vertex>','#include <project_vertex>\nvFirV=mvPosition.xyz;'+(far&&ZT?'\nvFirS=1.;\n#ifdef USE_INSTANCING\nvFirS=abs(dot(normalize((instanceMatrix*vec4(normal.x,0.,normal.z,0.)).xz),normalize(cameraPosition.xz-instanceMatrix[3].xz)));\n#endif':''))};
  // Branches right in front of the lens dissolve, and so do those between the camera and the rider: no tree ever hides the run.
  const clearView=soft=>`
  {float near=length(vFirV),see=smoothstep(.9,2.8,near);
@@ -126,11 +126,15 @@ const Firs=(()=>{
  // Seen from below a branch shows needles, not the snow lying on it.
  // Needle edges: instead of on or off, every pixel covers as many of its samples as the branch does (since 1.8.9).
  const smooth=!MOBILE&&!!renderer.capabilities?.isWebGL2;
+ // The dwarf pines of the Zirbental grow upwards, so one looks into their undersides: lighter needles there.
+ const LOW='\n if(!gl_FrontFacing)diffuseColor.rgb=diffuseColor.rgb*.62+vec3(.012,.03,.02);';
+ // A picture seen from the side is a thin strip in another light; its crossed partner shows the tree.
+ const SIDE='if(vFirS<.6)discard;';
  const UNDER='\n if(!gl_FrontFacing)diffuseColor.rgb=vec3(.026,.066,.046)+diffuseColor.rgb*.16;',ALPHA='#include <alphatest_fragment>',COVER='diffuseColor.a=clamp((diffuseColor.a-ALPHATEST)/max(fwidth(diffuseColor.a),.0001)+.5,0.,1.);if(diffuseColor.a<=0.)discard;';
  // kind: 'near' moves in the wind, 'far' is the distant picture, 'photo' stands still for the camera.
  const dress=(m,kind)=>{if(kind!=='photo'&&smooth)m.alphaToCoverage=true;m.customProgramCacheKey=()=>'fir-'+kind;
   m.onBeforeCompile=s=>{if(kind!=='photo')sway(s,kind==='far');
-   s.fragmentShader=s.fragmentShader.replace(ALPHA,(m.alphaToCoverage?COVER:ALPHA)+(kind==='far'?'':UNDER)+(kind==='near'?clearView(m.alphaToCoverage):'')).replace('void main()',kind==='near'?'varying vec3 vFirV;uniform vec4 wSee;\nvoid main()':'void main()')};return m};
+   s.fragmentShader=s.fragmentShader.replace(ALPHA,(ZT&&kind==='far'?SIDE:'')+(m.alphaToCoverage?COVER:ALPHA)+(kind==='far'?'':kind==='low'?LOW:UNDER)+(kind==='near'?clearView(m.alphaToCoverage):'')).replace('void main()',kind==='near'?'varying vec3 vFirV;uniform vec4 wSee;\nvoid main()':ZT&&kind==='far'?'varying float vFirS;\nvoid main()':'void main()')};return m};
  // ---------- Distant trees: the near tree photographed once from the side ----------
  function photo(g,tex,kind){
   const {H,R}=SHAPE[kind],W=MOBILE?64:128,hh=W*2,half=R*1.3,top=H+.25;
@@ -142,7 +146,7 @@ const Firs=(()=>{
   finally{renderer.setRenderTarget(old);renderer.setClearColor(bg,al);rt.dispose();m.dispose()}
   let r=0,gr=0,b=0,n=0;for(let i=0;i<px.length;i+=4)if(px[i+3]>127){r+=px[i];gr+=px[i+1];b+=px[i+2];n++}
   for(let i=0;i<px.length;i+=4)if(px[i+3]<=127){px[i]=r/n;px[i+1]=gr/n;px[i+2]=b/n;px[i+3]=0}else px[i+3]=255;
-  const map=dataTex(px,W,hh,false);map.anisotropy=1;
+  const map=dataTex(px,W,hh,false);map.anisotropy=ZT&&!MOBILE?8:1; // read coarsely, a picture seen at an angle turns into a plain bar
   const P0=[],N0=[],U0=[],I0=[];
   for(let i=0;i<4;i++){const a=i*PI/2,ca=Math.cos(a),sa=Math.sin(a),o=i*4;
    for(const [s,v] of [[-1,0],[1,0],[-1,1],[1,1]]){P0.push(ca*s*half,v*top,-sa*s*half);N0.push(sa*.55,.83,ca*.55);U0.push(s*.5+.5,v)}
@@ -157,7 +161,7 @@ const Firs=(()=>{
   const tex=paintBranches(),near=[geo(0),geo(1)],mat=dress(soft({map:tex,vertexColors:true,alphaTest:.42,side:T.DoubleSide}),'near');
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:tex,alphaTest:.42,side:T.DoubleSide});
   depth.customProgramCacheKey=()=>'fir-depth';depth.onBeforeCompile=s=>sway(s,false);
-  return set={near,mat,depth,bush:ZT?geo(2):null,far:near.map((g,k)=>photo(g,tex,k))}
+  return set={near,mat,depth,bush:ZT?geo(2):null,bushMat:ZT?dress(soft({map:tex,vertexColors:true,alphaTest:.42,side:T.DoubleSide,color:0xf4fbff}),'low'):null,far:near.map((g,k)=>photo(g,tex,k))}
  }
  // Tiles of 250 m (125 m in the dense woods of the Zirbental): close tiles show the full trees, distant tiles the pictures in the same place.
  // list[k]: {m: matrix, c: brightness} of every tree of kind k.

@@ -32,11 +32,8 @@ kbd{font-family:Barlow,system-ui,sans-serif!important;font-weight:700}
 .brand .ver{margin-left:auto;font:600 12px Barlow,sans-serif;color:var(--mute);letter-spacing:.5px}
 .brand.big{flex-direction:column;gap:14px}.brand.big .logo{width:92px;height:62px}
 .brand.big span{font-size:clamp(54px,9vw,96px)!important;letter-spacing:4px;text-shadow:0 8px 40px rgba(0,8,20,.6)}
-.mapchip,.lmap{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 12px 6px 10px;border-radius:999px;background:rgba(127,224,255,.1);border:1px solid rgba(127,224,255,.28);color:var(--mute);font:600 13px Barlow,sans-serif}
-.mapchip i{width:8px;height:8px;border-radius:50%;background:var(--ice);box-shadow:0 0 0 3px rgba(127,224,255,.2)}
-.mapchip b,.lmap b{color:var(--snow);font-weight:700}
-#identity .mapchip{flex-wrap:wrap}.mapchip b{white-space:nowrap}#identity #idMapGo{pointer-events:auto!important;cursor:pointer!important;margin:-2px -6px -2px 4px;padding:3px 10px;border-radius:999px;border:1px solid rgba(255,210,63,.45);background:rgba(255,210,63,.12);color:var(--sun);font:600 13px Barlow,sans-serif}
-#identity #idMapGo b{color:var(--sun)}#identity #idMapGo:hover{background:rgba(255,210,63,.24)}
+.lmap{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 12px 6px 10px;border-radius:999px;background:rgba(127,224,255,.1);border:1px solid rgba(127,224,255,.28);color:var(--mute);font:600 13px Barlow,sans-serif}
+.lmap b{color:var(--snow);font-weight:700}
 
 /* Start screen */
 #identity{background:radial-gradient(ellipse at 30% 20%,rgba(19,55,92,.55),rgba(2,10,20,.72))!important}

@@ -321,7 +321,7 @@ totalEmissiveRadiance+=vec3(glint*step(.991,spk)*(1.-rockA)*(.45+.55*pow(abs(dot
  return m}
 const TERRMAT=snowMat(false,true),OVMAT=snowMat(true);
 
-const C_SNOW=lin('#f7fbff'),C_SNOW2=lin('#c9daef'),C_GROOM=lin('#f3f8ff'),C_ROCK=lin('#6e6a66'),C_ROCK2=lin('#45413e'),C_FOREST=lin('#d3deec'),C_ICE=lin('#dfe9f5');
+const C_SNOW=lin('#f7fbff'),C_SNOW2=lin('#c9daef'),C_GROOM=lin('#f3f8ff'),C_ROCK=lin('#6e6a66'),C_ROCK2=lin('#45413e'),C_FOREST=lin(ZT?'#8298a6':'#d3deec'),C_ICE=lin('#dfe9f5');
 // soft: coarser grid cells further out, so the rock pattern uses broader noise instead of streaks.
 function tcolor(arr,o,x,z,h,ny,gr,dn,soft){const n1=noise(x*.045,z*.045),n2=soft?noise(x*.043+5,z*.043-3):noise(x*.19+5,z*.19-3),t=.5+.5*n2;
  const rock=sstep(.31,.47,1-ny+n1*.1)*(1-.35*sstep(.2,.7,soft?noise(x*.027-9,z*.027+4):noise(x*.11-9,z*.11+4)));

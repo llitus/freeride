@@ -104,12 +104,23 @@ const Zirbe=(()=>{
  function forest(x,z,h){
   const n=fbm(x*.0062+21,z*.0062-14,3),top=1-sstep(330,430,h+34*noise(x*.009,z*.009));
   if(top<=0)return 0;let d=sstep(-.2,.12,n);
-  d=Math.max(d,(1-sstep(-600,-520,x))*sstep(-330,-240,z)*sstep(-.45,-.1,n)); // Zauberwald
   d=Math.max(d,sstep(1165,1205,z)*sstep(-.4,-.1,n)*sstep(46,80,Math.abs(x-20)));   // across the valley
-  d=Math.max(d,(1-sstep(150,190,Math.abs(x+215)))*sstep(240,300,z)*(1-sstep(740,790,z))*.95);     // Wichtelweg
+  // Closed groves with clearings between them instead of an even scatter; up high more clearings than trees.
+  d*=sstep(-.07,.07,fbm(x*.0125-5,z*.0125+9,2)+.03-.3*sstep(220,400,h));
+  // The two runs through the woods keep theirs, with small glades.
+  d=Math.max(d,(1-sstep(-600,-520,x))*sstep(-330,-240,z)*sstep(-.45,-.1,n)); // Zauberwald
+  d=Math.max(d,(1-sstep(150,190,Math.abs(x+215)))*sstep(240,300,z)*(1-sstep(740,790,z))*.95*sstep(-.32,-.12,noise(x*.017,z*.017)));     // Wichtelweg
+  // Towards the edge the woods go over into those of the hills around.
+  {const R=Math.max(Math.abs(x),Math.abs(z));if(R>980)d=lerp(d,grove(x,z,h),sstep(980,1190,R))}
   d*=1-(1-sstep(75,120,Math.hypot(x-462,(z-62)*1.1)))*.97;                                       // meadow of the alp
   const vil=sstep(800,850,z)*(1-sstep(1130,1175,z))*(1-sstep(440,560,Math.abs(x-20)));
   return d*top*(1-.98*vil)
+ }
+ // Woods of the hills outside the map (since 1.8.47): dark closed forest with ragged edges and lanes swept clear by avalanches.
+ function grove(x,z,h){
+  const line=1-sstep(300,430,h+90*noise(x*.0045+2,z*.0045)+30*noise(x*.02,z*.02));if(line<=0)return 0;
+  const n=fbm(x*.0021+3,z*.0021-7,3)+.22*noise(x*.011,z*.011)+.1*noise(x*.034,z*.034);
+  return sstep(-.05,.05,n+.13-.3*sstep(150,400,h))*line
  }
  function region(x,z,h){
   if(shore(x,z)<6)return 'Zirbensee';
@@ -169,5 +180,5 @@ const Zirbe=(()=>{
   PISTES.splice(0,PISTES.length,...RUNS());LIFTS.splice(0,LIFTS.length,...LIFT());
   for(const p of PISTES)RATING[p.name]=p.diff
  }
- return {land,forest,region,shore,carve,smooth,LAKE,PEAKS,MINE,BROOK,ROADS,HOMES,LODGES,PLACES}
+ return {land,forest,grove,region,shore,carve,smooth,LAKE,PEAKS,MINE,BROOK,ROADS,HOMES,LODGES,PLACES}
 })();

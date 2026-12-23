@@ -65,19 +65,22 @@ Object.assign(Zirbe,(()=>{
  // ---------- woods ----------
  // Kind 0 is the stone pine that gives the valley its name (round crown, only on this map), kind 1 the slender spruce.
  const keepOff=[];// [x, z, radius]: places that must stay open (huts, viewpoints)
+ // One landmark per run (since 1.8.47): run, metres from the start, side, metres beside the edge, free radius. Built by sights() in zirbental-props.js.
+ const SIGHTS={stag:['Hirschsprung',244,-1,8,15],sun:['Sonnseite',688,-1,8,15],deck:['Sonnseite',1130,1,9,15],witch:['Hexenkessel',128,1,7,13],devil:['Teufelsrinne',30,0,2.8,9],board:['Falkenschanze',716,1,14,14],school:['Almwiese',1470,-1,9,15]};
+ const sight=k=>{const [n,s,d,o]=SIGHTS[k],p=run(n);return [p,s,d,spot(p,s,d*(p.w+o))]};
  function woods(){
   const L=[[],[]],q=new T.Quaternion(),seen=new Map(),cell=(x,z)=>Math.floor(x/5)*8192+Math.floor(z/5);
   const alone=(x,z,r)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=seen.get(cell(x+i*5,z+j*5));if(a)for(const t of a)if((t[0]-x)**2+(t[1]-z)**2<r*r)return false}return true};
   const add=(x,z,k,s,c,sink=.15)=>{const h=hAt(x,z),m=new T.Matrix4().compose(new V3(x,h-sink,z),q.setFromEuler(te.set((rnd()-.5)*.06,rnd()*TAU,(rnd()-.5)*.06)).clone(),new V3(s,s*(.85+rnd()*.35),s));
    L[k].push({x,z,m,c});TREES.push(addCol(x,z,.38*s+.15,h+6*s));const key=cell(x,z);(seen.get(key)||seen.set(key,[]).get(key)).push([x,z])};
-  for(const h of HUTS)keepOff.push([h[0],h[1],22]);keepOff.push([-60,-826,26],[LX,LZ,26],[-251,351,17]);
+  for(const h of HUTS)keepOff.push([h[0],h[1],27]);for(const k in SIGHTS)if(SIGHTS[k][2]){const a=sight(k)[3];keepOff.push([a.x,a.z,SIGHTS[k][4]])}keepOff.push([-60,-826,26],[LX,LZ,26],[-251,351,17]);
   const open=(x,z)=>keepOff.some(o=>Math.hypot(o[0]-x,o[1]-z)<o[2])||z>845&&z<1172&&Math.abs(x)<430||Zirbe.shore(x,z)<14;
   withSeed(20461,()=>{
-   const N=MOBILE?2900:8600;
+   const N=MOBILE?2900:12500;
    for(let i=0,n=0;i<N*30&&n<N;i++){const x=(rnd()*2-1)*(WORLD-14),z=(rnd()*2-1)*(WORLD-14),v=vIdx(x,z);
     if(EDGE[v]<4||rnd()>DENS[v]*.92||Math.hypot(TGX[v],TGZ[v])>.86||featH(x,z)>.01||nearLift(x,z,9)||open(x,z)||!alone(x,z,2.1))continue;
     // High up almost only stone pines, further down mostly spruce.
-    const up=sstep(150,330,HG[v]),k=rnd()<.24+.6*up?0:1;add(x,z,k,(.68+rnd()*.85)*(1-.25*sstep(300,420,HG[v])),.86+rnd()*.16);n++}
+    const up=sstep(150,330,HG[v]),k=rnd()<.24+.6*up?0:1;add(x,z,k,(.68+rnd()*.85)*(1-.25*sstep(300,420,HG[v]))*(1+.42*sstep(12,45,EDGE[v])),.86+rnd()*.16);n++}
    // Inside the Zauberwald: old single trees and small groups, never on the two lanes.
    const p=run('Zauberwald');for(let i=0,n=0;i<5200&&n<(MOBILE?210:430);i++){const s=70+rnd()*(p.L-210),o=(rnd()*2-1)*(p.w+3),a=spot(p,s,o),l=lane(s);
     if(Math.abs(o-l)<5.4||Math.abs(o+l*.8)<4.2||featH(a.x,a.z)>.02||nearLift(a.x,a.z,8)||noise(a.x*.03,a.z*.03)<-.28||!alone(a.x,a.z,4.4)||EDGE[vIdx(a.x,a.z)]>2)continue;
@@ -90,7 +93,18 @@ Object.assign(Zirbe,(()=>{
   WOODS=L
  }
  // Trees of the hills outside the map: two snowy tiers instead of a plain cone.
- function farTree(){const g=mergeGeos([[0,3,6],[4.1,2,5.8]].map(([y,r,h],i)=>[new T.ConeGeometry(r,h,5,2,true).translate(0,y+h/2,0),(X,Y,Z)=>{const a=(Y-y)/h,n=Math.sin(Math.atan2(X,Z)*3+i*2);return a>.4&&n>-.3?'#c9d6e2':a>.9?'#8fa6ae':'#25443a'},M4(0,.6,0,1,1,1,i*.9)]));return g}
+ // Seven of them in a clump about 34 m wide; a single tree would look like a dot from the runs.
+ function farTree(){// Five sides and no more: ConeGeometry adds a second, empty triangle per side.
+  const cone=(q,h)=>{const g=new T.BufferGeometry(),V=[],N=[];for(let i=0;i<5;i++){const a=i/5*TAU,b=(i+1)/5*TAU,m=(a+b)/2,k=q/h;for(const [t,y] of [[a,0],[b,0],[m,h]]){V.push(y?0:Math.sin(t)*q,y,y?0:Math.cos(t)*q);N.push(Math.sin(t),k,Math.cos(t))}}g.setAttribute('position',new T.Float32BufferAttribute(V,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));return g};
+  const P=[],r=k=>{const v=Math.sin(k*127.1+3.7)*43758.5453;return v-Math.floor(v)};for(let i=0;i<7;i++){const a=i*2.4,d=i?5.5+3.6*Math.sqrt(i)+2*r(i):0,x=Math.cos(a)*d,z=Math.sin(a)*d,s=.85+.55*r(i+20);
+   for(const [y,q,h] of i%3?[[0,3.1,11.4]]:[[0,3.3,8],[5,2.2,6.6]])P.push([cone(q,h),(X,Y,Z)=>{const t=(Y/s-y)/h;return t>.6?r(X*3+Z)>.35?'#dbe5ee':'#7f97a0':r(X*7+Z*3+Y)>.72?'#8ba0aa':'#1d382f'},M4(x,y*s,z,s,s,s,i*.9+y)])}return mergeGeos(P)}
+ // The first 450 m behind the border can be seen well from the village: single trees there, the same pictures as on the map.
+ function rim(){
+  const N=MOBILE?2500:13000,S=Firs.make(),L=[[],[]],q=new T.Quaternion();
+  withSeed(90210,()=>{for(let i=0,n=0;i<N*6&&n<N;i++){const x=(rnd()*2-1)*1720,z=(rnd()*2-1)*1720,m=Math.max(Math.abs(x),Math.abs(z));if(m<WORLD+5||m>1715)continue;const h=rawH(x,z);if(rnd()>Zirbe.grove(x,z,h)||Math.hypot(rawH(x+7,z)-rawH(x-7,z),rawH(x,z+7)-rawH(x,z-7))/14>.95)continue;
+   const s=.95+rnd()*.95;L[rnd()<.24+.6*sstep(150,330,h)?0:1].push([new T.Matrix4().compose(new V3(x,h-.6,z),q.setFromAxisAngle(UPV,rnd()*TAU).clone(),new V3(s,s*(.85+rnd()*.35),s)),.86+rnd()*.16]);n++}});
+  const c=new T.Color();L.forEach((l,k)=>{if(!l.length)return;const m=new T.InstancedMesh(S.far[k].geo,S.far[k].mat,l.length);l.forEach(([M,b],i)=>{m.setMatrixAt(i,M);m.setColorAt(i,c.setRGB(b,b,b))});m.frustumCulled=false;m.receiveShadow=true;scene.add(m)})
+ }
  // Firs and stone pines between the houses and along the lake, planted last so they leave room for everything else.
  function gardens(){withSeed(55221,()=>{const q=new T.Quaternion(),homes=VIL.plan.homes;for(let i=0,n=0;i<9000&&n<(MOBILE?110:230);i++){const x=(rnd()*2-1)*470,z=838+rnd()*350,v=vIdx(x,z);
   if(noise(x*.035+9,z*.035)<.02-.25*(z>1090)||EDGE[v]<7||Zirbe.shore(x,z)<5||roadInfo(x,z).e<3.4||Math.hypot(x-VIL.sq[0],z-VIL.sq[1])<27||nearLift(x,z,13)||Stations.wayIn(x,z)||Stations.near(x,z,6)||solidNear(x,z,3)||homes.some(h=>Math.hypot(x-h.x,z-h.z)<h.w/2+4.5))continue;
@@ -133,5 +147,5 @@ Object.assign(Zirbe,(()=>{
   setLoad(.82,'Putting out the gnomes');await tick();Zirbe.props();gardens();
   Powder.drawFirst(rig);Lodge.outside();Houses.buildPools();growWoods()
  }
- return {build,farTree,spot,lane,run,inWood,keepOff,LX,LZ}
+ return {build,farTree,rim,spot,lane,run,inWood,keepOff,sight,LX,LZ}
 })());
