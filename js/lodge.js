@@ -120,7 +120,7 @@ const Lodge=(()=>{
    }
   }
   sign('GIPFELSTUBE',0,2.65,-4.11,3.62,.7,'#123739','#ffe3aa');
-  sign('APRÈS-SKI   /   Rißer-Tal',0,2,-4.11,3.59,.48,'#281d1b','#efca88');
+  sign('APRÈS-SKI   /   '+(ZT?'Zirbental':'Rißer-Tal'),0,2,-4.11,3.59,.48,'#281d1b','#efca88');
   for(const x of [-.32,0,.32]){
    cylinder(x,1.39,-2.94,.04,.5,brass);block(x,1.55,-2.79,.084,.085,.36,brass);
    cylinder(x,1.68,-2.67,.042,.25,metal)
@@ -197,6 +197,8 @@ const Lodge=(()=>{
    const q=regulars[i],m=Apres.mug(i===1?'cocoa':'beer');
    q.g.position.set(x,-.02,z);q.g.rotation.y=yaw;m.position.set(0,-.3,.07);m.rotation.x=1.5;q.arms[1].fore.add(m);room.add(q.g)
   });
+  // In the Zirbental only players are around for now: no innkeeper, no regulars. Drinks and music work as ever.
+  if(ZT)for(const q of [keeper,...regulars])q.g.visible=false;
   built=true
  }
  function approach(){

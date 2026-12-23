@@ -6,6 +6,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 ## Regeln
 - Mit dem Nutzer auf Deutsch sprechen, kurz halten, am Ende eine Frage mit Auswahl stellen.
 - Das Spiel heißt „Freeride“. Alle Texte im Spiel sind Englisch (seit 1.7.29); Orts-, Pisten- und Liftnamen bleiben deutsche Eigennamen.
+- **Fertige und getestete Änderungen immer sofort auf GitHub veröffentlichen** (Commit und Push auf `main`), ohne nachzufragen (Wunsch des Nutzers vom 24.12.2026). Für `wrangler deploy` gilt das nicht, da weiter vorher fragen.
 - **Bei jedem Push die Version erhöhen**, und zwar immer um +0.0.1 (z. B. 1.7.13 → 1.7.14). Die Nummer steht nur
   in `index.html`, 56-mal (`?v=` an jedem Skript und Stylesheet, Ladebildschirm, Startfenster): `sed -i 's/1\.7\.12/1.7.13/g' index.html`. Gibt der Nutzer selbst eine Nummer vor, steht sie als `"version"` in notes.json (release.mjs).
   Dazu in `verbindung.html`, `README.md` und den Tests in `tools/` (game-test.cjs, multiplayer-test.cjs, scenarios.js).
@@ -19,7 +20,7 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 
 ## Wünsche des Nutzers
 - **Karten:** Das Rißer-Tal bleibt, wie es ist (enge, anspruchsvolle Pisten, bei denen man bremsen muss). Das Zirbental darf bei Bedarf weiter verfeinert werden. Kein Vergleich der beiden Karten nötig. Kartenwahl nur im Pistenplan (M, dann B), nie im Startfenster.
-- **Zirbental:** viele liebevolle Details ja, Wichtel- und Minen-Deko nein. Zwischenwege und Dorf auf dem Pistenplan nur zart, nie auswählbar.
+- **Zirbental:** viele liebevolle Details ja, Wichtel- und Minen-Deko nein. Vorerst keine Menschen außer den Spielern (ab 1.8.53): Schalter `FOLK` in zirbental-props.js, Wirt und Stammgäste blendet lodge.js mit `ZT` aus. Zwischenwege und Dorf auf dem Pistenplan nur zart, nie auswählbar.
 - **Anzeige:** wenige Worte, unter der Minimap keine Verbindungsdetails. **Nie Punkte (· oder •) als Trenner zwischen Angaben in einer Zeile**, auch nicht auf Schildern, im Update-Log und auf der Admin-Seite: Komma, Doppelpunkt, Klammer oder Abstand nehmen (release.mjs bricht sonst ab).
 - **Texturen:** nur auf GitHub, keine Kopien auf dem Computer. Nur CC0-Quellen. Vor jedem Download Datei, Quelle, Größe und Lizenz nennen und auf ein Ja warten. In Git Bash für Sparse-Checkout-Muster `MSYS_NO_PATHCONV=1` setzen.
 - **Tests:** gezielt und sinnvoll, nichts Unnötiges.

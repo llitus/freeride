@@ -38,5 +38,6 @@ if(part!=='0'){const o=[];applyGear({...gear,board:0});for(let k=0;k<PISTES.leng
  for(const k in BEST)delete BEST[k];for(const k in records)delete records[k];Object.assign(BEST,keep[0]);Object.assign(records,keep[1]);hill.best=keep[2]}
 {setLang('de',true);const o=[...PISTES.map(p=>p.label),MAPS[1].sub,'Zauberwald','Alm slope'].filter(t=>t!=='Zauberwald'&&trS(t)===t);setLang('en',true);test(!o.length,'texts of this map in German '+o.join(' | '))}
 {paused=false;let bad='';try{for(const [x,z] of [Zirbe.summit,[Zirbe.LAKE.x,Zirbe.LAKE.z],[60,990],Object.values(Zirbe.spot(run('Hirschsprung'),770)).slice(0,2)]){teleport(x,z,0);for(let i=0;i<40;i++){time+=.05;Zirbe.live(.05)}}}catch(e){bad=e.message}test(!bad,'birds, skaters, balloons and snow guns move '+bad)}
+test(Zirbe.people===0,'only players on this mountain');
 console.log('INFO',JSON.stringify(mapFacts()),Zirbe.counts);
 if(bad)throw Error(bad+' checks failed')})()

@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.53',t:'Zirbental belongs to you',l:['No more figures: everyone you meet there is a player.','The Gipfelstube there is empty too, drinks and darts stay.']},
   {v:'1.8.52',t:'Easier to read',l:['Menus, signs and messages no longer put dots between the details.','More run descriptions and messages are now in German.']},
   {v:'1.8.51',t:'Fits every screen',l:['Speed, map, buttons and hints now scale with your screen','Held upright, the race clock sits below speed and minimap','Trail map, outfits, boards and gear also fit on very small phones']},
   {v:'1.8.50',t:'Every rider on the list',l:['The admin list now also shows riders without a password, with their Steez','A rider deleted by an admin starts again from zero']},
@@ -53,7 +54,7 @@ const News=(()=>{
  // Counts only while riding, so nobody misses it behind a menu.
  // On small screens the clock of a race stands in the same place: the card waits until the race is over, upright also until the start button is gone.
  function tick(dt){
-  if(left<=0)return;const tall=innerHeight>innerWidth,later=tall&&waiting||(touchOn||uiScale<1||innerHeight<=560||tall)&&$('timer').style.display==='block';
+  if(left<=0)return;const tall=innerHeight>innerWidth,later=Lodge.inside()||tall&&waiting||(touchOn||uiScale<1||innerHeight<=560||tall)&&$('timer').style.display==='block';
   box.classList.toggle('later',later);if(!later&&(left-=dt)<=0)hide()
  }
  // After signing in: riders who have been here before see what changed since their last visit.
