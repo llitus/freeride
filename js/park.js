@@ -301,7 +301,7 @@ function genSwells(){
   const w=Math.max(2,Math.round(24/p.ds)),hd=i=>Math.atan2(p.DX[i],p.DZ[i]),cand=[],used=[],gap=Math.max(130,p.L/(count+1)*.6);
   for(let i=w*3;i<p.n-w*3;i++){const s=sOfI(p,i);if(s<Math.max(100,p.join||0)||s>p.L-120)continue;
    let turn=0;for(let j=i-w;j<i+w;j++){let d=hd(j+1)-hd(j);d=((d+PI)%TAU+TAU)%TAU-PI;turn+=Math.abs(d)}
-   const before=(p.G[i-w]-p.G[i])/(w*p.ds),after=(p.G[i]-p.G[i+w])/(w*p.ds);if(turn>.75||after<.07||after>.55||before<.03)continue;
+   const before=(p.G0[i-w]-p.G0[i])/(w*p.ds),after=(p.G0[i]-p.G0[i+w])/(w*p.ds);if(turn>.75||after<.07||after>.55||before<.03)continue;
    let clear=true;for(let d=-48;d<=60&&clear;d+=4){const a=pisteAt(p,s+d);for(const o of [-.8,-.4,0,.4,.8])if(featH(a.x-a.dz*o*p.w,a.z+a.dx*o*p.w)>.04)clear=false}
    if(clear)cand.push({i,s,v:(after-before)*3-turn*.8-Math.abs(after-.24)+.12*noise(s*.02,p.k*3.7)})}
   cand.sort((a,b)=>b.v-a.v);
@@ -465,7 +465,7 @@ function genSideKickers(){
   const hd=i=>Math.atan2(p.DX[i],p.DZ[i]),turn=(a,b)=>{let t=0;for(let i=a;i<b;i++){let d=hd(i+1)-hd(i);d=((d+PI)%TAU+TAU)%TAU-PI;t+=d}return t};
   const w=Math.round(40/p.ds),cand=[];
   for(let i=w+5;i<p.n-3*w;i+=2){const s=sOfI(p,i);if(s<120||s>p.L-140)continue;
-   const tin=turn(i-w,i),tout=Math.abs(turn(i,i+w)),grade=(p.G[i]-p.G[Math.min(p.n,i+w)])/(w*p.ds);
+   const tin=turn(i-w,i),tout=Math.abs(turn(i,i+w)),grade=(p.G0[i]-p.G0[Math.min(p.n,i+w)])/(w*p.ds);
    if(Math.abs(tin)>.45&&tout<.18&&grade>.08&&grade<.4)cand.push({i,s,side:tin>0?1:-1,score:Math.abs(tin)-tout})}
   cand.sort((a,b)=>b.score-a.score);const used=[];
   for(const c of cand){if(used.length>=count)break;if(used.some(u=>Math.abs(u.s-c.s)<p.L/(count+1)*.6))continue;

@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.40',t:'One mountain, smoothed out',l:['All 52 runs reshaped together: steepness fits the colour, no sudden drops, no climbs','Walls and trenches between neighbouring runs are now natural slopes','Lift stations and mountain huts blend into the mountain, run edges are softly rounded','Flugschule: the mega kicker can be landed at speed again','New best times on Adlerklamm, Wildbruch, Gamskar, Drachenrücken, Wolfszahn, Ostgrat and Spiralgrat']},
   {v:'1.8.39',t:'Better touch controls',l:['The joystick now steers in fine steps: a little to the side is a wide, smooth curve, all the way a tight one','Every menu works by touch: gear, game mode, riders, boards, help, outfits and the map','New BRAKE button, a tidy menu behind ☰ and more room for the map on phones held sideways','Settings: Steering makes the joystick calmer or sharper']},
   {v:'1.8.38',t:'Lift 55 up to the Gletscherpipe',l:['The Peak Three Lift (55) now ends 35 m higher, right beside the Gletscherpipe (47)','Ridge Run (18), Donnergrat (20), Eisbrecher (35) and Falkengrat (38) start from the new top station','New starts, new races: best times on these four runs start again, those of the Gletscherpipe stay']},
   {v:'1.8.37',t:'Fair leaderboards',l:['Cheated entries no longer show on the world leaderboards','Anyone caught cheating disappears from every list, even under a new name']},

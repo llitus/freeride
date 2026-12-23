@@ -42,6 +42,9 @@ function evenGrade(pi,lo,hi){
  }else{let m=0;for(let i=0;i<=n;i++)m+=G[i]-H[i];m/=n+1;for(let i=0;i<=n;i++)G[i]=H[i]+m}
  smoothArr(G,6)
 }
+// What a run adds to its even bed: the walls of the pipe, the berms of the Skicross, gentle waves on the Skyline Park.
+// u: metres along the stored line, d: metres from it.
+function bedShape(pi,u,v,d){return pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):pi.skicross?sxBank(pi,u,v):pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0}
 const SNOWBANK=new Uint8Array(NN);
 // Bank width per side of a run: the deeper the run cuts into the slope, the wider and softer its bank.
 // The new top part of a run: a smooth line from the lift down into the old start, its height from the ground below,
@@ -133,7 +136,7 @@ function genPistes(){
   for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const u=tmpS[v];if(u>uMax||onPad(v))continue;const pw=wAt(u);
    {const ed=d-pw;if(bw>23&&d<pw+bw)SNOWBANK[v]=1;
     if(ed<3&&ed<EDGE[v])ZONE[v]=k;if(ed<EDGE[v])EDGE[v]=ed;if(pi.groom&&pi.k!==19&&ed<GEDGE[v])GEDGE[v]=ed;
-    if(pi.groom){const w=(1-sstep(pw,pw+bw,d))*(pi.ext&&!pi.full?extCarve(v):1),wall=pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u-(pi.h0||0))+wall+(pi.skicross?sxBank(pi,u,v):0)+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0);const K=uMax<Infinity?1+(pi.own?39*(1-sstep(pw*.6,pw+(pi.hw?9:3),d)):4)*(1-sstep(pi.hl,pi.hl+10,u)):1;SUMW[v]+=w*K;SUMWG[v]+=w*K*g;if(w>MAXW[v])MAXW[v]=w;
+    if(pi.groom){const w=(1-sstep(pw,pw+bw,d))*(pi.ext&&!pi.full?extCarve(v):1),g=pisteG(pi,u-(pi.h0||0))+bedShape(pi,u,v,d);const K=uMax<Infinity?1+(pi.own?39*(1-sstep(pw*.6,pw+(pi.hw?9:3),d)):4)*(1-sstep(pi.hl,pi.hl+10,u)):1;SUMW[v]+=w*K;SUMWG[v]+=w*K*g;if(w>MAXW[v])MAXW[v]=w;
      if(!soft)bankAdd(v,(d-pi.w)/bw,w,g);
      // Groomed snow ends in a soft, slightly ragged line instead of following the grid.
      const ix=v%NV,iz=(v/NV)|0,cs=.75*(axis[Math.min(N,ix+1)]-axis[ix]),jit=1.4*noise(axis[ix]*.09+3,axis[iz]*.09-5),gw=pi.k===19?0:1-sstep(pw-2-cs,pw+1.5+cs,d+jit);
@@ -168,17 +171,26 @@ function genPistes(){
    HG[v]+=1.45*(avg+(BK[v]-avg)*anchor[v]-HG[v])
   }
  }
- // Where the grid changes its cell size (±960, ±1240) the surface could keep straight steps: ease them out across the seam.
- for(const b of [-1240,-960,960,1240]){const W=48,cols=[];for(let i=1;i<N;i++){const d=Math.abs(axis[i]-b);if(d<W)cols.push([i,.9*(1-sstep(0,W,d))])}
-  for(let pass=0;pass<40;pass++)for(const [i,w] of cols){const dl=axis[i]-axis[i-1],dr=axis[i+1]-axis[i];
-   for(let j=0;j<=N;j++){const vx=j*NV+i,vz=i*NV+j;
-    HG[vx]+=w*((HG[vx-1]*dr+HG[vx+1]*dl)/(dl+dr)-HG[vx]);HG[vz]+=w*((HG[vz-NV]*dr+HG[vz+NV]*dl)/(dl+dr)-HG[vz])}}}
- mendGround();
- lowerNose();
+ easeSeams();
+ // Since 1.8.40 all of this is only the old ground: woods, rocks and side kickers draw their places from it (PREH, G0).
+ // The ground of the game is shaped anew from the untouched mountain, for all runs, stations and huts together (relief.js).
+ PREH=HG.slice();Stations.levels();
+ for(const p of PISTES)if(!p.groom||p.natural)for(let i=0;i<=p.n;i++)p.G[i]=bil(HB,p.X[i],p.Z[i]);
+ for(let v=0;v<NN;v++)HG[v]=lerp(HB[v],PREH[v],Relief.valley(axis[v%NV],axis[(v/NV)|0]));
+ easeSeams();mendGround();lowerNose();
+ Relief.pads=[...Stations.pads(),...HUTS.map(([x,z,w,d])=>{const r=Math.hypot(w,d)/2+3;return {x,z,r,free:true,dist:(a,b)=>Math.max(0,Math.hypot(a-x,b-z)-r)}})];
+ Relief.runs();Relief.ground(HG.slice());
  Stations.terraces();
  for(let iz=0;iz<NV;iz++)for(let ix=0;ix<NV;ix++){const v=iz*NV+ix,xa=Math.max(0,ix-1),xb=Math.min(N,ix+1),za=Math.max(0,iz-1),zb=Math.min(N,iz+1);
   TGX[v]=(HG[iz*NV+xb]-HG[iz*NV+xa])/(axis[xb]-axis[xa]);TGZ[v]=(HG[zb*NV+ix]-HG[za*NV+ix])/(axis[zb]-axis[za])}}
 
+// Where the grid changes its cell size (±960, ±1240) the surface could keep straight steps: ease them out across the seam.
+function easeSeams(){
+ for(const b of [-1240,-960,960,1240]){const W=48,cols=[];for(let i=1;i<N;i++){const d=Math.abs(axis[i]-b);if(d<W)cols.push([i,.9*(1-sstep(0,W,d))])}
+  for(let pass=0;pass<40;pass++)for(const [i,w] of cols){const dl=axis[i]-axis[i-1],dr=axis[i+1]-axis[i];
+   for(let j=0;j<=N;j++){const vx=j*NV+i,vz=i*NV+j;
+    HG[vx]+=w*((HG[vx-1]*dr+HG[vx+1]*dl)/(dl+dr)-HG[vx]);HG[vz]+=w*((HG[vz-NV]*dr+HG[vz+NV]*dl)/(dl+dr)-HG[vz])}}}
+}
 // Snapshot of the old run edges: old trees and rocks are placed as before, new runs only clear them afterwards.
 // EDGE0 holds the edges before any new run; new runs only reshape the snow outside the old box.
 let EDGE_OLD=null,EDGE0=null,HGO=null,TGXO=null,TGZO=null;
@@ -198,10 +210,9 @@ function lowerNose(){
 }
 // Smooth joints (1.8.20). Older map versions left steps where a ridge begins, straight diagonals towards the corners
 // and needle-sharp rock. Creases are found by their curvature and eased out over a width that fits their size.
-// PREH keeps the ground from before: woods and rocks draw their places from it, so they stay where they were.
+// PREH keeps the old ground: woods and rocks draw their places from it, so they stay where they were.
 let PREH=null;
 function mendGround(){
- PREH=HG.slice();
  const i0=Math.ceil(gxOf(-960)),i1=Math.floor(gxOf(1040)),j0=Math.floor(gxOf(-2150)),j1=Math.ceil(gxOf(-1000));
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const v=j*NV+i,x=axis[i],z=axis[j],k=sstep(5,62,EDGE[v]);
   if(k<=0||Math.hypot(x-ARC.x,z-ARC.z)>ARC.R+530)continue;
@@ -216,7 +227,7 @@ function mendGround(){
  const pass=(v,o,d)=>{const r=reach[v+o]-d;if(r>reach[v]){reach[v]=r;soft[v]=soft[v+o]}};
  for(let j=1;j<N;j++)for(let i=1;i<N;i++){const v=j*NV+i,a=axis[i]-axis[i-1],b=axis[j]-axis[j-1],d=Math.hypot(a,b);pass(v,-1,a);pass(v,-NV,b);pass(v,-NV-1,d);pass(v,-NV+1,d)}
  for(let j=N-1;j>0;j--)for(let i=N-1;i>0;i--){const v=j*NV+i,a=axis[i+1]-axis[i],b=axis[j+1]-axis[j],d=Math.hypot(a,b);pass(v,1,a);pass(v,NV,b);pass(v,NV+1,d);pass(v,NV-1,d)}
- const list=[];for(let j=1;j<N;j++)for(let i=1;i<N;i++){const v=j*NV+i,w=Math.min(1,reach[v]/24)*soft[v]*(.4*sstep(0,9,EDGE[v])+.6*sstep(8,38,EDGE[v]));if(w>.02){list.push(v);reach[v]=w}}
+ const list=[];for(let j=1;j<N;j++)for(let i=1;i<N;i++){const v=j*NV+i,w=Math.min(1,reach[v]/24)*soft[v];if(w>.02){list.push(v);reach[v]=w}}
  const at=Uint32Array.from(list),wide=at.filter(v=>reach[v]>.6);
  for(let p=0;p<70;p++)for(const v of p<9?at:wide)HG[v]+=1.2*(p<9?reach[v]:(reach[v]-.6)/.4)*(.25*(HG[v-1]+HG[v+1]+HG[v-NV]+HG[v+NV])-HG[v])
 }

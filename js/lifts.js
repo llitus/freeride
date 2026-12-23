@@ -236,7 +236,10 @@ function setTowers(L){
  const spots=[];for(let s=18;s<=L.len-18;s+=2){const [x,z]=at(s);if(EDGE[vIdx(x,z)]>2.4&&!solidNear(x,z,1.2))spots.push(s)}
  // A line that leaves a summit straight above a run (the Nordbahn above run 33, since 1.8.33) gets one pylon
  // where the ground falls away, even on the run: without it the cable would cut the edge.
- if(!spots.some(s=>s<=60)&&hAt(...at(40))<L.lower.y-12)for(let s=20;s<=30;s+=2){const [x,z]=at(s);if(!solidNear(x,z,1.2))spots.push(s)}
+ if(!spots.some(s=>s<=60)&&hAt(...at(Math.min(96,L.len)))<L.lower.y-12)for(let s=20;s<=30;s+=2){const [x,z]=at(s);if(!solidNear(x,z,1.2))spots.push(s)}
+ // The same at the top: where runs fill the last 110 m, one pylon stands at the side of a run instead of a giant one below them
+ // (the Westgondel had one of 89 m until 1.8.39).
+ if(!spots.some(s=>s>=L.len-110)){let b=null,e0=-5.5;for(let s=L.len-60;s<=L.len-24;s+=2){const [x,z]=at(s),e=EDGE[vIdx(x,z)];if(e>e0&&!solidNear(x,z,1.2)){e0=e;b=s}}if(b!=null)spots.push(b)}
  const add=s=>{const [x,z]=at(s);list.push({s,y:hAt(x,z)+(s<32||s>L.len-32?(tow?7:9):12)})},pick=(want,lo,hi)=>{let b=null;for(const s of spots)if(s>=lo&&s<=hi&&(b==null||Math.abs(s-want)<Math.abs(b-want)))b=s;return b};
  let last=pick(22,20,60)??0;if(last)add(last);
  const end=pick(L.len-21,Math.max(last+40,L.len-64),L.len-18)??L.len;

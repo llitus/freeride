@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.39','version');
+test(VERSION==='1.8.40','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -463,6 +463,19 @@ test(TREES.length>1000&&!TREES.some(o=>Stations.wayIn(o.x,o.z)),'no tree blocks 
   // nothing solid (station, tower, gate post, tree) on the middle of the new part
   for(let s=-p.h0+3;s<(p.join||0);s+=3){const q=pisteAt(p,s);if(solidNear(q.x,q.z,1.2)){bad.push(p.name+' blocked at '+Math.round(q.x)+','+Math.round(q.z));break}}}
  test(PISTES.filter(p=>p.head).length>=3&&!bad.length,'lengthened runs begin at their lift and run smoothly into the old start '+bad);
+}
+{ // One shape for the whole ski area (since 1.8.40, relief.js). Until 1.8.39 lengthened runs cut through others: the green Panorama fell at 68°.
+ const cap={gruen:.52,blau:.6,rot:.72,lila:.85,schwarz:1,gelb:.95,pink:.8},bad=[],lost=[];
+ for(const p of PISTES){const w=Math.round(15/p.ds),H=[];for(let i=0;i<=p.n;i++)H.push(gridH(p.X[i],p.Z[i]));const lim=Math.max(cap[p.diff],1.5*(H[0]-H[p.n])/(p.n*p.ds));let mx=0,at=0,up=0;
+  for(let i=0;i+w<=p.n;i++){const g=(H[i]-H[i+w])/(w*p.ds);if(g>mx){mx=g;at=sOfI(p,i)}}for(let i=0;i<p.n;i++)up=Math.max(up,H[i+1]-H[i]);
+  if(mx>lim||up>.7)bad.push(p.name+' '+mx.toFixed(2)+'@'+Math.round(at)+' up '+up.toFixed(2))}
+ test(!bad.length,'no run is steeper than its colour allows, none climbs '+bad);
+ // no wall and no cliff beside a run or a station: at most 65° between two neighbouring points of the grid
+ let steep=0,n=0;for(let j=1;j<N;j++)for(let i=1;i<N;i++){const v=j*NV+i;if(EDGE[v]>45)continue;n++;const g=Math.hypot(TGX[v],TGZ[v]);if(g>2.14){steep++;if(lost.length<4)lost.push([axis[i],axis[j]].map(Math.round)+' '+g.toFixed(1))}}
+ test(!steep&&n>1e5/(MOBILE?3:1),'no wall beside a run '+steep+' '+lost.join(' | '));
+ // stations and mountain huts stand on level ground, the way down from every platform starts gently
+ const st=Stations.list.filter(s=>Math.abs(hAt(s.x,s.z)-s.y)>.3).map(s=>s.L.name);test(!st.length,'stations are level '+st);
+ const tall=LIFTDATA.filter(L=>L.towers.some(t=>!t.st&&t.y-hAt(L.ax+L.dx*t.s,L.az+L.dz*t.s)>45)).map(L=>L.name);test(!tall.length,'no giant lift pylon '+tall);
 }
 { // Shared finishes: one wide gate, and each of its runs still ends there, in a race and in free timing.
  const goals=[...new Set(GATES.map(g=>g.goal).filter(Boolean))],bad=[];applyGear({...gear,board:0});

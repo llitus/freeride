@@ -325,6 +325,8 @@ const HEADS={
  Hochtalweg:{pts:[[-2364,-368],[-2369,-381],[-2366,-394],[-2355,-402],[-2340,-407],[-2326,-418],[-2312,-435]],hw:9,y0:764,join:40,own:1,cap:.26,from:62}};
 // A longer run is a new race: its best times start again under a new key.
 for(const n in HEADS){const p=PISTES.find(p=>p.name===n),h=HEADS[n];p.head=h.pts;if(h.keep)p.keep=1;else p.key+=h.key||'h';if(h.hw)p.hw=h.hw;if(h.y0)p.y0=h.y0;if(h.from)p.from=h.from;if(h.join)p.join=h.join;if(h.own)p.own=1;if(h.cap)p.cap=h.cap;if(h.like)p.like=h.like}
+// Since 1.8.40 (relief.js) these runs fall much more evenly and take a clearly different time: new best times.
+for(const n of ['Adlerklamm','Wildbruch','Gamskar','Drachenrücken','Wolfszahn','Ostgrat','Spiralgrat'])PISTES.find(p=>p.name===n).key+='r';
 const startS=p=>(p.from||9)-(p.keep?0:p.h0||0);
 // Fully groomed into the terrain, also where they run close to the old area (they used to keep its bumps).
 for(const n of ['Murmeltier','Ostgrat'])PISTES.find(p=>p.name===n).full=1;

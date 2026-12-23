@@ -51,39 +51,33 @@ const padDist=(st,x,z)=>{const [v,u]=toLocal(st,x,z),p=st.pad;return Math.hypot(
 // The way in to a boarding gate, 16 m out from the open side: no tree may stand there.
 S.wayIn=(x,z)=>S.boards.some(b=>{const dx=x-b.x,dz=z-b.z,u=dx*b.ux+dz*b.uz,v=dx*b.vx+dz*b.vz;return v>0&&v<28&&u>Math.min(b.u0,b.u1)-3&&u<Math.max(b.u0,b.u1)+3});
 S.near=(x,z,r)=>{for(const st of S.list)if(Math.abs(x-st.x)<60&&Math.abs(z-st.z)<60&&padDist(st,x,z)<r)return true;return false};
-// Cut and fill: the pad becomes level, around it embankments run out into the untouched slope.
-// Called by genPistes once the runs are in the ground, so mesh, physics, trees and tracks all agree.
-S.terraces=()=>{
- const R=62;
+// Heights of the platforms, from the old ground (PREH), so lifts keep theirs whatever happens around them.
+S.levels=()=>{
  for(const st of S.list){
   const p=st.pad,hs=[];
-  for(let v=p[0];v<=p[1]+.01;v+=(p[1]-p[0])/6)for(let u=p[2];u<=p[3]+.01;u+=(p[3]-p[2])/6)hs.push(bil(HG,...toWorld(st,v,u)));
+  for(let v=p[0];v<=p[1]+.01;v+=(p[1]-p[0])/6)for(let u=p[2];u<=p[3]+.01;u+=(p[3]-p[2])/6)hs.push(bil(PREH,...toWorld(st,v,u)));
   hs.sort((a,b)=>a-b);
   // Slightly below the middle, so the station is cut into the slope instead of standing on a heap.
   st.y=st.spec.y??hs[Math.floor(hs.length*(st.spec.sit??.45))]+(st.spec.lift||0)
  }
- for(const h of S.hubs)for(const L of h.hub)L.lower.y=h.y;
- const done=[],ground=HG.slice(),before=(x,z)=>bil(ground,x,z);
+ for(const h of S.hubs)for(const L of h.hub)L.lower.y=h.y
+};
+// The platforms as level places for relief.js: runs and slopes lead up to them.
+S.pads=()=>S.list.map(st=>({x:st.x,z:st.z,y:st.y,r:Math.hypot(Math.max(-st.pad[0],st.pad[1]),Math.max(-st.pad[2],st.pad[3])),dist:(x,z)=>Math.max(0,padDist(st,x,z)-cellAt(st.x,st.z))}));
+// The pads become exactly level. Since 1.8.40 the slopes around them come from relief.js, which knows the pads (S.pads);
+// until then embankments of their own ended in walls. Called by genPistes last, so mesh, physics, trees and tracks all agree.
+S.terraces=()=>{
+ const R=62;
  for(const st of S.list){
-  const i0=Math.floor(gxOf(st.x-R)),i1=Math.ceil(gxOf(st.x+R)),j0=Math.floor(gxOf(st.z-R)),j1=Math.ceil(gxOf(st.z+R));
-  const cell=1.5*Math.max(axis[Math.round(gxOf(st.x))+1]-axis[Math.round(gxOf(st.x))],axis[Math.round(gxOf(st.z))+1]-axis[Math.round(gxOf(st.z))]);
-  // In every direction the embankment is as steep as it must be to meet the slope again after about 24 m.
-  const steep=[];for(let a=0;a<24;a++){const c=Math.cos(a/24*TAU),s=Math.sin(a/24*TAU),y=r=>before(st.x+c*r,st.z+s*r)-st.y;steep.push(clamp(Math.max(Math.abs(y(26))/13,Math.abs(y(38))/23)*1.05+.06,.36,3))}
+  const i0=Math.floor(gxOf(st.x-R)),i1=Math.ceil(gxOf(st.x+R)),j0=Math.floor(gxOf(st.z-R)),j1=Math.ceil(gxOf(st.z+R)),cell=cellAt(st.x,st.z);
   for(let j=Math.max(1,j0);j<=Math.min(N-1,j1);j++)for(let i=Math.max(1,i0);i<=Math.min(N-1,i1);i++){
-   const v=j*NV+i,raw=padDist(st,axis[i],axis[j]),d=Math.max(0,raw-cell);if(d>46)continue;
+   const v=j*NV+i,raw=padDist(st,axis[i],axis[j]),d=Math.max(0,raw-cell);if(d>5)continue;
    // Between two stations the nearer one shapes the ground.
    if(S.list.some(o=>o!==st&&Math.abs(o.x-st.x)<150&&Math.abs(o.z-st.z)<150&&padDist(o,axis[i],axis[j])<raw))continue;
-   const w=((Math.atan2(axis[j]-st.z,axis[i]-st.x)/TAU+1)%1)*24,q=Math.floor(w),k=lerp(steep[q%24],steep[(q+1)%24],w-q);
-   const h=HG[v],give=d<6?k*d*d/12:k*(d-3);
-   // The embankments fade out before a mountain hut (since 1.8.33: the middle station of the Nordbahn stands near the hut on the old top).
-   let y=clamp(h,st.y-give,st.y+give);y=lerp(y,h,Math.max(sstep(26,46,d),hutFade(axis[i],axis[j])));
-   if(Math.abs(y-h)>1e-3){if(!S.before.has(v))S.before.set(v,PREH?PREH[v]:h);HG[v]=y;done.push([v,d])}
+   const h=HG[v],y=lerp(st.y,h,sstep(0,5,d));if(Math.abs(y-h)>1e-3){S.before.set(v,PREH[v]);HG[v]=y}
   }
  }
- // Round off the edges of the embankments (never inside a pad).
- for(let pass=0;pass<5;pass++)for(const [v,d] of done)if(d>.01){let free=true;const x=axis[v%NV],z=axis[(v/NV)|0];for(const st of S.list)if(Math.abs(x-st.x)<40&&Math.abs(z-st.z)<40&&padDist(st,x,z)<cellAt(x,z)){free=false;break}if(free)HG[v]+=.5*(.25*(HG[v-1]+HG[v+1]+HG[v-NV]+HG[v+NV])-HG[v])}
 };
-const hutFade=(x,z)=>{let f=0;for(const [hx,hz,w,d] of HUTS){const r=Math.hypot(w,d)/2+2;f=Math.max(f,1-sstep(r,r+14,Math.hypot(x-hx,z-hz)))}return f};
 const cellAt=(x,z)=>1.5*Math.max(axis[Math.min(N,(gxOf(x)|0)+1)]-axis[gxOf(x)|0],axis[Math.min(N,(gxOf(z)|0)+1)]-axis[gxOf(z)|0]);
 // Height and steepness of a vertex as they were before the terraces (tree and rock placement draws from a fixed stream).
 S.oldGround=v=>{const h=q=>S.before.get(q)??(PREH||HG)[q];
@@ -481,7 +475,8 @@ const DESIGN={
    sign:['#17444f','#ffefc6'],annex:[{v0:-13.4,v1:-5.8,u0:-8,u1:7.5,h:3.8,walls:'slat',c:'#a86d3a',c2:'#7f4d27',win:'full',roof:'none'}],
    build(k){const f=R.shed(k,{v0:-14.4,v1:10.2,u0:-9,u1:12.5,h:4.1,rise:.13,beams:7,snow:.72});machine(k,{body:'#17444f'});legs(k,f,[[9.3,-7.4],[9.3,-3.8],[9.3,11.6],[-5.2,11.6]],{r:.17,c:'#8a5529',bin:'solid',square:true});for(const u of [-7.4,-3.8,11.6])k.beam([9.3,3,u],[6.2,f(6.2,u)-.6,u],.18,.22,'#8a5529')}},
   { // round hut beside a bare machine
-   sign:['#f4d13d','#17232b'],pad:[-12.5,12,-7,13],
+   // since 1.8.40 12 m lower and the Ostgrat station 9 m higher: 41 m of height between two neighbours 60 m apart was a cliff
+   sign:['#f4d13d','#17232b'],pad:[-12.5,12,-7,13],y:672,
    build(k){R.hood(k,{u0:-4.6,u1:11.5,w:4.5,c:'#d9a928',rib:'#b98b16',band:'#fff3c9'});machine(k,{post:'single',body:'#d9a928'});
     k.cyl(-8.4,-.8,1,3.4,3.4,8,'#5b6770',{seg:28,bin:'solid'});k.cyl(-8.4,2.5,1,3.46,3.46,1.1,'#33505f',{seg:28,bin:'pane'});for(let i=0;i<14;i++){const t=i/14*TAU;k.box(-8.4+Math.cos(t)*3.48,2.5,1+Math.sin(t)*3.48,.1,1.2,.1,DARK,{ry:-t})}
     k.cyl(-8.4,3.45,1,4.1,4.1,.35,'#d9a928',{seg:28});k.cyl(-8.4,3.95,1,3.9,.5,.8,SNOW,{seg:28,bin:'solid'});k.solid(-8.4,1,3.5,4)}}],
@@ -504,7 +499,7 @@ const DESIGN={
    sign:['#a3a29d','#20272c'],annex:[{v0:-8.4,v1:6.6,u0:-15,u1:-6.6,h:4.4,walls:'conc',c:'#a9a7a1',win:'full',roof:'none',door:false,lit:.6}],
    build(k){const f=R.slab(k,{v0:-9.2,v1:10.6,u0:-15.8,u1:13.5,h:6,th:.95,c:'#a9a7a1',under:'#a86d3a',snow:.3});machine(k,{post:'fin',body:'#59646c'});k.box(-.9,5.2,-10.8,15,1.7,8.4,'#a9a7a1');for(let u=-6;u<13.4;u+=.7)k.box(.7,5.96,u,19.2,.1,.2,'#8a5529');for(const u of [-4.2,11.6]){k.box(-7.2,1,u,.6,10,2.6,'#a9a7a1');k.wall(-7.2,u,.6,2.6,6)}k.box(9.4,1,-5.4,2,10,.6,'#a9a7a1');k.wall(9.4,-5.4,2,.6,6)}},
   { // timber shell
-   sign:['#8a5529','#fff3d6'],pad:[-12,12,-11,13],
+   sign:['#8a5529','#fff3d6'],pad:[-12,12,-11,13],y:672,
    build(k){R.shell(k,{v:.6,u:1.5,r:11,h:8.6});machine(k,{post:'single',body:'#8a5529'});k.box(-6.4,1.2,-3.6,3,2.4,3,'#a86d3a');k.box(-6.4,1.7,-2.06,2.4,1,.06,'#fff',{bin:'warm'})}}],
  Bogenbahn:[{ // wide low arch
    sign:['#22405c','#ffffff'],annex:[{v0:-12.6,v1:-6.4,u0:-5,u1:9,h:2.8,walls:'stone',c:'#8d8a84',c2:'#716e69',win:'ribbon',roof:'none',door:false}],
@@ -541,7 +536,7 @@ const DESIGN={
    sign:['#14635d','#ffffff'],pad:[-9.5,12.5,-14,13],both:true,valley:true,label:'VALLEY STATION  ·  CHAIRLIFT',down:['GET ON HERE','UP TO THE MIDDLE STATION AND THE TOP'],annex:[{v0:-4.6,v1:4.6,u0:-13,u1:-7.2,h:3,walls:'slat',c:'#b98350',c2:'#8a5529',win:'ribbon',roof:'mono',rc:'#14635d'}],
    build(k){R.hood(k,{u0:-4.4,u1:11.5,w:4.1,c:'#14635d',rib:'#1f7f76',band:'#f4f6f7'});machine(k,{post:'single',body:'#14635d'})}}],
  kogelB:[{shared:true},{ // rusty gull wing above Ostgrat
-   sign:['#8a4a24','#fff3d6'],both:true,annex:[{v0:-5.4,v1:5.4,u0:-12.4,u1:-6,h:3.6,walls:'stone',c:'#8d8a84',c2:'#75716b',win:'full',roof:'none',door:false,lit:.6}],
+   sign:['#8a4a24','#fff3d6'],both:true,y:652,annex:[{v0:-5.4,v1:5.4,u0:-12.4,u1:-6,h:3.6,walls:'stone',c:'#8d8a84',c2:'#75716b',win:'full',roof:'none',door:false,lit:.6}],
    build(k){const f=R.wave(k,{v0:-10.4,v1:10.4,u0:-13,u1:12.8,h:6,a:.95,n:2,phase:-PI/2,lean:0,top:'#9a5328',under:'#3c2a20',edge:'#b4632f',across:true});machine(k,{post:'single',body:'#8a4a24'});for(const s of [-1,1])for(const u of [-3.6,11])k.vee(s*7.4,u,[[s*5.6,f(s*5.6,u),u-.8],[s*9.4,f(s*9.4,u),u+.8]],{r:.15,c:'#8a4a24',foot:.26})}}],
  Kogellift:[{ // timber lamellas
    sign:['#3b5a3a','#fff3d6'],annex:[{v0:-11.8,v1:-5.8,u0:-6,u1:6,h:3.2,walls:'slat',c:'#b0733d',c2:'#8a5529',win:'slits',roof:'none'}],

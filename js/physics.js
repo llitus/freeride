@@ -79,7 +79,6 @@ function takeoff(ollie){P.chargeAtTO=P.charge;P.mode='air';resetAir();P.takeSw=P
 function applyPre(){const q=P.pre;if(q.s){P.spinV=q.s*5.2;if(q.s>0)P.lock.L=0;else P.lock.R=0}if(q.f){P.flipV=q.f*4;if(q.f>0)P.lock.U=0;else P.lock.D=0}if(q.s||q.f||q.g>=0)AN.pop=1;q.s=q.f=0;q.g=-1}
 function roundDir(a,st,vel){if(Math.abs(vel)<1.2)return Math.round(a/st)*st;return vel>0?Math.ceil(a/st-.18)*st:Math.floor(a/st+.18)*st}
 function stepAir(h,pop){
- if(P.airT<.009&&P.v.y>1){const a=pisteAt(PISTES[7],PISTES[7].L*.37);if(Math.hypot(P.p.x-a.x,P.p.z-a.z)<19)P.v.y=Math.max(P.v.y,27)}
 
  if(pop&&P.lateC>.04&&P.airT<.2&&!P.ollie){const c=P.lateC;P.v.y+=.5+1.3*c;P.ollie=true;P.lateC=0;P.lock={L:0,R:0,U:0,D:0};applyPre();sfx.pop()}
  const p=P.p,v=P.v;P.airT+=h;
