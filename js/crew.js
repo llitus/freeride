@@ -45,7 +45,7 @@ const makeCrew=me=>{
   // A mate has already set off: follow at once.
   if(mates(now).some(e=>e[1].lf.ride)||!peers.size)here.left=0;
   const k=1-Math.exp(-9*dt),dx=here.x-P.p.x,dz=here.z-P.p.z,g=Math.min(k,2.2*dt/(Math.hypot(dx,dz)||1));P.v.set(0,0,0);P.p.x+=dx*g;P.p.z+=dz*g;P.p.y=hAt(P.p.x,P.p.z);P.yaw+=wrapA(Math.atan2(L.dx,L.dz)-P.yaw)*k;P.brake=P.skid=P.tuck=P.edge=P.steer=0;
-  me.text?.(L.name+' · '+(list.length+1)+'/'+CAP[kind]+' · Others can get on with you');
+  me.text?.(L.name+', '+(list.length+1)+'/'+CAP[kind]+', Others can get on with you');
   if(here.left>0)return true;
   here.ride=1;board(L,3);me.send?.();return false
  }

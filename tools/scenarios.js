@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.51','version');
+test(VERSION==='1.8.52','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -284,9 +284,14 @@ enterAs('Tester');test(acctSpent===100000&&wallet()===20000&&BEST.ski===13&&gear
  const gs=lbGroups();let ok=lbBoards().length===gs.reduce((n,g)=>n+g.items.length,0)&&PISTES.every((p,i)=>!p.timed||lbBoards().includes(i));gs.forEach((g,n)=>{press('Digit'+(n+1));ok=ok&&lbBoards()[lbView.i]===g.items[0]});test(ok,'a number key per difficulty, no run missing');
  press('KeyD');test(/_0$/.test(seen.at(-1)),'A D change the mode');press('KeyL');test(!helpOn(),'L closes the boards');lbShow=keep
 }
+{ // No dots between pieces of information; commas and colons translate just as well.
+ const de=LANG,dot=/[·•∙]/;setLang('de',true);
+ test(![STANDBAR,...PISTES.flatMap(p=>[p.label,diffName(p)]),...PINS.map(p=>p.n),...Object.entries(DE_WORDS).flat()].some(t=>dot.test(t)),'no dots as separators');
+ test(trS('New record, 12 gates, 4 s penalty')==='Neuer Rekord, 12 Tore, 4 s Strafe'&&trS('Left the Spiralgrat, X back to the last line (+2 s)')==='Spiralgrat verlassen, X zurück zur letzten Linie (+2 s)','joined texts in German');setLang(de,true)
+}
 { // Under the minimap: connected and how many players, nothing while connecting.
  const keep=[srvUp,offAt],de=LANG;setLang('en',true);const label=()=>{liveLabel();return $('online').textContent};
- if(!OFFLINE&&!peers.size){srvUp=true;test(label()==='Connected · 1 player','connection label');peers.set('x',{});netOK=true;test(connectionShort()==='Connected · 2 players','players counted');peers.delete('x');
+ if(!OFFLINE&&!peers.size){srvUp=true;test(label()==='Connected, 1 player','connection label');peers.set('x',{});netOK=true;test(connectionShort()==='Connected, 2 players','players counted');peers.delete('x');
   srvUp=false;offAt=0;test(label()==='','silent while connecting');offAt=performance.now()-OFF_WAIT-1;test(label()==='Offline','offline after a while');clearTimeout(offTimer)}
  [srvUp,offAt]=keep;setLang(de,true)
 }

@@ -119,7 +119,7 @@ function land(){
   if(dist>0&&Math.abs(P.p.x-hill.x)<20){
    hill.last=dist;const pb=dist>hill.best;
    if(pb){hill.best=dist;store.set('adlerPB',dist);lbPublish('adler',dist)}
-   say(dist.toFixed(1)+' m',(pb?'Personal best':'Best '+hill.best+' m')+' · K 120')
+   say(dist.toFixed(1)+' m',(pb?'Personal best':'Best '+hill.best+' m')+', K 120')
   }else toast('Missed the landing')
  }
 }
@@ -141,7 +141,7 @@ function scoreTrick(name,pts,sub){
   steez=Math.min(2147483647,Math.max(steez,Number(store.get(steezKey(),0))||0)+tot);
   store.set(steezKey(),steez)
  }
- say(name,'+'+tot.toLocaleString('en-US')+' Steez'+(bonus?' · Lift ×2':'')+(sub?' · '+sub:''));sfx.chime(P.combo)
+ say(name,'+'+tot.toLocaleString('en-US')+' Steez'+(bonus?', Lift ×2':'')+(sub?', '+sub:''));sfx.chime(P.combo)
 }
 function crash(reason){liftBonus=0;hill.active=false;P.mode='crash';P.crashT=1.35;P.charge=0;P.grind=null;sfx.grind(0);P.tw.set((rnd()-.5)*3,(rnd()-.5)*4,0).add(tv1.set(Math.cos(P.yaw),0,-Math.sin(P.yaw)).multiplyScalar(5+rnd()*4));
  P.crashQ.copy(spinner.quaternion);P.combo=0;P.comboT=0;say('WIPEOUT',reason,'bad');sfx.land(14);burst(60,P.p,P.v,5,.9);camShake=.45}
@@ -244,7 +244,7 @@ function disembark(L){
  const seat=Crew.mine()?.i||0;let {x,z,yaw}=liftExit(L);
  // Riders of one vehicle get off side by side.
  if(seat){const o=[0,1.7,-1.7,3.4][seat],X=x+Math.cos(yaw)*o,Z=z-Math.sin(yaw)*o;if(!solidNear(X,Z,.8)){x=X;z=Z}}
- teleport(x,z,yaw);stand(L.name+(L.down===L?' · '+L.ends[0]:''))
+ teleport(x,z,yaw);stand(L.name+(L.down===L?', '+L.ends[0]:''))
 }
 function stepLift(dt){
  let L=P.lift;
@@ -260,7 +260,7 @@ function stepLift(dt){
  const y=rideHeight(L,s,x,z);
  const vy=dt?(y-P.p.y)/dt:0;P.p.set(x,y,z);P.v.set(L.dx*speed,clamp(vy,-90,90),L.dz*speed);
  if(L.kind==='tow'&&dt&&!isFoot())trackStep('me',speed*dt,x,z,Math.atan2(L.dx,L.dz),gear.board,0,0,0,false,SK.ski,rig);
- $('racebar').textContent=L.name+(L.to?' → '+(L.curve?L.next.to:L.down===L?(L.thru?L.mate.to:'Valley'):L.to):'')+' · '+Math.max(0,Math.ceil(L.len-s))+' m · '+(touchOn?'Swipe to look':'Mouse or WASD to look · V camera · Space fast-forward · X '+(L.down===L||L.curve?L.ends[0]:L.ends[1]))
+ $('racebar').textContent=L.name+(L.to?' → '+(L.curve?L.next.to:L.down===L?(L.thru?L.mate.to:'Valley'):L.to):'')+', '+Math.max(0,Math.ceil(L.len-s))+' m, '+(touchOn?'Swipe to look':'Mouse or WASD to look, V camera, Space fast-forward, X '+(L.down===L||L.curve?L.ends[0]:L.ends[1]))
 }
 // Free look on the lift (since 1.8.3): the mouse, WASD or the arrows turn the view, on a phone a swipe or the stick does.
 // In third person the camera circles the rider, in first person the head turns. V and every new ride start straight again.
@@ -298,7 +298,7 @@ function liftCamera(dt){
  cam.lookAt(cs.look);cam.fov=camMode===3?64:55;cam.updateProjectionMatrix();cs.yaw=liftYaw;camSnap=false;fpSnap=true
 }
 // Boarding: ski or walk from the open side onto the marked lane under the cable. u = where along the platform.
-function boardLift(L,u=3){stationTransition();rideSlot=null;LiftLook.reset();trackReset("me");P.mode='lift';P.lift=L;P.liftS=clamp(u,1,8);P.yaw=Math.atan2(L.dx,L.dz);P.sw=false;P.charge=0;resetAir();P.tuck=P.edge=P.steer=P.brake=AN.brakeYaw=0;camSnap=true;stepLift(0);P.run=null;$('timer').style.display='none';$('racebar').textContent=L.name+' · '+liftType(L)+(touchOn?'':' · V camera · Space fast-forward · X top station');sfx.chime?.(1)}
+function boardLift(L,u=3){stationTransition();rideSlot=null;LiftLook.reset();trackReset("me");P.mode='lift';P.lift=L;P.liftS=clamp(u,1,8);P.yaw=Math.atan2(L.dx,L.dz);P.sw=false;P.charge=0;resetAir();P.tuck=P.edge=P.steer=P.brake=AN.brakeYaw=0;camSnap=true;stepLift(0);P.run=null;$('timer').style.display='none';$('racebar').textContent=L.name+', '+liftType(L)+(touchOn?'':', V camera, Space fast-forward, X top station');sfx.chime?.(1)}
 let liftHintAt=-99;
 function checkLifts(){
  if(race||P.mode!=='ski')return false;
@@ -307,14 +307,14 @@ function checkLifts(){
   if(Math.abs(x)>18||Math.abs(z)>18)continue;
   const u=x*b.ux+z*b.uz,v=x*b.vx+z*b.vz;
   // Bumping along the closed side or the back wall: say where to get on.
-  if(u>-14&&u<13&&v<.6&&v>-13&&P.v.length()<3&&time-liftHintAt>15&&!waiting&&!b.L.mate){liftHintAt=time;toast('Get on from the open side · follow the arrows')}
+  if(u>-14&&u<13&&v<.6&&v>-13&&P.v.length()<3&&time-liftHintAt>15&&!waiting&&!b.L.mate){liftHintAt=time;toast('Get on from the open side, follow the arrows')}
   if(u>=b.u0&&u<=b.u1&&v>.95&&v<4.5&&P.v.x*b.vx+P.v.z*b.vz<1.2){Crew.enter(b,u);return true}
  }
  return false
 }
 function checkGates(){const x=P.p.x,z=P.p.z;if(noTimes()){P.prevX=x;P.prevZ=z;return}for(const g of GATES){const a0=(P.prevX-g.x)*g.dx+(P.prevZ-g.z)*g.dz,a1=(x-g.x)*g.dx+(z-g.z)*g.dz,lat=Math.abs(-(x-g.x)*g.dz+(z-g.z)*g.dx);
  if(!g.p.park&&a0<0&&a1>=0&&lat<g.w){if(g.k===0){P.run={p:g.p,t:0};$('timer').style.display='block';$('tName').textContent=g.p.name;const b=BEST[g.p.key];$('tBest').textContent=b?'Best '+fmtT(b):'No best time yet';sfx.chime(1)}
-  else if(P.run&&P.run.p===g.p){const t=P.run.t,b=BEST[g.p.key],nb=!b||t<b;if(nb){BEST[g.p.key]=t;store.set('fs3d_best',BEST);lbPublish(g.p.key+'_4',t)}say(fmtT(t),nb?'Best time on '+g.p.name+'!':g.p.name+' · best '+fmtT(b));sfx.chime(4);P.run=null;setTimeout(()=>{if(!P.run&&!race)$('timer').style.display='none'},2600)}}}
+  else if(P.run&&P.run.p===g.p){const t=P.run.t,b=BEST[g.p.key],nb=!b||t<b;if(nb){BEST[g.p.key]=t;store.set('fs3d_best',BEST);lbPublish(g.p.key+'_4',t)}say(fmtT(t),nb?'Best time on '+g.p.name+'!':g.p.name+', best '+fmtT(b));sfx.chime(4);P.run=null;setTimeout(()=>{if(!P.run&&!race)$('timer').style.display='none'},2600)}}}
  P.prevX=x;P.prevZ=z}
 const BEST=scoresFor('fs3d_best');
 const fmtT=t=>{const c=Math.round(t*100);return Math.floor(c/6000)+':'+String(Math.floor(c/100)%60).padStart(2,'0')+'.'+String(c%100).padStart(2,'0')};
@@ -332,7 +332,7 @@ function simulate(dt){
    let d=Infinity,j=0;
    for(let i=0;i<=p.n;i++){const ds=(p.X[i]-P.p.x)**2+(p.Z[i]-P.p.z)**2;if(ds<d){j=i;d=ds}}
 
-   $('racebar').textContent=p.name+'　·　'+Math.max(0,Math.round(finS(p)-sOfI(p,j)))+' m to the finish'
+   $('racebar').textContent=p.name+', '+Math.max(0,Math.round(finS(p)-sOfI(p,j)))+' m to the finish'
   }
  }
  liftBonus=Math.max(0,liftBonus-dt);
@@ -349,7 +349,7 @@ function simulate(dt){
   if(P.mode==='ski'||P.mode==='air'){checkGrind();if(P.mode!=='grind'){collide();tunnelWalls(false);bridgeRails()}}else if(P.mode==='crash')tunnelWalls(true)}
  if(P.impact>1.6)AN.crV+=Math.min(3,P.impact*.07);P.impact=0;
  if(race)raceStep(dt);else{if(P.mode!=='lift')checkGates();if(P.run)P.run.t+=dt}if(P.comboT>0){P.comboT-=dt;if(P.comboT<=0)P.combo=0}
- if(hill.active)$('racebar').textContent=(ZT?'FALKENSCHANZE':'ADLERSCHANZE')+'　 ·　 '+Math.max(0,Math.round(P.p.z-hill.z))+' m　 ·　 K 120　 ·　 Best '+hill.best+' m';
+ if(hill.active)$('racebar').textContent=(ZT?'FALKENSCHANZE':'ADLERSCHANZE')+', '+Math.max(0,Math.round(P.p.z-hill.z))+' m, K 120, Best '+hill.best+' m';
  P.poleT+=dt;if(P.pushPh<1)P.pushPh+=dt/.8;
  if(P.mode==='ski'){const sp=P.v.length();accTrack+=sp*dt;normalAt(P.p.x,P.p.z,tv3);fV.set(Math.sin(P.yaw),0,Math.cos(P.yaw));lV.crossVectors(tv3,fV).normalize();
   const pw=P.deep;if(!isFoot()&&sp>.6)trackStep('me',sp*dt,P.p.x,P.p.z,P.yaw,gear.board,P.skid,AN.brakeYaw,AN.phi,P.sink>.025,SK.ski,rig);

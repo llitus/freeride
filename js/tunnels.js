@@ -224,7 +224,7 @@ const Tunnels=(()=>{
  // A 70 m rock tunnel on the Kupferkar where the run traverses below a steep flank. The mantle dives into the slope on the
  // mountain side and drops as a cliff on the valley side; cut stones frame both portals, steel ribs carry the lamps.
  // Since 1.8.46 also on the Westgrat of the Zirbental.
- function rock({run='Kupferkar',from=144,len:long=70,A={R:21,H:8,Y0:3},text=['ROCK TUNNEL','Kupferkar · lights on']}={}){
+ function rock({run='Kupferkar',from=144,len:long=70,A={R:21,H:8,Y0:3},text=['ROCK TUNNEL','Kupferkar, lights on']}={}){
   const p=PISTES.find(q=>q.name===run);if(!p||!p.X)return;
   const s0=(p.i0||0)+Math.round(from/p.ds),count=Math.round(long/p.ds),at=frame(p,s0),ground=i=>{const [x,,z]=at(i,0,0);return gridH(x,z)};
   const m=(i,j,k)=>noise(i*p.ds*k+31,j*k*1.1+9),mat=rockTunnelMat(),lampAt=[];

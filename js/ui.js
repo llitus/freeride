@@ -18,11 +18,11 @@ function updateHUD(dt){
  trickT-=dt;if(trickT<=0)$('trick').innerHTML='';toastT-=dt;if(toastT<=0)$('toast').style.opacity=0;
  const sp=P.v.length()*3.6;$('spd').textContent=Math.round(sp);$('spdbar').firstChild.style.width=clamp(sp/130*100,0,100)+'%';$('vig').style.opacity=clamp((sp-65)/115,0,.45);
  $('charge').style.opacity=P.charge>.02?1:0;$('charge').firstChild.style.width=P.charge*100+'%';
- if(P.charge>.02){const q=P.pre,t=[q.s?(q.s>0?'◀ Spin':'Spin ▶'):'',q.f?(q.f>0?'Frontflip':'Backflip'):'',q.g>=0?['Mute','Tail','Safety','Japan'][q.g]+' grab':''].filter(Boolean).join(' · ');$('chl').textContent=t;$('chl').style.opacity=t?1:0}else $('chl').style.opacity=0;
- $('combo').textContent=[P.combo>1&&P.comboT>0?'COMBO ×'+P.combo:'',liftBonus>0?'LIFT ×2':''].filter(Boolean).join(' · ');
+ if(P.charge>.02){const q=P.pre,t=[q.s?(q.s>0?'◀ Spin':'Spin ▶'):'',q.f?(q.f>0?'Frontflip':'Backflip'):'',q.g>=0?['Mute','Tail','Safety','Japan'][q.g]+' grab':''].filter(Boolean).join(', ');$('chl').textContent=t;$('chl').style.opacity=t?1:0}else $('chl').style.opacity=0;
+ $('combo').textContent=[P.combo>1&&P.comboT>0?'COMBO ×'+P.combo:'',liftBonus>0?'LIFT ×2':''].filter(Boolean).join(', ');
  if(P.run)$('tTime').textContent=fmtT(P.run.t);
  hudT-=dt;if(hudT>0)return;hudT=.15;
- const z=P.mode==='lift'?null:zoneInfo();const zi=$('zone');zi.firstChild.style.background=P.mode==='lift'?'#c4142a':z?z.col:'#ffffff';zi.lastChild.textContent=P.mode==='lift'?P.lift.name:z?(z.key==='powder'?z.name+' · off-piste':z.name):regionName(P.p.x,P.p.z);
+ const z=P.mode==='lift'?null:zoneInfo();const zi=$('zone');zi.firstChild.style.background=P.mode==='lift'?'#c4142a':z?z.col:'#ffffff';zi.lastChild.textContent=P.mode==='lift'?P.lift.name:z?(z.key==='powder'?z.name+', off-piste':z.name):regionName(P.p.x,P.p.z);
  $('sAlt').textContent=(Math.round(P.p.y+1460)).toLocaleString('en-US')+' m';$('sScore').textContent=P.score.toLocaleString('en-US');$('sAir').textContent=P.lastAir>.2?P.lastAir.toFixed(2)+' s':'–';drawMini()}
 
 // Map coordinates stay 800 units wide; the base images are drawn sharper (MR pixels) because the world grew.
@@ -53,7 +53,7 @@ function drawPicker(){
  const isMode=picker==='mode';
  const page=isMode?'Game mode':'Gear',details=isMode?touchOn&&choices[row]===4?'Ride through a start gate for timing or explore the mountain your own way.':modes[choices[row]][1]:gearHint();
  const body=isMode?choices.map((m,i)=>'<div class="pickrow '+(row===i?'on':'')+'" data-row="'+i+'"><strong>'+(i+1)+'</strong><b>'+modes[m][0]+'</b><em>'+(m===mode?'Active':'')+'</em></div>').join(''):gearPreview();
- $('pickcard').innerHTML=menuBar(isMode?'KeyG':'KeyI')+'<h2>'+page+'</h2>'+body+'<p>'+details+'</p><footer><span>W S select · '+(isMode?'1–5 pick':'A D change')+'</span><b>F '+(isMode?mode!==choices[row]?'Restart':'Apply':'Done')+'</b>'+(isMode?'<span>G back</span>':'<span>O all outfits</span>')+'</footer>'+touchFoot(isMode?[['Escape','Back'],['KeyF',mode!==choices[row]?'Start':'Apply',1]]:[['KeyO','All outfits'],['KeyF','Done',1]])
+ $('pickcard').innerHTML=menuBar(isMode?'KeyG':'KeyI')+'<h2>'+page+'</h2>'+body+'<p>'+details+'</p><footer><span>W S select, '+(isMode?'1–5 pick':'A D change')+'</span><b>F '+(isMode?mode!==choices[row]?'Restart':'Apply':'Done')+'</b>'+(isMode?'<span>G back</span>':'<span>O all outfits</span>')+'</footer>'+touchFoot(isMode?[['Escape','Back'],['KeyF',mode!==choices[row]?'Start':'Apply',1]]:[['KeyO','All outfits'],['KeyF','Done',1]])
 }
 function openPicker(which){
  releaseAll();$('help').classList.remove('on');picker=which;row=which==='mode'?choices.indexOf(mode):0;
@@ -87,8 +87,8 @@ function markPin(scroll=true){
  if(scroll&&b){const box=$('maplist'),rect=b.getBoundingClientRect(),outer=box.getBoundingClientRect();if(rect.bottom+40>outer.bottom)box.scrollTop+=rect.bottom+40-outer.bottom;else if(rect.top-40<outer.top)box.scrollTop-=outer.top-rect.top+40}
  drawMapHint();drawMap([a.x,a.z]);
  const p=cursor?null:PISTES[pin],rec=p?records[p.key+'_'+draft]:null;
- $('mi').textContent=(a.n||'Free spot')+'  ·  '+(p?((p.L+(p.h0||0))/1000).toFixed(2)+' km  ·  ↓ '+Math.round(p.G[0]-p.G[p.n])+' m':'Altitude '+Math.round(hAt(a.x,a.z)+1460)+' m')+(p?' · '+diffName(p)+' · '+p.label:'');
- $('tip').textContent=(p?touchOn?modes[draft][0]:'W S run · I J K L free · '+modes[draft][0]+' (G)':'Lifts and free spots start in free ride.')+(rec==null?'':' · Record '+(draft===2?rec+' pts':fmtT(rec)));
+ $('mi').textContent=(a.n||'Free spot')+', '+(p?((p.L+(p.h0||0))/1000).toFixed(2)+' km, ↓ '+Math.round(p.G[0]-p.G[p.n])+' m':'Altitude '+Math.round(hAt(a.x,a.z)+1460)+' m')+(p?', '+diffName(p)+', '+p.label:'');
+ $('tip').textContent=(p?touchOn?modes[draft][0]:'W S run, I J K L free, '+modes[draft][0]+' (G)':'Lifts and free spots start in free ride.')+(rec==null?'':', Record '+(draft===2?rec+' pts':fmtT(rec)));
  $('fly').innerHTML=(a.lift?'Take lift':'Start here')+' <small>F</small>'
 }
 function openMap(){
@@ -201,7 +201,7 @@ function enterAs(name){
  // Not unlocked with the Steez known so far: wear the first one, but keep the saved choice, the account may bring the Steez.
  if(kitLocked(OUT)){OUT=OUTFITS[0];repaint()}
  field.blur?.();$('identity').hidden=true;$('riderPass').blur?.();releaseAll();nextSync=0;if(!room)retryAt=0;liveLabel();
- clearTimeout(guestHint);if(!OFFLINE)guestHint=setTimeout(()=>{if(!acctOn&&!naming&&!race&&steez>0)toast('Progress only on this device · add a password in the settings (N)')},9000)
+ clearTimeout(guestHint);if(!OFFLINE)guestHint=setTimeout(()=>{if(!acctOn&&!naming&&!race&&steez>0)toast('Progress only on this device, add a password in the settings (N)')},9000)
  News.greet(known)
 }
 function roster(){
@@ -209,12 +209,12 @@ function roster(){
  const size=innerHeight<560?3:innerHeight<740?6:9,pages=Math.max(1,Math.ceil(sorted.length/size));
  crewPage=clamp(crewPage,0,pages-1);
  const rows=sorted.slice(crewPage*size,crewPage*size+size);crewRows=rows;
- const own='<div class="crew me"><b>'+riderName+' · You</b><span>'+wallet().toLocaleString(LANG)+' Steez · '+SPORTS[gear.board]+'</span></div>';
- const names=rows.map((p,i)=>'<div class="crew" data-n="'+i+'"><b>'+(i<9?'<kbd>'+(i+1)+'</kbd>':'')+p.name+'</b><span>'+p.s[26].toLocaleString('en-US')+' Steez · '+SPORTS[p.s[10]]+' · '+Math.round(p.pos.distanceTo(P.p))+' m'+(p.ping?' · '+p.ping+' ms':'')+'</span></div>').join('');
- const info=OFFLINE?'Offline':connectionText()+' · '+(NET_APP.includes('lokal-test')?'Test':'Live')+' / '+ROOM+' '+MAPID.slice(1)+' · '+NET_VERSION;
- const retry=OFFLINE?'':'<button type="button" class="netRetry" data-retry>'+(touchOn?'':'R · ')+(LANG==='de'?'Neu verbinden':'Reconnect')+'</button>';
- $('pickcard').innerHTML=menuBar('KeyZ')+'<h2>On the mountain · '+(sorted.length+1)+'</h2>'+own+names+
- '<p>'+(OFFLINE?'Offline':!netOK?connectionText():!sorted.length?'You are alone on the mountain right now. Everyone who opens the game lands here automatically.':(pages>1?(touchOn?'Page ':'W S page · ')+(crewPage+1)+' / '+pages+' · ':'')+(touchOn?'Tap a rider to teleport':'1–9 teleport to a rider · Y spectate'))+'</p><div class="netinfo"><small>'+info+'</small>'+retry+'</div><footer><span>C change name'+(acctOn||OFFLINE?'':' · P add a password')+' · T chat</span><b>1–9 teleport</b><span>Z back</span></footer>'+touchFoot([['KeyZ','Back'],...(pages>1?[['KeyW','‹'],['KeyS','›']]:[]),['KeyC','Change name'],...(acctOn||OFFLINE?[]:[['KeyP','Add a password']]),['KeyY','Watch'],['KeyT','Chat',1]])
+ const own='<div class="crew me"><b>'+riderName+', You</b><span>'+wallet().toLocaleString(LANG)+' Steez, '+SPORTS[gear.board]+'</span></div>';
+ const names=rows.map((p,i)=>'<div class="crew" data-n="'+i+'"><b>'+(i<9?'<kbd>'+(i+1)+'</kbd>':'')+p.name+'</b><span>'+p.s[26].toLocaleString('en-US')+' Steez, '+SPORTS[p.s[10]]+', '+Math.round(p.pos.distanceTo(P.p))+' m'+(p.ping?', '+p.ping+' ms':'')+'</span></div>').join('');
+ const info=OFFLINE?'Offline':connectionText()+', '+(NET_APP.includes('lokal-test')?'Test':'Live')+' / '+ROOM+' '+MAPID.slice(1)+', '+NET_VERSION;
+ const retry=OFFLINE?'':'<button type="button" class="netRetry" data-retry>'+(touchOn?'':'R ')+(LANG==='de'?'Neu verbinden':'Reconnect')+'</button>';
+ $('pickcard').innerHTML=menuBar('KeyZ')+'<h2>On the mountain ('+(sorted.length+1)+')</h2>'+own+names+
+ '<p>'+(OFFLINE?'Offline':!netOK?connectionText():!sorted.length?'You are alone on the mountain right now. Everyone who opens the game lands here automatically.':(pages>1?(touchOn?'Page ':'W S page, ')+(crewPage+1)+' / '+pages+', ':'')+(touchOn?'Tap a rider to teleport':'1–9 teleport to a rider, Y spectate'))+'</p><div class="netinfo"><small>'+info+'</small>'+retry+'</div><footer><span>C change name'+(acctOn||OFFLINE?'':', P add a password')+', T chat</span><b>1–9 teleport</b><span>Z back</span></footer>'+touchFoot([['KeyZ','Back'],...(pages>1?[['KeyW','‹'],['KeyS','›']]:[]),['KeyC','Change name'],...(acctOn||OFFLINE?[]:[['KeyP','Add a password']]),['KeyY','Watch'],['KeyT','Chat',1]])
 }
 let crewRows=[];
 function crewKey(c){

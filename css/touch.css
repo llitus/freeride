@@ -144,3 +144,5 @@ body.touch:has(#ready[style*="flex"]) #tui #tBrake{display:none}
 }
 /* Short phones held upright: the update card shows its first two lines, so it stays clear of the brake */
 @media(orientation:portrait) and (max-height:700px){body.touch #news li:nth-child(n+3){display:none}}
+
+body.touch .konly{display:none}

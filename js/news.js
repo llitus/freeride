@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.52',t:'Easier to read',l:['Menus, signs and messages no longer put dots between the details.','More run descriptions and messages are now in German.']},
   {v:'1.8.51',t:'Fits every screen',l:['Speed, map, buttons and hints now scale with your screen','Held upright, the race clock sits below speed and minimap','Trail map, outfits, boards and gear also fit on very small phones']},
   {v:'1.8.50',t:'Every rider on the list',l:['The admin list now also shows riders without a password, with their Steez','A rider deleted by an admin starts again from zero']},
   {v:'1.8.49',t:'Behind the scenes',l:['Admins now see all accounts with their Steez and can remove them','Admins can switch between Rißer-Tal and Zirbental without signing in again']},

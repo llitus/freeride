@@ -74,9 +74,9 @@ async function checkUpdate(){
   const html=await r.text(),m=html.match(/<meta name="version" content="([^"]+)"|Version (\d+\.\d+\.\d+)/),v=m&&(m[1]||m[2]);
   if(v&&v!==VERSION&&v!==updSeen){
    updSeen=v;const box=$('chatlog'),row=document.createElement('div');row.className='sys upd';
-   row.textContent='Update '+v+' is out · reload the page'+(touchOn?'':' (F5)')+' to get it';box.appendChild(row);
+   row.textContent='Update '+v+' is out, reload the page'+(touchOn?'':' (F5)')+' to get it';box.appendChild(row);
    const what=html.match(/<meta name="news" content="([^"]{1,120})"/);if(what){const r2=document.createElement('div');r2.className='sys upd';r2.textContent=what[1].replace(/&amp;/g,'&');box.appendChild(r2)}
-   while(box.children.length>7)box.firstChild.remove();toast('New version '+v+' · reload the page')
+   while(box.children.length>7)box.firstChild.remove();toast('New version '+v+', reload the page')
   }
  }catch(e){}finally{updBusy=false}
 }

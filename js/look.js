@@ -242,5 +242,5 @@ void main(){
  function pick(c){if(!able||broken){toast('This device only supports Low');return}choice=c;store.set('fs3d_gfx',c);if(c<0){store.set('fs3d_gfxauto',null);auto=guess()}level=c<0?auto:c;apply();perf.t0=performance.now()-3000;perf.check=null;perf.flat=false}
  // Automatic only: one level down when frames get slow, kept for a few days. force: back up again, it did not help.
  function autoLevel(l){auto=level=clamp(l,0,3);store.set('fs3d_gfxauto',{l:level,t:Date.now()});apply()}
- return {NAMES,able,frame,wideShadow,pick,autoLevel,apply,get on(){return on()},get level(){return level},get choice(){return choice},get label(){return choice<0?'Auto · '+NAMES[level]:NAMES[level]},AIR,M}
+ return {NAMES,able,frame,wideShadow,pick,autoLevel,apply,get on(){return on()},get level(){return level},get choice(){return choice},get label(){return choice<0?'Auto, '+NAMES[level]:NAMES[level]},AIR,M}
 })();

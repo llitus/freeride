@@ -33,7 +33,7 @@ Object.assign(OUTFITS.find(o=>o.name==='Jesper Tjäder'),{glove:'#12161f',gaiter
   const d={side:tone(o.jacket,.72),collar:tone(o.jacket,.85),hem:tone(o.jacket,.6),zip:o.acc,flapk:tone(o.jacket,.86),shoulder:o.yoke,slv:o.jacket,slvs:tone(o.jacket,.82),elbow:tone(o.jacket,.78),cuffj:tone(o.jacket,.5),
    stripe:o.acc,knee:tone(o.pants,.72),cargo:tone(o.pants,.9),cargof:tone(o.pants,.8),cuffp:tone(o.pants,.6)};
   for(const k in d)o[k]??=d[k]}}
-const kitLocked=o=>!!o&&!!o.need&&steez<o.need,kitNeed=o=>o.name+' · unlocks at '+o.need.toLocaleString(LANG)+' Steez';
+const kitLocked=o=>!!o&&!!o.need&&steez<o.need,kitNeed=o=>o.name+', unlocks at '+o.need.toLocaleString(LANG)+' Steez';
 // The saved outfit is kept by name since 1.7.37 (the list changed); older saves are translated from the old order.
 function savedKit(){const old=['Ember','Glacier','Moss','Summit Red','Cobalt','Raspberry','Sunbeam','Retro','Aurora','Blue Bull Helmet','JAKO Jacket Neon','Jesper Tjäder'],
  name=store.get('fs3d_kitname',null)||old[store.get('fs3d_kit',0)]||'Ember';return OUTFITS.find(o=>o.name===(name==="Jesper Tjäden"?"Jesper Tjäder":name))||OUTFITS[0]}
@@ -86,7 +86,7 @@ function design(u,t,k){
  }
 }
 function gearPreview(){
- const k=kitDraft,a=palette[k.base],b=palette[k.trim],o=OUTFITS[k.outfit]||OUT,names=[SPORTS[k.board],a[0],b[0],patterns[k.style],(k.outfit+1)+' · '+o.name+(kitLocked(o)?(LANG==='de'?' · ab ':' · from ')+o.need.toLocaleString(LANG)+' Steez':'')];
+ const k=kitDraft,a=palette[k.base],b=palette[k.trim],o=OUTFITS[k.outfit]||OUT,names=[SPORTS[k.board],a[0],b[0],patterns[k.style],(k.outfit+1)+', '+o.name+(kitLocked(o)?(LANG==='de'?', ab ':', from ')+o.need.toLocaleString(LANG)+' Steez':'')];
  const slab=(y,h,i)=>{
   let ink='';
   for(let j=0;j<20;j++){
@@ -449,7 +449,7 @@ function applyGear(k){
  const same=Object.keys(g).every(key=>g[key]===gear[key]);
  gear=g;store.set('alpinGear7',gear);trackReset('me');
  if(!same){lookChanged('gear');repaint();showEquipment();photos.length=0;shots.length=0}
- toast(locked?kitNeed(OUTFITS[outfit]):SPORTS[gear.board]+(gear.board===3?touchOn?' · Stick walks, all the way up runs':' · W walk · Shift run · Space jump':' · '+patterns[gear.style])+(changed?' · '+OUT.name:''))
+ toast(locked?kitNeed(OUTFITS[outfit]):SPORTS[gear.board]+(gear.board===3?touchOn?', Stick walks, all the way up runs':', W walk, Shift run, Space jump':', '+patterns[gear.style])+(changed?', '+OUT.name:''))
 }
 const blades=SK.ski.map(ski=>{const copy=ski.clone(false);for(const item of ski.children)if(!item.userData.boot)copy.add(item.clone());nearScene.add(copy);return copy});
 const rimLight=new T.DirectionalLight(0xffdfbd,2.15);rimLight.position.set(-2,3,-2);

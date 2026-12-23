@@ -1,11 +1,11 @@
 // Freeride · Key map, help, sound, spectator, keyboard and buttons
 // ---- Keys: only letters, digits, Space and Shift --------------------------------------------------
 const KEYMAP=[
- ['Riding',[['W','Push · start'],['S','Brake'],['A D','Steer'],['Space','Hold to charge, release to jump'],['X','Back to the run'],['R','Restart'],['P','Pause']]],
- ['In the air',[['A D','Spin'],['W S','Front · back flip'],['Space','Mute grab'],['Q','Tail grab'],['F','Safety grab'],['Shift','Japan grab'],['','Grabs work with every spin and flip. Let go before landing.']]],
- ['Menus',[['M','Map · runs, lifts, maps'],['G','Game mode'],['I','Gear'],['O','Change outfit'],['L','Leaderboards'],['N','Settings'],['','Camera distance, volume, weather, time of day, language, touch controls, building and your password.'],['0','Après-Ski · Gipfelstube']]],
- ['On foot',[['W','Walk'],['Shift','Run'],['S','Step back'],['8 ×2','Snow break · 100,000 Steez fine'],['A D','Turn'],['Space','Jump'],['K','Skis off · skis on'],['','Also under Gear (I). Lifts and the Gipfelstube work on foot too.']]],
- ['Live & view',[['T','Chat'],['Z','Riders · 1–9 teleport'],['Y','Spectate · Y next'],['V','Camera'],['H','This help']]]
+ ['Riding',[['W','Push, start'],['S','Brake'],['A D','Steer'],['Space','Hold to charge, release to jump'],['X','Back to the run'],['R','Restart'],['P','Pause']]],
+ ['In the air',[['A D','Spin'],['W S','Front or back flip'],['Space','Mute grab'],['Q','Tail grab'],['F','Safety grab'],['Shift','Japan grab'],['','Grabs work with every spin and flip. Let go before landing.']]],
+ ['Menus',[['M','Map: runs, lifts, maps'],['G','Game mode'],['I','Gear'],['O','Change outfit'],['L','Leaderboards'],['N','Settings'],['','Camera distance, volume, weather, time of day, language, touch controls, building and your password.'],['0','Après-Ski, Gipfelstube']]],
+ ['On foot',[['W','Walk'],['Shift','Run'],['S','Step back'],['8 ×2','Snow break, 100,000 Steez fine'],['A D','Turn'],['Space','Jump'],['K','Skis off or on'],['','Also under Gear (I). Lifts and the Gipfelstube work on foot too.']]],
+ ['Live & view',[['T','Chat'],['Z','Riders, 1–9 teleport'],['Y','Spectate, Y next'],['V','Camera'],['H','This help']]]
 ];
 const HELPTEXT=[
  ['Lifts','Glide in from the open side, where the arrows are. Look around with the mouse. Hold Space to go faster.'],
@@ -30,7 +30,7 @@ function openHelp(){
  h.innerHTML=menuBar('KeyH')+'<header class="hhead"><h2>Help</h2><span><kbd>H</kbd> close</span></header>'
   +(touchOn?'<div class="tips">'+TOUCHTEXT.map(([t,d])=>'<p><b>'+t+'</b>'+d+'</p>').join('')+'</div>':'<div class="kgrid">'+KEYMAP.map(([t,rows])=>'<section><h3>'+t+'</h3><div class="keys">'+rows.map(([k,d])=>k?'<span>'+keyCaps(k)+'</span><span>'+d+'</span>':'<span class="knote">'+d+'</span>').join('')+'</div></section>').join('')+'</div>'
   +'<div class="tips">'+HELPTEXT.map(([t,d])=>'<p><b>'+t+'</b>'+d+'</p>').join('')+'</div>')
-  +'<div class="pdots"><b>Runs</b>'+DIFFORDER.map(k=>'<span><i style="background:'+DIFF[k][0]+'"></i>'+DIFF[k][1]+' · '+DIFF[k][2]+'</span>').join('')+'</div>'+touchFoot([['KeyH','Close',1]]);
+  +'<div class="pdots"><b>Runs</b>'+DIFFORDER.map(k=>'<span><i style="background:'+DIFF[k][0]+'"></i>'+DIFF[k][1]+', '+DIFF[k][2]+'</span>').join('')+'</div>'+touchFoot([['KeyH','Close',1]]);
  h.classList.add('on')
 }
 function closeHelp(){$('help').classList.remove('on');helpKind=''}
@@ -54,11 +54,11 @@ function setVol(v){
 // Spectator: follow other riders. Your own rider waits where it is.
 let spec=null;
 function specList(){return Array.from(peers.entries()).filter(([,p])=>p.s&&p.s[11]!==8).sort((a,b)=>a[1].name.localeCompare(b[1].name,'de')).map(([id])=>id)}
-function specBar(){const p=spec&&peers.get(spec.id);if(p)$('racebar').textContent='Spectating · '+p.name+(touchOn?'':' · Y next · X back to you')}
+function specBar(){const p=spec&&peers.get(spec.id);if(p)$('racebar').textContent='Spectating: '+p.name+(touchOn?'':', Y next, X back to you')}
 function spectate(){
  const list=specList();
  if(!list.length){spec&&stopSpec();toast(!netOK?'Not connected to the mountain yet':'Nobody else is on the mountain right now');return}
- if(!spec&&race){toast('Spectating works in free ride'+(touchOn?'':' · X ends the race'));return}
+ if(!spec&&race){toast('Spectating works in free ride'+(touchOn?'':', X ends the race'));return}
  const i=spec?list.indexOf(spec.id)+1:0;
  if(spec&&i>=list.length){stopSpec();return}
  if(!spec){releaseAll();closeBuild();P.charge=0;$('ready').style.display='none';spec={id:'',pos:new V3(),look:new V3(),snap:true}}

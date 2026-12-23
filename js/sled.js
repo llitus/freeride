@@ -157,7 +157,7 @@ function animateTrack(tread,velocity,now){
 }
 function showSled(){const on=isSled();sledModel.g.visible=on&&(P.mode!=='lift'||P.lift.kind==='tow');
  // Races and timed runs are for ski and snowboard only: getting on the sled or walking ends them without a time.
- if(noTimes()&&(race||P.run)){const was=!!race;P.run=null;if(race)clearRace();$("timer").style.display="none";if(typeof started!=="undefined"&&started)toast((was?'Race cancelled':'Timing cancelled')+(on?' · no times on the snowmobile':' · no times on foot'))}
+ if(noTimes()&&(race||P.run)){const was=!!race;P.run=null;if(race)clearRace();$("timer").style.display="none";if(typeof started!=="undefined"&&started)toast((was?'Race cancelled':'Timing cancelled')+(on?', no times on the snowmobile':', no times on foot'))}
  if(!on)return;
  if(sledModel.g.visible)sledTurn(sledModel.bars,sledModel.skids,AN.bar||0);
  if(sledModel.g.visible)animateTrack(sledModel.tread,P.mode==='ski'?P.v.length():0,performance.now());

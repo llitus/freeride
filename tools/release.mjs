@@ -4,6 +4,10 @@
 // Zählt um +0.0.1 hoch (oder auf "version":"1.8.46" aus der Datei, wenn der Nutzer eine Nummer vorgibt), trägt das Update-Log (js/news.js), die deutschen Texte (js/lang.js) und den Hinweis in index.html ein.
 // Der Titel muss auf Deutsch anders lauten als auf Englisch, sonst meldet der Test „update log in German“ einen Fehler.
 import fs from 'fs';
+// Der Nutzer will in Anzeigen keine Punkte (·, •) als Trenner: Komma, Doppelpunkt, Klammer oder Abstand nehmen.
+const DOT=/·|•|∙|&middot;|&bull;|\\u00b7|\\u2022/,dots=['index.html','admin.html','verbindung.html',process.argv[2],...fs.readdirSync('js').filter(f=>f.endsWith('.js')).map(f=>'js/'+f)]
+ .flatMap(f=>fs.readFileSync(f,'utf8').split('\n').map((l,i)=>DOT.test(l)&&!/^\s*(\/\/|\/\*)/.test(l)?f+':'+(i+1):'').filter(Boolean));
+if(dots.length)throw Error('Punkte als Trenner in: '+dots.join(', '));
 const read=f=>fs.readFileSync(f,'utf8').replace(/\r\n/g,'\n'),q=s=>"'"+s.replace(/'/g,"\\'")+"'";
 const n=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
 if(n.lines.length<2||n.title===n.de)throw Error('mindestens zwei Zeilen, Titel in beiden Sprachen verschieden');

@@ -533,7 +533,7 @@ const DESIGN={
    sign:['#14635d','#ffffff'],pad:[-9.5,12.5,-14,13],y:444,both:true,down:['RIDE BACK','TO THE MIDDLE STATION AND THE VALLEY'],annex:[{v0:-5,v1:5.4,u0:-13.4,u1:-7,h:3.4,walls:'stone',c:'#7e7a73',c2:'#9b968d',win:'ribbon',roof:'none',door:false}],
    build(k){const f=R.slab(k,{v0:-8.8,v1:8.8,u0:-6.2,u1:12.2,h:5,th:.4,c:'#1d3b38',under:'#c9d0d5',snow:.55,tip:.07});machine(k,{post:'vee',body:'#14635d'});for(const v of [-8,8])for(const u of [-5.4,11.4])k.vee(v,u,[[v*.9,f(v*.9,u-1),u-1],[v*.95,f(v*.95,u+.6),u+.6]],{r:.13,c:'#59646c',foot:.22})}}],
  nordB:[{shared:true},{ // teal hood over the old valley station of the T-bar
-   sign:['#14635d','#ffffff'],pad:[-9.5,12.5,-14,13],both:true,valley:true,label:'VALLEY STATION  ·  CHAIRLIFT',down:['GET ON HERE','UP TO THE MIDDLE STATION AND THE TOP'],annex:[{v0:-4.6,v1:4.6,u0:-13,u1:-7.2,h:3,walls:'slat',c:'#b98350',c2:'#8a5529',win:'ribbon',roof:'mono',rc:'#14635d'}],
+   sign:['#14635d','#ffffff'],pad:[-9.5,12.5,-14,13],both:true,valley:true,label:'VALLEY STATION, CHAIRLIFT',down:['GET ON HERE','UP TO THE MIDDLE STATION AND THE TOP'],annex:[{v0:-4.6,v1:4.6,u0:-13,u1:-7.2,h:3,walls:'slat',c:'#b98350',c2:'#8a5529',win:'ribbon',roof:'mono',rc:'#14635d'}],
    build(k){R.hood(k,{u0:-4.4,u1:11.5,w:4.1,c:'#14635d',rib:'#1f7f76',band:'#f4f6f7'});machine(k,{post:'single',body:'#14635d'})}}],
  kogelB:[{shared:true},{ // rusty gull wing above Ostgrat
    sign:['#8a4a24','#fff3d6'],both:true,y:652,annex:[{v0:-5.4,v1:5.4,u0:-12.4,u1:-6,h:3.6,walls:'stone',c:'#8d8a84',c2:'#75716b',win:'full',roof:'none',door:false,lit:.6}],
@@ -578,13 +578,13 @@ const DESIGN={
 // ---------- stations two lines share ----------
 // Frame: u points uphill between the two lines, v = -q at the end of the first line (a) and +q at the twin (b).
 // title: board under the roof; lane(L): board above the loading lane of each line, in its colour from cols.
-const HUB={sign:['#12222c','#ffffff'],pad:[-19,20,-18,13],sit:.5,title:['Hochkogelbahn','VALLEY STATION  ·  GONDOLA'],cols:['#b3202c','#8a4a24'],
+const HUB={sign:['#12222c','#ffffff'],pad:[-19,20,-18,13],sit:.5,title:['Hochkogelbahn','VALLEY STATION, GONDOLA'],cols:['#b3202c','#8a4a24'],
  lane:L=>[L.to.toUpperCase()+'  '+runNo(L.to),'GONDOLA TO THE START OF RUN '+runNo(L.to)],annex:[
  {v0:-13,v1:9,u0:-18.2,u1:-11.6,h:3.2,walls:'conc',c:'#a9a7a1',win:'full',roof:'none',lit:.5},
  {v0:-12,v1:8,u0:-17.4,u1:-11.9,y0:3.2,h:2.5,walls:'glass',c:'#20272c',c2:'#8a5529',win:'none',roof:'none'},
  {v0:-21,v1:-14.4,u0:-12,u1:-3.2,h:3.1,walls:'slat',c:'#a86d3a',c2:'#7f4d27',win:'ribbon',roof:'flat',rc:'#20272c'}]};
 // Middle station of the Nordbahn on the old top: the same plan in its teal, stone below instead of concrete.
-const NHUB={sign:['#14635d','#ffffff'],pad:[-19,20,-18,13],sit:.5,title:['Nordbahn','MIDDLE STATION  ·  CHAIRLIFT'],cols:['#14635d','#2f6b3f'],
+const NHUB={sign:['#14635d','#ffffff'],pad:[-19,20,-18,13],sit:.5,title:['Nordbahn','MIDDLE STATION, CHAIRLIFT'],cols:['#14635d','#2f6b3f'],
  lane:L=>L.key==='nordA'?['TOP STATION','CHAIRLIFT TO RUNS '+['Polarstern','Adlerschanze'].map(runNo).join(' AND ')]:['VALLEY STATION','CHAIRLIFT DOWN TO THE VALLEY'],annex:[
  {v0:-13,v1:9,u0:-18.2,u1:-11.6,h:3.2,walls:'stone',c:'#8d8a84',c2:'#75716b',win:'full',roof:'none',lit:.5},
  {v0:-12,v1:8,u0:-17.4,u1:-11.9,y0:3.2,h:2.5,walls:'glass',c:'#20272c',c2:'#14635d',win:'none',roof:'none'},
@@ -616,7 +616,7 @@ function dress(k){
  const st=k.st,{L,top,spec,H}=st,c=spec.sign,f=k.roofY||(()=>99);
  const under=H+1.6;
  // Name boards under the roof edge: to the open side and along the line.
- const label=spec.label||(top?'TOP STATION  ·  '+Math.round(st.y+1460).toLocaleString('en-US')+' M':'VALLEY STATION  ·  '+liftType(L).toUpperCase());
+ const label=spec.label||(top?'TOP STATION '+Math.round(st.y+1460).toLocaleString('en-US')+' M':'VALLEY STATION, '+liftType(L).toUpperCase());
  k.sign([L.name,label],4.6,under,4.2,6.4,1.15,'v',c);k.beam([4.5,under+.7,1.4],[2.6,H+.8,1.4],.1,.1,DARK,'metal');k.beam([4.5,under+.7,7],[2.6,H+.8,7],.1,.1,DARK,'metal');
  k.sign([L.name,label],0,H+1.75,S.REACH+1.6,5,.95,'u',c);k.beam([0,H+.9,S.REACH],[0,H+1.7,S.REACH+1.5],.2,.2,DARK,'metal');
  if(spec.both)k.sign(spec.down||['RIDE DOWN',L.to==='Ostgrat'?'TO THE VALLEY AND ON TO THE '+L.mate.to.toUpperCase():'TO THE VALLEY STATION'],-4.6,under,4.2,6.4,1.15,'-v',c);

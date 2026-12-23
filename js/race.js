@@ -14,21 +14,21 @@ function clearRace(){
  race=null;$('timer').style.display='none'
 }
 let waiting=true;
-const STANDBAR='M map · G mode · I gear · N settings · 0 Après-Ski · H help';
+const STANDBAR='M map, G mode, I gear, N settings, 0 Après-Ski, H help';
 const barText=()=>touchOn?'':STANDBAR; // key hints; an empty bar hides (touch.css)
 function stand(name){hill.active=false;
  releaseAll();launch(0);waiting=true;P.idleT=1;P.v.set(0,0,0);
- $('trail').textContent=(name||current().name)+'  ·  '+modes[mode][0];
+ $('trail').textContent=(name||current().name)+', '+modes[mode][0];
  $('ready').style.display='flex';
  $('racebar').textContent=barText()
 }
 function depart(){
  if(naming||!waiting||picker||paused||wardrobe||mapOn()||done||$('help').classList.contains('on'))return;
  waiting=false;$('ready').style.display='none';
- launch(isFoot()?0:race?13:11);if(!race)freeBar();if(current().jump)toast('Ride in straight · '+(touchOn?'let go of JUMP':'release Space')+' at the lip · K 120')
+ launch(isFoot()?0:race?13:11);if(!race)freeBar();if(current().jump)toast('Ride in straight, '+(touchOn?'let go of JUMP':'release Space')+' at the lip, K 120')
 }
 
-function freeBar(){$('racebar').textContent=OFFLINE||touchOn?barText():'M map · T chat · Z riders · H help'}
+function freeBar(){$('racebar').textContent=OFFLINE||touchOn?barText():'M map, T chat, Z riders, H help'}
 function go(){releaseAll();
  clearRace();done=false;paused=false;started=true;document.body.classList.add('playing');
  $('finish').style.display=$('pause').style.display='none';$('help').classList.remove('on');$('bp').classList.remove('on');buildOpen=false;
@@ -63,8 +63,8 @@ function go(){releaseAll();
 function raceHUD(){
  const r=race;
  $('tTime').textContent=mode===2?valueOfRun(P.score-r.base):mode===3?Math.ceil(r.lead)+' m':fmtT(r.t+r.miss*3);
- $('tBest').textContent=mode===1?r.hit+' / '+r.marks.length+' gates   ·   +'+r.miss*3+' s':mode===3?'Lead  ·  '+fmtT(r.t):mode===2?'Trick points  ·  '+fmtT(r.t):r.hit+'× Turbo  ·  '+Math.round(r.peak)+' km/h';
- if(r.offLine){$('racebar').textContent='Left the Spiralgrat · '+(touchOn?'BACK TO RUN (+2 s)':'X back to the last line (+2 s)');return}
+ $('tBest').textContent=mode===1?r.hit+' / '+r.marks.length+' gates, +'+r.miss*3+' s':mode===3?'Lead '+fmtT(r.t):mode===2?'Trick points '+fmtT(r.t):r.hit+'× Turbo, '+Math.round(r.peak)+' km/h';
+ if(r.offLine){$('racebar').textContent='Left the Spiralgrat, '+(touchOn?'BACK TO RUN (+2 s)':'X back to the last line (+2 s)');return}
  const mark=r.marks[r.next],a=mark?mark.a:r.p._aim||pisteAt(r.p,finS(r.p)),o=mark?mark.off:0,dx=a.x-(a.dz||0)*o-P.p.x,dz=a.z+(a.dx||0)*o-P.p.z;
  const ahead=(mark?mark.s:finS(r.p))-r.s;
  const target=ahead>48?pisteAt(r.p,r.s+36):null;
@@ -76,9 +76,9 @@ function finishRun(lost){
  if(win){records[key]=score;store.set('alpine_records',records)}
  $('resultLabel').textContent=r.p.name+'  /  '+modes[mode][0];
  $('result').textContent=lost?'Caught!':valueOfRun(score);
- $('breakdown').textContent=(lost?Math.round(r.s)+' m made':win?'New record!':'Record  '+valueOfRun(best))+'  ·  '+(mode===1?r.hit+' gates, '+r.miss*3+' s penalty':mode===3&&!lost?Math.round(r.lead)+' m lead':Math.round(r.peak)+' km/h top speed');
+ $('breakdown').textContent=(lost?Math.round(r.s)+' m made':win?'New record':'Record '+valueOfRun(best))+', '+(mode===1?r.hit+' gates, '+r.miss*3+' s penalty':mode===3&&!lost?Math.round(r.lead)+' m lead':Math.round(r.peak)+' km/h top speed');
  $('finish').style.display='flex';done=paused=true;if(!lost)sfx.chime(5);
- lbShow($('lbBox'),key,'Worldwide · '+r.p.name+' · '+LB_MODES[mode],lost?null:score)
+ lbShow($('lbBox'),key,'Worldwide, '+r.p.name+', '+LB_MODES[mode],lost?null:score)
 }
 function raceStep(dt){
  const r=race,p=r.p,x=P.p.x,z=P.p.z;r.t+=dt;

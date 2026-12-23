@@ -5,7 +5,7 @@ function createRenderer(){
  catch(first){
   try{return new T.WebGLRenderer({canvas,antialias:false})}
   catch(err){
-   $('lmsg').textContent='WebGL unavailable · Hardwarebeschleunigung im Browser prüfen und neu laden.';
+   $('lmsg').textContent='WebGL unavailable, Hardwarebeschleunigung im Browser prüfen und neu laden.';
    throw err
   }
  }

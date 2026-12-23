@@ -178,54 +178,54 @@ const groomAt=(x,z)=>bil(GROOM,x,z);
 function downhillYaw(x,z){const gx=hAt(x+1.5,z)-hAt(x-1.5,z),gz=hAt(x,z+1.5)-hAt(x,z-1.5);return Math.atan2(-gx,-gz)}
 
 const PISTES=[
- {key:'blue',name:'Panorama',label:'Blue piste · south-west valley',col:'#2a78ff',w:22,groom:1,timed:1,pts:[[-70,-215],[-160,-175],[-250,-115],[-300,-20],[-260,80],[-330,180],[-400,280],[-340,400],[-250,500],[-300,620],[-200,720],[-110,800]]},
- {key:'red',name:'Ridge Run',label:'Red piste · east valley',col:'#e5383b',w:16,groom:1,timed:1,pts:[[500,-300],[460,-200],[500,-90],[430,20],[470,130],[400,240],[440,360],[370,470],[400,580],[320,690],[230,790]]},
- {key:'black',name:'North Couloir',label:'Black piste · north face',col:'#15171c',w:13,groom:1,timed:1,pts:[[20,-295],[60,-380],[40,-460],[100,-540],[80,-630],[140,-720],[150,-810]]},
+ {key:'blue',name:'Panorama',label:'Blue piste, south-west valley',col:'#2a78ff',w:22,groom:1,timed:1,pts:[[-70,-215],[-160,-175],[-250,-115],[-300,-20],[-260,80],[-330,180],[-400,280],[-340,400],[-250,500],[-300,620],[-200,720],[-110,800]]},
+ {key:'red',name:'Ridge Run',label:'Red piste, east valley',col:'#e5383b',w:16,groom:1,timed:1,pts:[[500,-300],[460,-200],[500,-90],[430,20],[470,130],[400,240],[440,360],[370,470],[400,580],[320,690],[230,790]]},
+ {key:'black',name:'North Couloir',label:'Black piste, north face',col:'#15171c',w:13,groom:1,timed:1,pts:[[20,-295],[60,-380],[40,-460],[100,-540],[80,-630],[140,-720],[150,-810]]},
  {key:'park',name:'Snowpark',label:'Snowpark',col:'#ff9f1c',w:30,groom:1,timed:0,pts:[[180,250],[205,380],[215,510],[195,640],[165,770]]},
  {key:'powder',name:'West Face',label:'Freeride route',col:'#ffd23f',w:30,groom:0,timed:1,pts:[[-600,-345],[-680,-300],[-760,-210],[-800,-90],[-760,40],[-820,160],[-790,290],[-850,410],[-800,540],[-850,690]]}];
 PISTES[3].timed=PISTES[3].park=1;PISTES[3].pace=16;PISTES[4].pace=12;
 [
- ['Falkensturz','Black · steep face and long rollers','#22293b',15,[[-85,-306],[-113,-417],[-183,-519],[-180,-620],[-241,-746],[-280,-878]]],
- ['Tannenrausch','Forest · narrow gaps and tree islands','#08785f',16,[[-554,-235],[-522,-87],[-565,60],[-533,220],[-602,380],[-569,510],[-623,656],[-576,800]]],
- ['Flugschule','Big Air · 10 m mega kicker, second in line','#da491b',25,[[22,-120],[38,64],[64,245],[72,425],[45,600],[32,760]]],
- ['Eisbrecher','Black · mogul fields and steep berms','#26354c',14,[[509,-404],[458,-515],[386,-606],[404,-700],[345,-790],[322,-892]]],
- ['Donnergrat','Speed · long straight run over rollers','#be1942',21,[[628,-255],[666,-92],[731,116],[742,284],[805,473],[810,618],[859,800]]],
- ['Wolfszahn','Black · rock islands and cliff drops','#201c34',15,[[-560,-445],[-506,-558],[-440,-651],[-461,-755],[-410,-890]]]
+ ['Falkensturz','Black, steep face and long rollers','#22293b',15,[[-85,-306],[-113,-417],[-183,-519],[-180,-620],[-241,-746],[-280,-878]]],
+ ['Tannenrausch','Forest, narrow gaps and tree islands','#08785f',16,[[-554,-235],[-522,-87],[-565,60],[-533,220],[-602,380],[-569,510],[-623,656],[-576,800]]],
+ ['Flugschule','Big Air: 10 m mega kicker, second in line','#da491b',25,[[22,-120],[38,64],[64,245],[72,425],[45,600],[32,760]]],
+ ['Eisbrecher','Black, mogul fields and steep berms','#26354c',14,[[509,-404],[458,-515],[386,-606],[404,-700],[345,-790],[322,-892]]],
+ ['Donnergrat','Speed, long straight run over rollers','#be1942',21,[[628,-255],[666,-92],[731,116],[742,284],[805,473],[810,618],[859,800]]],
+ ['Wolfszahn','Black, rock islands and cliff drops','#201c34',15,[[-560,-445],[-506,-558],[-440,-651],[-461,-755],[-410,-890]]]
 ].forEach(([name,label,col,w,pts],i)=>PISTES.push({name,label,col,w,pts,groom:1,timed:1,key:'extra'+i}));
-['Blue · wide turns and gentle rollers','Red · rollers and side kickers','Black · steep mogul run','Park · rails, boxes and kickers','Freeride · powder and rock steps'].forEach((s,i)=>PISTES[i].label=s);
+['Blue, wide turns and gentle rollers','Red, rollers and side kickers','Black, steep mogul run','Park, rails, boxes and kickers','Freeride, powder and rock steps'].forEach((s,i)=>PISTES[i].label=s);
 [
- ['Gletscherpipe','Halfpipe · round walls up to vertical','#773ec4',22,[[676,-394],[723,-509],[771,-625],[818,-740],[866,-856]]],
- ['Adlerklamm','Black · steep couloir with three rock steps','#191c2b',14,[[-736,-462],[-796,-555],[-820,-658],[-873,-759],[-846,-892]]],
- ['Wellenritt','Ski cross · double rollers and steep berms','#d33b39',19,[[-87,-61],[-117,80],[-81,201],[-125,330],[-101,458],[-155,565],[-122,670]]],
- ['Polarstern','Slopestyle · boxes, rails and two jump lines','#b54e08',23,[[268,-379],[260,-487],[238,-602],[253,-729],[228,-881]]]
+ ['Gletscherpipe','Halfpipe: round walls up to vertical','#773ec4',22,[[676,-394],[723,-509],[771,-625],[818,-740],[866,-856]]],
+ ['Adlerklamm','Black, steep couloir with three rock steps','#191c2b',14,[[-736,-462],[-796,-555],[-820,-658],[-873,-759],[-846,-892]]],
+ ['Wellenritt','Ski cross: double rollers and steep berms','#d33b39',19,[[-87,-61],[-117,80],[-81,201],[-125,330],[-101,458],[-155,565],[-122,670]]],
+ ['Polarstern','Slopestyle: boxes, rails and two jump lines','#b54e08',23,[[268,-379],[260,-487],[238,-602],[253,-729],[228,-881]]]
 ].forEach(([name,label,col,w,pts],i)=>PISTES.push({name,label,col,w,pts,groom:1,timed:1,key:'line'+i}));
 // Continuous west bowl, east ridge, north switchbacks and village runout.
 // The waypoints are corridors. The snowfield determines the exact route and gradient.
 [
- ['Spiralgrat','Felsgassen · Wellen · Spitzkehren','#5237af',18,[[-1002,-382],[-923,-254],[-962,-175],[-1062,-104],[-1050,-4],[-931,87],[-907,180],[-1015,285],[-1015,384],[-927,477],[-921,597],[-980,755]]],
+ ['Spiralgrat','Felsgassen, Wellen, Spitzkehren','#5237af',18,[[-1002,-382],[-923,-254],[-962,-175],[-1062,-104],[-1050,-4],[-931,87],[-907,180],[-1015,285],[-1015,384],[-927,477],[-921,597],[-980,755]]],
  ['Kristallpass','Four ice tunnels on the east ridge','#007499',26,[[962,-308],[906,-175],[982,-47],[924,68],[967,181],[914,333],[1013,467],[961,590],[974,767]]],
  ['Skyline Park','Jump lines on the west slope','#c14913',26,[[-1090,-308],[-1135,-143],[-1110,49],[-1152,201],[-1092,372],[-1122,558],[-1043,711],[-887,815]]],
- ['Drachenrücken','North ridge · rocky spine and moguls','#a42249',19,[[-940,-480],[-952,-635],[-809,-713],[-685,-664],[-587,-779],[-589,-912],[-446,-984],[-301,-936],[-182,-1034],[4,-1020]]],
- ['Wildbruch','East flank · powder and drops','#276a39',24,[[1062,-294],[1140,-167],[1093,-14],[1162,119],[1080,225],[1141,348],[1102,482],[1151,607],[1078,767],[971,848]]],
- ['Adlerschanze','K 120 · release Space at the lip','#ce2937',19,[[299,-264],[299,-155],[299,-65],[299,95],[299,206],[328,335],[281,461],[317,598],[242,743]]],
- ['Steinbock','Tight north-east traverse · short turns','#383552',15,[[1000,-436],[1071,-567],[950,-644],[961,-788],[809,-820],[705,-947],[552,-920],[454,-1043],[273,-1069],[121,-967]]],
+ ['Drachenrücken','North ridge, rocky spine and moguls','#a42249',19,[[-940,-480],[-952,-635],[-809,-713],[-685,-664],[-587,-779],[-589,-912],[-446,-984],[-301,-936],[-182,-1034],[4,-1020]]],
+ ['Wildbruch','East flank, powder and drops','#276a39',24,[[1062,-294],[1140,-167],[1093,-14],[1162,119],[1080,225],[1141,348],[1102,482],[1151,607],[1078,767],[971,848]]],
+ ['Adlerschanze','K 120, release Space at the lip','#ce2937',19,[[299,-264],[299,-155],[299,-65],[299,95],[299,206],[328,335],[281,461],[317,598],[242,743]]],
+ ['Steinbock','Tight north-east traverse, short turns','#383552',15,[[1000,-436],[1071,-567],[950,-644],[961,-788],[809,-820],[705,-947],[552,-920],[454,-1043],[273,-1069],[121,-967]]],
  ['Lärchenweg','Forest switchbacks on the sunny slope','#16816c',14,[[-488,-286],[-383,-183],[-443,-72],[-370,59],[-473,172],[-478,289],[-425,407],[-495,532],[-446,694],[-278,804]]],
- ['Falkengrat','Steep gully · double edge','#ad3048',15,[[588,-274],[553,-112],[621,23],[561,158],[637,254],[579,385],[625,527],[511,641],[534,777],[372,848]]]
+ ['Falkengrat','Steep gully, double edge','#ad3048',15,[[588,-274],[553,-112],[621,23],[561,158],[637,254],[579,385],[625,527],[511,641],[534,777],[372,848]]]
 ].forEach(([name,label,col,w,pts],i)=>PISTES.push({name,label,col,w,pts,key:'massiv'+i,groom:1,timed:1,high:true}));
 [
- ['Schattengrat','Rock gully · double drop in the north-west','#623397',14,[[-461,-369],[-386,-475],[-326,-541],[-369,-664],[-286,-746],[-354,-853],[-235,-963],[-98,-1026]]],
- ['Silberwald','Forest slalom · staggered bumps','#117165',15,[[-657,-259],[-615,-139],[-701,-8],[-654,118],[-708,224],[-647,357],[-701,477],[-657,599],[-757,768]]],
- ['Sonnenbogen','Wide carving line · rollers and jump gates','#216bcb',19,[[150,-233],[206,-94],[153,39],[192,144],[129,253],[137,398],[143,541],[98,659],[166,811]]],
- ['Nordstern','Steep face · staggered kickers and moguls','#b83258',14,[[155,-317],[113,-432],[189,-538],[139,-659],[198,-752],[186,-851],[104,-929],[3,-987]]]
+ ['Schattengrat','Rock gully, double drop in the north-west','#623397',14,[[-461,-369],[-386,-475],[-326,-541],[-369,-664],[-286,-746],[-354,-853],[-235,-963],[-98,-1026]]],
+ ['Silberwald','Forest slalom, staggered bumps','#117165',15,[[-657,-259],[-615,-139],[-701,-8],[-654,118],[-708,224],[-647,357],[-701,477],[-657,599],[-757,768]]],
+ ['Sonnenbogen','Wide carving line, rollers and jump gates','#216bcb',19,[[150,-233],[206,-94],[153,39],[192,144],[129,253],[137,398],[143,541],[98,659],[166,811]]],
+ ['Nordstern','Steep face, staggered kickers and moguls','#b83258',14,[[155,-317],[113,-432],[189,-538],[139,-659],[198,-752],[186,-851],[104,-929],[3,-987]]]
 ].forEach(([name,label,col,w,pts],i)=>PISTES.push({name,label,col,w,pts,key:'summit7_'+i,groom:1,timed:1,high:true}));
 PISTES.push(
- {name:'Abendrot',key:'abendrot',natural:true,high:true,timed:1,groom:1,w:15,col:'#b83258',label:'West flank · steep start and wide arcs',pts:[[-840,-260],[-885,-165],[-852,-83],[-879,17],[-848,106],[-882,188],[-900,270],[-954,352],[-1020,460],[-1033,548],[-985,638],[-977,733]]},
- {name:'Morgenlicht',key:'morgenlicht',natural:true,high:true,timed:1,groom:1,w:17,col:'#1974ba',label:'East flank · S-turns along the forest',pts:[[750,-260],[733,-169],[781,-82],[811,7],[855,89],[827,176],[862,277],[826,364],[871,457],[913,547],[881,645],[914,739]]}
+ {name:'Abendrot',key:'abendrot',natural:true,high:true,timed:1,groom:1,w:15,col:'#b83258',label:'West flank, steep start and wide arcs',pts:[[-840,-260],[-885,-165],[-852,-83],[-879,17],[-848,106],[-882,188],[-900,270],[-954,352],[-1020,460],[-1033,548],[-985,638],[-977,733]]},
+ {name:'Morgenlicht',key:'morgenlicht',natural:true,high:true,timed:1,groom:1,w:17,col:'#1974ba',label:'East flank, S-turns along the forest',pts:[[750,-260],[733,-169],[781,-82],[811,7],[855,89],[827,176],[862,277],[826,364],[871,457],[913,547],[881,645],[914,739]]}
 );
 PISTES.push(
- {name:'Mondbogen',key:'arcWest2',high:true,timed:1,groom:1,w:17,grade:[.1,.28],bank:28,anchor:1,col:'#7337a7',label:'Nordbogen · long west traverse below the west peak',pts:[[-8,-1590],[-60,-1570],[-102,-1534],[-131,-1487],[-149,-1433],[-157,-1378],[-173,-1325],[-215,-1300],[-251,-1266],[-263,-1212],[-250,-1162],[-200,-1170],[-150,-1195],[-108,-1180],[-100,-1148]]},
- {name:'Sichelgrat',key:'arcIce2',high:true,timed:1,groom:1,w:13,grade:[.28,.5],bank:28,anchor:1,col:'#1c344f',label:'Nordbogen · steep fall line through the middle',pts:[[-12,-1593],[-34,-1542],[-27,-1487],[-12,-1433],[7,-1381],[30,-1340],[19,-1284],[21,-1228],[30,-1173],[64,-1145],[84,-1150]]},
- {name:'Kupferkar',key:'arcEast2',high:true,timed:1,groom:1,w:19,grade:[.14,.36],bank:28,anchor:1,col:'#cd4936',label:'Nordbogen · wide turns around the east peak',pts:[[8,-1590],[50,-1553],[85,-1500],[124,-1460],[160,-1420],[205,-1395],[245,-1360],[262,-1320],[265,-1283],[277,-1235],[305,-1205],[322,-1170],[304,-1140],[270,-1105],[225,-1096],[180,-1112],[165,-1138]]}
+ {name:'Mondbogen',key:'arcWest2',high:true,timed:1,groom:1,w:17,grade:[.1,.28],bank:28,anchor:1,col:'#7337a7',label:'Nordbogen: long west traverse below the west peak',pts:[[-8,-1590],[-60,-1570],[-102,-1534],[-131,-1487],[-149,-1433],[-157,-1378],[-173,-1325],[-215,-1300],[-251,-1266],[-263,-1212],[-250,-1162],[-200,-1170],[-150,-1195],[-108,-1180],[-100,-1148]]},
+ {name:'Sichelgrat',key:'arcIce2',high:true,timed:1,groom:1,w:13,grade:[.28,.5],bank:28,anchor:1,col:'#1c344f',label:'Nordbogen: steep fall line through the middle',pts:[[-12,-1593],[-34,-1542],[-27,-1487],[-12,-1433],[7,-1381],[30,-1340],[19,-1284],[21,-1228],[30,-1173],[64,-1145],[84,-1150]]},
+ {name:'Kupferkar',key:'arcEast2',high:true,timed:1,groom:1,w:19,grade:[.14,.36],bank:28,anchor:1,col:'#cd4936',label:'Nordbogen: wide turns around the east peak',pts:[[8,-1590],[50,-1553],[85,-1500],[124,-1460],[160,-1420],[205,-1395],[245,-1360],[262,-1320],[265,-1283],[277,-1235],[305,-1205],[322,-1170],[304,-1140],[270,-1105],[225,-1096],[180,-1112],[165,-1138]]}
 );
 // Difficulty colours: green, blue, red, purple, black. Yellow = ungroomed, pink = snowpark.
 const DIFF={gruen:['#1fae4b','Green','easy'],blau:['#2a78ff','Blue','intermediate'],rot:['#e5383b','Red','difficult'],lila:['#8e44d6','Purple','very difficult'],schwarz:['#15171c','Black','expert'],gelb:['#f2c514','Yellow','ungroomed'],pink:['#ff4fa3','Pink','snow park']};
@@ -262,13 +262,13 @@ PISTES.find(p=>p.name==='Adlerschanze').jump=390;
  ['Fuchsweg','Narrow turns through the south slope','rot',11,0,[[2190,1950],[2194,1870],[2167,1813],[2110,1782],[2037,1750],[1963,1785],[1875,1769],[1817,1730],[1770,1690],[1728,1643],[1677,1583],[1630,1512],[1590,1453],[1528,1390],[1477,1359],[1450,1350]]]
 ].forEach(([name,label,diff,w,nat,pts],i)=>{RATING[name]=diff;const p={name,label,w,pts,key:'ext'+i,col:'#fff',groom:1,timed:1,high:true,ext:true};if(nat)p.natural=true;PISTES.push(p)});
 // Skicross next to the village: banked turns, whoops and tabletops down the forest slope south of the parks, own tow back up.
-PISTES.push({name:'Skicross',label:'Skicross · steep berms, rollers and jumps',key:'skicross',w:12,col:'#fff',groom:1,timed:1,high:true,ext:true,full:1,skicross:1,
+PISTES.push({name:'Skicross',label:'Skicross: steep berms, rollers and jumps',key:'skicross',w:12,col:'#fff',groom:1,timed:1,high:true,ext:true,full:1,skicross:1,
  pts:[[-772,884],[-800,925],[-850,975],[-800,1040],[-865,1100],[-815,1165],[-880,1222],[-858,1262],[-832,1283]]});RATING.Skicross='pink';
 // Waldpark: natural park line through the dense forest below the Sonnleitenbahn top, rejoins the Fuchsweg.
-PISTES.push({name:'Waldpark',label:'Nature park · wooden rails, boxes and kickers between the trees',key:'waldpark',w:10,col:'#fff',groom:1,high:true,ext:true,full:1,waldpark:1,grade:[.1,.26],
+PISTES.push({name:'Waldpark',label:'Nature park: wooden rails, boxes and kickers between the trees',key:'waldpark',w:10,col:'#fff',groom:1,high:true,ext:true,full:1,waldpark:1,grade:[.1,.26],
  pts:[[2175,1995],[2165,2045],[2140,2100],[2110,2145],[2065,2180],[2015,2200],[1970,2190],[1935,2158],[1910,2112],[1885,2068],[1866,2020],[1855,1965],[1849,1905],[1845,1840],[1840,1752]]});RATING.Waldpark='pink';
-PISTES.forEach(p=>{p.diff=RATING[p.name]||'rot';p.col=DIFF[p.diff][0];if(p.diff==='gelb')p.groom=0;p.label=p.label.replace(/^(Blau|Rot|Schwarz|Park|Freeride) · /,'')});
-const diffName=p=>DIFF[p.diff][1]+' · '+DIFF[p.diff][2];
+PISTES.forEach(p=>{p.diff=RATING[p.name]||'rot';p.col=DIFF[p.diff][0];if(p.diff==='gelb')p.groom=0;p.label=p.label.replace(/^(Blau|Rot|Schwarz|Park|Freeride), /,'')});
+const diffName=p=>DIFF[p.diff][1]+', '+DIFF[p.diff][2];
 const LIFTS=[{name:'Summit Express',a:[-150,840],b:[-40,-205]},{name:'Nordbahn',key:'nordA',to:'Top station',thru:1,ends:['middle station','top station'],a:[50.7,-298.9],b:[285,-335],was:[150,-870,45,-305]},{name:'Peak Three Lift',a:[270,840],b:[650,-354],was:[270,840,505,-290]},{name:'Westgondel',kind:'cabin',a:[-780,800],b:[-590,-330]},{name:'Parkbügel',kind:'tow',a:[110,830],b:[180,230]}];
 
 LIFTS.push({name:'Kesselbahn',a:[-858,855],b:[-1020,-429]},{name:'Ostbahn',a:[1019,876],b:[1014,-383]},{name:'Nordgratbahn',a:[-18,-1054],b:[-984,-484],was:[15,-1070,-984,-484]},{name:'Park Express',a:[-989,797],b:[-1110,-350]},{name:'Steinbockbahn',kind:'cabin',a:[145,-1010],b:[944,-380],was:[145,-1010,1048,-442]});

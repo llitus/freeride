@@ -98,7 +98,7 @@ function gateCloth(p,finish,span,runs=[p]){
  ctx.textAlign='center';ctx.textBaseline='middle';
  ctx.fillStyle='#fff';ctx.font='italic 800 70px "Barlow Condensed",Arial,sans-serif';
  ctx.fillText(finish?'FINISH':'START',0,42,panel*1.6);
- ctx.font='bold 33px Arial,sans-serif';ctx.fillStyle='#ffe098';ctx.fillText(runs.map(r=>r.name.toUpperCase()).join('  ·  '),0,101,panel*1.77);ctx.restore();
+ ctx.font='bold 33px Arial,sans-serif';ctx.fillStyle='#ffe098';ctx.fillText(runs.map(r=>r.name.toUpperCase()).join(', '),0,101,panel*1.77);ctx.restore();
  const shade=ctx.createLinearGradient(0,0,0,h);
  shade.addColorStop(0,'#0006');shade.addColorStop(.21,'#fff1');shade.addColorStop(.88,'#10172211');shade.addColorStop(1,'#0005');
  ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
@@ -527,7 +527,7 @@ function genWaldpark(){
   const seg=MOBILE?10:26,sn=new T.CylinderGeometry(1,1,1,8,seg,false,-PI/2,PI),q=sn.attributes.position;for(let i=0;i<q.count;i++){const u=q.getY(i),m=1+.35*noise(u*23,3)+.2*noise(u*61,9);q.setXYZ(i,q.getX(i)*(Math.abs(u)>.49?.6:1),u,q.getZ(i)*m)}
   sn.rotateZ(PI/2);sn.rotateX(-PI/2);sn.computeVertexNormals();P.push([sn,'#eef4fb',M4(0,9.22,0,hw*2+1.7,.24,.27)]);
   const arch=new T.Mesh(mergeGeos(P),timberMat);arch.castShadow=true;g.add(arch)}
- const sign=new T.Mesh(new T.PlaneGeometry(6,1.9),new T.MeshStandardMaterial({map:textTex(['WALDPARK','Holz · Kicker · Wellen'],'#5c3a22','#f3e2c4'),roughness:.8}));sign.position.set(0,8.1,-.1);sign.rotation.y=PI;g.add(sign);{const back=sign.clone();back.rotation.y=0;back.position.z=.1;g.add(back)}
+ const sign=new T.Mesh(new T.PlaneGeometry(6,1.9),new T.MeshStandardMaterial({map:textTex(['WALDPARK','Holz, Kicker, Wellen'],'#5c3a22','#f3e2c4'),roughness:.8}));sign.position.set(0,8.1,-.1);sign.rotation.y=PI;g.add(sign);{const back=sign.clone();back.rotation.y=0;back.position.z=.1;g.add(back)}
  g.position.set(a.x,y-.3,a.z);g.rotation.y=yaw;scene.add(g)}
 // Waldpark woods: two to three rows of firs hugging both edges, and small islands in the middle that split the park into two lines.
 function waldWoods(p,L){
@@ -585,5 +585,5 @@ function haengebruecke(){
    const r=rel(p);F.push([fl,cols[i%5],M4(r[0],r[1]-.24,r[2],1,1,1,yaw+PI/2+.25*Math.sin(i*2.3))])}}
  for(const [list,mat] of [[W,Gloss.finish(new T.MeshStandardMaterial({vertexColors:true,roughness:.9}))],[M,steel],[F,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.9})]]){const m=new T.Mesh(mergeGeos(list),mat);m.position.copy(mid);m.castShadow=true;scene.add(m)}
  // Sign at the Lärchenweg end.
- {const sg=new T.Mesh(new T.PlaneGeometry(4.6,1.4),new T.MeshStandardMaterial({map:textTex(['SUSPENSION BRIDGE','to Panorama · 112 m'],'#5c3a22','#f3e2c4'),roughness:.8}));const p=at(-2,0,h0+TH-1.9);sg.position.copy(p).addScaledVector(new V3(ux,0,uz),-.35);sg.rotation.y=yaw+PI;scene.add(sg)}
+ {const sg=new T.Mesh(new T.PlaneGeometry(4.6,1.4),new T.MeshStandardMaterial({map:textTex(['SUSPENSION BRIDGE','to Panorama, 112 m'],'#5c3a22','#f3e2c4'),roughness:.8}));const p=at(-2,0,h0+TH-1.9);sg.position.copy(p).addScaledVector(new V3(ux,0,uz),-.35);sg.rotation.y=yaw+PI;scene.add(sg)}
  BRIDGES.push({P0,L,ux,uz,px,pz,hw,deck})}

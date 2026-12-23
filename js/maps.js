@@ -23,18 +23,18 @@ function mapHop(){let hop=null;try{hop=sessionStorage.getItem('fs3d_hop');sessio
 function mapsInit(){
  const h=$('mapc').querySelector('header strong');if(!h)return;
  const b=document.createElement('button');b.id='mapname';b.type='button';b.setAttribute('aria-haspopup','dialog');
- b.innerHTML='<span>Trail map · <kbd>B</kbd> maps</span><b>'+curMap.name+'</b><i aria-hidden="true">▾</i>';h.replaceWith(b);
+ b.innerHTML='<span>Trail map <span class="konly"><kbd>B</kbd> maps</span></span><b>'+curMap.name+'</b><i aria-hidden="true">▾</i>';h.replaceWith(b);
  const s=document.createElement('div');s.id='mapsheet';s.setAttribute('role','dialog');s.setAttribute('aria-label','Choose a map');$('map').appendChild(s);
  b.addEventListener('click',e=>{e.stopPropagation();toggleMapSheet()});
  s.addEventListener('click',e=>{const c=e.target.closest('[data-map]');if(e.target.closest('#msx')||e.target===s){toggleMapSheet(false);return}if(!c)return;
   const m=MAPS.find(x=>x.id===c.dataset.map);if(m.soon){c.classList.remove('nope');void c.offsetWidth;c.classList.add('nope');toast('This map is coming soon');return}
-  toggleMapSheet(false);if(m===curMap)toast(m.name+' · you are here');else rideMap(m)})
+  toggleMapSheet(false);if(m===curMap)toast(m.name+', you are here');else rideMap(m)})
  $('loadMap').textContent=curMap.name}
 
 function mapSheetOn(){return $('mapsheet')?.classList.contains('on')}
 function toggleMapSheet(on=!mapSheetOn()){const s=$('mapsheet');if(!s)return;
  if(on){
-  s.innerHTML='<div class="mshead"><div><small>← → pick · Enter ride · Esc back</small><h3>Choose a map</h3></div><button class="btn" id="msx">Close <kbd>Esc</kbd></button></div><div class="mscards">'+
+  s.innerHTML='<div class="mshead"><div><small>← → pick, Enter ride, Esc back</small><h3>Choose a map</h3></div><button class="btn" id="msx">Close <kbd>Esc</kbd></button></div><div class="mscards">'+
    MAPS.map(m=>'<button type="button" class="mcard'+(m.soon?' soon':'')+(m===curMap?' on':'')+'" data-map="'+m.id+'"'+(m.soon?' aria-disabled="true"':'')+'>'+
     '<span class="mthumb">'+(m.soon?'<i>?</i>':m===curMap?'<canvas width="320" height="200"></canvas>':'<img src="'+m.pic+'" alt="" width="320" height="200">')+(m===curMap?'<em>You are here</em>':m.soon?'<em>Coming soon</em>':'')+'</span>'+
     '<b>'+m.name+'</b><small>'+m.sub+'</small>'+(m.live?'<span class="mfacts">'+factRow(m===curMap?mapFacts():m.facts).map(([v,l])=>'<span><b>'+v+'</b>'+l+'</span>').join('')+'</span>':'<span class="mfacts lock"><span>🔒 Locked</span></span>')+'</button>').join('')+'</div>';

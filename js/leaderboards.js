@@ -70,8 +70,8 @@ function lbList(b,rows,limit){
  if(!rows)return '<div class="lbnone">No connection to the world leaderboard.</div>';
  if(!rows.length)return '<div class="lbnone">No entries yet. First place is up for grabs.</div>';
  const me=lbMe&&lbMe.pk,mine=rows.findIndex(r=>r.pk===me);
- const row=(r,i)=>'<li'+(r.pk===me?' class="me"':'')+'><b>'+(i+1)+'</b><span>'+escH(r.name)+(r.pk===me?' · You':'')+'</span><em>'+lbFormat(b,r.v)+'</em></li>';
- return '<ol class="lb">'+rows.slice(0,limit).map(row).join('')+(mine>=limit?'<li class="gap">· · ·</li>'+row(rows[mine],mine):'')+'</ol>'+(rows.length>limit?'<div class="lbnone">'+rows.length+' riders on this board</div>':'')
+ const row=(r,i)=>'<li'+(r.pk===me?' class="me"':'')+'><b>'+(i+1)+'</b><span>'+escH(r.name)+(r.pk===me?', You':'')+'</span><em>'+lbFormat(b,r.v)+'</em></li>';
+ return '<ol class="lb">'+rows.slice(0,limit).map(row).join('')+(mine>=limit?'<li class="gap">…</li>'+row(rows[mine],mine):'')+'</ol>'+(rows.length>limit?'<div class="lbnone">'+rows.length+' riders on this board</div>':'')
 }
 // Load the board, add the rider's own result if it beats their entry, then show it in box. A board seen before shows at once;
 // wait (ms) holds the download back while someone is still scrolling through the runs.
@@ -97,7 +97,7 @@ async function lbShow(box,b,title,score,wait=0){
 }
 // L: every board (since 1.8.41). Number keys or a tap choose the difficulty, W S the run in the list on the left, A D the mode.
 // The own record stands beside every run, the world list on the right.
-const LB_MODES=['Downhill','Slalom','Trick session','Avalanche escape','Free ride · gate time'];
+const LB_MODES=['Downhill','Slalom','Trick session','Avalanche escape','Free ride, gate time'];
 let lbView={i:0,m:0,g:-1};
 function lbGroups(){
  const timed=PIN_ORDER.filter(i=>i<PISTES.length&&PISTES[i].timed);
@@ -126,12 +126,12 @@ function drawBoards(){
  if(g!==lbView.g){lbView.g=g;q('.lbgrps').innerHTML=groups.map((x,n)=>'<button type="button" data-g="'+n+'"'+(n===g?' class="on"':'')+'><kbd>'+(n+1)+'</kbd><i style="background:'+x.col+'"></i><span>'+x.t+'</span></button>').join('')}
  const at=lbBoards().indexOf(groups[g].items[0]);
  q('.lbruns').innerHTML=groups[g].items.map((x,n)=>{const v=lbMine(lbKey(x));return '<button type="button" data-n="'+(at+n)+'"'+(x===it?' class="on"':'')+'><b>'+escH(lbName(x))+'</b><em>'+(v==null?'–':lbFormat(lbKey(x),v))+'</em></button>'}).join('');
- q('.lbmodes').innerHTML=run?LB_MODES.map((t,n)=>'<button type="button" data-m="'+n+'"'+(n===lbView.m?' class="on"':'')+'>'+t.split(' · ')[0]+'</button>').join(''):'';
+ q('.lbmodes').innerHTML=run?LB_MODES.map((t,n)=>'<button type="button" data-m="'+n+'"'+(n===lbView.m?' class="on"':'')+'>'+t.split(', ')[0]+'</button>').join(''):'';
  q('.lbown').innerHTML='<span>Your record</span> <b>'+(mine==null?'–':lbFormat(b,mine))+'</b>';
  const box=q('.lbruns'),on=q('.lbruns .on');
  if(on&&box.scrollHeight>box.clientHeight)box.scrollTop=on.offsetTop-box.offsetTop-(box.clientHeight-on.offsetHeight)/2;
  const p=run?PISTES[it]:null;
- lbShow($('lbPanel'),b,p?p.name+' · '+LB_MODES[lbView.m]+' · '+(p.L/1000).toFixed(2)+' km':it==='steez'?'Steez collected from all tricks':'Longest jump off the K 120 hill',mine,280)
+ lbShow($('lbPanel'),b,p?p.name+', '+LB_MODES[lbView.m]+', '+(p.L/1000).toFixed(2)+' km':it==='steez'?'Steez collected from all tricks':'Longest jump off the K 120 hill',mine,280)
 }
 function boardsKey(c){
  if(menuGo(c,'KeyL'))return;

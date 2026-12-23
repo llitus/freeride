@@ -47,7 +47,7 @@ function setKit(i){
 }
 let wardIndex=0;
 function paintLook(i,item){
- $('kitn').textContent=item.name+(kitLocked(item)?' · '+item.need.toLocaleString(LANG)+' Steez':'');
+ $('kitn').textContent=item.name+(kitLocked(item)?', '+item.need.toLocaleString(LANG)+' Steez':'');
  $('colors').innerHTML=[item.jacket,item.yoke,item.pants,item.helmet].map(c=>'<i style="background:'+c+'"></i>').join('');
  document.querySelectorAll('.look').forEach((b,j)=>{b.classList.toggle('worn',OUTFITS[j]===OUT);b.classList.toggle('inspecting',i===j);b.setAttribute('aria-pressed',String(OUTFITS[j]===OUT))});
  if(photos[i]){const c=$('full').getContext('2d');c.clearRect(0,0,450,600);c.drawImage(photos[i],0,0)}

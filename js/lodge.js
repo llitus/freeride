@@ -302,7 +302,7 @@ const Lodge=(()=>{
    d.visible=true;d.position.set(lerp(-2.2,-.1,f),lerp(-.22,b,f)+.12*Math.sin(f*PI),lerp(.25,a,f));
    if(game.fly<=0){
     const r=Apres.score(a,b);Apres.thud();game.n++;game.sum+=r.p;game.list.push(r.t);lastText='';
-    if(r.p>=50)toast(r.t+'  ·  '+r.p);
+    if(r.p>=50)toast(r.t+': '+r.p);
     if(game.n===3){game.wait=2.6;darts.aim.visible=false;finishDarts()}
    }
   }else if(game.wait>0){game.wait-=dt;if(game.wait<=0&&game.n===3)game.over=true}
@@ -321,7 +321,7 @@ const Lodge=(()=>{
   if(s>best){
    const win=(s-best)*10;store.set(dartKey(),s);
    steez=Math.min(2147483647,Math.max(steez,Number(store.get(steezKey(),0))||0)+win);store.set(steezKey(),steez);
-   toast(sayIn('New darts record: ','Neuer Dart-Rekord: ')+s+'  ·  +'+win.toLocaleString(LANG)+' Steez');Apres.fanfare()
+   toast(sayIn('New darts record: ','Neuer Dart-Rekord: ')+s+', +'+win.toLocaleString(LANG)+' Steez');Apres.fanfare()
   }else toast(sayIn('Round over: ','Runde vorbei: ')+s+sayIn(' points',' Punkte'))
  }
  const dartKey=()=>'fs3d_darts:'+steezKey(),dartBest=()=>clamp(Number(store.get(dartKey(),0))||0,0,180);
@@ -435,9 +435,9 @@ const Lodge=(()=>{
   }
   const full=level>=limit,no=busy||!!slide||sip>0;
   if(z==='bar'){
-   add('KeyF',full?'Beer · limit reached':'Beer · 10,000',full?'Bier · Limit erreicht':'Bier · 10.000',no||full||w<MENU.beer.price);
-   add('KeyC','Hot chocolate · 5,000','Kakao · 5.000',no||w<MENU.cocoa.price);
-   add('KeyR','Round for all · 10,000','Lokalrunde · 10.000',no||full||w<MENU.round.price)
+   add('KeyF',full?'Beer, limit reached':'Beer 10,000',full?'Bier, Limit erreicht':'Bier 10.000',no||full||w<MENU.beer.price);
+   add('KeyC','Hot chocolate 5,000','Kakao 5.000',no||w<MENU.cocoa.price);
+   add('KeyR','Round for all 10,000','Lokalrunde 10.000',no||full||w<MENU.round.price)
   }else if(z==='darts')add('KeyF','Play darts','Darts spielen');
   add('Space',dancing?'Stop dancing':'Dance',dancing?'Pause':'Tanzen');
   if(z!=='bar'||!touchOn)add('KeyJ','Next song','Nächstes Lied');
@@ -446,20 +446,20 @@ const Lodge=(()=>{
  }
  function hud(){
   const de=LANG==='de';
-  const status=level?('Après-Ski  '+level+'/10   ·   '+Math.ceil(clock)+' s'):'';
+  const status=level?('Après-Ski  '+level+'/10, '+Math.ceil(clock)+' s'):'';
   if(status!==lastStatus){lastStatus=status;$('buzz').hidden=!level;$('buzz').textContent=status}
   if(!inside())return;
   const z=zone(),money=wallet().toLocaleString(de?'de-DE':'en-US')+' Steez',list=options();
-  const title=game?sayIn('Darts','Darts')+'  ·  '+(game.list.join('  ')||sayIn('3 darts','3 Pfeile'))+'  ·  '+game.sum:
-   z==='bar'?sayIn('What can I get you?','Was darf’s sein?'):z==='darts'?sayIn('Darts  ·  Record ','Darts  ·  Rekord ')+dartBest():
+  const title=game?sayIn('Darts','Darts')+', '+(game.list.join('  ')||sayIn('3 darts','3 Pfeile'))+', '+game.sum:
+   z==='bar'?sayIn('What can I get you?','Was darf’s sein?'):z==='darts'?sayIn('Darts, record ','Darts, Rekord ')+dartBest():
    z==='fire'?sayIn('By the fire','Am Kamin'):dancing?sayIn('Party!','Party!'):sayIn('Bar ahead, darts right, fire left','Vorne die Theke, rechts Darts, links der Kamin');
   const keys=game?(touchOn?sayIn('Aim with the joystick','Mit dem Joystick zielen'):sayIn('WASD to aim','WASD zielen')):
    z==='fire'?sayIn('You sober up three times as fast here','Hier wirst du dreimal so schnell nüchtern'):
    z==='bar'&&wallet()<MENU.cocoa.price?sayIn('Not enough Steez. Tricks earn more.','Zu wenig Steez. Tricks bringen neue.'):
-   touchOn?sayIn('Move with the joystick','Mit dem Joystick laufen'):OFFLINE?'WASD':sayIn('WASD to walk  ·  T to chat','WASD laufen  ·  T Chat');
+   touchOn?sayIn('Move with the joystick','Mit dem Joystick laufen'):OFFLINE?'WASD':sayIn('WASD to walk, T to chat','WASD laufen, T Chat');
   const state=[title,keys,money,de,touchOn,busy,...list.map(o=>o.k+o.t+o.off)].join('/');
   if(lastText===state)return;lastText=state;
-  $('cash').textContent=money;$('lodgeExit').textContent=sayIn('Exit','Ausgang')+(touchOn?'':'  ·  X');
+  $('cash').textContent=money;$('lodgeExit').textContent=sayIn('Exit','Ausgang')+(touchOn?'':' (X)');
   $('lodgeExit').disabled=busy||adminFrozen;
   $('lodgeHint').textContent=title;$('lodgeKeys').textContent=keys;
   const row=$('lodgeMenu');row.textContent='';

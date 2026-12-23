@@ -15,9 +15,9 @@ const NET_RTC={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.g
 function connectionText(){
  const de=LANG==='de';
  if(OFFLINE)return 'Offline';
- if(srvUp)return (de?'Verbunden':'Connected')+' · '+(serverMode==='ws'?'WebSocket':'HTTPS');
+ if(srvUp)return (de?'Verbunden':'Connected')+', '+(serverMode==='ws'?'WebSocket':'HTTPS');
  if(peers.size)return de?'Direktverbindung':'Direct connection';
- if(serverMode==='full')return de?'Berg voll · neuer Versuch':'Room full · retrying';
+ if(serverMode==='full')return de?'Berg voll, neuer Versuch':'Room full, retrying';
  if(serverMode==='fallback')return de?'Prüfe HTTPS …':'Trying HTTPS …';
  if(serverMode==='retry')return de?'Verbindung wird erneuert …':'Reconnecting …';
  return de?'Verbinde …':'Connecting …'
@@ -27,7 +27,7 @@ function connectionText(){
 const OFF_WAIT=15000;let offAt=0,offTimer=0;
 function connectionShort(){
  const de=LANG==='de',n=peers.size+1;
- if(netOK)return (de?'Verbunden':'Connected')+' · '+n+(de?' Spieler':n===1?' player':' players');
+ if(netOK)return (de?'Verbunden':'Connected')+', '+n+(de?' Spieler':n===1?' player':' players');
  return OFFLINE||offAt&&performance.now()-offAt>=OFF_WAIT?'Offline':''
 }
 function liveLabel(){
@@ -289,7 +289,8 @@ let chatOpen=false,myChat=[];
 function cleanText(t){return typeof t==='string'?t.replace(/[\u0000-\u001f\u007f​-‏‪-‮]/g,'').trim().slice(0,120):''}
 function chatLine(name,text,cls){
  const box=$('chatlog'),row=document.createElement('div');if(cls)row.className=cls;
- if(name){const b=document.createElement('b');b.textContent=name+': ';row.appendChild(b)}
+ if(name){row.translate=false; // what riders write stays as it is
+  const b=document.createElement('b');b.textContent=name+': ';row.appendChild(b)}
  row.appendChild(document.createTextNode(text));box.appendChild(row);
  while(box.children.length>7)box.firstChild.remove();
  setTimeout(()=>row.classList.add('old'),11000)
@@ -311,7 +312,7 @@ function closeChat(){chatOpen=false;$('chatbar').hidden=true;$('chatlog').classL
 function submitChat(){
  const t=cleanText($('chatIn').value);closeChat();if(!t)return;
  const now=performance.now();myChat=myChat.filter(x=>now-x<5000);
- if(myChat.length>=5){toast('Not so fast · wait a moment');return}myChat.push(now);
+ if(myChat.length>=5){toast('Not so fast, wait a moment');return}myChat.push(now);
  chatLine(riderName,t,'me');
  if(adminMuted){toast('You are muted in chat');return}
  if(!sendChat)toast('Not connected yet');else if(!peers.size)toast('Nobody else is on the mountain right now');else sendChat(t)
@@ -441,7 +442,7 @@ function tickCountdown(){
  const left=Math.ceil((adminCountAt-Date.now())/1000);
  if(left<-5){adminCountAt=0;e.style.display='none';return}
  e.style.display='block';
- e.textContent=adminCountText+' · '+(left>0?Math.floor(left/3600)?Math.floor(left/3600)+':'+String(Math.floor(left/60)%60).padStart(2,'0')+':'+String(left%60).padStart(2,'0'):Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'NOW!')
+ e.textContent=adminCountText+', '+(left>0?Math.floor(left/3600)?Math.floor(left/3600)+':'+String(Math.floor(left/60)%60).padStart(2,'0')+':'+String(left%60).padStart(2,'0'):Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'NOW!')
 }
 setInterval(tickCountdown,500);
 function applyAdminWorld(w){
@@ -456,7 +457,7 @@ function netSys(m){
   case 'bans':adminBans=m.bans||adminBans;dropBanned();break;
   case 'announce':showAnnounce(m.announce);break;
   case 'countdown':showCountdown(m.countdown);break;
-  case 'world':{const was=!!adminWorld;applyAdminWorld(m.world);if(m.world)toast('Admin: '+TOD[tod].name+(snowing?' · Snowfall':''));else if(was)toast('Weather is yours again');break}
+  case 'world':{const was=!!adminWorld;applyAdminWorld(m.world);if(m.world)toast('Admin: '+TOD[tod].name+(snowing?', Snowfall':''));else if(was)toast('Weather is yours again');break}
   case 'teleport':if(started&&Number.isFinite(m.x)&&Number.isFinite(m.z)){closePicker?.();teleport(m.x,m.z,P.yaw);stand(zoneInfo()?.name||'Open terrain');toast('Teleported by the admin')}break;
   case 'whisper':chatLine('Admin',String(m.text||''),'sys');say('Admin',String(m.text||'').replace(/[<>&]/g,''),'admin');sfx.chime?.(2);break;
   case 'freeze':setFrozen(!!m.on);break;

@@ -7,7 +7,7 @@ const isFoot=()=>gear.board===3,noTimes=()=>gear.board>1;
 let lastRide=gear.board===3?0:gear.board;
 function switchFeet(){
  if(adminFrozen||!['ski','walk'].includes(P.mode)||Lodge.inside())return;
- if(!isFoot()&&P.v.length()>8){toast('Slow down first · '+(touchOn?'Walk ':'K ')+(gear.board===2?'gets you off the snowmobile':'takes your '+(gear.board?'board':'skis')+' off'));return}
+ if(!isFoot()&&P.v.length()>8){toast('Slow down first, '+(touchOn?'Walk ':'K ')+(gear.board===2?'gets you off the snowmobile':'takes your '+(gear.board?'board':'skis')+' off'));return}
  const board=isFoot()?lastRide:3;if(!isFoot())lastRide=gear.board;
  applyGear({...gear,board});sfx.land?.(1.2);burst(10,P.p,P.v,.8,.16)
 }

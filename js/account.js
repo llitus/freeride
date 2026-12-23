@@ -100,7 +100,7 @@ function acctShow(){
  if(pwMode){$('acctInfo').textContent='Everything stays exactly as it is: Steez, outfits, gear, best times and records. From now on this name only opens with your password, on every device.';return}
  const on=ACCT&&$('riderName').value.trim().toLowerCase()===ACCT.name.toLowerCase();
  $('riderPass').placeholder=on?'Logged in ✓':'Password (optional)';
- $('acctInfo').innerHTML=ACCT?'Account <b>'+escH(ACCT.name)+'</b> on this device · <span id="acctOut">F2 log out</span>':guestSteez()?'This device has '+guestSteez().toLocaleString(LANG)+' Steez for this name. Enter a password to protect it, nothing gets lost.':'With a password your Steez, outfits and best times sync to every device. A new name with a password creates an account.'
+ $('acctInfo').innerHTML=ACCT?'Account <b>'+escH(ACCT.name)+'</b> on this device <span id="acctOut">F2 log out</span>':guestSteez()?'This device has '+guestSteez().toLocaleString(LANG)+' Steez for this name. Enter a password to protect it, nothing gets lost.':'With a password your Steez, outfits and best times sync to every device. A new name with a password creates an account.'
 }
 function guestSteez(){const n=$('riderName').value.trim().toLowerCase();return n?Number(store.get('summitSteez13_'+n,0))||0:0}
 // Settings menu: an account sets a new password (pwMode 'change', since 1.8.7), or the guest who is riding right now adds a password. The running game is uploaded as it is,
@@ -140,7 +140,7 @@ async function pwSave(){
   if(!r.ok){acctMsg({taken:'This name already belongs to an account with another password.',slow:'Too many tries. Wait a few minutes.',net:'Account server unreachable. Your progress is safe on this device, try again later.'}[r.err]||'Something went wrong. Try again.',true);return}
   ACCT={name:r.name,token:r.token};store.set('fs3d_acct',ACCT);acctOn=true;if(again)acctApply(r.data);
   acctPrefs=accountPrefs(acctCollect());acctSent='';acctNext=0;
-  pwClose();toast('Password saved · everything is kept')
+  pwClose();toast('Password saved, everything is kept')
  }catch(e){acctMsg('Something went wrong. Try again.',true)}
  finally{acctBusy=false;$('identity').classList.remove('busy')}
 }
@@ -173,7 +173,7 @@ function acctSubmit(name,pw){
   if(!r.ok){acctMsg({wrong:'Wrong password.',slow:'Too many tries. Wait a few minutes.',taken:'This name was just taken.',net:'Account server unreachable. Clear the password to ride as a guest.'}[r.err]||'Something went wrong. Try again.',true);return}
   ACCT={name:r.name,token:r.token||ACCT.token};store.set('fs3d_acct',ACCT);acctConfirm='';$('riderPass').value='';
   enterAs(r.name);acctOn=true;acctTake(r.data);acctSent='';acctNext=0;
-  toast(made?'Account created · progress syncs to every device':'Logged in as '+r.name+' · synced')
+  toast(made?'Account created, progress syncs to every device':'Logged in as '+r.name+', synced')
  })().catch(()=>acctMsg('Something went wrong. Try again.',true)).finally(()=>{acctBusy=false;$('identity').classList.remove('busy')});
  return true
 }
@@ -198,7 +198,7 @@ async function acctSync(){
   const r=await acctPost(saving?'save':'load',{name:a.name,token:a.token,...(saving?{data}:{})});
   if(ACCT!==a||!acctOn)return false;
   if(!r.ok){
-   if(r.err==='token'){acctOn=false;ACCT=null;store.set('fs3d_acct',null);toast('Account session expired · log in again')}
+   if(r.err==='token'){acctOn=false;ACCT=null;store.set('fs3d_acct',null);toast('Account session expired, log in again')}
    return false
   }
   const remote={...r.data},current=acctCollect(),wait=unsentLooks();
