@@ -68,9 +68,17 @@ function addHead(pi){
   if(b.end){const y=b.sum/b.n;a.end=true;a.sum=y*(a.n+b.n);a.n+=b.n}else{a.sum+=b.sum;a.n+=b.n}pools.pop()}}
  {let i=0;for(const a of pools)for(let l=0;l<a.n;l++,i++)H[i]=a.sum/a.n-i*ds*.04}
  smoothArr(H.subarray(0,m+1),3);H[m]=pi.G[J];
- // No stretch of the new part steeper than the steepest old runs: where it would be, it leans towards an even slope.
- {const w=Math.max(1,Math.round(15/ds)),top=H[0],bot=H[m],F=H.slice(),steep=()=>{let s=0;for(let i=0;i+w<=m;i++)s=Math.max(s,(H[i]-H[i+w])/(w*ds));return s};
-  for(let k=.1;k<=1.001&&steep()>1.02;k+=.1)for(let i=0;i<=m;i++)H[i]=lerp(F[i],top+(bot-top)*i/m,k)}
+ // like (since 1.8.35): runs that leave the lift together have one surface there. The first metres take the other run's height,
+ // from the fork on this run sinks from that height into its own line.
+ const q=pi.like?Math.round(pi.like[1]/ds):0;
+ if(q){const o=PISTES.find(r=>r.name===pi.like[0]);for(let i=0;i<=q;i++)H[i]=pisteG(o,i*ds-o.h0);
+  const e=H[q]-H[q+1]-ds*.2,LQ=Math.min(70,(m-q)*ds*.7);for(let i=q+1;i<m;i++)H[i]+=e*(1-sstep(0,LQ,(i-q)*ds));
+  for(let i=q+1;i<m;i++)H[i]=Math.max(pi.G[J]+(m-i)*ds*.03,Math.min(H[i],H[i-1]-ds*.03))}
+ // No stretch of the new part steeper than the steepest old runs (or cap): where it would be, it leans towards an even slope.
+ {const w=Math.max(1,Math.round(15/ds)),bot=H[m],F=H.slice(),steep=()=>{let s=0;for(let i=0;i+w<=m;i++)s=Math.max(s,(H[i]-H[i+w])/(w*ds));return s};
+  // With cap (since 1.8.35) only the steep stretches spread out along the run, the rest keeps to the ground.
+  if(pi.cap)for(let it=0;it<3000;it++){let any=false;for(let i=q+1;i<m;i++){const a=Math.max(0,i-w),b=Math.min(m,i+w);if((H[a]-H[b])/((b-a)*ds)>pi.cap){H[i]=(H[i-1]+H[i+1])/2;any=true}}if(!any)break}
+  for(let k=.1;k<=1.001&&steep()>(pi.cap||1.02);k+=.1)for(let i=q+1;i<=m;i++)H[i]=lerp(F[i],H[q]+(bot-H[q])*(i-q)/(m-q),k)}
  G.set(H.subarray(0,m));
  {let mx=0,cut=0,fill=0;const w=Math.max(1,Math.round(15/ds));for(let i=0;i+w<=m+w&&i+w<=n;i++)mx=Math.max(mx,(G[i]-G[i+w])/(w*ds));for(let i=0;i<m;i++){const d=G[i]-bil(HGO||HB,X[i],Z[i]);cut=Math.min(cut,d);fill=Math.max(fill,d)}pi.headInfo={len:m*ds,mx,cut,fill}}
  for(let i=0;i<=n;i++){const a=Math.max(0,i-1),b=Math.min(n,i+1),dx=X[b]-X[a],dz=Z[b]-Z[a],l=Math.hypot(dx,dz)||1;DX[i]=dx/l;DZ[i]=dz/l}
@@ -125,7 +133,7 @@ function genPistes(){
   for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const u=tmpS[v];if(u>uMax||onPad(v))continue;const pw=wAt(u);
    {const ed=d-pw;if(bw>23&&d<pw+bw)SNOWBANK[v]=1;
     if(ed<3&&ed<EDGE[v])ZONE[v]=k;if(ed<EDGE[v])EDGE[v]=ed;if(pi.groom&&pi.k!==19&&ed<GEDGE[v])GEDGE[v]=ed;
-    if(pi.groom){const w=(1-sstep(pw,pw+bw,d))*(pi.ext&&!pi.full?extCarve(v):1),wall=pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u-(pi.h0||0))+wall+(pi.skicross?sxBank(pi,u,v):0)+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0);const K=uMax<Infinity?1+(pi.own?39*(1-sstep(pw*.6,pw+3,d)):4)*(1-sstep(pi.hl,pi.hl+10,u)):1;SUMW[v]+=w*K;SUMWG[v]+=w*K*g;if(w>MAXW[v])MAXW[v]=w;
+    if(pi.groom){const w=(1-sstep(pw,pw+bw,d))*(pi.ext&&!pi.full?extCarve(v):1),wall=pi.k===13?2.8*Math.pow(d/pi.w,2)*sstep(34,90,u)*(1-sstep(pi.L-90,pi.L-30,u)):0,g=pisteG(pi,u-(pi.h0||0))+wall+(pi.skicross?sxBank(pi,u,v):0)+(pi.k===19?1.8*noise(axis[v%NV]*.037,axis[Math.floor(v/NV)]*.037)*sstep(55,110,u):0);const K=uMax<Infinity?1+(pi.own?39*(1-sstep(pw*.6,pw+(pi.hw?9:3),d)):4)*(1-sstep(pi.hl,pi.hl+10,u)):1;SUMW[v]+=w*K;SUMWG[v]+=w*K*g;if(w>MAXW[v])MAXW[v]=w;
      if(!soft)bankAdd(v,(d-pi.w)/bw,w,g);
      // Groomed snow ends in a soft, slightly ragged line instead of following the grid.
      const ix=v%NV,iz=(v/NV)|0,cs=.75*(axis[Math.min(N,ix+1)]-axis[ix]),jit=1.4*noise(axis[ix]*.09+3,axis[iz]*.09-5),gw=pi.k===19?0:1-sstep(pw-2-cs,pw+1.5+cs,d+jit);
@@ -143,7 +151,7 @@ function genPistes(){
  // Runs lengthened up to a lift (since 1.8.32) get their new top part only now: the old run, its jumps, tunnels and the woods
  // stay exactly where they were. s=0 stays the old start, the new part lies before it (pisteAt with s<0, startS).
  // The new part follows the old snow surface (HGO), which already holds the cuts of the old runs.
- for(const pi of PISTES)if(pi.head){addHead(pi);bed(pi,pi.k,pi.hl+10)}
+ for(const later of [false,true])for(const pi of PISTES)if(pi.head&&!!pi.like===later){addHead(pi);bed(pi,pi.k,pi.hl+10)}
  // Run beds keep their exact surface; everything beside them follows the soft banks.
  blend(SUMW,SUMWG,MAXW,HG);const BK=new Float32Array(NN);for(let v=0;v<NN;v++)BK[v]=SE[v]>0?HB[v]+SED[v]/SE[v]:HB[v];
  for(let v=0;v<NN;v++)if(EDGE[v]>0)HG[v]=BK[v];

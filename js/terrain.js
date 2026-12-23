@@ -289,7 +289,8 @@ for(const [n,s] of [['Kogelwald',30],['Ostgrat',50],['Kogeltal',52]])PISTES.find
 // y0: height of the lift platform; from: metres from the lift to the start, where the first metres are shared with another run;
 // join: metres below the old start where the new part meets the run (its old top stays in the ground); keep: the race still
 // starts at the old start (ski jump: the inrun stays as it is), the new part only leads there; own: its surface wins over
-// every run it passes or shares.
+// every run it passes or shares; cap: steepest grade over 15 m the new part may have (default 1.02);
+// like: [run, metres]: leaves the lift together with that run and has exactly its height for so many metres.
 const HEADS={
  Wellenritt:{pts:[[-66,-205],[-100,-200],[-135,-182],[-150,-145],[-138,-105],[-112,-74]],y0:576,from:95},
  Flugschule:{pts:[[-24,-186],[-30,-166],[-20,-142],[-1,-127]],hw:14,y0:578},
@@ -305,9 +306,17 @@ const HEADS={
  // Eisbrecher goes round the west side of the knoll north of the station.
  Falkengrat:{pts:[[493,-284],[486,-266],[487,-246],[502,-231],[526,-222],[548,-210]],y0:549,join:80,own:1},
  Donnergrat:{pts:[[493,-284],[490,-268],[503,-257],[525,-251],[550,-247],[575,-243],[600,-234],[622,-216]],y0:549,join:60,own:1,from:40},
- Eisbrecher:{pts:[[491,-292],[472,-306],[462,-335],[462,-372],[468,-405],[478,-432]],y0:549,join:60,own:1}};
+ Eisbrecher:{pts:[[491,-292],[472,-306],[462,-335],[462,-372],[468,-405],[478,-432]],y0:549,join:60,own:1},
+ // Westgondel (1.8.35): Silberwald west, Tannenrausch down the ridge beside the lift; Schattengrat and Lärchenweg pass under
+ // the gondola south of the station and traverse into the bowl in the east. The start gates stand where the ways part.
+ Silberwald:{pts:[[-602,-318],[-614,-298],[-638,-282],[-652,-268]],y0:523,own:1,cap:.65,from:35,like:['Lärchenweg',12]},
+ Tannenrausch:{pts:[[-602,-318],[-607,-302],[-608,-282],[-610,-260],[-613,-240],[-608,-218],[-594,-204],[-575,-190],[-556,-174]],y0:523,join:100,own:1,cap:.75,from:60,like:['Lärchenweg',30]},
+ Schattengrat:{pts:[[-602,-318],[-607,-302],[-606,-285],[-597,-272],[-582,-278],[-566,-292],[-546,-306],[-522,-322],[-498,-338],[-478,-352]],y0:523,own:1,cap:.6,from:165,like:['Lärchenweg',176]},
+ Lärchenweg:{pts:[[-602,-318],[-607,-302],[-606,-285],[-597,-272],[-582,-278],[-566,-292],[-546,-306],[-522,-322],[-500,-334],[-480,-332],[-466,-315],[-460,-292]],y0:523,join:40,own:1,cap:.5,from:165},
+ Abendrot:{pts:[[-605,-328],[-631,-331],[-656,-318],[-683,-305],[-716,-289],[-750,-275],[-785,-260],[-815,-243],[-845,-221],[-868,-192]],hw:8,y0:523,join:120,own:1,cap:.5,from:120},
+ Wolfszahn:{pts:[[-601,-332],[-602,-343],[-593,-351],[-577,-351],[-563,-349],[-549,-353],[-536,-363],[-523,-383],[-508,-406],[-499,-430],[-503,-458],[-513,-485]],hw:6,y0:523,join:80,own:1,cap:.8,from:40}};
 // A longer run is a new race: its best times start again under a new key.
-for(const n in HEADS){const p=PISTES.find(p=>p.name===n),h=HEADS[n];p.head=h.pts;if(h.keep)p.keep=1;else p.key+='h';if(h.hw)p.hw=h.hw;if(h.y0)p.y0=h.y0;if(h.from)p.from=h.from;if(h.join)p.join=h.join;if(h.own)p.own=1}
+for(const n in HEADS){const p=PISTES.find(p=>p.name===n),h=HEADS[n];p.head=h.pts;if(h.keep)p.keep=1;else p.key+='h';if(h.hw)p.hw=h.hw;if(h.y0)p.y0=h.y0;if(h.from)p.from=h.from;if(h.join)p.join=h.join;if(h.own)p.own=1;if(h.cap)p.cap=h.cap;if(h.like)p.like=h.like}
 const startS=p=>(p.from||9)-(p.keep?0:p.h0||0);
 // Fully groomed into the terrain, also where they run close to the old area (they used to keep its bumps).
 for(const n of ['Murmeltier','Ostgrat'])PISTES.find(p=>p.name===n).full=1;

@@ -299,7 +299,7 @@ const SWELLS={Panorama:2,'Ridge Run':2,Falkensturz:2,Tannenrausch:2,Donnergrat:3
 function genSwells(){
  for(const [name,count] of Object.entries(SWELLS)){const p=PISTES.find(q=>q.name===name);if(!p||!p.X)continue;
   const w=Math.max(2,Math.round(24/p.ds)),hd=i=>Math.atan2(p.DX[i],p.DZ[i]),cand=[],used=[],gap=Math.max(130,p.L/(count+1)*.6);
-  for(let i=w*3;i<p.n-w*3;i++){const s=sOfI(p,i);if(s<100||s>p.L-120)continue;
+  for(let i=w*3;i<p.n-w*3;i++){const s=sOfI(p,i);if(s<Math.max(100,p.join||0)||s>p.L-120)continue;
    let turn=0;for(let j=i-w;j<i+w;j++){let d=hd(j+1)-hd(j);d=((d+PI)%TAU+TAU)%TAU-PI;turn+=Math.abs(d)}
    const before=(p.G[i-w]-p.G[i])/(w*p.ds),after=(p.G[i]-p.G[i+w])/(w*p.ds);if(turn>.75||after<.07||after>.55||before<.03)continue;
    let clear=true;for(let d=-48;d<=60&&clear;d+=4){const a=pisteAt(p,s+d);for(const o of [-.8,-.4,0,.4,.8])if(featH(a.x-a.dz*o*p.w,a.z+a.dx*o*p.w)>.04)clear=false}
