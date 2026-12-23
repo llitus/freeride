@@ -22,12 +22,21 @@ function connectionText(){
  if(serverMode==='retry')return de?'Verbindung wird erneuert …':'Reconnecting …';
  return de?'Verbinde …':'Connecting …'
 }
+// Under the minimap (since 1.8.41): connected and how many ride here, you included. Nothing while the line is being set up, "Offline" only
+// if that takes long. The rider list (Z) still names the details.
+const OFF_WAIT=15000;let offAt=0,offTimer=0;
+function connectionShort(){
+ const de=LANG==='de',n=peers.size+1;
+ if(netOK)return (de?'Verbunden':'Connected')+' · '+n+(de?' Spieler':n===1?' player':' players');
+ return OFFLINE||offAt&&performance.now()-offAt>=OFF_WAIT?'Offline':''
+}
 function liveLabel(){
  netOK=srvUp||peers.size>0;
- const txt=connectionText()+(peers.size?' · +'+peers.size:'');
  if(picker==='crew')roster();
- $('online').textContent=txt+(touchOn?'':' · Z');$('online').classList.toggle('off',!netOK);
- $('liveMap').textContent='● '+txt
+ clearTimeout(offTimer);if(netOK)offAt=0;else{offAt=offAt||performance.now();if(performance.now()-offAt<OFF_WAIT)offTimer=setTimeout(liveLabel,OFF_WAIT+50)}
+ const txt=connectionShort();
+ $('online').textContent=txt;$('online').classList.toggle('off',!netOK);
+ $('liveMap').textContent=txt&&'● '+txt
 }
 // Riders beyond the minimap's rim sit on the rim as small arrows pointing towards them.
 function edgePeers(px,py,k,W){

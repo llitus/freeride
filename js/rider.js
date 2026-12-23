@@ -35,8 +35,9 @@ Object.assign(OUTFITS.find(o=>o.name==='Jesper Tjäder'),{glove:'#12161f',gaiter
   for(const k in d)o[k]??=d[k]}}
 const kitLocked=o=>!!o&&!!o.need&&steez<o.need,kitNeed=o=>o.name+' · unlocks at '+o.need.toLocaleString(LANG)+' Steez';
 // The saved outfit is kept by name since 1.7.37 (the list changed); older saves are translated from the old order.
-let OUT=(()=>{const old=['Ember','Glacier','Moss','Summit Red','Cobalt','Raspberry','Sunbeam','Retro','Aurora','Blue Bull Helmet','JAKO Jacket Neon','Jesper Tjäder'],
- name=store.get('fs3d_kitname',null)||old[store.get('fs3d_kit',0)]||'Ember';return OUTFITS.find(o=>o.name===(name==="Jesper Tjäden"?"Jesper Tjäder":name))||OUTFITS[0]})();
+function savedKit(){const old=['Ember','Glacier','Moss','Summit Red','Cobalt','Raspberry','Sunbeam','Retro','Aurora','Blue Bull Helmet','JAKO Jacket Neon','Jesper Tjäder'],
+ name=store.get('fs3d_kitname',null)||old[store.get('fs3d_kit',0)]||'Ember';return OUTFITS.find(o=>o.name===(name==="Jesper Tjäden"?"Jesper Tjäder":name))||OUTFITS[0]}
+let OUT=savedKit();
 // Which outfit parts are worn: 'pack' (small avalanche pack), 'straps' (its shoulder straps, also on the big pack),
 // 'helmet' (shell, vents, ear pads) and the add-ons named in the outfit's form.
 function kitShows(k,kit){const f=kit.form||{};return k==='pack'?!f.noPack&&!f.bigpack:k==='straps'?!f.noPack:k==='helmet'?!f.beanie:k==='stdLens'?!f.blueLens:
@@ -447,7 +448,7 @@ function applyGear(k){
 
  const same=Object.keys(g).every(key=>g[key]===gear[key]);
  gear=g;store.set('alpinGear7',gear);trackReset('me');
- if(!same){repaint();showEquipment();photos.length=0;shots.length=0}
+ if(!same){lookChanged('gear');repaint();showEquipment();photos.length=0;shots.length=0}
  toast(locked?kitNeed(OUTFITS[outfit]):SPORTS[gear.board]+(gear.board===3?touchOn?' · Stick walks, all the way up runs':' · W walk · Shift run · Space jump':' · '+patterns[gear.style])+(changed?' · '+OUT.name:''))
 }
 const blades=SK.ski.map(ski=>{const copy=ski.clone(false);for(const item of ski.children)if(!item.userData.boot)copy.add(item.clone());nearScene.add(copy);return copy});

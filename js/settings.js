@@ -24,7 +24,7 @@ const Settings=(()=>{
  // The rows are built once and then only updated, so a finger can keep dragging a slider.
  function open(){
   const card=$('pickcard'),k=ROWS.indexOf(STEER);els=[];if(touchOn&&k<0)ROWS.push(STEER);if(!touchOn&&k>=0)ROWS.splice(k,1);at=Math.min(at,ROWS.length-1);
-  card.innerHTML='<small>FREERIDE</small><button type="button" class="btn setx">Done</button><h2>Settings</h2><div class="sets">'+ROWS.map((r,i)=>'<div class="set" data-set="'+i+'" style="order:'+(r===STEER?13:i*2)+'"><strong>'+(i<10?(i+1)%10:'')+'</strong><b>'+r.t+'</b>'+(r.bar?'<span class="sbar"><i></i></span>':'')+'<em></em></div>').join('')+'</div><p></p><footer><span>W S select</span><b></b><span>N close</span></footer>';
+  card.innerHTML=menuBar('KeyN')+'<button type="button" class="btn setx">Done</button><h2>Settings</h2><div class="sets">'+ROWS.map((r,i)=>'<div class="set" data-set="'+i+'" style="order:'+(r===STEER?13:i*2)+'"><strong>'+(i<10?(i+1)%10:'')+'</strong><b>'+r.t+'</b>'+(r.bar?'<span class="sbar"><i></i></span>':'')+'<em></em></div>').join('')+'</div><p></p><footer><span>W S select</span><b></b><span>N close</span></footer>';
   card.querySelectorAll('.set').forEach(el=>els.push({el,em:el.querySelector('em'),bar:el.querySelector('.sbar i')}));draw()
  }
  function draw(){
@@ -35,7 +35,6 @@ const Settings=(()=>{
  function change(dir){const r=ROWS[at];if(r.bar)r.set(r.bar()+dir);else if(r.step)r.step(dir)}
  function key(c){
   if(['KeyN','Escape'].includes(c)){closePicker();return}
-  if(c==='KeyM'&&!Lodge.inside()){closePicker();openMap();return}
   if(c==='KeyW'||c==='ArrowUp')at=(at+ROWS.length-1)%ROWS.length;
   else if(c==='KeyS'||c==='ArrowDown')at=(at+1)%ROWS.length;
   else if(c==='KeyA'||c==='ArrowLeft')change(-1);

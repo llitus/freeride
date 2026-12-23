@@ -38,12 +38,22 @@ function mapOn(){return $('map').classList.contains('on')}
 let cursor=null;
 let draft=4,zoom=1,mapCenter=null,mapView=null;
 let picker='',row=0,kitDraft=null;
+// The same strip on top of every menu (since 1.8.41): the key that opens a menu from the slope also leads there from any other menu.
+const MENUS=[['KeyM','Map'],['KeyG','Mode'],['KeyI','Gear'],['KeyO','Outfits'],['KeyL','Boards'],['KeyZ','Riders'],['KeyN','Settings'],['KeyH','Help']];
+const menuBar=now=>Lodge.inside()?'':'<nav class="mnav">'+MENUS.map(([k,t])=>'<button type="button" data-action="'+k+'"'+(k===now?' class="on" aria-current="page"':'')+'><kbd>'+k.slice(3)+'</kbd><span>'+t+'</span></button>').join('')+'</nav>';
+function menuGo(c,now){
+ if(c===now||Lodge.inside()||!MENUS.some(m=>m[0]===c))return false;
+ if(picker){keepGear();closePicker()}closeHelp();closeBuild();if(wardrobe)dress(false);if(mapOn())closeMap();if(c==='KeyO')leaveFinish();
+ uiKey(c);return true
+}
+// What the gear menu shows is what you ride: leaving it by any key keeps the choice.
+function keepGear(){if(picker==='gear'&&(Object.keys(gear).some(k=>gear[k]!==kitDraft[k])||OUTFITS[kitDraft.outfit]!==OUT))applyGear(kitDraft)}
 const choices=[4,0,1,2,3];
 function drawPicker(){
  const isMode=picker==='mode';
  const page=isMode?'Game mode':'Gear',details=isMode?touchOn&&choices[row]===4?'Ride through a start gate for timing or explore the mountain your own way.':modes[choices[row]][1]:gearHint();
  const body=isMode?choices.map((m,i)=>'<div class="pickrow '+(row===i?'on':'')+'" data-row="'+i+'"><strong>'+(i+1)+'</strong><b>'+modes[m][0]+'</b><em>'+(m===mode?'Active':'')+'</em></div>').join(''):gearPreview();
- $('pickcard').innerHTML='<small>FREERIDE　/　'+(isMode?current().name.toUpperCase():'WORKSHOP')+'</small><h2>'+page+'</h2>'+body+'<p>'+details+'</p><footer><span>W S select · '+(isMode?'1–5 pick':'A D change')+'</span><b>F '+(isMode&&mode!==choices[row]?'Restart':'Apply')+'</b><span>'+(isMode?'G':'I')+' back</span></footer>'+touchFoot(isMode?[['Escape','Back'],['KeyF',mode!==choices[row]?'Start':'Apply',1]]:[['Escape','Back'],['KeyO','All outfits'],['KeyF','Apply',1]])
+ $('pickcard').innerHTML=menuBar(isMode?'KeyG':'KeyI')+'<h2>'+page+'</h2>'+body+'<p>'+details+'</p><footer><span>W S select · '+(isMode?'1–5 pick':'A D change')+'</span><b>F '+(isMode?mode!==choices[row]?'Restart':'Apply':'Done')+'</b>'+(isMode?'<span>G back</span>':'<span>O all outfits</span>')+'</footer>'+touchFoot(isMode?[['Escape','Back'],['KeyF',mode!==choices[row]?'Start':'Apply',1]]:[['KeyO','All outfits'],['KeyF','Done',1]])
 }
 function openPicker(which){
  releaseAll();$('help').classList.remove('on');picker=which;row=which==='mode'?choices.indexOf(mode):0;
@@ -51,14 +61,11 @@ function openPicker(which){
 }
 function closePicker(){picker='';$('picker').hidden=true;$('picker').classList.remove('side');releaseAll()}
 function pickKey(c){
+ if(menuGo(c,{mode:'KeyG',gear:'KeyI',settings:'KeyN',crew:'KeyZ'}[picker]))return;
  if(picker==='crew'){crewKey(c);return}
  if(picker==='settings'){Settings.key(c);return}
  const m=picker==='mode',n=m?choices.length:5;
- if(c==='Escape'||c===(m?'KeyG':'KeyI')){closePicker();return}
- if(c==='KeyM'){closePicker();openMap();return}
- if(c==='KeyG'||c==='KeyI'){openPicker(c==='KeyG'?'mode':'gear');return}
- if(c==='KeyN'){openPicker('settings');return}
- if(!m&&c==='KeyO'&&!done){closePicker();dress(true,false);return}
+ if(c==='Escape'||c===(m?'KeyG':'KeyI')){keepGear();closePicker();return}
  if(c==='KeyF'||c==='Enter'||c==='Space'){
   closePicker();
   if(m){const next=choices[row];store.set('preferredMode',next);if(next!==mode||done){mode=next;go()}}
@@ -103,7 +110,7 @@ function travel(a,i){
 function mapKey(c){
  if(typeof mapSheetOn==='function'&&mapSheetOn()){if(['Escape','KeyM','KeyB'].includes(c))toggleMapSheet(false);else mapSheetKey(c);return}
  if(c==='KeyB'){toggleMapSheet(true);return}
- if(c==='KeyG'){closeMap();openPicker('mode');return}
+ if(['KeyG','KeyO','KeyN','KeyH'].includes(c)&&menuGo(c,'KeyM'))return;
  if(['KeyM','Escape'].includes(c)){closeMap();return}
  if(['KeyF','Enter','Space'].includes(c)){travel(cursor||PINS[pin],cursor?-1:pin);return}
  if(c==='KeyZ'){mapToggleZoom();return}
@@ -187,11 +194,12 @@ function enterAs(name){
   const restore=(obj,key)=>{for(const k of Object.keys(obj))delete obj[k];Object.assign(obj,scoresFor(key))};
   restore(BEST,'fs3d_best');restore(records,'alpine_records');hill.best=store.get('adlerPB',0);
   lbMe=null;lbSteezSent=0;
-  const kit=store.get('fs3d_kitname','Ember'),outfit=OUTFITS.findIndex(o=>o.name===(kit==='Jesper Tjäden'?'Jesper Tjäder':kit)&&!kitLocked(o));
-  const g=safeGear(store.get('alpinGear7',{}));
-  if(OUT!==OUTFITS[Math.max(0,outfit)]||Object.keys(g).some(k=>gear[k]!==g[k]))applyGear({...g,outfit:Math.max(0,outfit)})
+  const g=safeGear(store.get('alpinGear7',{})),kit=savedKit();
+  if(OUT!==kit){OUT=kit;repaint()}
+  if(Object.keys(g).some(k=>gear[k]!==g[k]))applyGear({...g,outfit:OUTFITS.indexOf(OUT)})
  }
- if(kitLocked(OUT))wearKit(0);
+ // Not unlocked with the Steez known so far: wear the first one, but keep the saved choice, the account may bring the Steez.
+ if(kitLocked(OUT)){OUT=OUTFITS[0];repaint()}
  field.blur?.();$('identity').hidden=true;$('riderPass').blur?.();releaseAll();nextSync=0;if(!room)retryAt=0;liveLabel();
  clearTimeout(guestHint);if(!OFFLINE)guestHint=setTimeout(()=>{if(!acctOn&&!naming&&!race&&steez>0)toast('Progress only on this device · add a password in the settings (N)')},9000)
  News.greet(known)
@@ -205,15 +213,14 @@ function roster(){
  const names=rows.map((p,i)=>'<div class="crew" data-n="'+i+'"><b>'+(i<9?'<kbd>'+(i+1)+'</kbd>':'')+p.name+'</b><span>'+p.s[26].toLocaleString('en-US')+' Steez · '+SPORTS[p.s[10]]+' · '+Math.round(p.pos.distanceTo(P.p))+' m'+(p.ping?' · '+p.ping+' ms':'')+'</span></div>').join('');
  const info=OFFLINE?'Offline':connectionText()+' · '+(NET_APP.includes('lokal-test')?'Test':'Live')+' / '+ROOM+' '+MAPID.slice(1)+' · '+NET_VERSION;
  const retry=OFFLINE?'':'<button type="button" class="netRetry" data-retry>'+(touchOn?'':'R · ')+(LANG==='de'?'Neu verbinden':'Reconnect')+'</button>';
- $('pickcard').innerHTML='<small>'+info+'</small>'+retry+'<h2>On the mountain · '+(sorted.length+1)+'</h2>'+own+names+
- '<p>'+(OFFLINE?'Offline':!netOK?connectionText():!sorted.length?'You are alone on the mountain right now. Everyone who opens the game lands here automatically.':(pages>1?(touchOn?'Page ':'W S page · ')+(crewPage+1)+' / '+pages+' · ':'')+(touchOn?'Tap a rider to teleport':'1–9 teleport to a rider · Y spectate'))+'</p><footer><span>N change name'+(acctOn||OFFLINE?'':' · P add a password')+' · T chat</span><b>1–9 teleport</b><span>Z back</span></footer>'+touchFoot([['KeyZ','Back'],...(pages>1?[['KeyW','‹'],['KeyS','›']]:[]),['KeyN','Change name'],...(acctOn||OFFLINE?[]:[['KeyP','Add a password']]),['KeyY','Watch'],['KeyT','Chat',1]])
+ $('pickcard').innerHTML=menuBar('KeyZ')+'<h2>On the mountain · '+(sorted.length+1)+'</h2>'+own+names+
+ '<p>'+(OFFLINE?'Offline':!netOK?connectionText():!sorted.length?'You are alone on the mountain right now. Everyone who opens the game lands here automatically.':(pages>1?(touchOn?'Page ':'W S page · ')+(crewPage+1)+' / '+pages+' · ':'')+(touchOn?'Tap a rider to teleport':'1–9 teleport to a rider · Y spectate'))+'</p><div class="netinfo"><small>'+info+'</small>'+retry+'</div><footer><span>C change name'+(acctOn||OFFLINE?'':' · P add a password')+' · T chat</span><b>1–9 teleport</b><span>Z back</span></footer>'+touchFoot([['KeyZ','Back'],...(pages>1?[['KeyW','‹'],['KeyS','›']]:[]),['KeyC','Change name'],...(acctOn||OFFLINE?[]:[['KeyP','Add a password']]),['KeyY','Watch'],['KeyT','Chat',1]])
 }
 let crewRows=[];
 function crewKey(c){
  if(c==='KeyR'&&!OFFLINE&&!banActive()&&room){rejoinMountain(0);return}
  if(c==='KeyZ'||c==='Escape'||c==='Enter'){closePicker();return}
- if(c==='KeyM'){closePicker();openMap();return}
- if(c==='KeyN'){closePicker();askName();return}
+ if(c==='KeyC'){closePicker();askName();return}
  if(c==='KeyP'&&!acctOn&&!OFFLINE){closePicker();acctProtect();return}
  if(c==='KeyT'){closePicker();openChat();return}
  if(c==='KeyY'){closePicker();spectate();return}

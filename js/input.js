@@ -26,8 +26,8 @@ const helpOn=()=>$('help').classList.contains('on');
 function keyCaps(k){return k?k.split(' ').map(x=>'<kbd>'+x+'</kbd>').join(' '):''}
 // H: every key in four groups, then a few short tips and the piste colours.
 function openHelp(){
- releaseAll();helpKind='help';const h=$('help');h.classList.add('wide');
- h.innerHTML='<header class="hhead"><h2>Help</h2><span><kbd>H</kbd> close</span></header>'
+ releaseAll();helpKind='help';const h=$('help');h.classList.add('wide');h.classList.remove('boards');
+ h.innerHTML=menuBar('KeyH')+'<header class="hhead"><h2>Help</h2><span><kbd>H</kbd> close</span></header>'
   +(touchOn?'<div class="tips">'+TOUCHTEXT.map(([t,d])=>'<p><b>'+t+'</b>'+d+'</p>').join('')+'</div>':'<div class="kgrid">'+KEYMAP.map(([t,rows])=>'<section><h3>'+t+'</h3><div class="keys">'+rows.map(([k,d])=>k?'<span>'+keyCaps(k)+'</span><span>'+d+'</span>':'<span class="knote">'+d+'</span>').join('')+'</div></section>').join('')+'</div>'
   +'<div class="tips">'+HELPTEXT.map(([t,d])=>'<p><b>'+t+'</b>'+d+'</p>').join('')+'</div>')
   +'<div class="pdots"><b>Runs</b>'+DIFFORDER.map(k=>'<span><i style="background:'+DIFF[k][0]+'"></i>'+DIFF[k][1]+' · '+DIFF[k][2]+'</span>').join('')+'</div>'+touchFoot([['KeyH','Close',1]]);
@@ -85,8 +85,7 @@ function uiKey(c){
  if(helpOn()&&helpKind==='lb'){boardsKey(c);return}
  if(helpOn()){
   if(['KeyH','KeyX','KeyP','Escape','Enter'].includes(c))closeHelp();
-  else if(c==='KeyM'){closeHelp();openMap()}
-  else if(c==='KeyN')openPicker('settings');
+  else menuGo(c,'KeyH');
   return
  }
  if(spec&&specKey(c))return;
@@ -94,7 +93,7 @@ function uiKey(c){
  if(c==='KeyM'){leaveFinish();openMap();return}
  if(c==='KeyG'){leaveFinish();openPicker('mode');return}
  if(c==='KeyI'){leaveFinish();closeBuild();openPicker('gear');return}
- if(c==='KeyO'&&!done){closeBuild();dress(true,true);return}
+ if(c==='KeyO'&&!done){closeBuild();dress(true);return}
  if(c==='KeyN'){openPicker('settings');return}
  if(c==='KeyZ'&&!buildOpen){openCrew();return}
  if(c==='KeyT'&&!done){openChat();return}
@@ -143,7 +142,7 @@ addEventListener('keydown',e=>{
  const raw=keyCode(e);
  if((['Space','Enter','Backspace','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(raw)||raw.startsWith('Key')))e.preventDefault();
  if(picker||wardrobe||mapOn()||!started||done||helpOn()||spec){
-  if(!e.repeat||(mapOn()&&['KeyI','KeyJ','KeyK','KeyL','KeyW','KeyS'].includes(raw))||(picker==='settings'&&(['KeyW','KeyS'].includes(raw)||Settings.slider()&&['KeyA','KeyD'].includes(raw))))uiKey(raw);return
+  if(!e.repeat||(mapOn()&&['KeyI','KeyJ','KeyK','KeyL','KeyW','KeyS'].includes(raw))||(helpOn()&&helpKind==='lb'&&['KeyW','KeyS','ArrowUp','ArrowDown'].includes(raw))||(picker==='settings'&&(['KeyW','KeyS'].includes(raw)||Settings.slider()&&['KeyA','KeyD'].includes(raw))))uiKey(raw);return
  }
  if(e.repeat)return;
  const c=Lodge.inside()?raw:actions[raw]||raw;

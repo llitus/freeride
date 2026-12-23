@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.40','version');
+test(VERSION==='1.8.41','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -268,6 +268,36 @@ const other=acctCollectFor('Unrelated');
 test(!other.best.ski&&!other.lbkey&&!other.steez&&!other.spent,'separate registration');
 enterAs('Unrelated');test(!acctSpent&&!BEST.ski&&gear.board===0,'new profile');
 enterAs('Tester');test(acctSpent===100000&&wallet()===20000&&BEST.ski===13&&gear.board===2,'restored gear and local profile');
+{ // Menus: the same keys lead from every menu to every other one, boards are chosen by difficulty, run and mode.
+ const keep=lbShow,seen=[];lbShow=(box,b)=>{seen.push(b)};
+ const now=()=>picker||(wardrobe?'closet':mapOn()?'map':helpOn()?helpKind:'');
+ const want={KeyG:'mode',KeyI:'gear',KeyO:'closet',KeyL:'lb',KeyZ:'crew',KeyN:'settings',KeyH:'help',KeyM:'map'},keys=Object.keys(want);let bad=[];
+ for(const a of keys)for(const b of keys){if(a===b||a==='KeyM'&&['KeyI','KeyL','KeyZ'].includes(b))continue;press(a);if(now()!==want[a])bad.push(a);press(b);if(now()!==want[b])bad.push(a+b);press(b);if(now())bad.push(b+' stays open')}
+ test(!bad.length,'every menu leads to every other one '+bad.join(' '));
+ sel=order.indexOf(PISTES.findIndex(p=>p.name==='Ostwand'));mode=4;press('KeyL');const p=PISTES.find(p=>p.name==='Ostwand');test(seen.at(-1)===p.key+'_4','boards open on the current run');
+ press('Digit1');test(seen.at(-1)==='steez','first group: Steez');press('KeyD');press('KeyS');test(seen.at(-1)==='adler','then the ski jump');press('KeyS');test(/_4$/.test(seen.at(-1)),'scrolling on reaches the runs');
+ const gs=lbGroups();let ok=lbBoards().length===gs.reduce((n,g)=>n+g.items.length,0)&&PISTES.every((p,i)=>!p.timed||lbBoards().includes(i));gs.forEach((g,n)=>{press('Digit'+(n+1));ok=ok&&lbBoards()[lbView.i]===g.items[0]});test(ok,'a number key per difficulty, no run missing');
+ press('KeyD');test(/_0$/.test(seen.at(-1)),'A D change the mode');press('KeyL');test(!helpOn(),'L closes the boards');lbShow=keep
+}
+{ // Under the minimap: connected and how many players, nothing while connecting.
+ const keep=[srvUp,offAt],de=LANG;setLang('en',true);const label=()=>{liveLabel();return $('online').textContent};
+ if(!OFFLINE&&!peers.size){srvUp=true;test(label()==='Connected · 1 player','connection label');peers.set('x',{});netOK=true;test(connectionShort()==='Connected · 2 players','players counted');peers.delete('x');
+  srvUp=false;offAt=0;test(label()==='','silent while connecting');offAt=performance.now()-OFF_WAIT-1;test(label()==='Offline','offline after a while');clearTimeout(offTimer)}
+ [srvUp,offAt]=keep;setLang(de,true)
+}
+{ // The last outfit survives a reload, for guests and with an account, even if the server still has an older one.
+ const spent=acctSpent,keep=[acctPost,ACCT,acctOn,steez],worn=OUTFITS.find(o=>o.need===100000),sent=[];let srv={steez:120000,kit:'Park Rat',gear:{board:1}},down=false;
+ acctPost=async(op,b)=>{if(down)return {ok:false,err:'net'};if(op==='save'){sent.push(b.data);srv={...srv,...b.data}}return {ok:true,name:'Tester',token:'a'.repeat(48),data:structuredClone(srv)}};
+ const reload=async()=>{acctOn=false;OUT=savedKit();acctSubmit('Tester','');while(acctBusy)await new Promise(r=>setTimeout(r,5))};
+ ACCT=null;steez=120000;store.set(steezKey(),steez);wearKit(OUTFITS.indexOf(worn));OUT=savedKit();enterAs('Tester');test(OUT===worn,'a guest keeps the outfit');
+ ACCT={name:'Tester',token:'a'.repeat(48)};await reload();test(OUT.name==='Park Rat'&&gear.board===1,'looks from another device arrive');
+ down=true;wearKit(OUTFITS.indexOf(worn));applyGear({...gear,board:0});await acctSync();down=false;await reload();test(OUT===worn&&gear.board===0,'the newest outfit wins over an older one on the server');
+ await acctSync();test(srv.kit===worn.name&&srv.gear.board===0,'and reaches the server');
+ srv.kit='Park Rat';await reload();test(OUT.name==='Park Rat','once sent, a change on another device counts again');
+ wearKit(OUTFITS.indexOf(worn));await acctSync();store.set(steezKey(),0);delete srv.kit;await reload();test(OUT===worn&&store.get('fs3d_kitname')===worn.name,'an outfit is not lost while the Steez is still loading');
+ openPicker('gear');row=0;press('KeyD');press('KeyI');test(gear.board===1&&!picker,'closing the gear menu keeps the choice');
+ [acctPost,ACCT,acctOn,steez]=keep;store.set(steezKey(),steez);setSpent(spent);applyGear({...gear,board:2,outfit:0})
+}
 { // On foot: walk, run, step back, jump, no timed races, every lift, and the state other riders get.
  applyGear({...gear,board:3});const a=pisteAt(PISTES.find(p=>p.name==='Waldpark'),30);
  const go3=(keys,n)=>{teleport(a.x,a.z,Math.atan2(a.dx,a.dz));waiting=false;keys.forEach(k=>vkey(k,true));const yaw=P.yaw;for(let i=0;i<n;i++){time+=.016;simulate(.016);for(const k in KP)delete KP[k]}const r=[P.v.x*Math.sin(yaw)+P.v.z*Math.cos(yaw),P.mode];keys.forEach(k=>vkey(k,false));return r};

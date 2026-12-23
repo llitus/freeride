@@ -58,7 +58,7 @@ const accountJS=riderJS.slice(riderJS.indexOf('const palette='),riderJS.indexOf(
 function device(session){
  const values=new Map();
  return runInNewContext(accountJS+`
-  const setLang=l=>LANG=l,applyGear=g=>gear=g;
+  const setLang=l=>LANG=l,applyGear=g=>gear=g,savedKit=()=>undefined,kitLocked=()=>true;
   ACCT={name,token};acctOn=true;
   acctApply(initial);acctPrefs=accountPrefs(acctCollect());
   ({

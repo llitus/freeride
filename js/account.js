@@ -12,6 +12,17 @@ function setSpent(v){
  acctSpent=clamp(Math.floor(Number(v)||0),0,steez);
  store.set(spentKey(),acctSpent)
 }
+// Outfit and gear picked on this device that the server has not confirmed yet (since 1.8.41). They win over the older ones in the
+// account after a reload, so a rider always comes back in what they wore last. wearKit and applyGear report every change.
+const unsentLooks=()=>({...store.get('fs3d_unsent',null)});
+let looksQuiet=false;
+function lookChanged(key){if(!acctOn||looksQuiet)return;store.set('fs3d_unsent',{...unsentLooks(),[key]:1});acctNext=0}
+// Signing in: take over the account, except for looks that are still waiting to be sent.
+function acctTake(d){
+ const wait=unsentLooks(),rest={...d};for(const k of ['kit','gear'])if(wait[k])delete rest[k];
+ acctApply(rest);acctPrefs=accountPrefs(acctCollect());
+ for(const k of ['kit','gear'])if(wait[k])acctPrefs[k]=d?.[k]
+}
 function accountPrefs(d){return {gear:d.gear,lang:d.lang,kit:d.kit}}
 async function acctOrder(item='beer'){
  if(!acctOn)return false;
@@ -51,8 +62,10 @@ function acctApply(d){
  if(d.adler>(hill.best||0)){hill.best=d.adler;store.set('adlerPB',d.adler)}
  if(d.lbkey&&d.lbkey!==store.get('fs3d_lbkey','')){store.set('fs3d_lbkey',d.lbkey);lbMe=null}
  if(d.lang&&d.lang!==LANG)setLang(d.lang,true);
- const kit=OUTFITS.find(o=>o.name===(d.kit==='Jesper Tjäden'?'Jesper Tjäder':d.kit)&&!kitLocked(o));
- if(d.gear||kit){const g=safeGear({...gear,...(d.gear||{})});if((kit&&kit!==OUT)||Object.keys(g).some(k=>g[k]!==gear[k]))applyGear({...g,outfit:OUTFITS.indexOf(kit||OUT)})}
+ // Without an outfit from the account the saved one counts: it may have been locked until the Steez arrived a moment ago.
+ const mine=savedKit(),kit=OUTFITS.find(o=>o.name===(d.kit==='Jesper Tjäden'?'Jesper Tjäder':d.kit)&&!kitLocked(o))||(kitLocked(mine)?null:mine);
+ looksQuiet=true;
+ try{if(d.gear||kit){const g=safeGear({...gear,...(d.gear||{})});if((kit&&kit!==OUT)||Object.keys(g).some(k=>g[k]!==gear[k]))applyGear({...g,outfit:OUTFITS.indexOf(kit||OUT)})}}finally{looksQuiet=false}
 }
 function acctMsg(t,err){const e=$('nameError');e.textContent=t;e.classList.toggle('ok',!err)}
 function acctShow(){
@@ -133,7 +146,7 @@ function acctSubmit(name,pw){
   }
   if(!r.ok){acctMsg({wrong:'Wrong password.',slow:'Too many tries. Wait a few minutes.',taken:'This name was just taken.',net:'Account server unreachable. Clear the password to ride as a guest.'}[r.err]||'Something went wrong. Try again.',true);return}
   ACCT={name:r.name,token:r.token||ACCT.token};store.set('fs3d_acct',ACCT);acctConfirm='';$('riderPass').value='';
-  enterAs(r.name);acctOn=true;acctApply(r.data);acctPrefs=accountPrefs(acctCollect());acctSent='';acctNext=0;
+  enterAs(r.name);acctOn=true;acctTake(r.data);acctSent='';acctNext=0;
   toast(made?'Account created · progress syncs to every device':'Logged in as '+r.name+' · synced')
  })().catch(()=>acctMsg('Something went wrong. Try again.',true)).finally(()=>{acctBusy=false;$('identity').classList.remove('busy')});
  return true
@@ -162,12 +175,13 @@ async function acctSync(){
    if(r.err==='token'){acctOn=false;ACCT=null;store.set('fs3d_acct',null);toast('Account session expired · log in again')}
    return false
   }
-  const remote={...r.data},current=acctCollect();
+  const remote={...r.data},current=acctCollect(),wait=unsentLooks();
   let changed=false;
   for(const key of Object.keys(prefs)){
    if(JSON.stringify(current[key])!==JSON.stringify(prefs[key])){delete remote[key];changed=true}
-   else acctPrefs[key]=remote[key]??prefs[key]
+   else{acctPrefs[key]=remote[key]??prefs[key];delete wait[key]}
   }
+  store.set('fs3d_unsent',wait);
   acctApply(remote);
   acctSent=changed||current.steez!==d.steez||JSON.stringify(current)!==snapshot?'':JSON.stringify(acctCollect());
   return true

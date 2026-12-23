@@ -1,17 +1,17 @@
-# Freeride Summit 1.8.40
+# Freeride Summit 1.8.41
 
 Diese Version enthält das Spiel, die drei MP3s der Gipfelstube und den Cloudflare-Worker. Bei einem Update zuerst den Worker und anschließend die Website veröffentlichen. Die vorhandenen Konten und der Raum bleiben erhalten.
 
 [Anleitung zur Veröffentlichung](#webversion-veröffentlichen)
 
-## Zusammen spielen in 1.8.40
+## Zusammen spielen in 1.8.41
 
 1. Öffnet beide [Freeride](https://llitus.github.io/freeride/) und wählt unterschiedliche Namen. Ladet die Seite nach dem Update neu.
-2. Drückt **Z**. Vergleicht Version **1.8.40** und Raum **Live / berg v15**. Mit **1** springt ihr zum ersten Mitspieler. **T** öffnet den Chat.
+2. Drückt **Z**. Vergleicht Version **1.8.41** und Raum **Live / berg v15**. Mit **1** springt ihr zum ersten Mitspieler. **T** öffnet den Chat.
 3. **WebSocket** und **HTTPS** erreichen denselben Raum. Bei einem Abbruch verbindet euch das Spiel automatisch neu. Mit **Z**, dann **R** oder per Tipp auf den Button startet ihr den Verbindungsaufbau sofort neu. **Direktverbindung** bedeutet, dass ihr mindestens einen Spieler direkt erreicht, aber der Server gerade keine Verbindung bestätigt hat.
 4. Bei Problemen öffnet auf jedem Gerät [den Verbindungstest](./verbindung.html) im Browser auf der veröffentlichten Website. Er prüft beide Richtungen mit drei Testspielern in einem separaten Raum. Er funktioniert ohne WebGL. Für den eigentlichen Spieltest verwendet zwei Geräte in unterschiedlichen Netzen, z. B. WLAN und Mobilfunk. Fahrt mindestens 30 Sekunden, schreibt in beide Richtungen und prüft nach einem Netzwechsel erneut die Spielerliste.
 
-Der Browser wartet auf die Bestätigung des Beitritts, erkennt unterbrochene Verbindungen und gleicht die Spielerliste regelmäßig ab. Ältere, doppelt codierte Nachrichten bleiben lesbar. Für dieselben Liftpositionen, Preise und die gemeinsame Musik sollten alle 1.8.40 verwenden.
+Der Browser wartet auf die Bestätigung des Beitritts, erkennt unterbrochene Verbindungen und gleicht die Spielerliste regelmäßig ab. Ältere, doppelt codierte Nachrichten bleiben lesbar. Für dieselben Liftpositionen, Preise und die gemeinsame Musik sollten alle 1.8.41 verwenden.
 
 ## Direkt zur Gipfelstube
 
@@ -53,9 +53,9 @@ Mit **H** öffnest du die Tastenübersicht im Spiel.
 | I | Ausrüstung mit Vorschau für Ski, Board, Schneemobil und der Option „Zu Fuß“ |
 | 0 | Vor der Gipfelstube starten |
 | WASD / F / C / R / J / Leertaste / X | In der Hütte laufen, bestellen, Lokalrunde, nächstes Lied, tanzen, hinausgehen |
-| Z, dann N | Namen wechseln oder Konto öffnen, dort mit F2 abmelden |
+| Z, dann C | Namen wechseln oder Konto öffnen, dort mit F2 abmelden |
 | O | Outfit wechseln |
-| L | Weltweite Bestenlisten |
+| L | Weltweite Bestenlisten: 1–8 Schwierigkeit, W S Piste, A D Modus |
 | T | Chat |
 | Z | Spielerliste, Verbindung, Raum und Version. 1–9 beamt zu einem Fahrer. R verbindet neu |
 | Y | Zuschauen (im freien Fahren), nochmal Y wechselt den Fahrer |
