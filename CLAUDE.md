@@ -17,6 +17,17 @@ https://llitus.github.io/freeride/ . Direkt auf `main` arbeiten, keine Branches.
 - Code darf auf mehrere Dateien verteilt sein.
 - Node liegt in `C:\Program Files\nodejs` (nicht immer im PATH), Python fehlt.
 
+## Wünsche des Nutzers
+- **Karten:** Das Rißer-Tal bleibt, wie es ist (enge, anspruchsvolle Pisten, bei denen man bremsen muss). Das Zirbental darf bei Bedarf weiter verfeinert werden. Kein Vergleich der beiden Karten nötig. Kartenwahl nur im Pistenplan (M, dann B), nie im Startfenster.
+- **Zirbental:** viele liebevolle Details ja, Wichtel- und Minen-Deko nein. Zwischenwege und Dorf auf dem Pistenplan nur zart, nie auswählbar.
+- **Anzeige:** wenige Worte, unter der Minimap keine Verbindungsdetails.
+- **Texturen:** nur auf GitHub, keine Kopien auf dem Computer. Nur CC0-Quellen. Vor jedem Download Datei, Quelle, Größe und Lizenz nennen und auf ein Ja warten. In Git Bash für Sparse-Checkout-Muster `MSYS_NO_PATHCONV=1` setzen.
+- **Tests:** gezielt und sinnvoll, nichts Unnötiges.
+- **Server hochladen** (`wrangler deploy`): jedes Mal vorher fragen, es betrifft alle Spieler. Passwörter und Schlüssel tippt nur der Nutzer, nie im Chat.
+- **Cheater:** Name zuerst mit den echten Einträgen vergleichen, dann den öffentlichen Schlüssel in `LB_BANNED` eintragen. Das Sperren vom Spiel macht der Nutzer selbst auf der Admin-Seite.
+- **Keine echten Marken, Hits oder Liedtexte** im Spiel, nur Fantasienamen.
+- **Bekannte Grenzen:** Die Durchschnittsneigung einer Piste sinkt nur, wenn die Piste länger wird (Panorama 38 %, Wellenritt 48 %). Adlerklamm (37) bleibt ohne Anschluss, sie beginnt 55 m über Lift 56 hinter einem Grat. Die Touch-Steuerung ist bisher nur in der Handy-Ansicht am PC geprüft.
+
 ## Aufbau
 Klassische Skripte, alle global, Ladereihenfolge wie in `index.html`:
 core → lang → terrain → zirbental → render → look → surface → trees → world → relief → lifts → houses → stations → village → park → powder → effects → forms → sponsors → tunnels → cloth → rider → physics → animation → atmosphere → sled → foot → ui → relay → net → crew →
