@@ -23,18 +23,20 @@ const Relief=(()=>{
  // The village and the valley floor below the runs were fine: there the ground stays as it was (1 = keep).
  const valley=(x,z)=>ZT||z<830||z>1650?0:sstep(830,905,z)*(1-sstep(1500,1650,z))*(1-sstep(920,1020,Math.abs(x)));
  const info={};
+ // On the second map also the narrow ways between the runs (Zirbe.LINKS): one mountain, one solution.
+ const WAYS=ZT?[...PISTES,...Zirbe.LINKS]:PISTES;
  function runs(){
-  for(const p of PISTES){if(!p.groom||p.natural){smoothArr(p.G,5);smoothArr(p.G,5)}p.G0=p.G.slice()}
-  info.caps=PISTES.map(capOf);
+  for(const p of WAYS){if(!p.groom||p.natural){smoothArr(p.G,5);smoothArr(p.G,5)}p.G0=p.G.slice()}
+  info.caps=WAYS.map(capOf);
   // First with a point every 36 m, then finer: so a change at one end of a long run reaches the other end quickly.
   for(const [step,turns] of [[36,900],[18,500],[9,400]])settle(step,turns)
  }
  function settle(step,turns){
   // A: first point of each run in one long list, K: its number of steps, DS: their length.
-  const A=[],K=PISTES.map(p=>Math.max(4,Math.round(p.n*p.ds/step))),DS=PISTES.map((p,r)=>p.n*p.ds/K[r]),caps=info.caps;
-  let M=0;PISTES.forEach((p,r)=>{A.push(M);M+=K[r]+1});
+  const A=[],K=WAYS.map(p=>Math.max(4,Math.round(p.n*p.ds/step))),DS=WAYS.map((p,r)=>p.n*p.ds/K[r]),caps=info.caps;
+  let M=0;WAYS.forEach((p,r)=>{A.push(M);M+=K[r]+1});
   const X=new Float32Array(M),Z=new Float32Array(M),W=new Float32Array(M),H=new Float64Array(M),R=new Uint8Array(M),PIN=[];
-  PISTES.forEach((p,r)=>{for(let q=0;q<=K[r];q++){const k=A[r]+q,i=Math.round(q*p.n/K[r]);X[k]=p.X[i];Z[k]=p.Z[i];W[k]=widthAt(p,i);H[k]=p.G[i];R[k]=r;if(valley(X[k],Z[k])>.5)PIN.push(k,p.G0[i])}});
+  WAYS.forEach((p,r)=>{for(let q=0;q<=K[r];q++){const k=A[r]+q,i=Math.round(q*p.n/K[r]);X[k]=p.X[i];Z[k]=p.Z[i];W[k]=widthAt(p,i);H[k]=p.G[i];R[k]=r;if(valley(X[k],Z[k])>.5)PIN.push(k,p.G0[i])}});
   // Neighbours: for every point the nearest place on every other run (and on the same run after a hairpin) that is close:
   // between the points J and J+1 at F. Their heights may differ by D.
   const HS=60,hash=new Map(),I=[],J=[],F=[],D=[],best=new Map();
@@ -49,26 +51,26 @@ const Relief=(()=>{
     const e=d-W[k]-W[o];if(e<70){I.push(k);J.push(j);F.push(f);D.push(.16*d+.62*Math.max(0,e))}}}
   // Points close to a level place.
   const PI_=[],PY=[],PD=[];for(let k=0;k<M;k++)for(const p of pads){if(p.free)continue;const e=p.dist(X[k],Z[k]);if(e<60){PI_.push(k);PY.push(p.y);PD.push(.05+.5*Math.max(0,e-2-.55*W[k]))}}
-  const along=()=>PISTES.forEach((p,r)=>{const a=A[r],b=a+K[r],hi=caps[r]*DS[r],lo=LOW*DS[r];
+  const along=()=>WAYS.forEach((p,r)=>{const a=A[r],b=a+K[r],hi=caps[r]*DS[r],lo=LOW*DS[r];
    for(let k=a;k<b;k++){const g=H[k]-H[k+1],c=g>hi?(g-hi)/2:g<lo?(g-lo)/2:0;if(c){H[k]-=c;H[k+1]+=c}}
    for(let k=b-1;k>=a;k--){const g=H[k]-H[k+1],c=g>hi?(g-hi)/2:g<lo?(g-lo)/2:0;if(c){H[k]-=c;H[k+1]+=c}}});
   const meet=()=>{for(let q=0;q<I.length;q++){const a=I[q],b=J[q],f=F[q],d=H[a]-H[b]*(1-f)-H[b+1]*f,m=D[q],o=d>m?d-m:d<-m?d+m:0;if(!o)continue;
    const c=.6*o/(1+f*f+(1-f)*(1-f));H[a]-=c;H[b]+=c*(1-f);H[b+1]+=c*f}};
   // No sudden change of slope from one point to the next.
-  const bend=()=>PISTES.forEach((p,r)=>{const a=A[r],b=a+K[r],m=Math.min(.3,.0145*DS[r])*DS[r];
+  const bend=()=>WAYS.forEach((p,r)=>{const a=A[r],b=a+K[r],m=Math.min(.3,.0145*DS[r])*DS[r];
    for(let k=a+1;k<b;k++){const c=H[k-1]+H[k+1]-2*H[k],e=c>m?c-m:c<-m?c+m:0;if(e){H[k]+=e*.25;H[k-1]-=e*.125;H[k+1]-=e*.125}}});
   const fixed=()=>{for(let q=0;q<PI_.length;q++){const k=PI_[q];H[k]=clamp(H[k],PY[q]-PD[q],PY[q]+PD[q])}for(let q=0;q<PIN.length;q+=2)H[PIN[q]]=PIN[q+1]};
   for(let it=0;it<turns;it++){along();meet();bend();fixed()}
   // Only the change is carried over to the run, so its own shape between two points is kept until the last, finest step.
-  const last=step<10;PISTES.forEach((p,r)=>{const old=p.G.slice();for(let i=0;i<=p.n;i++){const t=i*K[r]/p.n,q=Math.min(K[r]-1,t|0),k=A[r]+q,at=j=>old[Math.round(j*p.n/K[r])];
+  const last=step<10;WAYS.forEach((p,r)=>{const old=p.G.slice();for(let i=0;i<=p.n;i++){const t=i*K[r]/p.n,q=Math.min(K[r]-1,t|0),k=A[r]+q,at=j=>old[Math.round(j*p.n/K[r])];
     p.G[i]=last?lerp(H[k],H[k+1],t-q):old[i]+lerp(H[k]-at(q),H[k+1]-at(q+1),t-q)}if(last){smoothArr(p.G,2);smoothArr(p.G,2)}});
-  info.left=()=>{const o=[];for(let q=0;q<I.length;q++){const a=I[q],b=J[q],f=F[q],e=Math.abs(H[a]-H[b]*(1-f)-H[b+1]*f)-D[q];if(e>.7)o.push([+e.toFixed(1),PISTES[R[a]].name,Math.round((a-A[R[a]])*DS[R[a]]-(PISTES[R[a]].h0||0)),PISTES[R[b]].name,Math.round((b-A[R[b]])*DS[R[b]]-(PISTES[R[b]].h0||0)),+D[q].toFixed(1)])}return o.sort((x,y)=>y[0]-x[0])}
+  info.left=()=>{const o=[];for(let q=0;q<I.length;q++){const a=I[q],b=J[q],f=F[q],e=Math.abs(H[a]-H[b]*(1-f)-H[b+1]*f)-D[q];if(e>.7)o.push([+e.toFixed(1),WAYS[R[a]].name,Math.round((a-A[R[a]])*DS[R[a]]-(WAYS[R[a]].h0||0)),WAYS[R[b]].name,Math.round((b-A[R[b]])*DS[R[b]]-(WAYS[R[b]].h0||0)),+D[q].toFixed(1)])}return o.sort((x,y)=>y[0]-x[0])}
  }
  // The new surface from the natural mountain (land) and the heights found by runs().
  function ground(land){
   const D=new Float32Array(NN).fill(1e9),S=new Float32Array(NN),B=new Uint8Array(NN),SW=new Float32Array(NN),SG=new Float32Array(NN),CV=new Float32Array(NN),RD=new Float32Array(NN).fill(1e4),HIT=new Int32Array(NN),WILD=new Float32Array(NN),RUNS=new Uint8Array(NN),KEEP=new Uint8Array(NN),CORE=new Float32Array(NN);
   const box=(x0,x1,z0,z1)=>[Math.max(0,Math.floor(gxOf(x0))),Math.min(N,Math.ceil(gxOf(x1))),Math.max(0,Math.floor(gxOf(z0))),Math.min(N,Math.ceil(gxOf(z1)))];
-  PISTES.forEach(p=>{
+  WAYS.forEach(p=>{
    const R=p.w+14,IN=inside(p);let hits=0;
    for(let i=0;i<p.n;i++){const ax=p.X[i],az=p.Z[i],dx=p.X[i+1]-ax,dz=p.Z[i+1]-az,l2=dx*dx+dz*dz||1,[x0,x1,z0,z1]=box(Math.min(ax,ax+dx)-R,Math.max(ax,ax+dx)+R,Math.min(az,az+dz)-R,Math.max(az,az+dz)+R);
     for(let j=z0;j<=z1;j++){const z=axis[j]-az;for(let k=x0;k<=x1;k++){const v=j*NV+k,x=axis[k]-ax,t=clamp((x*dx+z*dz)/l2,0,1),ex=x-dx*t,ez=z-dz*t,d=ex*ex+ez*ez;if(d<D[v]){if(D[v]>1e8)HIT[hits++]=v;D[v]=d;S[v]=i+t;B[v]=ez*dx-ex*dz>0?0:1}}}}

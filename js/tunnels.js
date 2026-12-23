@@ -223,8 +223,8 @@ const Tunnels=(()=>{
   m.customProgramCacheKey=()=>'tunnel-rock'+pale;return m};
  // A 70 m rock tunnel on the Kupferkar where the run traverses below a steep flank. The mantle dives into the slope on the
  // mountain side and drops as a cliff on the valley side; cut stones frame both portals, steel ribs carry the lamps.
- // Since 1.8.46 also the old silver mine of the Zirbental (mine: timber sets instead of steel ribs).
- function rock({run='Kupferkar',from=144,len:long=70,A={R:21,H:8,Y0:3},text=['ROCK TUNNEL','Kupferkar · lights on'],mine=false}={}){
+ // Since 1.8.46 also on the Westgrat of the Zirbental.
+ function rock({run='Kupferkar',from=144,len:long=70,A={R:21,H:8,Y0:3},text=['ROCK TUNNEL','Kupferkar · lights on']}={}){
   const p=PISTES.find(q=>q.name===run);if(!p||!p.X)return;
   const s0=(p.i0||0)+Math.round(from/p.ds),count=Math.round(long/p.ds),at=frame(p,s0),ground=i=>{const [x,,z]=at(i,0,0);return gridH(x,z)};
   const m=(i,j,k)=>noise(i*p.ds*k+31,j*k*1.1+9),mat=rockTunnelMat(),lampAt=[];
@@ -248,16 +248,14 @@ const Tunnels=(()=>{
   const V=[],I=[],K=FINE?36:16;
   for(const i of lampAt){const g0=ground(i);
    for(let j=-1;j<=K+1;j++){const a=PI*clamp(j,0,K)/K,c=Math.cos(a),s=Math.sin(a),b=V.length/3;
-    for(const [r,o] of mine?[[.02,-.3],[.02,.3],[.62,.3],[.62,-.3]]:[[.02,-.16],[.02,.16],[.36,.16],[.36,-.16]])V.push(...at(i,(A.R+.3-r)*c,j<0||j>K?g0-2.5:g0+A.Y0+(A.H+.3-r)*s,o));
+    for(const [r,o] of [[.02,-.16],[.02,.16],[.36,.16],[.36,-.16]])V.push(...at(i,(A.R+.3-r)*c,j<0||j>K?g0-2.5:g0+A.Y0+(A.H+.3-r)*s,o));
     if(j>=0)for(let q=0;q<4;q++){const e=(q+1)%4;I.push(b-4+q,b+q,b-4+e,b-4+e,b+q,b+e)}}}
   const rg=new T.BufferGeometry();rg.setAttribute('position',new T.Float32BufferAttribute(V,3));rg.setIndex(I);const flat=rg.toNonIndexed();flat.computeVertexNormals();
-  const ribs=new T.Mesh(flat,new T.MeshStandardMaterial(mine?{color:lin('#8a5a34'),roughness:.9,side:T.DoubleSide,emissive:lin('#4a2f14'),emissiveIntensity:.5}:{color:lin('#5b646e'),roughness:.55,metalness:.3,side:T.DoubleSide,emissive:lin('#4a2f14'),emissiveIntensity:.35}));scene.add(ribs);
+  const ribs=new T.Mesh(flat,new T.MeshStandardMaterial({color:lin('#5b646e'),roughness:.55,metalness:.3,side:T.DoubleSide,emissive:lin('#4a2f14'),emissiveIntensity:.35}));scene.add(ribs);
   // Lamps in dark housings.
   const list=lampAt.flatMap(i=>[3,13].map(j=>{const a=PI*j/16,q=new V3(...at(i,(A.R-.55)*Math.cos(a),ground(i)+A.Y0+(A.H-.55)*Math.sin(a))),d=at(i,0,0,1),o=at(i,0,0);
-   return new T.Matrix4().compose(q,new T.Quaternion().setFromEuler(new T.Euler(0,Math.atan2(d[0]-o[0],d[2]-o[2]),mine?0:Math.cos(a)>0?-.9:.9,'YXZ')),new V3(1,1,1))}));
-  // The mine has old lanterns on chains.
-  const cyl=(a,b,h,n=6)=>new T.CylinderGeometry(a,b,h,n);
-  const lm=new T.InstancedMesh(mine?cyl(.17,.2,.46,8).translate(0,-1.25,0):new T.BoxGeometry(.42,.1,1.7).translate(0,-.1,0),new T.MeshBasicMaterial({color:lin('#ffcf85').multiplyScalar(1.5),toneMapped:false}),list.length),hs=new T.InstancedMesh(mine?mergeGeos([[cyl(.025,.025,1.1),'#3a3f45',M4(0,-.35,0)],[cyl(.03,.34,.24,8),'#4a3626',M4(0,-.92,0)],[cyl(.26,.26,.07,8),'#4a3626',M4(0,-1.52,0)],...[0,1,2,3].map(k=>[cyl(.02,.02,.5),'#2b2f33',M4(Math.cos(k*PI/2)*.23,-1.25,Math.sin(k*PI/2)*.23)])]):new T.BoxGeometry(.56,.2,1.9).translate(0,.05,0),mine?new T.MeshStandardMaterial({vertexColors:true,roughness:.7,emissive:lin('#3a2410'),emissiveIntensity:.5}):MAT_STEEL,list.length);
+   return new T.Matrix4().compose(q,new T.Quaternion().setFromEuler(new T.Euler(0,Math.atan2(d[0]-o[0],d[2]-o[2]),Math.cos(a)>0?-.9:.9,'YXZ')),new V3(1,1,1))}));
+  const lm=new T.InstancedMesh(new T.BoxGeometry(.42,.1,1.7).translate(0,-.1,0),new T.MeshBasicMaterial({color:lin('#ffcf85').multiplyScalar(1.5),toneMapped:false}),list.length),hs=new T.InstancedMesh(new T.BoxGeometry(.56,.2,1.9).translate(0,.05,0),MAT_STEEL,list.length);
   list.forEach((q,i)=>{lm.setMatrixAt(i,q);hs.setMatrixAt(i,q)});lm.frustumCulled=hs.frustumCulled=false;scene.add(lm,hs);
   floor(p,s0,count,A.R,(i,la)=>{const [x,,z]=at(i,la,0),y=hAt(x,z);let s=0;for(const q of lampPos)s+=1/(1+((x-q.x)**2+(y-q.y)**2+(z-q.z)**2)*.07);s*=1-sstep(.4,1.6,y-ground(i));return lin('#ffb35c').multiplyScalar(Math.min(1.05,s*.5)*sstep(0,2,Math.min(i,count-i)))});
   // Sign above the upper portal, facing the riders coming down.

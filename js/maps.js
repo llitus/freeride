@@ -3,7 +3,7 @@
 // under the same name. facts: runs, lifts, km, summit and vertical, for the card of the map that is not loaded; pic: its picture.
 const MAPS=[
  {id:'risser-tal',name:'Rißer-Tal',sub:'Alpine valley with village, park and glacier',live:true,pic:'img/map-risser-tal.jpg',facts:[52,18,61,2400,911]},
- {id:'zirbental',name:'Zirbental',sub:'Small valley full of detail: silver mine, gnome trail, frozen lake',live:true,pic:'img/map-zirbental.jpg',facts:[10,4,13,2009,509]},
+ {id:'zirbental',name:'Zirbental',sub:'Small valley full of detail: forest runs, ski jump, frozen lake',live:true,pic:'img/map-zirbental.jpg',facts:[10,4,13,2009,509]},
  {id:'next-1',name:'New map',sub:'In the works',soon:true}
 ];
 const curMap=MAPS[ZT?1:0];

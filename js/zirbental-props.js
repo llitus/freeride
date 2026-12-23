@@ -1,4 +1,4 @@
-// Freeride · Zirbental, the small things (since 1.8.46): plants beside the runs, gnomes on the forest trail, the old silver mine,
+// Freeride · Zirbental, the small things (since 1.8.46): plants beside the runs, brook,
 // lake, alp, ski jump, gardens, animals, people, balloons. Two ways to build: KIND = many equal things (instanced, shown near the
 // rider only), at(x,z,turn) = one single thing (all of them are merged into tiles of 120 m). Nothing here takes numbers from rnd().
 Object.assign(Zirbe,(()=>{
@@ -79,15 +79,6 @@ Object.assign(Zirbe,(()=>{
   fan:{range:lod(420,200),shade:1,r:.7,h:2.6,geo(){const t=M4(0,2.15,0,1,1,1,0,-.32),L=[[cylG(.88,1,lod(20,10)),'#e6b422',t.clone().multiply(M4(0,0,0,.56,1.25,.56,0,PI/2))],[cylG(1,1,lod(20,10)),'#20262c',t.clone().multiply(M4(0,0,.64,.5,.05,.5,0,PI/2))],[cylG(1,1,lod(20,10)),'#dfe4e8',t.clone().multiply(M4(0,0,.6,.62,.14,.62,0,PI/2))],[B,'#2f363d',M4(0,1.15,0,.16,1.5,.16)],[B,'#2f6fc4',M4(.42,1.05,-.2,.34,.8,.5)]];
     for(const a of [.6,2.7,4.75])L.push(rod([0,.75,0],[Math.sin(a)*1.05,.05,Math.cos(a)*1.05],.05,'#2f363d',5));for(let i=0;i<8;i++){const a=i/8*tau;L.push([B,'#9fb0bd',t.clone().multiply(M4(Math.cos(a)*.24,Math.sin(a)*.24,.6,.4,.1,.03,0,.4,a))])}L.push([ballG(8),SNOW,M4(0,2.75,-.1,.4,.1,.5)]);return L}}
  };
- for(let k=0;k<4;k++)KIND['gnome'+k]={range:lod(190,90),shade:1,r:.3,h:1,geo:()=>gnome(k)};
- // A carved gnome, 0.95 m high: round belly, beard, red nose and a tall bent hat.
- function gnome(k){const hat=['#c0281f','#2f6db3','#2f7d46','#d08a1d'][k],coat=['#3f6b4c','#8c3b2a','#3d5a86','#6b4a7c'][k],n=lod(12,7),L=[],trim='#efe6d3',skin='#e2ad88';
-  L.push([ballG(n),coat,M4(0,.3,0,.23,.27,.2)],[cylG(1,1,n),'#3a2a1e',M4(0,.24,0,.225,.045,.2)],[B,'#d9b44a',M4(0,.24,.2,.07,.06,.02)]);
-  for(const s of [-1,1])L.push([ballG(7),'#3b2a1f',M4(s*.09,.05,.06,.075,.06,.13)],[ballG(7),coat,M4(s*.24,.36,.05,.065,.15,.075,0,-.5,s*.5)],[ballG(6),trim,M4(s*.28,.27,.13,.05,.05,.05)],[ballG(5),'#1b1b1b',M4(s*.055,.59,.128,.013,.016,.01)],[ballG(6),skin,M4(s*.135,.565,0,.03,.045,.025)]);
-  L.push([ballG(n),skin,M4(0,.56,0,.135,.13,.125)],[ballG(7),'#d2694f',M4(0,.55,.135,.034,.032,.034)]);for(const [u,h,l] of [[0,.55,.3],[-.07,.55,.24],[.07,.55,.24]])L.push([coneG(6),trim,M4(u,h,.1,.085,l,.05,0,PI+.12)]);for(const s of [-1,1])L.push([ballG(6),trim,M4(s*.045,.515,.135,.05,.02,.02,0,0,s*.4)]);
-  L.push([cylG(1,1,n),trim,M4(0,.645,0,.155,.05,.145)]);let y=.66,x=0,z=0;[[.145,.15],[.1,.13],[.06,.12]].forEach(([r,l],i)=>{L.push([cylG(.68,1,n),(a,b,c,ny)=>ny>.6?SNOW:hat,M4(x,y+l/2,z,r,l+.02,r,0,-.12*i*(k%2?1:-1),.2*i)]);x-=.028*i;y+=l;z-=.012*i*(k%2?1:-1)});L.push([ballG(6),trim,M4(x-.03,y+.01,z,.035,.035,.035)]);
-  if(k===0)L.push(rod([.3,.02,.14],[.3,.95,.14],.014,WOOD,5),[B,'#d9a441',M4(.3,.86,.2,.09,.12,.09)],[coneG(4),IRON,M4(.3,.92,.2,.08,.06,.08)]);if(k===1)L.push(rod([-.32,.02,.16],[-.26,.8,.1],.014,WOOD,5),[B,'#9aa4ad',M4(-.325,.02,.165,.15,.2,.025)]);
-  if(k===2)L.push([ballG(8),'#a7793f',M4(.02,.36,-.24,.15,.19,.12)]);if(k===3)for(const s of [-1,1])L.push([B,'#e8542c',M4(s*.09,.012,.12,.05,.02,.85)]);return L}
  const PLACED=new Map();
  function put(kind,x,z,{ry=0,s=1,sink=.03,lean=0}={}){const K=KIND[kind],y=hAt(x,z)-sink;
   let e=te.set(0,ry,0);const m=new T.Matrix4().compose(new V3(x,y,z),new T.Quaternion().setFromEuler(e),new V3(s,s,s));
@@ -99,7 +90,7 @@ Object.assign(Zirbe,(()=>{
  function plants(){
   withSeed(70707,()=>{
    const kindAt=(x,z,h)=>{const r=rnd(),n=noise(x*.021,z*.021);if(h>335)return r<.42?'latsche':r<.7?'heather':r<.93?'grass':'cairn';if(h>190)return n>.12?(r<.55?'latsche':'heather'):r<.5?'grass':r<.74?'stalks':r<.95?'shrub':'hips';return n>.2?(r<.74?'shrub':'hips'):r<.52?'grass':r<.91?'stalks':'hips'};
-   const pit=[];{const q=Zirbe.run('Silberstollen'),M=Zirbe.MINE;for(let s=M.from-3;s<=M.from+M.len+3;s+=6)pit.push(Zirbe.spot(q,s))}
+   const pit=[];{const q=Zirbe.run('Westgrat'),M=Zirbe.TUNNEL;for(let s=M.from-3;s<=M.from+M.len+3;s+=6)pit.push(Zirbe.spot(q,s))}
    const free=(x,z,e)=>{const v=vIdx(x,z);return !pit.some(a=>(a.x-x)**2+(a.z-z)**2<650)&&EDGE[v]>e&&HG[v]>1&&slope(x,z)<.95&&featH(x,z)<.02&&roadInfo(x,z).e>1&&Zirbe.shore(x,z)>1&&!solidNear(x,z,.15)&&!Stations.near(x,z,2)&&Math.hypot(x-VIL.sq[0],z-VIL.sq[1])>21};
    const drop=(k,x,z)=>put(k,x,z,{ry:rnd()*tau,s:(k==='latsche'?.85+rnd()*.75:.75+rnd()*.6),sink:.05+(k==='grass'||k==='stalks'?.1*rnd():0),lean:k==='latsche'?.7:.25});
    // In bunches along both edges, thinner further out.
@@ -181,45 +172,6 @@ Object.assign(Zirbe,(()=>{
   q.ball(0,1.42,-.25,.82,.3,1.08,SNOW,12).ball(0,.88,1.35,.84,.17,.62,SNOW,10).ball(0,.88,-1.65,.82,.16,.36,SNOW,10);q.rect(0,0,.95,2.1,1.5);return q}
 
  // ---------- the places, one after the other ----------
- function mine(){
-  const p=Zirbe.run('Silberstollen'),M=Zirbe.MINE,a0=M.from,a1=M.from+M.len,yaw=a=>Math.atan2(a.dx,a.dz),sp=(s,o)=>Zirbe.spot(p,s,o);
-  // Rails run along the left wall from the tip outside through the whole mine.
-  {const O=14.1;for(let s=a0-26;s<a1+16;s+=1.3){const a=sp(s,O),b=sp(s+1.3,O);if(solidNear(a.x,a.z,.2)&&(s<a0-4||s>a1+4))continue;const q=at(a.x,a.z,yaw(a)),dy=hAt(b.x,b.z)-q.y;q.box(0,.05,0,1.15,.1,.2,DARK);for(const u of [-.36,.36])q.rod([u,.15,0],[u,.15+dy,1.34],.035,'#6b5b50',4)}}
-  const cart=(s,o,full)=>{const a=sp(s,o),q=at(a.x,a.z,yaw(a));q.box(0,.42,0,.8,.1,1.2,IRON).box(0,.8,0,.78,.66,1.15,'#5b4636').box(0,1.12,0,.86,.07,1.24,'#7c6a5c');for(const u of [-1,1]){for(const v of [-.36,.36])q.cyl(u*.38,.28,v,.17,.08,'#3a3f45',{k:PI/2});q.box(u*.41,.8,0,.03,.6,.08,IRON)}if(full)for(let i=0;i<12;i++)q.ball(-.24+.16*(i%4),1.14+.09*(i%3),-.4+.38*(i%3)+.05*Math.sin(i),.13,.11,.13,i%4===1?'#c9d6e2':'#6d6860',5);q.rect(0,0,.45,.65,1.3);return q};
-  cart(a0+34,14.1,1);cart(a0+37,14.1,1);cart(a0-15,14.1,0);cart(a1+9,14.1,1);
-  // Silver and crystals in the rock, timber, tools and barrels along both walls.
-  for(let i=0;i<9;i++){const s=a0+7+i*8,d=i%2?1:-1,a=sp(s,d*16.4),q=at(a.x,a.z,yaw(a)+d*-PI/2);for(let k=0;k<lod(7,4);k++){const h=.35+.75*Math.abs(Math.sin(k*2.3+i));q.add(coneG(5),pick(['#8fd8ff','#c9a6ff','#7fb6ff'],i),M4((k-3)*.2,.05+.05*(k%2),.1*Math.sin(k*4),.11,h,.11,k,.25*Math.sin(k*3),.3*Math.sin(k*5+i)),'lights')}q.ball(0,.1,0,.9,.22,.45,'#6d6860',7)}
-  for(const [s,o] of [[a0+3,-15.6],[a0+22,-15.8],[a0+52,-15.7],[a1-6,15.4]]){const a=sp(s,o),q=at(a.x,a.z,yaw(a)+PI/2);for(let i=0;i<3;i++)q.cyl(-.5+i*.62,.45,0,.29,.9,'#7a5133',{n:10}).cyl(-.5+i*.62,.65,0,.3,.05,IRON,{n:10}).cyl(-.5+i*.62,.25,0,.3,.05,IRON,{n:10});q.rod([1.2,0,.1],[1.45,1.1,-.25],.03,PALE).box(1.45,1.1,-.25,.62,.07,.06,'#7e8790',.3).rect(.1,0,.95,.4,1)}
-  // Outside: tip, shed and the old winding tower with its wheel.
-  {const a=sp(a0-14,25),n=near(a.x,a.z,{edge:5,r:3.6,lift:8,steep:.6},24);if(n){const ry=towards(n[0],n[1],sp(a0-14,0).x,sp(a0-14,0).z),q=at(n[0],n[1],ry),H=10.5;for(const u of [-1,1])for(const v of [-1,1])q.rod([u*2.1,q.ground(u*2.1,v*2.1)-.4,v*2.1],[u*.9,H,v*.9],.19,'#5f4330',7).col(u*2,v*2,.3,8);
-    for(let i=0;i<4;i++){const h=1.6+i*2.3,w=2.1-1.2*h/H;for(const v of [-1,1])q.box(0,h,v*w,w*2+.3,.17,.15,WOOD).box(v*w,h,0,.15,.17,w*2+.3,WOOD);if(i<3){const w2=2.1-1.2*(h+2.3)/H;for(const v of [-1,1])q.rod([-w,h,v*w],[w2,h+2.3,v*w2],.06,WOOD).rod([v*w,h,w],[v*w2,h+2.3,-w2],.06,WOOD)}}
-    q.box(0,H,0,3.2,.2,3.2,WOOD).box(0,H+2.7,0,3.6,.12,3.4,DARK).box(0,H+2.86,0,3.5,.2,3.3,SNOW);for(const u of [-1,1])for(const v of [-1,1])q.box(u*1.4,H+1.35,v*1.4,.16,2.7,.16,DARK);
-    q.add(new T.TorusGeometry(1,.08,6,lod(28,14)),IRON,M4(0,H+1.35,0,1,1,1,PI/2));for(let i=0;i<4;i++)q.rod([0,H+1.35+Math.cos(i*PI/4),Math.sin(i*PI/4)],[0,H+1.35-Math.cos(i*PI/4),-Math.sin(i*PI/4)],.035,IRON,4);q.rod([0,H+1.3,1],[0,.4,1],.025,'#20262b',4)}}
-  {const a=sp(a0-34,-26),n=near(a.x,a.z,{edge:4,r:4,lift:8,steep:.55},22);if(n)hayhut(n[0],n[1],towards(n[0],n[1],sp(a0-34,0).x,sp(a0-34,0).z),4)}
-  {const a=sp(a0-20,19.6);if(ok(a.x,a.z,{edge:1.5,r:.4})){guide(a.x,a.z,[['Silver mine',yaw(a)+PI/2],['Village',yaw(a)+PI/2]])}}
- }
- function gnomeTrail(){
-  const p=Zirbe.run('Wichtelweg'),yaw=a=>Math.atan2(a.dx,a.dz),face=(x,z,s)=>{const a=Zirbe.spot(p,s-3);return towards(x,z,a.x,a.z)};let k=0;
-  // Groups at the edge, in turn left and right, every group a little scene.
-  for(let s=34,i=0;s<p.L-40;s+=33,i++){const d=i%2?1:-1,n=1+(i*7%3);for(let j=0;j<n;j++){const a=Zirbe.spot(p,s+j*1.15,d*(p.w+2+.55*((j*2+i)%3)));if(!ok(a.x,a.z,{edge:1.3,r:.45,lift:3}))continue;put('gnome'+(k++%4),a.x,a.z,{ry:face(a.x,a.z,s)+.5*Math.sin(k*2.1),s:.95+.35*Math.abs(Math.sin(k*1.7)),sink:.05})}
-   if(i%3===1){const a=Zirbe.spot(p,s-2.6,d*(p.w+2.4));if(ok(a.x,a.z,{edge:1.2,r:.5}))toadstool(a.x,a.z,i)}
-   const l=Zirbe.spot(p,s+15,-d*(p.w+1.7));if(ok(l.x,l.z,{edge:1,r:.3}))lantern(l.x,l.z,towards(l.x,l.z,...Object.values(Zirbe.spot(p,s+15)).slice(0,2)))}
-  // Gnome village between trail and brook: houses in tree stumps and mushrooms, lit windows, a tiny well.
-  const cx=-262,cz=356;[[0,0,0],[-6,5,1],[5.5,7,2],[-3,-8,3],[7,-4,4],[-9,-3,0]].forEach(([x,z,q],i)=>{const n=near(cx+x,cz+z,{edge:3,r:1.7,lift:4},6);if(n)mushroomHouse(n[0],n[1],towards(n[0],n[1],-236,346)+.3*Math.sin(i*3),q)});
-  for(let i=0;i<9;i++){const a=i*2.4,r=3.4+i*.8,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(ok(x,z,{edge:2,r:.5}))put('gnome'+(k++%4),x,z,{ry:a*3,s:.9+.3*Math.abs(Math.sin(i)),sink:.05})}
-  {const n=near(cx+1,cz+3.5,{edge:3,r:1},5);if(n){const q=at(n[0],n[1]);q.cyl(0,.25,0,.5,.7,'#8b857c',{n:11}).cyl(0,.61,0,.36,.03,'#23333f',{n:11});for(const u of [-.45,.45])q.box(u,.95,0,.07,1.1,.07,DARK);for(const s of [-1,1])q.box(0,1.62,s*.25,1.25,.06,.62,WOOD,0,s*.7).box(0,1.69,s*.25,1.2,.09,.58,SNOW,0,s*.7);q.rod([-.45,1.25,0],[.45,1.25,0],.04,PALE).col(0,0,.55,1.2)}}
-  // Carved gate at the top.
-  const a=Zirbe.spot(p,52),ry=yaw(a),w=p.w+1.2,q=at(a.x,a.z,ry);for(const s of [-1,1]){const g=q.ground(s*w,0);q.cyl(s*w,g+2.6,0,.26,5.6,(x,y,z,ny)=>Math.sin(y*5)>.6?'#8f6440':'#6b4629',{n:10}).cone(s*w,g+5.3,0,.42,1.5,'#c0281f').ball(s*w,g+6.85,0,.14,.14,.14,'#f4efe4').cyl(s*w,g+5.32,0,.44,.16,'#f4efe4').ball(s*w,g+4.8,.22,.1,.1,.1,'#d2694f').cone(s*w,g+4.75,.2,.2,1.1,'#efe6d3',{p:PI});for(const e of [-1,1])q.ball(s*w+e*.1,g+5.02,.24,.035,.045,.03,'#16181b',5);q.col(s*w,0,.36,6)}
-  const gl=q.ground(-w,0),gr=q.ground(w,0),top=Math.max(gl,gr)+4.55;q.rod([-w,top,0],[w,top,0],.17,'#7a5133',9).rod([-w,top+.15,0],[w,top+.15,0],.13,SNOW,6);board(a.x,a.z,ry+PI,top-.62,5.4,.95,['Home of the gnomes'],'#5c3a22','#f3e2c4',{range:lod(420,200)});
-  for(const u of [-2.3,2.3])q.rod([u,top,0],[u,top-.2,0],.03,IRON)
- }
- function toadstool(x,z,k){const q=at(x,z);[[0,0,.75],[.42,.25,.45],[-.3,.35,.34]].forEach(([u,v,h],i)=>{q.cyl(u,h/2,v,h*.16,h,'#efe5d2',{r2:h*.12}).add(keep('cap',()=>new T.SphereGeometry(1,lod(16,9),lod(7,5),0,TAU,0,PI/2)),(X,Y,Z,ny)=>'#c0281f',M4(u,h*.86,v,h*.52,h*.42,h*.52));for(let j=0;j<7;j++){const a=j*2.4,e=.35+.4*(j%3)/2;q.ball(u+Math.cos(a)*h*.5*Math.sin(e*1.5),h*.86+h*.42*Math.cos(e*1.5),v+Math.sin(a)*h*.5*Math.sin(e*1.5),h*.06,h*.05,h*.06,'#fbf7ee',5)}});q.col(0,0,.35,.9);return q}
- function mushroomHouse(x,z,ry,k){const q=at(x,z,ry),cap=['#c0281f','#b5651d','#c0281f','#7a4a8c','#2f7d46'][k%5],s=1+.18*(k%3);
-  if(k%5===1||k%5===4){q.cyl(0,.75*s,0,.95*s,1.9*s,(X,Y,Z,ny)=>ny>.6?'#c9a676':Math.sin(Math.atan2(X-q.x,Z-q.z)*9+Y)>.3?'#5d4433':'#6d5140',{r2:.8*s,n:lod(16,9)});for(let i=0;i<6;i++){const a=i*1.05+.5;q.cone(Math.cos(a)*.85*s,-.05,Math.sin(a)*.85*s,.24,.9,'#5d4433',{p:Math.sin(a)*1.1,k:-Math.cos(a)*1.1})}const n=lod(14,8);q.cone(0,1.6*s,0,1.35*s,1.25*s,cap,{n}).cyl(0,1.6*s,0,1.35*s,.05,'#3f2c1f',{n}).cone(0,1.96*s,0,1.02*s,.97*s,SNOW,{n});for(let i=0;i<n;i++){const a=(i+.5)/n*tau,e=.97+.07*Math.sin(i*5+k);q.ball(Math.sin(a)*e*s,1.97*s,Math.cos(a)*e*s,.27*s,.08*s,.2*s,SNOW,7,a,.75)}}
-  else{q.cyl(0,.7*s,0,.72*s,1.6*s,'#efe5d2',{r2:.62*s,n:lod(16,9)}).add(keep('cap',()=>new T.SphereGeometry(1,16,7,0,TAU,0,PI/2)),(X,Y,Z,ny)=>ny>.82?SNOW:cap,M4(0,1.4*s,0,1.45*s,1.05*s,1.45*s)).cyl(0,1.4*s,0,1.44*s,.05,'#e9d9bd',{n:16});for(let j=0;j<9;j++){const a=j*.7,e=.95;q.ball(Math.cos(a)*1.45*s*Math.sin(e+.2*(j%2)),1.4*s+1.05*s*Math.cos(e+.2*(j%2)),Math.sin(a)*1.45*s*Math.sin(e+.2*(j%2)),.13,.1,.13,'#fbf7ee',6)}}
-  const r=(k%5===1||k%5===4?.9:.7)*s;q.box(0,.48,r,.56,.96,.1,'#6b3f24').cyl(0,.94,r,.28,.1,'#6b3f24',{p:PI/2}).ball(.17,.5,r+.07,.03,.03,.03,'#d9b44a',5).box(0,.04,r+.3,.7,.08,.5,'#8b857c');for(const d of [-1,1]){const a=d*.95,X=Math.sin(a)*r,Z=Math.cos(a)*r;q.box(X,.95*s,Z,.36,.36,.08,'#5b3a24',a).glass(X*1.03,.95*s,Z*1.03,.26,.26,.08,0,a)}
-  q.rod([.5*s,1.8*s,-.3],[.5*s,2.75*s,-.3],.12,'#8b857c',7).ball(.5*s,2.78*s,-.3,.17,.08,.17,SNOW,6);q.col(0,0,1.05*s,2.4*s).spot(0,r+.9,2.6,.7);return q}
-
  function lake(){
   const L=Zirbe.LAKE,y=L.y-.24,S=lod(1024,512),c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),W=190,px=m=>m*S/W;
   // Ice, painted from above: dark clear ice, cracks, blown snow and the swept rink with its lines.
@@ -255,8 +207,8 @@ Object.assign(Zirbe,(()=>{
   for(const b of Zirbe.BROOK){const S=Zirbe.smooth(b,1.2),base=P.length/3;S.forEach(([x,z],i)=>{const a=S[Math.max(0,i-1)],q=S[Math.min(S.length-1,i+1)],l=Math.hypot(q[0]-a[0],q[1]-a[1])||1,nx=-(q[1]-a[1])/l,nz=(q[0]-a[0])/l,y=gridH(x,z)+.34,w=1.15+.45*noise(i*.13,4),o=noise(i*.09,8);
     for(const [d,k] of [[-w-.8,0],[-w*.62,1],[0,2],[w*.62,1],[w+.8,0]]){P.push(x+nx*d,y+(k?0:.07),z+nz*d);const c=k===0?E:k===1?(o>.1?F:W):(o>.38?F:noise(i*.7,d)>.35?F:W);C.push(c.r,c.g,c.b)}if(i)for(let j=0;j<4;j++){const r=base+i*5+j,s=r-5;I.push(s,r,s+1,s+1,r,r+1)}})}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);vilUp(g);const m=new T.Mesh(g,Gloss.finish(new T.MeshStandardMaterial({vertexColors:true,roughness:.16,side:T.DoubleSide}),{coat:.75}));m.receiveShadow=true;scene.add(m);
-  // Footbridges: one to the gnome village, one where the lake path crosses.
-  for(const [x,z,ry] of [[-297,304,1.35],[-247,408,1.5],[-262,556,1]]){const q=at(x,z,ry,{y:Math.max(...[-3.6,3.6].map(v=>hAt(...spin(x,z,ry,0,v))))+.12}),n=lod(22,12);for(let i=0;i<n;i++){const t=i/(n-1)-.5;q.box(0,.55*(1-4*t*t),t*8,1.7,.08,8/n*.9,pick([PALE,'#96724b'],i),0,t*.55)}for(const u of [-.85,.85])for(let i=0;i<5;i++){const t=i/4-.5,h=.55*(1-4*t*t);q.box(u,h+.45,t*7.6,.08,1,.08,DARK);if(i){const s=(i-1)/4-.5,e=.55*(1-4*s*s);q.rod([u,e+.92,s*7.6],[u,h+.92,t*7.6],.035,WOOD).rod([u,e+.97,s*7.6],[u,h+.97,t*7.6],.03,SNOW)}}q.rect(-.85,0,.1,3.9,1.4).rect(.85,0,.1,3.9,1.4)}
+  // Footbridges over the brook.
+  for(const [x,z,ry] of [[-247,408,1.5],[-262,556,1]]){const q=at(x,z,ry,{y:Math.max(...[-3.6,3.6].map(v=>hAt(...spin(x,z,ry,0,v))))+.12}),n=lod(22,12);for(let i=0;i<n;i++){const t=i/(n-1)-.5;q.box(0,.55*(1-4*t*t),t*8,1.7,.08,8/n*.9,pick([PALE,'#96724b'],i),0,t*.55)}for(const u of [-.85,.85])for(let i=0;i<5;i++){const t=i/4-.5,h=.55*(1-4*t*t);q.box(u,h+.45,t*7.6,.08,1,.08,DARK);if(i){const s=(i-1)/4-.5,e=.55*(1-4*s*s);q.rod([u,e+.92,s*7.6],[u,h+.92,t*7.6],.035,WOOD).rod([u,e+.97,s*7.6],[u,h+.97,t*7.6],.03,SNOW)}}q.rect(-.85,0,.1,3.9,1.4).rect(.85,0,.1,3.9,1.4)}
  }
  function alp(){
   const [hx,hz,w,d,,rot]=Zirbe.LODGES[0],h=at(hx,hz,rot),front=d/2;
@@ -365,7 +317,7 @@ Object.assign(Zirbe,(()=>{
   // Frozen falls on the rock steps beside Teufelsrinne and Hexenkessel.
   for(const [name,list] of [['Teufelsrinne',[[128,1],[255,-1],[392,1]]],['Hexenkessel',[[250,-1],[430,1]]]]){const p=Zirbe.run(name);for(const [s,d] of list)for(let i=-2;i<=2;i++){const a=Zirbe.spot(p,s+i*3,d*(p.w+8+.6*Math.sin(i*3)));if(EDGE[vIdx(a.x,a.z)]<5)continue;put('icicle',a.x,a.z,{ry:Math.atan2(-a.dz*-d,a.dx*-d),s:.8+.35*Math.abs(Math.sin(i*2+s)),sink:.4})}}
   // Snow guns along the lower runs, orange nets at the black run.
-  for(const [name,list] of [['Hirschsprung',[760,980,1200,1420]],['Sonnseite',[1500,1740,1980,2140]],['Silberstollen',[960,1160,1340]],['Almwiese',[1080,1560,1790]],['Zirbenpark',[130,330]]])list.forEach((s,i)=>{const p=Zirbe.run(name),d=i%2?1:-1,a=Zirbe.spot(p,s,d*(p.w+3.2));if(!ok(a.x,a.z,{edge:1.8,r:.8,lift:5}))return;const k=i%2?'lance':'fan',ry=towards(a.x,a.z,...Object.values(Zirbe.spot(p,s+16)).slice(0,2));put(k,a.x,a.z,{ry});if(k==='fan')GUNS.push([a.x+Math.sin(ry)*.8,hAt(a.x,a.z)+2.5,a.z+Math.cos(ry)*.8,Math.sin(ry),Math.cos(ry)])});
+  for(const [name,list] of [['Hirschsprung',[760,980,1200,1420]],['Sonnseite',[1500,1740,1980,2140]],['Westgrat',[960,1160,1340]],['Almwiese',[1080,1560,1790]],['Zirbenpark',[130,330]]])list.forEach((s,i)=>{const p=Zirbe.run(name),d=i%2?1:-1,a=Zirbe.spot(p,s,d*(p.w+3.2));if(!ok(a.x,a.z,{edge:1.8,r:.8,lift:5}))return;const k=i%2?'lance':'fan',ry=towards(a.x,a.z,...Object.values(Zirbe.spot(p,s+16)).slice(0,2));put(k,a.x,a.z,{ry});if(k==='fan')GUNS.push([a.x+Math.sin(ry)*.8,hAt(a.x,a.z)+2.5,a.z+Math.cos(ry)*.8,Math.sin(ry),Math.cos(ry)])});
   // Animals: deer at the feeding rack, chamois high up, a fox, hunters' stands.
   {const f=near(-402,560,{edge:12,r:3,lift:10,steep:.45},60);if(f){const q=at(f[0],f[1],.6);for(const u of [-1.5,1.5])q.box(u,.9,0,.14,2,.14,DARK);for(const s of [-1,1]){for(let i=0;i<9;i++)q.rod([-1.4+i*.35,.55,0],[-1.4+i*.35,1.3,s*.45],.022,PALE,4);q.box(0,2,s*.55,3.8,.08,1.25,WOOD,0,s*.5).box(0,2.1,s*.55,3.7,.13,1.2,SNOW,0,s*.5)}q.ball(0,1.05,0,1.35,.36,.3,'#b99a4e',9).rect(0,0,1.6,.5,2);
      [[-2.6,2.6,'deer',1],[-.4,1.7,'deer',1],[1.4,2.6,'stag',0],[3.6,.8,'deer',0],[-3.8,-1.8,'deer',0],[1.2,-2.2,'deer',1]].forEach(([u,v,kind,eat],i)=>{const [x,z]=q.at(u,v);if(EDGE[vIdx(x,z)]>5)beast(x,z,towards(x,z,f[0],f[1])+(eat?0:1.4*Math.sin(i*5)),kind,{eat:!!eat,s:i===4?.8:1})})}}
@@ -374,9 +326,11 @@ Object.assign(Zirbe,(()=>{
   for(const [x,z,X,Z] of [[-430,640,-402,560],[620,-20,560,60],[120,300,80,400],[-905,240,-800,200]]){const c=near(x,z,{edge:7,r:2.2,lift:8,steep:.6},30);if(c)hunter(c[0],c[1],towards(c[0],c[1],X,Z))}
   for(const [x,z] of [[-168,560],[-460,300],[130,120],[640,520],[300,730],[-560,470],[-70,640]]){const c=near(x,z,{edge:3,r:2.4,lift:7,steep:.4},26);if(c)logs(c[0],c[1],x,5,4.4)}
   // Benches with a view.
-  for(const [name,s,d] of [['Hirschsprung',420,1],['Sonnseite',470,1],['Sonnseite',1010,-1],['Silberstollen',620,1],['Almwiese',350,-1],['Almwiese',1230,1],['Wichtelweg',300,-1]]){const p=Zirbe.run(name),a=Zirbe.spot(p,s,d*(p.w+3)),c=near(a.x,a.z,{edge:1.6,r:1.1,lift:5,steep:.75},9);if(c)bench(c[0],c[1],Math.atan2(TGX[vIdx(...c)],TGZ[vIdx(...c)])+PI)}
+  for(const [name,s,d] of [['Hirschsprung',420,1],['Sonnseite',470,1],['Sonnseite',1010,-1],['Westgrat',620,1],['Almwiese',350,-1],['Almwiese',1230,1],['Bachweg',300,-1]]){const p=Zirbe.run(name),a=Zirbe.spot(p,s,d*(p.w+3)),c=near(a.x,a.z,{edge:1.6,r:1.1,lift:5,steep:.75},9);if(c)bench(c[0],c[1],Math.atan2(TGX[vIdx(...c)],TGZ[vIdx(...c)])+PI)}
   // Signs where ways part.
-  for(const [name,s,d,l] of [['Sonnseite',40,1,[['Sonnseite',PI/2],['Zirbenkogel',-PI/2]]],['Zauberwald',26,1,[['Zauberwald',-2],['Silver mine',.6]]],['Wichtelweg',22,-1,[['Gnome trail',.4],['Kesselhütte',PI]]],['Almwiese',600,-1,[['Zirbenalm',0]]],['Zirbenpark',4,1,[['Zirbenpark',-PI/2]]]]){const p=Zirbe.run(name),a=Zirbe.spot(p,s,d*((p.groom?p.w:p.w*.5)+2)),c=near(a.x,a.z,{edge:p.groom?1.2:-20,r:.4,lift:4},8);if(c)guide(c[0],c[1],l)}
+  for(const [name,s,d,l] of [['Sonnseite',40,1,[['Sonnseite',PI/2],['Zirbenkogel',-PI/2]]],['Zauberwald',26,1,[['Zauberwald',-2],['Westgrat',.6]]],['Bachweg',22,-1,[['Bachweg',.4],['Kesselhütte',PI]]],['Almwiese',600,-1,[['Zirbenalm',0]]],['Zirbenpark',4,1,[['Zirbenpark',-PI/2]]]]){const p=Zirbe.run(name),a=Zirbe.spot(p,s,d*((p.groom?p.w:p.w*.5)+2)),c=near(a.x,a.z,{edge:p.groom?1.2:-20,r:.4,lift:4},8);if(c)guide(c[0],c[1],l)}
+  // At the narrow ways: a sign where they leave the run, on the outside of the mouth.
+  for(const q of Zirbe.LINKS){const i=Math.min(q.n,Math.round(26/q.ds)),yaw=Math.atan2(q.DX[i],q.DZ[i]);for(const d of [1,-1]){const a=Zirbe.spot(q,26,d*(q.w+2.4)),c=near(a.x,a.z,{edge:1.3,r:.4,lift:4,steep:.9},7);if(c){guide(c[0],c[1],[[q.to,yaw]]);break}}}
  }
  const GUNS=[];
 
@@ -421,7 +375,7 @@ Object.assign(Zirbe,(()=>{
   {const n=place('school',{r:3,edge:3},14);if(n){const q=at(...n);person(q,0,2.3,8,{pose:'wave',ry:PI,skis:1,s:1});for(let i=0;i<5;i++)person(q,-2.4+i*1.2,-.5-.25*(i%2),i*3+2,{pose:i===3?'cheer':'stand',skis:1,s:.62+.05*(i%3)});for(let i=0;i<6;i++){const u=-3.6+i*1.45,v=4+.5*(i%2),g=q.ground(u,v);q.cone(u,g,v,.17,.5,i%2?'#e8542c':'#2f80ff',{n:9}).cyl(u,g+.02,v,.24,.04,'#20262c',{n:8}).cyl(u,g+.26,v,.1,.07,'#f7f7f7',{r2:.075,n:9})}
    for(const u of [-3.4,3.4])q.cyl(u,q.ground(u,-2)+1.3,-2,.06,3,'#e9edf1').col(u,-2,.15,2.8);board(...q.at(0,-2),n[2],2.35,6.6,.8,['SKI SCHOOL · ZIRBENTAL'],'#c5261f','#ffffff');q.rect(0,-.6,3.1,.6,1.3).col(0,2.3,.4,1.8)}}
   // Skiers who stop for the view, always at the edge.
-  [['Hirschsprung',395,-1,2],['Hirschsprung',830,1,3],['Hirschsprung',1240,1,2],['Sonnseite',210,1,3],['Sonnseite',760,1,2],['Sonnseite',1420,-1,2],['Sonnseite',1900,1,3],['Hexenkessel',330,1,2],['Hexenkessel',690,-1,2],['Teufelsrinne',215,-1,2],['Silberstollen',235,1,2],['Silberstollen',790,-1,3],['Silberstollen',1230,1,2],['Almwiese',330,1,2],['Almwiese',790,-1,3],['Almwiese',1300,1,2],['Wichtelweg',415,1,2],['Zirbenpark',90,1,3],['Zirbenpark',285,1,2],['Falkenschanze',90,1,2]].forEach(([name,s,d,c],i)=>{if(MOBILE&&i%2)return;const p=Zirbe.run(name);for(let j=0;j<c;j++){const a=Zirbe.spot(p,s+j*1.7,d*(p.w+1.9+.7*(j%2)));if(!ok(a.x,a.z,{edge:1.1,r:.6,lift:4,steep:.95}))continue;const q=at(a.x,a.z,yawOf(a)+PI/2*-d+(j-c/2)*.5+(i%3-1)*.4);person(q,0,0,i*5+j*3+1,{pose:(i+j)%4===0?'wave':'stand',skis:1});q.col(0,0,.32,1.7)}})
+  [['Hirschsprung',395,-1,2],['Hirschsprung',830,1,3],['Hirschsprung',1240,1,2],['Sonnseite',210,1,3],['Sonnseite',760,1,2],['Sonnseite',1420,-1,2],['Sonnseite',1900,1,3],['Hexenkessel',330,1,2],['Hexenkessel',690,-1,2],['Teufelsrinne',215,-1,2],['Westgrat',235,1,2],['Westgrat',790,-1,3],['Westgrat',1230,1,2],['Almwiese',330,1,2],['Almwiese',790,-1,3],['Almwiese',1300,1,2],['Bachweg',415,1,2],['Zirbenpark',90,1,3],['Zirbenpark',285,1,2],['Falkenschanze',90,1,2]].forEach(([name,s,d,c],i)=>{if(MOBILE&&i%2)return;const p=Zirbe.run(name);for(let j=0;j<c;j++){const a=Zirbe.spot(p,s+j*1.7,d*(p.w+1.9+.7*(j%2)));if(!ok(a.x,a.z,{edge:1.1,r:.6,lift:4,steep:.95}))continue;const q=at(a.x,a.z,yawOf(a)+PI/2*-d+(j-c/2)*.5+(i%3-1)*.4);person(q,0,0,i*5+j*3+1,{pose:(i+j)%4===0?'wave':'stand',skis:1});q.col(0,0,.32,1.7)}})
  }
  // Outrun of the ski jump: boards on both sides, camera stands and a scoreboard that shows the rider's own jumps.
  let score=null;
@@ -483,6 +437,6 @@ Object.assign(Zirbe,(()=>{
   if((gunT-=dt)<0){gunT=lod(.05,.14);for(const g of GUNS){const d=Math.hypot(g[0]-p.x,g[2]-p.z);if(d>120)continue;emit(g[0],g[1],g[2],g[3]*9,3.4,g[4]*9,1.6,.7+Math.random()*.8,1.7,1,.17)}}
  }
  const MIR=new T.Matrix4().makeScale(-1,1,1);let topH=0;const by0=S=>topH||(topH=hAt(S[0],S[1]));
- function props(){mine();gnomeTrail();brook();lake();alp();jump();outrun();park();village();heights();sights();plants();smoke();sky();flush();show()}
+ function props(){brook();lake();alp();jump();outrun();park();village();heights();sights();plants();smoke();sky();flush();show()}
  return {props,live}
 })());

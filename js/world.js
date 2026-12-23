@@ -100,7 +100,7 @@ function genPistes(){
   const x0=Math.max(0,Math.floor(gxOf(Math.min(ax,bx)-R))),x1=Math.min(N,Math.ceil(gxOf(Math.max(ax,bx)+R))),z0=Math.max(0,Math.floor(gxOf(Math.min(az,bz)-R))),z1=Math.min(N,Math.ceil(gxOf(Math.max(az,bz)+R)));
   for(let iz=z0;iz<=z1;iz++)for(let ix=x0;ix<=x1;ix++){const v=iz*NV+ix,x=axis[ix],z=axis[iz],t=clamp(((x-ax)*dx+(z-az)*dz)/l2,0,1),ex=x-ax-dx*t,ez=z-az-dz*t,d=Math.sqrt(ex*ex+ez*ez);
    if(d<tmpD[v]){tmpD[v]=d;tmpS[v]=(i+t*(j-i))*pi.ds}}}};
- PISTES.forEach((pi,k)=>{
+ (ZT?[...PISTES,...Zirbe.LINKS]:PISTES).forEach((pi,k)=>{
   // Before the first new run: keep the old snow surface, old trees, rocks and houses decide their places on it.
   if(pi.ext&&!EDGE0){EDGE0=EDGE.slice();HGO=new Float32Array(NN);blend(SUMW,SUMWG,MAXW,HGO)}
   const c=new T.CatmullRomCurve3(contourRoute(pi,k),false,'centripetal');if(pi.high)c.arcLengthDivisions=1400;const L=c.getLength(),n=Math.max(8,Math.round(L/3)),sp=c.getSpacedPoints(n);
@@ -135,7 +135,7 @@ function genPistes(){
   tmpD.fill(1e9);const bw=pi.bank||23,soft=pi.groom&&(ZT||pi.k!==13&&pi.k!==19)&&!pi.bank;scan(pi,pi.w+bw+1,1);
   for(let v=0;v<NN;v++){const d=tmpD[v];if(d>=1e8)continue;const u=tmpS[v];if(u>uMax||onPad(v))continue;const pw=wAt(u);
    {const ed=d-pw;if(bw>23&&d<pw+bw)SNOWBANK[v]=1;
-    if(ed<3&&ed<EDGE[v])ZONE[v]=k;if(ed<EDGE[v])EDGE[v]=ed;if(pi.groom&&(ZT||pi.k!==19)&&ed<GEDGE[v])GEDGE[v]=ed;
+    if(ed<3&&ed<EDGE[v]&&!pi.link)ZONE[v]=k;if(ed<EDGE[v])EDGE[v]=ed;if(pi.groom&&(ZT||pi.k!==19)&&ed<GEDGE[v])GEDGE[v]=ed;
     if(pi.groom){const w=(1-sstep(pw,pw+bw,d))*(pi.ext&&!pi.full?extCarve(v):1),g=pisteG(pi,u-(pi.h0||0))+bedShape(pi,u,v,d);const K=uMax<Infinity?1+(pi.own?39*(1-sstep(pw*.6,pw+(pi.hw?9:3),d)):4)*(1-sstep(pi.hl,pi.hl+10,u)):1;SUMW[v]+=w*K;SUMWG[v]+=w*K*g;if(w>MAXW[v])MAXW[v]=w;
      if(!soft)bankAdd(v,(d-pi.w)/bw,w,g);
      // Groomed snow ends in a soft, slightly ragged line instead of following the grid.

@@ -8,7 +8,7 @@ const Zirbe=(()=>{
  const RIDGE=[
   // main crest with the Zirbenkogel in the middle
   [[-1250,-560,330],[-1000,-600,392],[-800,-650,458],[-620,-690,500],[-480,-760,536],[-300,-800,520],[-60,-830,592],[150,-795,548],[330,-750,514],[520,-690,478],[720,-630,450],[960,-560,398],[1250,-500,330]],
-  // west spur: the lift stands at its head, the Silberstollen runs down its back
+  // west spur: the lift stands at its head, the Westgrat runs down its back
   [[-480,-760,536],[-560,-600,492],[-615,-450,446],[-640,-300,388],[-640,-150,330],[-615,0,280],[-590,150,232],[-560,300,180],[-530,450,132],[-500,600,92],[-470,700,70]],
   // middle spur: Hirschsprung
   [[-60,-830,592],[-45,-735,556],[-20,-600,484],[20,-460,412],[40,-320,352],[55,-180,298],[70,-40,250],[80,100,206],[85,240,164],[75,380,124],[60,520,90],[35,660,62],[0,770,44]],
@@ -16,7 +16,7 @@ const Zirbe=(()=>{
   [[520,-690,478],[545,-560,448],[540,-430,418],[520,-350,398],[555,-220,352],[580,-80,304],[590,60,258],[595,200,212],[590,340,166],[570,480,124],[530,620,84],[470,740,52]]
  ];
  const STREAM=[
-  // west bowl: Hexenkessel down to the middle lift, then the brook of the Wichtelweg
+  // west bowl: Hexenkessel down to the middle lift, then the brook of the Bachweg
   [[-250,-730,508],[-290,-620,430],[-320,-480,344],[-330,-340,270],[-325,-200,212],[-315,-60,168],[-305,70,140],[-300,170,130],[-290,280,110],[-285,400,88],[-280,530,68],[-265,660,57],[-250,770,46]],
   // east valley: the ski jump lies in it, its heights follow the old Adlerschanze
   [[250,-700,470],[285,-560,420],[300,-420,384],[300,-290,366],[300,-230,340],[300,-180,318],[300,-130,293],[300,-84,277],[300,-50,252],[300,-15,230],[300,25,204],[300,60,184],[300,95,169],[300,140,152],[300,200,137],[300,285,119],[305,400,99],[310,550,76],[310,690,55],[315,800,40]],
@@ -86,12 +86,22 @@ const Zirbe=(()=>{
   run('Sonnseite','blau','z-sonn',18,[[-26,-722],[20,-734],[80,-744],[150,-742],[230,-722],[310,-706],[390,-694],[470,-668],[545,-628],[606,-566],[640,-490],[660,-400],[706,-310],[720,-215],[676,-125],[660,-35],[712,60],[728,160],[688,255],[650,345],[676,440],[668,530],[604,605],[552,676],[478,714],[404,734],[362,766],[337,802]],{steep:.36,grade:[.07,.35],label:'Along the sunny crest and down the east flank · the longest run'}),
   run('Hexenkessel','lila','z-kessel',16,[[-30,-714],[-56,-702],[-94,-692],[-140,-680],[-196,-650],[-246,-600],[-262,-535],[-300,-480],[-352,-425],[-352,-355],[-302,-295],[-292,-225],[-332,-160],[-336,-90],[-306,-25],[-300,40],[-302,104]],{label:'Through the witches’ bowl · steep, wide turns below the crest'}),
   run('Teufelsrinne','schwarz','z-teufel',12,[[-590,-398],[-566,-384],[-530,-366],[-492,-330],[-472,-282],[-446,-236],[-404,-198],[-392,-146],[-400,-92],[-372,-40],[-338,10],[-318,60],[-312,106]],{label:'Moguls and rock walls · steep all the way'}),
-  run('Silberstollen','blau','z-stollen',15,[[-616,-386],[-634,-352],[-652,-306],[-640,-250],[-606,-196],[-604,-136],[-640,-82],[-652,-24],[-620,34],[-580,84],[-560,142],[-572,206],[-590,268],[-560,330],[-514,378],[-500,440],[-514,505],[-486,572],[-430,628],[-366,676],[-300,722],[-230,756],[-160,778],[-104,796]],{steep:.36,grade:[.08,.34],label:'Down the west spur and through the old silver mine'}),
+  run('Westgrat','blau','z-stollen',15,[[-616,-386],[-634,-352],[-652,-306],[-640,-250],[-606,-196],[-604,-136],[-640,-82],[-652,-24],[-620,34],[-580,84],[-560,142],[-572,206],[-590,268],[-560,330],[-514,378],[-500,440],[-514,505],[-486,572],[-430,628],[-366,676],[-300,722],[-230,756],[-160,778],[-104,796]],{steep:.36,grade:[.08,.34],label:'Down the west spur and through the rock tunnel'}),
   run('Zauberwald','gelb','z-zauber',30,[[-636,-398],[-664,-376],[-706,-334],[-752,-274],[-792,-200],[-812,-110],[-786,-20],[-770,70],[-806,160],[-820,250],[-786,340],[-742,420],[-724,500],[-676,576],[-606,640],[-530,692],[-446,736],[-356,768],[-262,790],[-180,800],[-116,806]],{woods:1,pace:14,label:'Powder between old stone pines · find your own line'}),
-  run('Wichtelweg','gruen','z-wichtel',10,[[-268,206],[-262,240],[-270,282],[-246,326],[-216,374],[-220,428],[-250,476],[-250,530],[-214,578],[-190,630],[-196,682],[-172,730],[-128,768],[-84,794]],{label:'Gentle forest trail along the brook · gnomes on both sides'}),
+  run('Bachweg','gruen','z-wichtel',10,[[-268,206],[-262,240],[-270,282],[-246,326],[-216,374],[-220,428],[-250,476],[-250,530],[-214,578],[-190,630],[-196,682],[-172,730],[-128,768],[-84,794]],{label:'Gentle forest run along the brook'}),
   run('Almwiese','gruen','z-alm',18,[[474,-304],[500,-270],[546,-242],[578,-206],[560,-166],[502,-144],[440,-128],[400,-96],[405,-56],[452,-34],[520,-22],[572,10],[573,56],[522,88],[456,100],[406,130],[400,170],[440,202],[508,216],[568,244],[582,290],[542,326],[472,340],[416,366],[404,406],[440,442],[504,460],[544,496],[534,540],[480,566],[426,594],[410,634],[420,682],[396,726],[358,766],[336,802]],{steep:.3,grade:[.09,.27],label:'Wide and sunny past the Zirbenalm · made for the first turns'}),
   run('Zirbenpark','pink','z-park',17,[[190,262],[190,330],[188,420],[185,520],[182,620],[179,700],[176,782]],{park:1,pace:16,label:'Snow park · boxes, rails and kickers in three sizes'}),
   run('Falkenschanze','pink','z-schanze',19,[[470,-302],[456,-277],[418,-264],[372,-270],[334,-282],[308,-276],[300,-252],[300,-200],[300,-140],[300,-80],[300,-10],[300,60],[300,130],[300,210],[302,290],[312,370],[322,450],[318,530],[308,610],[308,690],[318,750],[330,802]],{jump:300,label:'K 120 ski jump · straight in, long landing, easy way out'})
+ ];
+ // Narrow ways from one run to another (since 1.8.48). They are no runs of their own: no name, times, gates or place in the lists.
+ // But their heights are solved together with those of the runs (relief.js) and their snow is groomed, so nothing has an edge where they
+ // meet. Both ends lie well inside the bed of a run. w: half width.
+ const link=(from,to,w,pts,o)=>({name:from+' → '+to,from,to,w,pts,groom:1,link:true,diff:'blau',steep:.36,...o});
+ const LINKS=[
+  link('Hexenkessel','Bachweg',9,[[-304,78],[-300,104],[-287,132],[-275,160],[-270,186],[-267,212],[-263,236]]),
+  link('Sonnseite','Almwiese',5,[[676,-118],[661,-88],[645,-62],[624,-40],[602,-18],[585,8],[575,34],[569,56]]),
+  link('Almwiese','Sonnseite',5,[[568,243],[584,268],[599,294],[614,322],[632,350],[649,378],[662,404],[671,430]]),
+  link('Hirschsprung','Zirbenpark',5,[[72,246],[64,268],[69,288],[88,302],[114,310],[142,315],[168,321],[182,332],[187,345]])
  ];
  const LIFT=()=>[
   {name:'Zirbenbahn',kind:'cabin',a:[-46,846],b:[-44,-742]},
@@ -109,7 +119,7 @@ const Zirbe=(()=>{
   d*=sstep(-.07,.07,fbm(x*.0125-5,z*.0125+9,2)+.03-.3*sstep(220,400,h));
   // The two runs through the woods keep theirs, with small glades.
   d=Math.max(d,(1-sstep(-600,-520,x))*sstep(-330,-240,z)*sstep(-.45,-.1,n)); // Zauberwald
-  d=Math.max(d,(1-sstep(150,190,Math.abs(x+215)))*sstep(240,300,z)*(1-sstep(740,790,z))*.95*sstep(-.32,-.12,noise(x*.017,z*.017)));     // Wichtelweg
+  d=Math.max(d,(1-sstep(150,190,Math.abs(x+215)))*sstep(240,300,z)*(1-sstep(740,790,z))*.95*sstep(-.32,-.12,noise(x*.017,z*.017)));     // Bachweg
   // Towards the edge the woods go over into those of the hills around.
   {const R=Math.max(Math.abs(x),Math.abs(z));if(R>980)d=lerp(d,grove(x,z,h),sstep(980,1190,R))}
   d*=1-(1-sstep(75,120,Math.hypot(x-462,(z-62)*1.1)))*.97;                                       // meadow of the alp
@@ -127,21 +137,24 @@ const Zirbe=(()=>{
   if(z>822&&Math.abs(x)<520)return 'Village';
   if(z>840)return 'Valley floor';
   if(h>470)return Math.hypot(x+60,z+830)<130?'Zirbenkogel':'Main crest';
-  if(x<-660)return 'Zauberwald';if(x<-420)return 'Silver spur';if(x<-110)return z<120?'Hexenkessel':'Wichtel woods';
+  if(x<-660)return 'Zauberwald';if(x<-420)return 'West spur';if(x<-110)return z<120?'Hexenkessel':'Brook woods';
   if(x<130)return 'Middle spur';if(x<390)return z<200?'Falcon valley':'East valley';if(x<640)return Math.hypot(x-462,z-62)<120?'Zirbenalm':'Alm slope';return 'Sunny flank'
  }
  // ---------- small shapes cut into the finished ground (called by genPistes) ----------
- // The mine runs through the west spur: MINE is where, carve heaps the mountain up over it. BROOK is the bed of the stream.
- const MINE={run:'Silberstollen',from:428,len:78,A:{R:17.5,H:7.6,Y0:2.6},text:['SILBERSTOLLEN','Old silver mine · 1587'],mine:true};
+ // The tunnel runs through the west spur: TUNNEL is where, carve heaps the mountain up over it. BROOK is the bed of the stream.
+ const TUNNEL={run:'Westgrat',from:428,len:78,A:{R:17.5,H:7.6,Y0:2.6},text:['ROCK TUNNEL','Westgrat · lights on']};
  const BROOK=[[[-314,236],[-293,262],[-298,300],[-276,338],[-246,384],[-248,428],[-277,476],[-277,532],[-244,584],[-218,634],[-222,668]],[[-330,846],[-343,880],[-334,918],[-322,952],[-319,966]]];
  const smooth=(P,step)=>{const c=new T.CatmullRomCurve3(P.map(([x,z])=>new V3(x,0,z)),false,'centripetal');return c.getSpacedPoints(Math.round(c.getLength()/step)).map(v=>[v.x,v.z])};
  function around(x0,x1,z0,z1,f){for(let j=Math.floor(gxOf(z0));j<=gxOf(z1);j++)for(let i=Math.floor(gxOf(x0));i<=gxOf(x1);i++)f(j*NV+i,axis[i],axis[j])}
  function carve(){
-  const p=PISTES.find(q=>q.name===MINE.run),s0=Math.round(MINE.from/p.ds),n=Math.round(MINE.len/p.ds),R=MINE.A.R;let a=1e9,b=-1e9,c=1e9,d=-1e9;
+  const p=PISTES.find(q=>q.name===TUNNEL.run),s0=Math.round(TUNNEL.from/p.ds),n=Math.round(TUNNEL.len/p.ds),R=TUNNEL.A.R;let a=1e9,b=-1e9,c=1e9,d=-1e9;
   for(let i=s0;i<=s0+n;i++){a=Math.min(a,p.X[i]);b=Math.max(b,p.X[i]);c=Math.min(c,p.Z[i]);d=Math.max(d,p.Z[i])}
   around(a-70,b+70,c-70,d+70,(v,x,z)=>{let best=1e9,k=0;for(let i=s0-4;i<=s0+n+4;i++){const e=(p.X[i]-x)**2+(p.Z[i]-z)**2;if(e<best){best=e;k=i}}
-   const o=Math.abs((z-p.Z[k])*p.DX[k]-(x-p.X[k])*p.DZ[k]),u=(k-s0)*p.ds+(x-p.X[k])*p.DX[k]+(z-p.Z[k])*p.DZ[k],e=Math.min(u,n*p.ds-u);if(e<=0||o<R+1)return;
-   const want=p.G[k]+(10.6+1.5*noise(x*.06,z*.06))*sstep(R+1,R+9,o)-.62*Math.max(0,o-R-11);if(want>HG[v])HG[v]+=(want-HG[v])*sstep(0,13,e)});
+   const o=Math.abs((z-p.Z[k])*p.DX[k]-(x-p.X[k])*p.DZ[k]),u=(k-s0)*p.ds+(x-p.X[k])*p.DX[k]+(z-p.Z[k])*p.DZ[k],e=Math.min(u,n*p.ds-u);if(e<=0)return;
+   // Level floor from wall to wall, so the snow meets the rock in a clean line.
+   if(o>9&&o<R+4.4){const t=clamp(s0+u/p.ds,0,p.n-1),i=t|0;HG[v]=lerp(HG[v],lerp(p.G[i],p.G[i+1],t-i),sstep(9,14,o)*sstep(0,12,e)*(1-sstep(R+2.4,R+4.4,o)))}
+   if(o<R+2.4)return;
+   const want=p.G[k]+(10.6+1.5*noise(x*.06,z*.06))*sstep(R+2.4,R+9,o)-.62*Math.max(0,o-R-11);if(want>HG[v])HG[v]+=(want-HG[v])*sstep(0,13,e)});
   for(const B of BROOK){const S=smooth(B,2);around(-370,-190,B[0][1]-8,B.at(-1)[1]+8,(v,x,z)=>{let q=1e9,k=0;for(let i=0;i<S.length;i++){const e=Math.hypot(S[i][0]-x,S[i][1]-z);if(e<q){q=e;k=i}}
    if(q<6)HG[v]-=1.25*(1-sstep(1.2,5,q))*sstep(0,6,Math.min(k,S.length-1-k))})}
   around(LAKE.x-100,LAKE.x+100,LAKE.z-75,LAKE.z+75,(v,x,z)=>{const s=shore(x,z);if(s<3)HG[v]=lerp(LAKE.y-.3,HG[v],sstep(0,3,s))})
@@ -180,5 +193,5 @@ const Zirbe=(()=>{
   PISTES.splice(0,PISTES.length,...RUNS());LIFTS.splice(0,LIFTS.length,...LIFT());
   for(const p of PISTES)RATING[p.name]=p.diff
  }
- return {land,forest,grove,region,shore,carve,smooth,LAKE,PEAKS,MINE,BROOK,ROADS,HOMES,LODGES,PLACES}
+ return {LINKS,land,forest,grove,region,shore,carve,smooth,LAKE,PEAKS,TUNNEL,BROOK,ROADS,HOMES,LODGES,PLACES}
 })();

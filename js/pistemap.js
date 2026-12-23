@@ -24,10 +24,22 @@ function paintTrees(cx,x0,z0,x1,z1,W){const k=W/(x1-x0),r=Math.max(.75,1.9*k);
  cx.fillStyle='rgba(28,60,46,.78)';cx.beginPath();let batch=0;for(const t of TREES){if(t.x<x0||t.x>x1||t.z<z0||t.z>z1)continue;const a=(t.x-x0)*k,b=(t.z-z0)*k;cx.moveTo(a+r,b);cx.arc(a,b,r,0,TAU);if(++batch%256===0){cx.fill();cx.beginPath()}}cx.fill();
  if(r>1.6){cx.fillStyle='rgba(150,190,160,.45)';cx.beginPath();for(const t of TREES){if(t.x<x0||t.x>x1||t.z<z0||t.z>z1)continue;const a=(t.x-x0)*k-r*.3,b=(t.z-z0)*k-r*.3;cx.moveTo(a+r*.4,b);cx.arc(a,b,r*.4,0,TAU);if(++batch%256===0){cx.fill();cx.beginPath()}}cx.fill()}}
 
+// Second map (since 1.8.48): narrow ways between the runs, streets, houses and lake of the village. Only drawn, never picked:
+// they are in none of the lists. at(x,z) = place on the canvas, k = pixels per metre.
+function paintPlan(c,at,k){
+ if(!ZT)return;const line=(n,f)=>{c.beginPath();for(let i=0;i<n;i++)c.lineTo(...at(...f(i)))};c.lineJoin=c.lineCap='round';c.setLineDash([]);
+ const L=Zirbe.LAKE;c.beginPath();for(let i=0;i<72;i++){const a=i/72*TAU,s=Math.sin(a),o=Math.cos(a);let r=30;for(let j=0;j<9;j++)r-=Zirbe.shore(L.x+o*r,L.z+s*r);c.lineTo(...at(L.x+o*r,L.z+s*r))}c.closePath();c.fillStyle='#a9d3e6';c.fill();c.lineWidth=Math.max(.8,1.2*k);c.strokeStyle='#7fb2cb';c.stroke();
+ const R=VIL.plan.roads,wide=r=>Math.max(r.w>4?1.5:.9,r.w*k);
+ for(const [grow,col] of [[1.4,'#8f9db0'],[0,'#dfe3ea']])for(const r of R){line(r.S.length,i=>r.S[i]);c.lineWidth=wide(r)+grow;c.strokeStyle=col;c.stroke()}
+ c.fillStyle='#ab8d7b';const box=(x,z,w,d,ry)=>{const C=Math.cos(ry),S=Math.sin(ry),g=Math.max(1,3.2/(k*Math.max(w,d)));c.beginPath();for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const a=u*w*g/2,b=v*d*g/2;c.lineTo(...at(x+a*C+b*S,z-a*S+b*C))}c.closePath();c.fill()};
+ for(const h of VIL.plan.homes)box(h.x,h.z,h.w,h.d,h.rot);for(const [x,z,w,d] of VBIG)box(x,z,w*2,d*2,0);
+ for(const [w,col] of [[Math.max(3.4,9*k+1.6),'rgba(255,255,255,.75)'],[Math.max(1.5,9*k*.55),'#7f9fc4']])for(const p of Zirbe.LINKS){line(p.n+1,i=>[p.X[i],p.Z[i]]);c.lineWidth=Math.min(w,col[0]==='#'?6:9);c.strokeStyle=col;c.stroke()}
+}
+
 function genMap(){
  const bx=mapBase.getContext('2d'),im=bx.createImageData(MR,MR);paintRelief(im,MR,MR,-WORLD,-WORLD,WORLD,WORLD);bx.putImageData(im,0,0);paintTrees(bx,-WORLD,-WORLD,WORLD,WORLD,MR);
  // Minimap: the same relief with runs and lifts baked in.
- const mb=miniBase.getContext('2d');mb.drawImage(mapBase,0,0);mb.setTransform(MR/MW,0,0,MR/MW,0,0);mb.lineJoin=mb.lineCap='round';
+ const mb=miniBase.getContext('2d');mb.drawImage(mapBase,0,0);mb.setTransform(MR/MW,0,0,MR/MW,0,0);mb.lineJoin=mb.lineCap='round';paintPlan(mb,mp,1/MS);
  for(const p of PISTES){mb.beginPath();for(let i=0;i<=p.n;i+=2)mb.lineTo(...mp(p.X[i],p.Z[i]));mb.lineWidth=6.5;mb.strokeStyle='#ffffffe0';mb.stroke();mb.lineWidth=4;mb.strokeStyle=diffCol(p);mb.setLineDash(p.diff==='gelb'?[6,4]:[]);mb.stroke();mb.setLineDash([])}
  mb.lineWidth=1.6;mb.strokeStyle='#1b1e24';LIFTDATA.forEach(L=>{mb.beginPath();mb.moveTo(...mp(L.ax,L.az));mb.lineTo(...mp(L.bx,L.bz));mb.stroke()});mb.setTransform(1,0,0,1,0,0);
  // Run outlines in map units, sampled every ~6 m, with running length for label placement.
@@ -104,6 +116,7 @@ function renderMap(){
  const order=PISTES.map((p,i)=>i).filter(i=>MV.scr[i]&&i!==sel&&i!==hov);
  const runs=(list0,glow)=>{const list=list0.filter(i=>MV.scr[i]);for(const i of list){const p=PISTES[i],w=W(p);trace(MV.scr[i]);c.setLineDash([]);c.lineWidth=w+(glow?9:3.2);c.strokeStyle=glow||'rgba(255,255,255,.95)';c.stroke();if(glow){c.lineWidth=w+3.2;c.strokeStyle='#fff';c.stroke()}}
   for(const i of list){const p=PISTES[i],w=W(p);trace(MV.scr[i]);c.lineWidth=w;c.strokeStyle=diffCol(p);c.setLineDash(p.diff==='gelb'?[w*1.7,w*1.25]:[]);c.stroke()}c.setLineDash([])};
+ paintPlan(c,(x,z)=>{const q=mp(x,z);return [X(q[0]),Y(q[1])]},pxm);
  runs(order);
  // Tunnels: the run is drawn dashed in grey where it goes through the rock or ice.
  for(const T0 of TUNNELS){const i=PISTES.indexOf(T0.p);if(i<0||!MV.scr[i])continue;const p=T0.p,q=[];for(let k=0;k<=T0.count;k+=Math.max(1,Math.round(4/p.ds))){const [a,b]=mp(p.X[T0.s0+k],p.Z[T0.s0+k]);q.push([X(a),Y(b)])}
@@ -145,7 +158,7 @@ function renderMap(){
  // Places.
  const poi=(wx,wz,name,kind,min)=>{if(pxm<min)return;const txt=trS(name);const[a,b]=mp(wx,wz),x=X(a),y=Y(b);c.font='bold 12px Arial';const tw=c.measureText(txt).width,r=[x-9,y-9,x+14+tw,y+9];if(!free(r))return;placed.push(r);draw.push({t:'poi',x,y,txt,kind})};
  poi(16,988,'Gipfelstube','house',.04);poi(0,880,'Village','house',0);if(ZT)for(const q of Zirbe.PLACES)poi(...q);for(const B of BRIDGES)poi(B.P0[0]+B.ux*B.L/2-B.px*14,B.P0[1]+B.uz*B.L/2-B.pz*14,'Suspension bridge','bridge',.12);
- for(const T0 of TUNNELS){const n=T0.s0+Math.round(T0.count/2);poi(T0.p.X[n],T0.p.Z[n],ZT?'Silver mine':T0.A?'Rock tunnel':'Tunnel','tunnel',.22)}
+ for(const T0 of TUNNELS){const n=T0.s0+Math.round(T0.count/2);poi(T0.p.X[n],T0.p.Z[n],T0.A?'Rock tunnel':'Tunnel','tunnel',.22)}
  for(const it of draw){
   if(it.t==='b'){const [x0,y0,x1,y1]=it.r;rrect(c,x0,y0,x1-x0,y1-y0,4);c.fillStyle=diffCol(it.p);c.fill();c.lineWidth=it.act?3:1.6;c.strokeStyle=it.act?'#ffce21':'#fff';c.stroke();
    c.fillStyle=it.p.diff==='gelb'?'#1a1404':'#fff';c.font=bfont;c.textAlign='center';c.textBaseline='middle';c.fillText(it.num,(x0+x1)/2,(y0+y1)/2+.5)}

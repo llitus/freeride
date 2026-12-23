@@ -7,7 +7,7 @@ Object.assign(Zirbe,(()=>{
   fill(HUTS,Zirbe.LODGES);fill(VHOMES,Zirbe.HOMES);VBIG[2]=[-112,1004,8,6];
   fill(GOALS,[
    {runs:['Almwiese','Falkenschanze','Sonnseite'],x:336,z:786,yaw:-8,span:31},
-   {runs:['Silberstollen','Zauberwald','Wichtelweg'],x:-134,z:787,yaw:74,span:33},
+   {runs:['Westgrat','Zauberwald','Bachweg'],x:-134,z:787,yaw:74,span:33},
    {runs:['Hexenkessel','Teufelsrinne'],x:-307,z:92,yaw:2,span:26}]);
   for(const n in SWELLS)delete SWELLS[n];
   Object.assign(SWELLS,{Hirschsprung:3,Sonnseite:4,Almwiese:2});
@@ -32,10 +32,10 @@ Object.assign(Zirbe,(()=>{
    roll=(n,s,o,kh,L,hw)=>{const a=at(n,s,o);ext(mkRoller(a.x,a.z,a.dx,a.dz,kh,L,hw))};
   // Red and blue runs: hits at the outer edge, the middle always stays free.
   side('Hirschsprung',300,1,1.5);side('Hirschsprung',640,-1,1.7);side('Hirschsprung',985,1,1.6);side('Hirschsprung',1290,-1,1.5);
-  side('Sonnseite',900,1,1.4);side('Sonnseite',1330,-1,1.5);side('Sonnseite',1760,1,1.4);side('Silberstollen',300,-1,1.3);side('Silberstollen',860,1,1.4);side('Silberstollen',1080,-1,1.3);
-  // Children's waves beside the green run, three gentle humps on the forest trail.
+  side('Sonnseite',900,1,1.4);side('Sonnseite',1330,-1,1.5);side('Sonnseite',1760,1,1.4);side('Westgrat',300,-1,1.3);side('Westgrat',860,1,1.4);side('Westgrat',1080,-1,1.3);
+  // Children's waves beside the green run, three gentle humps on the Bachweg.
   for(const s of [1660,1674,1688,1702])roll('Almwiese',s,-10.5,.55,13,4);
-  for(const s of [150,330,520])roll('Wichtelweg',s,0,.45,14,7);
+  for(const s of [150,330,520])roll('Bachweg',s,0,.45,14,7);
   // Teufelsrinne: moguls on alternate sides with a smooth lane beside them. Hexenkessel: one field and one drop, both on one side.
   moguls('Teufelsrinne',150,3.4,40,7.6,.5);moguls('Teufelsrinne',300,-3.4,42,7.6,.52);moguls('Teufelsrinne',455,3.4,36,7.6,.48);
   moguls('Hexenkessel',560,-7,34,7.5,.46);{const a=at('Hexenkessel',300,9);ext(mkCliff(a.x,a.z,a.dx,a.dz,2.2,3.6))}
@@ -73,7 +73,7 @@ Object.assign(Zirbe,(()=>{
   const alone=(x,z,r)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=seen.get(cell(x+i*5,z+j*5));if(a)for(const t of a)if((t[0]-x)**2+(t[1]-z)**2<r*r)return false}return true};
   const add=(x,z,k,s,c,sink=.15)=>{const h=hAt(x,z),m=new T.Matrix4().compose(new V3(x,h-sink,z),q.setFromEuler(te.set((rnd()-.5)*.06,rnd()*TAU,(rnd()-.5)*.06)).clone(),new V3(s,s*(.85+rnd()*.35),s));
    L[k].push({x,z,m,c});TREES.push(addCol(x,z,.38*s+.15,h+6*s));const key=cell(x,z);(seen.get(key)||seen.set(key,[]).get(key)).push([x,z])};
-  for(const h of HUTS)keepOff.push([h[0],h[1],27]);for(const k in SIGHTS)if(SIGHTS[k][2]){const a=sight(k)[3];keepOff.push([a.x,a.z,SIGHTS[k][4]])}keepOff.push([-60,-826,26],[LX,LZ,26],[-251,351,17]);
+  for(const h of HUTS)keepOff.push([h[0],h[1],27]);for(const k in SIGHTS)if(SIGHTS[k][2]){const a=sight(k)[3];keepOff.push([a.x,a.z,SIGHTS[k][4]])}keepOff.push([-60,-826,26],[LX,LZ,26]);
   const open=(x,z)=>keepOff.some(o=>Math.hypot(o[0]-x,o[1]-z)<o[2])||z>845&&z<1172&&Math.abs(x)<430||Zirbe.shore(x,z)<14;
   withSeed(20461,()=>{
    const N=MOBILE?2900:12500;
@@ -142,9 +142,9 @@ Object.assign(Zirbe,(()=>{
   setLoad(.42,'Spreading snow');await tick();genTerrainMesh();genRing();
   setLoad(.52,'Building jumps');await tick();RS=184601;features();
   setLoad(.58,'Planting stone pines');await tick();woods();rocks();
-  setLoad(.7,'Building lifts and village');await tick();RS=184602;genLifts();buildArrows();genPisteDressing();Tunnels.rock(Zirbe.MINE);bendSigns();layTowRuts();
+  setLoad(.7,'Building lifts and village');await tick();RS=184602;genLifts();buildArrows();genPisteDressing();Tunnels.rock(Zirbe.TUNNEL);bendSigns();layTowRuts();
   for(const h of HUTS)chalet(...h);genVillage();
-  setLoad(.82,'Putting out the gnomes');await tick();Zirbe.props();gardens();
+  setLoad(.82,'Decorating the valley');await tick();Zirbe.props();gardens();
   Powder.drawFirst(rig);Lodge.outside();Houses.buildPools();growWoods()
  }
  return {build,farTree,rim,spot,lane,run,inWood,keepOff,sight,LX,LZ}

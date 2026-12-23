@@ -13,14 +13,19 @@ test(Relief.info.left().length===0,'all runs agree about their heights');
 {const o=[];for(const h of VIL.plan.homes)if(roadInfo(h.x,h.z).e<0)o.push([h.x|0,h.z|0]);test(!o.length&&VIL.plan.homes.length>30,'no house stands on a street '+o.join(' '))}
 // Ride every run from the start gate to the finish.
 const steer=(p,s,off=0)=>{const v=P.v.length(),l=s+6+v*.7,a=p.diff==='gelb'?Zirbe.spot(p,l,Zirbe.lane(l)):Zirbe.spot(p,l,off),d=wrap(Math.atan2(a.x-P.p.x,a.z-P.p.z)-P.yaw);return d};
-const ride=(p,top,board=0,off=0)=>{applyGear({...gear,board});const f=Zirbe.spot(p,p._start||9,p.diff==='gelb'?Zirbe.lane(9):off);teleport(f.x,f.z,Math.atan2(f.dx,f.dz));stand();mode=4;sel=order.indexOf(p.k);waiting=paused=false;let s=p._start||9,vmax=0,air=0,t=0;const C=[],real=crash;crash=r=>{C.push(r+' at '+Math.round(s)+' v'+Math.round(P.v.length()*3.6)+' '+[P.p.x|0,P.p.z|0]);real(r)};
+const ride=(p,top,board=0,off=0)=>{applyGear({...gear,board});const f=Zirbe.spot(p,p._start||9,p.diff==='gelb'?Zirbe.lane(9):off);teleport(f.x,f.z,Math.atan2(f.dx,f.dz));stand();mode=4;sel=order.indexOf(p.k);waiting=paused=false;if(sel<0)sel=0;let s=p._start||9,vmax=0,air=0,t=0;const C=[],real=crash;crash=r=>{C.push(r+' at '+Math.round(s)+' v'+Math.round(P.v.length()*3.6)+' '+[P.p.x|0,P.p.z|0]);real(r)};
  let still=0;for(;t<260&&s<p.L-14;t+=1/60){for(let k=0;k<14;k++){const q=pisteAt(p,s+1);if((P.p.x-q.x)*q.dx+(P.p.z-q.z)*q.dz>0)s+=1;else break}
   const v=P.v.length(),fly=P.mode==='air',d=fly?0:steer(p,s,off);K.KeyA=d>.05?1:0;K.KeyD=d<-.05?1:0;K.KeyS=!fly&&v>top?1:0;K.KeyW=!fly&&v<Math.min(top-2,11)?1:0;simulate(1/60);vmax=Math.max(vmax,v);if(fly)air+=1/60;still=v<.6&&P.mode==='ski'?still+1/60:0;if(still>9){C.push('stuck at '+Math.round(s)+' '+[P.p.x|0,P.p.z|0]);break}if(C.length>6)break}
  crash=real;for(const k of ['KeyA','KeyD','KeyS','KeyW'])K[k]=0;return{s:Math.round(s),L:Math.round(p.L),t:Math.round(t),v:Math.round(vmax*3.6),air:+air.toFixed(1),C}};
 const part=process.env.PART;for(const p of PISTES.filter((_,i)=>!part||i%2===+part)){const tops=p.park||p.jump?[14]:p.diff==='gelb'?[11]:[13,22];for(const top of tops)for(const board of top>20?[0]:[0,1]){const r=ride(p,top,board);test(!r.C.length&&r.s>=r.L-16,p.name+' '+['ski','board'][board]+' '+r.t+' s, up to '+r.v+' km/h, air '+r.air+' s, '+r.s+'/'+r.L+' '+r.C.slice(0,4).join(' | '))}}
+// The narrow ways between the runs: free of obstacles, always downhill, and they lead from the middle of one run into the other.
+if(part!=='1')for(const p of Zirbe.LINKS){const o=[];for(let s=3;s<p.L-3;s+=2)for(const d of [-.85,0,.85]){const a=Zirbe.spot(p,s,d*p.w);if(solidNear(a.x,a.z,.35))o.push(s+'/'+d)}
+ let up=0,mx=0;for(let s=2;s<p.L-10;s+=3){const a=Zirbe.spot(p,s),b=Zirbe.spot(p,s+8),g=(gridH(a.x,a.z)-gridH(b.x,b.z))/8;up=Math.min(up,g);mx=Math.max(mx,g)}
+ const in_=(n,s)=>{const a=Zirbe.spot(p,s),r=run(n);return Zirbe.inWood(r,a.x,a.z).d<r.w};
+ const r=ride(Object.assign(p,{_start:3}),13);test(!o.length&&up>-.03&&mx<.55&&in_(p.from,1)&&in_(p.to,p.L-1)&&!r.C.length&&r.s>=p.L-16,'way '+p.name+': '+r.t+' s, steepest '+mx.toFixed(2)+' '+o.slice(0,6).join(' ')+r.C.join(' | '))}
 // Free, without braking: only the easy runs must forgive that.
-for(const n of ['Wichtelweg','Almwiese','Sonnseite']){const r=ride(run(n),99);test(r.C.length<2,n+' without braking: '+r.v+' km/h '+r.C.join(' | '))}
-{const M=Zirbe.MINE,p=run(M.run);const a=pisteAt(p,M.from+40);teleport(a.x,a.z,0);test(Tunnels&&TUNNELS.length===1&&hAt(a.x,a.z)<gridH(a.x,a.z)+.5,'inside the mine one stands on the run')}
+for(const n of ['Bachweg','Almwiese','Sonnseite']){const r=ride(run(n),99);test(r.C.length<2,n+' without braking: '+r.v+' km/h '+r.C.join(' | '))}
+{const M=Zirbe.TUNNEL,p=run(M.run);const a=pisteAt(p,M.from+40);teleport(a.x,a.z,0);test(Tunnels&&TUNNELS.length===1&&hAt(a.x,a.z)<gridH(a.x,a.z)+.5,'inside the tunnel one stands on the run')}
 // Every lift carries the rider from the valley to the top and lets go beside a run that leads down.
 if(part!=='1')for(const L of LIFTDATA){applyGear({...gear,board:0});releaseAll();boardLift(L);waiting=paused=false;let i=0;for(;i<20000&&P.mode==='lift';i++)simulate(.03);const e=liftExit(L);for(let k=0;k<60;k++)simulate(1/60);test(P.mode!=='lift'&&P.mode!=='crash'&&Math.hypot(P.p.x-e.x,P.p.z-e.z)<45&&P.p.y>L.lower.y+80,L.name+' reaches the top in '+(i*.03).toFixed(0)+' s')}
 // Every race mode starts on every run.

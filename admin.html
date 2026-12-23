@@ -315,7 +315,7 @@ setInterval(()=>{if(loggedIn){renderPlayers();drawMap()}},1000);
 // MB = world area of the picture [x0,x1,z0,z1]. Wheel zooms, drag pans.
 const BOUNDS=[[-2520,2824,-2843,2340],[-961,869,-885,1250]],cv=$('map'),cx=cv.getContext('2d'),mapImg=new Image();
 let MB=BOUNDS[0];mapImg.onload=()=>drawMap();
-function pickMap(){const z=onZT();MB=BOUNDS[+z];mapImg.src=z?'img/adminmap-zirbental.jpg?v=2':'img/adminmap.jpg?v=8'}pickMap();
+function pickMap(){const z=onZT();MB=BOUNDS[+z];mapImg.src=z?'img/adminmap-zirbental.jpg?v=3':'img/adminmap.jpg?v=8'}pickMap();
 const view={s:1,ox:0,oz:0};
 const baseS=()=>cv.width/(MB[1]-MB[0]);
 const toPx=(x,z)=>{const s=baseS()*view.s;return [(x-MB[0])*s-view.ox,(z-MB[2])*s-view.oz]};

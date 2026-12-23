@@ -50,7 +50,7 @@ function bendSigns(){
    const bend=lateral(pisteAt(r,s+42)),side=Math.sign(bend);
    if(Math.abs(bend)<2.4||side*lateral(pisteAt(r,s+23))<.32)continue;
    const d=side*(r.w+1.6),x=a.x-a.dz*d,z=a.z+a.dx*d,y=hAt(x,z);
-   if(ZT&&s>finS(r)-105)continue;
+   if(ZT&&(s>finS(r)-105||EDGE[vIdx(x,z)]<.8))continue;
    if(solidNear(x,z,1)||featH(x,z)>.1||TUNNELS.some(t=>tunnelHere(t,{x,z})))continue;
    const mat=M4(x,y+2.46,z,1,1,1,Math.atan2(a.dx,a.dz));
    frames.push(mat);faces[side>0?1:0].push(mat);addCol(x+.2*a.dx,z+.2*a.dz,.09,y+2.8)
@@ -176,7 +176,7 @@ function genPisteDressing(){
  kickerFlags();
  const pole=new T.CylinderGeometry(.072,.048,2.12,6);pole.translate(0,1.06,0);paintFlat(pole,'#ffffff');let tot=0;PISTES.forEach(p=>tot+=Math.ceil(p.L/36)*2+2);
  const im=new T.InstancedMesh(pole,new T.MeshStandardMaterial({vertexColors:true,roughness:.5}),tot);im.frustumCulled=false;im.castShadow=true;let c=0;const mtx=new T.Matrix4();
- PISTES.forEach(p=>{const col=new T.Color(p.diff==='gelb'?'#ff8a00':p.col).convertSRGBToLinear();for(let s=30;s<p.L-20;s+=36){const a=pisteAt(p,s);for(const sd of[1,-1]){const ww=p.diff==='gelb'?p.w*.45:p.w+1.5,x=a.x-a.dz*ww*sd,z=a.z+a.dx*ww*sd;if(featH(x,z)>.05)continue;mtx.makeTranslation(x,hAt(x,z)-.15,z);im.setMatrixAt(c,mtx);im.setColorAt(c++,col)}}});
+ PISTES.forEach(p=>{const col=new T.Color(p.diff==='gelb'?'#ff8a00':p.col).convertSRGBToLinear();for(let s=30;s<p.L-20;s+=36){const a=pisteAt(p,s);for(const sd of[1,-1]){const ww=p.diff==='gelb'?p.w*.45:p.w+1.5,x=a.x-a.dz*ww*sd,z=a.z+a.dx*ww*sd;if(featH(x,z)>.05||ZT&&EDGE[vIdx(x,z)]<.4)continue;mtx.makeTranslation(x,hAt(x,z)-.15,z);im.setMatrixAt(c,mtx);im.setColorAt(c++,col)}}});
  im.count=c;scene.add(im);
  const cap=mergeGeos([[new T.CylinderGeometry(.08,.08,.105,8),'#fcf8de',M4(0,1.79,0)],
   [new T.CylinderGeometry(.08,.08,.055,8),'#f2f6ff',M4(0,1.59,0)],
