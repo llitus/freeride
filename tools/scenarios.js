@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.50','version');
+test(VERSION==='1.8.51','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -24,6 +24,11 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  press('KeyN');press('Digit2');press('KeyD');test(Look.level===0&&picker==='settings','graphics stay Low without support');test(TEXU.texOn.value===0&&!Surface.ready,'no photo surfaces on Low');press('KeyN');
  setLang('de',true);test(News.LOG[0].l.every(x=>trS(x)!==x)&&trS(News.LOG[0].t)!==News.LOG[0].t,'update log in German');setLang('en',true);
  const before=at();for(const k of ['KeyB','KeyU','KeyC','KeyK','KeyE','Digit9'])press(k);test(at()===before,'old hotkeys are free')
+}
+{ // One size for the whole screen: smaller on small screens, a little larger on tablets, unchanged on the desktop.
+ const w=innerWidth,h=innerHeight,on=touchOn,at=(x,y,t)=>{innerWidth=x;innerHeight=y;touchOn=t;fitUI();return uiScale};
+ test(at(402,233,true)<.6&&at(320,568,true)<.9&&at(740,360,true)===1&&at(1024,768,true)>1.1&&at(1024,768,true)<=1.25&&at(1920,1080,false)===1,'screen elements scale with the screen');
+ at(w,h,on)
 }
 { // Touch: the joystick steers in fine steps, keys stay at full lock, and a gentle curve presses no key.
  const on=touchOn,sharp=stickSharp,turn=(set,s=5)=>{stickSharp=s;sel=order.indexOf(PISTES.findIndex(p=>p.name==='Panorama'));mode=4;go();waiting=false;K.KeyW=1;for(let i=0;i<900&&!(P.mode==='ski'&&P.v.length()>13);i++)simulate(1/60);releaseAll();const y=P.yaw;set();for(let i=0;i<60;i++)simulate(1/60);const d=wrapA(P.yaw-y);joyEnd();releaseAll();return d*180/Math.PI};

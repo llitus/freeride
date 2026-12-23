@@ -2,7 +2,15 @@
 // The stick fills stick.x and stick.y (physics.js) and, once it is pushed far enough, also presses W A S D, so everything that
 // knows keys (spins, flips, lifts, the Gipfelstube) works with it too. Buttons press keys through vkey.
 // Anything in a menu with data-action="KeyX" is a button that presses that key.
-const JOY_R=58,joy={id:null,ox:0,oy:0,held:new Set(),ctx:'',menu:false,hold:0};
+// Everything on screen while riding has one common size (since 1.8.51): drawn for a phone of 740 x 360 (upright 360 x 640), smaller
+// on smaller screens, a little larger on tablets. css/touch.css applies --u as zoom; --W is the screen width inside that zoom. Menus use --m (never above 1), --MW and --MH.
+let uiScale=1,JOY_R=58;
+function fitUI(){
+ const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight),r=w>h?Math.min(w/740,h/360):Math.min(w/360,h/640);
+ uiScale=r<1?Math.max(.4,r):touchOn?Math.min(1.25,1+(r-1)*.5):1;JOY_R=58*uiScale;
+ const s=document.documentElement.style;s.setProperty('--u',uiScale.toFixed(4));s.setProperty('--W',(w/uiScale).toFixed(1)+'px');const m=Math.min(1,uiScale);s.setProperty('--m',m.toFixed(4));s.setProperty('--MW',(w/m).toFixed(1)+'px');s.setProperty('--MH',(h/m).toFixed(1)+'px')
+}
+const joy={id:null,ox:0,oy:0,held:new Set(),ctx:'',menu:false,hold:0};
 const touchSheet=()=>$('tgrid').classList.contains('on');
 // Buttons for the foot of a menu, shown instead of the key hints: [key, label, main button].
 const touchFoot=list=>'<div class="tfoot">'+list.map(([k,t,main])=>'<button type="button" class="'+(main?'cta':'btn')+'" data-action="'+k+'">'+t+'</button>').join('')+'</div>';
@@ -15,8 +23,8 @@ function joyKeys(){
 }
 function joyRelease(){const h=[...joy.held];joy.held.clear();stick.on=false;stick.x=stick.y=0;for(const k of h)vkey(k,false)}
 function joyPaint(){
- const pad=$('joy');pad.firstChild.style.transform='translate('+stick.x*JOY_R+'px,'+stick.y*JOY_R+'px)';pad.classList.toggle('held',joy.id!==null);
- pad.style.left=joy.id===null?'':joy.ox-pad.offsetWidth/2+'px';pad.style.top=joy.id===null?'':joy.oy-pad.offsetHeight/2+'px';pad.style.bottom=joy.id===null?'':'auto'
+ const pad=$('joy');pad.firstChild.style.transform='translate('+stick.x*58+'px,'+stick.y*58+'px)';pad.classList.toggle('held',joy.id!==null);
+ pad.style.left=joy.id===null?'':joy.ox/uiScale+'px';pad.style.top=joy.id===null?'':joy.oy/uiScale+'px';pad.style.bottom=joy.id===null?'':'auto'
 }
 function joyStart(id,x,y){joy.id=id;joy.ox=x;joy.oy=y;stick.on=true;stick.x=stick.y=0;joyPaint()}
 function joyMove(x,y){
@@ -39,9 +47,11 @@ function tuiSync(){
  }
 }
 function setTouch(on){
- touchOn=on;store.set('fs3d_touch2',on);document.body.classList.toggle('touch',on);
+ touchOn=on;store.set('fs3d_touch2',on);document.body.classList.toggle('touch',on);fitUI();
  joyEnd();toggleSheet(false);toast(on?'Touch controls on':'Touch controls off')
 }
+addEventListener('resize',()=>{if(joy.id!==null)joyEnd();fitUI()});
+fitUI();
 // Always wired; the controls only show while touch is on (settings, N).
 {
  const press=k=>{vkey(k,true);vkey(k,false)};

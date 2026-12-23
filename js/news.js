@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.51',t:'Fits every screen',l:['Speed, map, buttons and hints now scale with your screen','Held upright, the race clock sits below speed and minimap','Trail map, outfits, boards and gear also fit on very small phones']},
   {v:'1.8.50',t:'Every rider on the list',l:['The admin list now also shows riders without a password, with their Steez','A rider deleted by an admin starts again from zero']},
   {v:'1.8.49',t:'Behind the scenes',l:['Admins now see all accounts with their Steez and can remove them','Admins can switch between Rißer-Tal and Zirbental without signing in again']},
   {v:'1.8.48',t:'New ways through the Zirbental',l:['Four narrow ways link the runs: 6 and 7 to 1, two between 2 and 3, and 5 to 9','The trail map now shows the streets, houses and lake of the village','Run 1 is now the Bachweg and run 4 the Westgrat: no more gnomes and no more mine','The tunnel stays, with a level floor from wall to wall']},
@@ -49,7 +50,11 @@ const News=(()=>{
  }
  function hide(){box.hidden=true;left=0}
  // Counts only while riding, so nobody misses it behind a menu.
- function tick(dt){if(left>0&&(left-=dt)<=0)hide()}
+ // On small screens the clock of a race stands in the same place: the card waits until the race is over, upright also until the start button is gone.
+ function tick(dt){
+  if(left<=0)return;const tall=innerHeight>innerWidth,later=tall&&waiting||(touchOn||uiScale<1||innerHeight<=560||tall)&&$('timer').style.display==='block';
+  box.classList.toggle('later',later);if(!later&&(left-=dt)<=0)hide()
+ }
  // After signing in: riders who have been here before see what changed since their last visit.
  function greet(known){const seen=store.get('fs3d_news','');if(seen===LOG[0].v)return;store.set('fs3d_news',LOG[0].v);if(known||seen)show()}
  box.addEventListener('click',hide);

@@ -15,7 +15,7 @@ body.touch .tonly{display:inline-flex}
 
 /* Joystick: a quiet ring at rest, under the thumb while held */
 #joy{position:fixed;left:calc(26px + env(safe-area-inset-left,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px));width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,#0a244000 38%,#0a2440a8);border:2px solid #ffffff52;opacity:.5}
-#joy.held{opacity:1;border-color:#ffffffa6}
+#joy.held{opacity:1;transform:translate(-50%,-50%);border-color:#ffffffa6}
 #joy i{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:#eef4f9e0;box-shadow:0 4px 14px #0006}
 /* Buttons: jump under the right thumb, brake beside it */
 #tui>.tb{position:fixed;display:none;place-items:center;right:calc(var(--x) + env(safe-area-inset-right,0px));bottom:calc(var(--y) + env(safe-area-inset-bottom,0px));width:var(--s);height:var(--s);border-radius:50%;background:#0a2440c4;border:2px solid #ffffff80;color:#fff;font:800 17px/1.05 'Barlow Condensed',sans-serif;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -95,3 +95,52 @@ body.touch #ready{bottom:calc(48px + env(safe-area-inset-bottom,0px))}
  body.touch .tfoot{margin-top:4px;padding:5px 0}body.touch .tfoot button{min-height:42px}
 }
 @media(orientation:landscape) and (max-height:380px){body.touch #pickcard :is(svg,.kitshot,.sledshot){height:40px}body.touch .pickrow{min-height:40px;margin:3px 0}}
+
+/* One size for everything on screen while riding (fitUI in js/touch.js). Lengths in here are screen lengths divided by --u,
+   so widths that depend on the screen use --W instead of vw. */
+:is(#hud,#timer,#mm,#online,#feedback,#racebar,#toast,#charge,#chl,#ready,#news,#chatlog,#bp,#joy,#tui>.tb){zoom:var(--u,1)}
+#racebar,#toast,#chl{max-width:min(calc(var(--W,100vw)*.3),300px)}
+body.touch :is(#toast,#chl){max-width:min(calc(var(--W,100vw)*.46),420px)}
+/* Long run names widen their box instead of running out of it; upright there is less room, so they wrap */
+#hud{width:max-content;min-width:154px;max-width:230px}
+#zone{overflow-wrap:anywhere}
+/* The hint above the start button, never behind it */
+body.touch:has(#ready[style*="flex"]) #toast{bottom:calc(146px + env(safe-area-inset-bottom,0px))}
+#news.later{visibility:hidden}
+/* Large tablets: the same minimap as on small ones, so the menu button below it has room */
+@media(min-width:1025px) and (min-height:641px){body.touch #mm{width:123px;height:123px}}
+@media(min-height:561px){body.touch #online{top:calc(146px + env(safe-area-inset-top,0px))}}
+/* Nothing to brake before the start: the start button gets that room */
+body.touch:has(#ready[style*="flex"]) #tui #tBrake{display:none}
+@media(min-height:561px){#news,body.touch #news{top:calc(246px + env(safe-area-inset-top,0px))}}
+@media(orientation:portrait){
+ #hud{max-width:188px}
+ /* Upright there is no room between speed and minimap: the clock goes below them */
+ #timer{top:calc(204px + env(safe-area-inset-top,0px));box-sizing:border-box;max-width:200px}
+ #toast,body.touch :is(#toast,#chl){max-width:calc(var(--W,100vw) - 28px)}
+ body.touch #racebar{bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:calc(var(--W,100vw) - 350px)}
+ body.touch #ready{bottom:calc(180px + env(safe-area-inset-bottom,0px))}
+ body:has(#ready[style*="flex"]) #toast{bottom:calc(18% + 122px)}
+ body.touch:has(#ready[style*="flex"]) #toast{bottom:calc(276px + env(safe-area-inset-bottom,0px))}
+ #news,body.touch #news{top:calc(246px + env(safe-area-inset-top,0px));left:auto;right:calc(16px + env(safe-area-inset-right,0px));margin:0;width:min(340px,calc(var(--W,100vw) - 32px))}
+ #news ul{font-size:13px;line-height:1.25}#news b{font-size:22px}
+ body.touch #toast{bottom:calc(278px + env(safe-area-inset-bottom,0px))}
+ /* While the update card is open, hints stand above the joystick */
+ body.touch:has(#news:not([hidden]):not(.later)) :is(#toast,#chl){left:14px;bottom:180px;transform:none;max-width:206px;text-align:left}
+}
+/* Menus on phones held sideways shrink with the screen as well, but never grow (--m, --MW, --MH). The map canvas itself keeps
+   screen pixels, so taps on it stay exact. */
+@media(orientation:landscape) and (max-height:560px){
+ body.touch :is(#mapc,#closet .ward,#help,#pickcard,#finish section,#tgrid>div){zoom:var(--m,1)}
+ body.touch #mapwrap{zoom:calc(1/var(--m,1))}
+ body.touch #mapc{width:calc(var(--MW,100vw) - 12px);height:calc(var(--MH,100dvh) - 12px);max-width:none}
+ body.touch .ward{width:calc(var(--MW,100vw) - 20px);height:calc(var(--MH,100dvh) - 12px);max-width:none}
+ body.touch #help{width:min(720px,calc(var(--MW,100vw)*.96));max-height:calc(var(--MH,100dvh) - 12px)}
+ body.touch #help.boards{width:calc(var(--MW,100vw) - 16px);max-width:none;height:calc(var(--MH,100dvh) - 10px)}
+ body.touch #help.boards .lbgrid{grid-template:minmax(0,1fr)/minmax(0,30fr) minmax(0,70fr)}
+ body.touch #pickcard,body.touch #picker.side #pickcard{width:min(calc(var(--MW,100vw)*.96),760px);max-height:calc(var(--MH,100dvh) - 12px)}
+ body.touch #finish section{max-height:calc(var(--MH,100dvh) - 12px)}
+ #tgrid>div{width:min(100%,760px);grid-template-columns:repeat(6,minmax(0,1fr))}#tgrid button{font-size:17px;padding:4px 2px}
+}
+/* Short phones held upright: the update card shows its first two lines, so it stays clear of the brake */
+@media(orientation:portrait) and (max-height:700px){body.touch #news li:nth-child(n+3){display:none}}
