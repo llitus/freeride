@@ -267,7 +267,7 @@ PISTES.push({name:'Waldpark',label:'Nature park · wooden rails, boxes and kicke
  pts:[[2175,1995],[2165,2045],[2140,2100],[2110,2145],[2065,2180],[2015,2200],[1970,2190],[1935,2158],[1910,2112],[1885,2068],[1866,2020],[1855,1965],[1849,1905],[1845,1840],[1840,1752]]});RATING.Waldpark='pink';
 PISTES.forEach(p=>{p.diff=RATING[p.name]||'rot';p.col=DIFF[p.diff][0];if(p.diff==='gelb')p.groom=0;p.label=p.label.replace(/^(Blau|Rot|Schwarz|Park|Freeride) · /,'')});
 const diffName=p=>DIFF[p.diff][1]+' · '+DIFF[p.diff][2];
-const LIFTS=[{name:'Summit Express',a:[-150,840],b:[-40,-205]},{name:'Nordbahn',key:'nordA',to:'Top station',thru:1,ends:['middle station','top station'],a:[50.7,-298.9],b:[285,-335],was:[150,-870,45,-305]},{name:'Peak Three Lift',a:[270,840],b:[505,-290]},{name:'Westgondel',kind:'cabin',a:[-780,800],b:[-590,-330]},{name:'Parkbügel',kind:'tow',a:[110,830],b:[180,230]}];
+const LIFTS=[{name:'Summit Express',a:[-150,840],b:[-40,-205]},{name:'Nordbahn',key:'nordA',to:'Top station',thru:1,ends:['middle station','top station'],a:[50.7,-298.9],b:[285,-335],was:[150,-870,45,-305]},{name:'Peak Three Lift',a:[270,840],b:[650,-354],was:[270,840,505,-290]},{name:'Westgondel',kind:'cabin',a:[-780,800],b:[-590,-330]},{name:'Parkbügel',kind:'tow',a:[110,830],b:[180,230]}];
 
 LIFTS.push({name:'Kesselbahn',a:[-858,855],b:[-1020,-429]},{name:'Ostbahn',a:[1019,876],b:[1014,-383]},{name:'Nordgratbahn',a:[-18,-1054],b:[-984,-484],was:[15,-1070,-984,-484]},{name:'Park Express',a:[-989,797],b:[-1110,-350]},{name:'Steinbockbahn',kind:'cabin',a:[145,-1010],b:[944,-380],was:[145,-1010,1048,-442]});
 LIFTS.push({name:'Bogenbahn',kind:'cabin',a:[54,-1146],b:[-12,-1622],was:[99,-1110,-12,-1622]});
@@ -302,11 +302,14 @@ const HEADS={
  Sonnenbogen:{pts:[[274,-322],[268,-300],[263,-276],[259,-250],[252,-224],[246,-198],[234,-170],[226,-142],[216,-114]],y0:444,join:160,hw:6,own:1},
  Nordstern:{pts:[[281,-350],[276,-363],[268,-380],[266,-400],[264,-418],[250,-434],[232,-452],[215,-475],[201,-503],[189,-527]],y0:444,join:250,hw:8,own:1,from:100},
  Falkensturz:{pts:[[22,-322],[-2,-334],[-26,-348],[-50,-364],[-74,-380],[-94,-398]],y0:608,join:110,own:1},
- // Peak Three Lift (1.8.34): Falkengrat and Donnergrat pass under the lift south of the station, Donnergrat stays higher up the slope,
- // Eisbrecher goes round the west side of the knoll north of the station.
- Falkengrat:{pts:[[493,-284],[486,-266],[487,-246],[502,-231],[526,-222],[548,-210]],y0:549,join:80,own:1},
- Donnergrat:{pts:[[493,-284],[490,-268],[503,-257],[525,-251],[550,-247],[575,-243],[600,-234],[622,-216]],y0:549,join:60,own:1,from:40},
- Eisbrecher:{pts:[[491,-292],[472,-306],[462,-335],[462,-372],[468,-405],[478,-432]],y0:549,join:60,own:1},
+ // Peak Three Lift (1.8.38): the top station stands on the knoll beside the Gletscherpipe (until 1.8.37 it stood 35 m lower at the
+ // start of the Ridge Run). The pipe begins 45 m
+ // north of it across the flat top, Eisbrecher and Ridge Run leave
+ // to the west, Falkengrat and Donnergrat to the south.
+ Donnergrat:{pts:[[635,-350],[626,-337],[623,-318],[625,-300],[628,-280]],hw:10,y0:584,own:1,cap:.7,key:'h2'},
+ Falkengrat:{pts:[[635,-350],[630,-336],[621,-311],[605,-290]],hw:11,y0:584,own:1,cap:.8,key:'h2',from:40,like:['Donnergrat',18]},
+ 'Ridge Run':{pts:[[638,-352],[618,-354],[596,-344],[574,-328],[552,-312],[530,-298],[508,-284]],hw:11,y0:584,join:30,own:1,cap:.6,from:60,like:['Eisbrecher',24]},
+ Eisbrecher:{pts:[[638,-352],[618,-356],[596,-364],[572,-376],[545,-388]],y0:584,own:1,cap:.6,key:'h2'},
  // Westgondel (1.8.35): Silberwald west, Tannenrausch down the ridge beside the lift; Schattengrat and Lärchenweg pass under
  // the gondola south of the station and traverse into the bowl in the east. The start gates stand where the ways part.
  Silberwald:{pts:[[-602,-318],[-614,-298],[-638,-282],[-652,-268]],y0:523,own:1,cap:.65,from:35,like:['Lärchenweg',12]},
@@ -321,7 +324,7 @@ const HEADS={
  Westtal:{pts:[[-2364,-368],[-2369,-381],[-2366,-394],[-2355,-402],[-2340,-404],[-2322,-396],[-2302,-386],[-2282,-380]],hw:9,y0:764,join:40,own:1,cap:.65,from:60,like:['Hochtalweg',45]},
  Hochtalweg:{pts:[[-2364,-368],[-2369,-381],[-2366,-394],[-2355,-402],[-2340,-407],[-2326,-418],[-2312,-435]],hw:9,y0:764,join:40,own:1,cap:.26,from:62}};
 // A longer run is a new race: its best times start again under a new key.
-for(const n in HEADS){const p=PISTES.find(p=>p.name===n),h=HEADS[n];p.head=h.pts;if(h.keep)p.keep=1;else p.key+='h';if(h.hw)p.hw=h.hw;if(h.y0)p.y0=h.y0;if(h.from)p.from=h.from;if(h.join)p.join=h.join;if(h.own)p.own=1;if(h.cap)p.cap=h.cap;if(h.like)p.like=h.like}
+for(const n in HEADS){const p=PISTES.find(p=>p.name===n),h=HEADS[n];p.head=h.pts;if(h.keep)p.keep=1;else p.key+=h.key||'h';if(h.hw)p.hw=h.hw;if(h.y0)p.y0=h.y0;if(h.from)p.from=h.from;if(h.join)p.join=h.join;if(h.own)p.own=1;if(h.cap)p.cap=h.cap;if(h.like)p.like=h.like}
 const startS=p=>(p.from||9)-(p.keep?0:p.h0||0);
 // Fully groomed into the terrain, also where they run close to the old area (they used to keep its bumps).
 for(const n of ['Murmeltier','Ostgrat'])PISTES.find(p=>p.name===n).full=1;

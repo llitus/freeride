@@ -1,0 +1,11 @@
+#!/bin/bash
+# Alle Tests gleichzeitig, etwa 45 s: bash tools/test-all.sh [Testordner]
+# Läuft in einer Kopie außerhalb des Projekts, damit node_modules nie ins Projekt kommt. Fehlt der Ordner, legt npm ihn an.
+export PATH="/c/Program Files/nodejs:$PATH"
+D="${1:-${TMPDIR:-/tmp}/freeride-test}"; mkdir -p "$D/cloudflare"
+[ -d "$D/node_modules/@napi-rs" ] || (cd "$D" && npm install --no-save --package-lock=false @napi-rs/canvas@0.1.100 faye-websocket@0.11.4)
+for f in js/*.js tools/*.js tools/*.cjs tools/*.mjs; do node --check "$f" || echo "SYNTAX $f"; done
+rm -rf "$D/js" "$D/css" "$D/tools"; cp -r css js tools index.html verbindung.html "$D/"; cp cloudflare/worker.js "$D/cloudflare/"; cd "$D" || exit 1
+node tools/game-test.cjs >desktop.txt 2>&1 & node tools/game-test.cjs --mobile >mobile.txt 2>&1 & node tools/account-test.mjs >account.txt 2>&1 &
+(node tools/multiplayer-test.cjs >multiplayer.txt 2>&1; node tools/radio-test.cjs >radio.txt 2>&1) & wait
+for t in desktop mobile account multiplayer radio; do echo "$t: $(grep -c PASS $t.txt) bestanden"; grep -v PASS $t.txt | head -6 | cut -c1-260; done
