@@ -7,7 +7,7 @@ const NET_APP=mountainApp(MAPID),PUBLIC_ROOM='berg',MAX_PEERS=60;
 const ROOM=PUBLIC_ROOM;
 const NAME_RE=/^[A-Za-z0-9ÄÖÜäöüß_-]{1,16}$/;
 const peers=new Map(),greeted=new Set();
-let nextSync=0,netEpoch=0,netOK=false,failures=0,mapTick=0;
+let nextSync=0,aloneAt=0,netEpoch=0,netOK=false,failures=0,mapTick=0;
 let room=null,connecting=false,retryAt=0,pingAt=0,sendState=null,sendChat=null;
 let serverMode='connecting',srvUp=false;
 // STUN finds the public address so two browsers can talk directly. (The free openrelay TURN server is gone, so none is listed.)
@@ -263,13 +263,14 @@ function netTick(now){
   }
  }
  if(now<nextSync)return;
- if(!peers.size&&!livePeerCount()){nextSync=now+1000;return}
+ // Alone on the mountain: one message every 10 s is enough for the server to know name, Steez and place (admin page).
+ if(!peers.size&&!livePeerCount()){nextSync=now+1000;if(!srvUp||now<aloneAt)return;aloneAt=now+10000;sendState(statePacket());return}
  const d=statePacket(),s=d.s;sendState(d);
  nextSync=now+(s[14]?(mapOn()?250:66):700)
 }
 function leaveMountain(){
  netEpoch++;netOK=srvUp=false;serverMode='connecting';
- const r=room;room=null;sendState=sendChat=null;
+ const r=room;room=null;sendState=sendChat=null;aloneAt=0;
  if(r)for(const x of r.list)routeLeave(x.r);
  alias.clear();
  for(const [id,p] of peers)removePeer(id,p);
@@ -463,6 +464,7 @@ function netSys(m){
   case 'kick':adminOut('Kicked off the mountain by the admin'+(m.reason?': '+String(m.reason):'')+'. You can rejoin in one minute.',60000);break;
   case 'banned':{const u=m.until||Date.now()+3650*864e5;store.set(banKey(),u);
    adminOut('You are banned'+(m.until?' until '+new Date(m.until).toLocaleString('en-US'):'')+(m.reason?': '+String(m.reason):''),Math.min(2**31-1,u-Date.now()));break}
+  case 'gone':acctPost('check',{name:riderName});break; // The server confirms the deletion with 'wipe'.
   case 'badname':adminOut('This name is not allowed. Please pick another one.',2**31-1);askName?.();break
  }
 }

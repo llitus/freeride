@@ -106,6 +106,10 @@ export class Mountain extends DurableObject{
  clean(text){let t=String(text);for(const w of this.s.filter){if(!w)continue;t=t.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>'*'.repeat(m.length))}return t}
  banList(){const b=this.live(this.s.bans);return {names:b.map(x=>x.name).filter(Boolean),uids:b.map(x=>x.uid).filter(Boolean)}}
  peerRow(ws){const i=this.info(ws);return {id:i.id,name:i.name||'',uid:i.uid||'',v:i.v||'',since:i.since}}
+ // Every name of the last 30 days with the last day it was here.
+ namesSeen(){const o={};for(const d of Object.keys(this.s.stats).sort())for(const n of this.s.stats[d].names)o[n]=d;return o}
+ // Riders without a password have no account. The server keeps their name and Steez, so the admin can see and remove them too.
+ async keepGuest(i){if(i.real&&this.env.ACCOUNTS&&i.name&&Number.isFinite(i.steez))try{await this.accounts('admin-guest',{name:i.name,steez:i.steez,since:i.since})}catch(e){console.error('guest',e&&e.message)}}
  count(name){
   const d=today(),st=this.s.stats,day=st[d]||(st[d]={names:[],peak:0,msgs:0,joins:0});
   if(name&&!day.names.includes(lower(name))&&day.names.length<2000)day.names.push(lower(name));
@@ -124,6 +128,10 @@ export class Mountain extends DurableObject{
  // ---- connect ------------------------------------------------------------------------------------
  async fetch(req){
   const url=new URL(req.url),admin=url.pathname.startsWith('/admin/');
+  // Only from the other mountain, see 'accounts' below: route() lets nothing but /room, /admin and /sync in.
+  // Local tests and the connection test meet in rooms of their own and leave no names behind.
+  if(/\/freeride-summit-multiplayer-v1-[a-z0-9]+\/berg$/.test(url.pathname))this.real=true;
+  if(url.pathname==='/names')return new Response(JSON.stringify(this.namesSeen()));
   if(url.pathname.startsWith('/sync/'))return this.exchange(req);
   this.sweep();
   const pair=new WebSocketPair(),[client,server]=Object.values(pair);
@@ -175,7 +183,7 @@ export class Mountain extends DurableObject{
  others(ws){return this.riders().filter(o=>o!==ws).map(o=>this.info(o).id)}
  arrive(server,name,uid,version){
   const id=this.newId(),v=version.slice(0,12);
-  const info={id,role:'p',name:NAME_RE.test(name)?name:'',uid:UID_RE.test(uid)?uid:'',v,since:Date.now(),n:0,win:Date.now()};
+  const info={id,role:'p',name:NAME_RE.test(name)?name:'',uid:UID_RE.test(uid)?uid:'',v,since:Date.now(),n:0,win:Date.now(),real:!!this.real};
   this.setInfo(server,info);
   const ban=this.match(this.s.bans,info.name,info.uid);
   if(ban){this.drop(server,'banned',{until:ban.until,reason:ban.reason||''});return}
@@ -210,6 +218,10 @@ export class Mountain extends DurableObject{
   if(!msg||!ACTIONS.has(msg.a))return;
   if(msg.a==='st'&&(!msg.d||!Array.isArray(msg.d.s)||msg.d.s.length!==27||!msg.d.s.every(Number.isFinite)||
      typeof msg.d.n!=='string'||!NAME_RE.test(msg.d.n)||msg.d.u!==me.uid))return;
+  if(msg.a==='st'){
+   const first=me.steez===undefined||msg.d.n!==me.name;me.steez=msg.d.s[26];this.setInfo(ws,me);
+   if(first)this.keepGuest({...me,name:msg.d.n})
+  }
   if(msg.a==='st'&&msg.d&&typeof msg.d.n==='string'&&msg.d.n!==me.name&&NAME_RE.test(msg.d.n)){
    // Name known or changed: check bans and the word filter again.
    me.name=msg.d.n;if(typeof msg.d.u==='string'&&UID_RE.test(msg.d.u))me.uid=msg.d.u;this.setInfo(ws,me);
@@ -297,10 +309,17 @@ export class Mountain extends DurableObject{
     for(const r of this.riders()){const i=this.info(r);if(i.name&&this.badWord(i.name))this.drop(r,'badname')}
     ok('Word filter saved');break}
    // Accounts are shared by all mountains, so they live in their own object. Only a signed-in admin gets here.
-   case 'accounts':{const r=await this.accounts('admin-list',{});this.send(ws,{type:'accounts',list:r.list||[]});break}
+   case 'accounts':{
+    const r=await this.accounts('admin-list',{}),names=[this.namesSeen()];
+    // Names seen on the other mountain of the same game (c.other = its app name).
+    if(ROOM_RE.test(c.other||''))try{names.push(await (await this.env.MOUNTAIN.get(this.env.MOUNTAIN.idFromName(c.other+'/berg')).fetch('https://room/names')).json())}catch{}
+    this.send(ws,{type:'accounts',list:r.list||[],guests:r.guests||[],gone:r.gone||{},names});break}
    case 'accountDelete':{
     const r=await this.accounts('admin-delete',{name:String(c.name||'')});
-    if(r.ok){this.toAdmins({type:'accountGone',name:r.name});ok('Account '+r.name+' deleted')}else this.send(ws,{type:'ok',bad:true,text:'This account no longer exists'});break}
+    if(!r.ok){this.send(ws,{type:'ok',bad:true,text:'This name cannot be deleted'});break}
+    // Whoever rides under this name right now asks the server at once and starts from zero.
+    for(const o of this.riders()){const i=this.info(o);if(lower(i.name)===lower(r.name))this.send(o,{type:'sys',kind:'gone'})}
+    this.toAdmins({type:'accountGone',name:r.name});ok(r.name+' deleted');break}
    case 'clearChat':{this.s.chat=[];await this.save('chat');ok('Chat history cleared');this.send(ws,this.adminState());break}
   }
  }
@@ -310,7 +329,7 @@ export class Mountain extends DurableObject{
  leave(ws){
   const me=this.info(ws);if(!me.id||me.role==='gone')return;
   this.setInfo(ws,{...me,role:'gone'});try{ws.close(1000,'bye')}catch{}
-  if(me.role==='p'){this.toRiders({type:'leave',id:me.id});this.toAdmins({type:'leave',id:me.id});this.flushStats()}
+  if(me.role==='p'){this.keepGuest(me);this.toRiders({type:'leave',id:me.id});this.toAdmins({type:'leave',id:me.id});this.flushStats()}
  }
 }
 // Compare without leaking the length of the matching prefix through timing.
@@ -376,36 +395,50 @@ export class Accounts extends DurableObject{
  async fetch(req){
   const op=new URL(req.url).pathname.slice(1),ip=req.headers.get('X-IP')||'?',J=(o)=>new Response(JSON.stringify(o));
   let b;try{b=JSON.parse(await req.text())}catch{return J({ok:false,err:'bad'})}
-  // Only the admin room (Mountain.accounts) calls these two; acctRoute lets nothing through that is not in ACCT_OPS.
-  if(op==='admin-list')return J({ok:true,list:await this.list()});
+  // Only the rooms (Mountain.accounts) call the operations admin-*; acctRoute lets nothing through that is not in ACCT_OPS.
+  if(op==='admin-list')return J({ok:true,list:(await this.all('u:')).map(([,a])=>[a.name,a.data?.steez||0,a.data?.spent||0,a.made||0,a.seen||0]),
+   guests:(await this.all('g:')).map(([,g])=>[g.name,g.steez,g.made,g.seen]),gone:Object.fromEntries((await this.all('x:')).map(([k,t])=>[k.slice(2),t]))});
   const name=String(b&&b.name||'');if(!NAME_RE.test(name))return J({ok:false,err:'name'});
   // Serialize the read/check/write sequence, including the asynchronous token digest.
   return this.ctx.blockConcurrencyWhile(()=>this.accountOp(op,ip,b,name,J))
  }
- // Every account as [name, Steez earned, Steez spent, created, last seen]. Password hashes, tokens and keys stay here.
- async list(){
+ // Storage: u:name = account, g:name = rider without a password, x:name = time an admin deleted this name.
+ async all(prefix){
   const out=[];let startAfter;
   for(;;){
-   const page=await this.ctx.storage.list({prefix:'u:',limit:200,...(startAfter&&{startAfter})});
-   for(const [k,a] of page){startAfter=k;out.push([a.name,a.data?.steez||0,a.data?.spent||0,a.made||0,a.seen||0])}
+   const page=await this.ctx.storage.list({prefix,limit:200,...(startAfter&&{startAfter})});
+   for(const e of page){startAfter=e[0];out.push(e)}
    if(page.size<200)return out
   }
  }
  async accountOp(op,ip,b,name,J){
   const low=lower(name),key='u:'+low,st=this.ctx.storage;
-  // Its devices lose their session with it: the next save or load answers 'token' and signs them out.
-  if(op==='admin-delete'){
-   const gone=await st.get(key);if(!gone)return J({ok:false,err:'none'});
-   await st.delete(key);await st.put('count',Math.max(0,((await st.get('count'))||0)-1));return J({ok:true,name:gone.name})
+  if(op==='admin-guest'){
+   if(await st.get(key))return J({ok:true});
+   const old=await st.get('g:'+low),now=Date.now(),steez=Math.round(num(b.steez,0,2147483647)||0);
+   // Someone who was already riding when the name was deleted must not bring it back by leaving.
+   if((await st.get('x:'+low))>(Number(b.since)||0))return J({ok:true});
+   await st.put('g:'+low,{name,steez,made:old?.made||now,seen:now});return J({ok:true})
   }
+  // The time stays behind: progress also lives on the rider's own devices, and each of them clears it once (wipe below).
+  if(op==='admin-delete'){
+   const acc=await st.get(key),guest=await st.get('g:'+low);
+   if(acc){await st.delete(key);await st.put('count',Math.max(0,((await st.get('count'))||0)-1))}
+   if(guest)await st.delete('g:'+low);
+   await st.put('x:'+low,Date.now());return J({ok:true,name:(acc||guest)?.name||name})
+  }
+  // w = the last deletion this device has already carried out.
+  const goneAt=(await st.get('x:'+low))||0,wipe=goneAt>(Number(b.w)||0)?goneAt:0,answer=J;
+  if(wipe)J=o=>answer(!o.ok||op==='check'||op==='register'||op==='login'?{...o,wipe}:o);
   if(op==='check'){if(!this.limit('c'+ip,120,60e3))return J({ok:false,err:'slow'});return J({ok:true,taken:!!(await st.get(key))})}
   if(op==='register'){
    if(!HEX64.test(String(b.key)))return J({ok:false,err:'bad'});
    if(!this.limit('r'+ip,8,3600e3))return J({ok:false,err:'slow'});
    if(await st.get(key))return J({ok:false,err:'taken'});
    const salt=rndHex(16),tok=rndHex(24),now=Date.now();
-   const acc={name,salt,h:await sha(salt+b.key),toks:[await sha(tok)],data:cleanData(b.data),made:now,seen:now};
+   const acc={name,salt,h:await sha(salt+b.key),toks:[await sha(tok)],data:cleanData(wipe?{lang:b.data?.lang}:b.data),made:now,seen:now};
    acc.data.spent=Math.min(acc.data.steez||0,Math.floor(num(b.data?.spent,0,2147483647)||0));
+   await st.delete('g:'+low);
    await st.put(key,acc);await st.put('count',((await st.get('count'))||0)+1);
    return J({ok:true,token:tok,name,data:acc.data})
   }

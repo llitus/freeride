@@ -102,6 +102,7 @@ textarea{width:100%;min-height:120px;resize:vertical}
 .acctlist thead th{position:sticky;top:0;background:var(--board)}
 .acctlist td,.acctlist th{padding-right:14px}
 .acctlist td:first-child{font-weight:600;overflow-wrap:anywhere}
+.acctlist .tag{display:inline-block;margin-left:8px;padding:0 8px;border-radius:999px;background:#e6ecf4;color:var(--ink2);font:500 12px/20px var(--body);white-space:nowrap}
 .acctlist td.num b{font:700 18px/1 var(--disp)}
 /* console tabs */
 .console{grid-column:1/2}
@@ -235,9 +236,9 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     </div>
    </div>
    <div class="pane" data-pane="acct" hidden>
-    <div class="acctbar"><h3 id="acctCount" style="margin:0">Accounts</h3><input id="acctFind" type="search" placeholder="Find a name" aria-label="Find a name"><select id="acctSort" aria-label="Sort by"><option value="steez">Most Steez</option><option value="name">Name A to Z</option><option value="seen">Last online</option><option value="made">Newest</option></select><button id="acctLoad" class="btn" type="button">Refresh</button></div>
+    <div class="acctbar"><h3 id="acctCount" style="margin:0">Accounts</h3><input id="acctFind" type="search" placeholder="Find a name" aria-label="Find a name"><select id="acctKind" aria-label="Show"><option value="">All riders</option><option value="acc">With password</option><option value="guest">Without password</option></select><select id="acctSort" aria-label="Sort by"><option value="steez">Most Steez</option><option value="name">Name A to Z</option><option value="seen">Last online</option><option value="made">Newest</option></select><button id="acctLoad" class="btn" type="button">Refresh</button></div>
     <div class="acctlist"><table><thead><tr><th>Name</th><th class="num">Steez</th><th class="num opt">Earned in total</th><th class="opt">Last online</th><th class="opt">Created</th><th></th></tr></thead><tbody id="accts"></tbody></table></div>
-    <p class="dim" style="font-size:13px;margin:12px 0 0">Accounts count for both mountains. Deleting one does not ban the rider: use Moderation for that.</p>
+    <p class="dim" style="font-size:13px;margin:12px 0 0">Counts for both mountains. A dash means the Steez are not known until that rider comes back. Deleting does not ban anyone: use Moderation for that.</p>
    </div>
    <div class="pane" data-pane="num" hidden>
     <div class="cols">
@@ -286,12 +287,12 @@ setInterval(()=>{if(ws&&ws.readyState===1)ws.send('ping')},15000);
 function handle(m){
  if(m.type==='auth'){
   if(!m.ok){loggedIn=false;$('err').textContent=m.why||'Sign-in failed';$('login').hidden=false;$('app').hidden=true;try{ws.close()}catch{};return}
-  loggedIn=true;$('login').hidden=true;$('app').hidden=false;setConn(true,/test$/.test($('roomSel').value)?'connected, local test':'connected');pickMap();showSwap();if(tab==='acct')send({cmd:'accounts'});requestAnimationFrame(drawMap);return
+  loggedIn=true;$('login').hidden=true;$('app').hidden=false;setConn(true,/test$/.test($('roomSel').value)?'connected, local test':'connected');pickMap();showSwap();if(tab==='acct')askAccts();requestAnimationFrame(drawMap);return
  }
  if(m.type==='admin'){st=m;riders.clear();for(const p of m.peers)riders.set(p.id,{...p});renderAll();return}
  if(m.type==='ok'){note(m.text,m.bad);return}
- if(m.type==='accounts'){accts=m.list.map(([name,earned,spent,made,seen])=>({name,earned,steez:Math.max(0,earned-spent),made,seen}));renderAccts();return}
- if(m.type==='accountGone'){if(accts){accts=accts.filter(a=>a.name!==m.name);renderAccts()}return}
+ if(m.type==='accounts'){acctData=m;mergeAccts();loadBoard();return}
+ if(m.type==='accountGone'){if(accts){accts=accts.filter(a=>a.name.toLowerCase()!==m.name.toLowerCase());renderAccts()}return}
  if(m.type==='join'||m.type==='peer'){const r=riders.get(m.id)||{};riders.set(m.id,{...r,...m});renderPlayers();return}
  if(m.type==='leave'){riders.delete(m.id);if(sel===m.id)sel=null;renderPlayers();return}
  if(m.a==='st'&&m.d&&Array.isArray(m.d.s)){
@@ -405,19 +406,48 @@ $('clearChat').onclick=()=>{if(confirm('Clear the chat history on the server?'))
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
  document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',String(x===t)));
  document.querySelectorAll('.pane').forEach(p=>p.hidden=p.dataset.pane!==t.dataset.tab);
- tab=t.dataset.tab;if(tab==='acct')send({cmd:'accounts'})});
+ tab=t.dataset.tab;if(tab==='acct')askAccts()});
 // ---- accounts: one list for both mountains, fetched when the tab opens ----------------------------
-const SORTS={steez:(a,b)=>b.steez-a.steez,name:(a,b)=>a.name.localeCompare(b.name),seen:(a,b)=>b.seen-a.seen,made:(a,b)=>b.made-a.made},ROWS=300;
-const day=t=>t?new Date(t).toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'}):'–',big=n=>n.toLocaleString('en-GB');
-function renderAccts(){
- if(!accts)return;const q=$('acctFind').value.trim().toLowerCase(),hit=accts.filter(a=>a.name.toLowerCase().includes(q)).sort(SORTS[$('acctSort').value]);
- $('acctCount').textContent=accts.length+(accts.length===1?' account':' accounts');
- $('accts').innerHTML=hit.slice(0,ROWS).map(a=>'<tr><td>'+esc(a.name)+'</td><td class="num"><b>'+big(a.steez)+'</b></td><td class="num opt">'+big(a.earned)+'</td><td class="opt">'+day(a.seen)+'</td><td class="opt">'+day(a.made)+'</td><td class="num"><button class="btn small danger" type="button" data-drop="'+esc(a.name)+'" aria-label="Delete the account '+esc(a.name)+'">Delete</button></td></tr>').join('')
-  +(hit.length>ROWS?'<tr><td colspan="6" class="dim">'+(hit.length-ROWS)+' more. Search for a name to find them.</td></tr>':'')||'<tr><td colspan="6" class="dim">'+(accts.length?'No account with this name.':'No accounts yet.')+'</td></tr>'
+// Riders come from four places: accounts, riders without a password the server has met since 1.8.50, the names of the last 30 days on
+// both mountains, and the world's Steez board, which knows the Steez of everyone who rode before that.
+const OTHER={live:'zirbe',zirbe:'live',test:'ztest',ztest:'test'},LBR=['wss://nos.lol','wss://nostr.mom','wss://relay.primal.net','wss://relay.damus.io'];
+let acctData=null,board=null;
+const askAccts=()=>send({cmd:'accounts',other:APPS[OTHER[$('roomSel').value]]});
+function mergeAccts(){
+ const all=new Map(),gone=acctData.gone||{},low=s=>s.toLowerCase();
+ for(const [name,earned,spent,made,seen] of acctData.list)all.set(low(name),{name,acc:true,earned,steez:Math.max(0,earned-spent),made,seen});
+ for(const [name,steez,made,seen] of acctData.guests||[])if(!all.has(low(name)))all.set(low(name),{name,steez,earned:steez,made,seen});
+ const add=(name,at,v)=>{
+  const k=low(name),a=all.get(k);if(at<=(gone[k]||0)||a?.acc)return;
+  if(!a){all.set(k,{name,steez:v,earned:v,made:0,seen:at});return}
+  if(v===undefined)a.seen=Math.max(a.seen,at);else{if(a.name===k)a.name=name;a.earned=Math.max(a.earned??0,v);a.steez??=v}
+ };
+ for(const o of acctData.names||[])for(const [n,d] of Object.entries(o))add(n,Date.parse(d)+432e5);
+ for(const b of board||[])add(b.name,b.at,b.v);
+ accts=[...all.values()];renderAccts()
 }
-$('acctFind').oninput=$('acctSort').onchange=renderAccts;$('acctLoad').onclick=()=>send({cmd:'accounts'});
+// The board entries are public. They are only shown here, never sent anywhere.
+async function loadBoard(){
+ if(board||/test$/.test($('roomSel').value))return;const got=new Map();board=[];
+ await Promise.all(LBR.map(u=>new Promise(done=>{let s;const end=()=>{clearTimeout(t);try{s.close()}catch{}done()},t=setTimeout(end,6000);
+  try{s=new WebSocket(u)}catch{return end()}
+  s.onopen=()=>s.send(JSON.stringify(['REQ','a',{kinds:[30078],'#t':[MAPID,MAPZT].map(m=>'freeride-summit-lb1'+m+'-steez'),limit:500}]));s.onerror=end;
+  s.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d[0]==='EOSE'||d[0]==='CLOSED')return end();if(d[0]!=='EVENT')return;
+   try{const c=JSON.parse(d[2].content),name=String(c.n),v=Math.round(Number(c.v)),at=d[2].created_at*1000,k=name.toLowerCase(),o=got.get(k);
+    if(/^[A-Za-z0-9ÄÖÜäöüß_-]{1,16}$/.test(name)&&v>0&&v<=2147483647&&(!o||v>o.v))got.set(k,{name,v,at:Math.max(at,o?.at||0)})}catch{}}})));
+ board=[...got.values()];if(acctData)mergeAccts()
+}
+const SORTS={steez:(a,b)=>(b.steez??-1)-(a.steez??-1),name:(a,b)=>a.name.localeCompare(b.name),seen:(a,b)=>b.seen-a.seen,made:(a,b)=>b.made-a.made},ROWS=300;
+const day=t=>t?new Date(t).toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'}):'–',big=n=>n==null?'–':n.toLocaleString('en-GB');
+function renderAccts(){
+ if(!accts)return;const q=$('acctFind').value.trim().toLowerCase(),kind=$('acctKind').value,hit=accts.filter(a=>a.name.toLowerCase().includes(q)&&(!kind||(kind==='acc')===!!a.acc)).sort(SORTS[$('acctSort').value]);
+ $('acctCount').textContent=hit.length+(hit.length===1?' rider':' riders');
+ $('accts').innerHTML=hit.slice(0,ROWS).map(a=>'<tr><td>'+esc(a.name)+(a.acc?'':'<span class="tag">no password</span>')+'</td><td class="num"><b>'+big(a.steez)+'</b></td><td class="num opt">'+big(a.earned)+'</td><td class="opt">'+day(a.seen)+'</td><td class="opt">'+day(a.made)+'</td><td class="num"><button class="btn small danger" type="button" data-drop="'+esc(a.name)+'" aria-label="Delete '+esc(a.name)+'">Delete</button></td></tr>').join('')
+  +(hit.length>ROWS?'<tr><td colspan="6" class="dim">'+(hit.length-ROWS)+' more. Search for a name to find them.</td></tr>':'')||'<tr><td colspan="6" class="dim">'+(accts.length?'No rider found.':'No riders yet.')+'</td></tr>'
+}
+$('acctFind').oninput=$('acctSort').onchange=renderAccts;$('acctLoad').onclick=()=>{board=null;askAccts()};$('acctKind').onchange=renderAccts;
 $('accts').addEventListener('click',e=>{const n=e.target.dataset.drop,a=n&&accts.find(x=>x.name===n);
- if(a&&confirm('Delete the account '+a.name+'?\n\nIts '+big(a.steez)+' Steez, best times and outfit are gone for good. This cannot be undone.'))send({cmd:'accountDelete',name:a.name})});
+ if(a&&confirm('Delete '+a.name+'?\n\n'+(a.steez==null?'All':big(a.steez))+' Steez, best times and outfit are gone for good'+(a.acc?', on the server and on the rider\'s devices.':'. This rider has no password, so the progress is on their own device: it is cleared as soon as they are in the game again.')+' This cannot be undone.'))send({cmd:'accountDelete',name:a.name})});
 // ---- change the mountain without signing in again: same password, other room -----------------------
 function showSwap(){document.querySelectorAll('#swap button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.zt==='1')===onZT())))}
 $('swap').onclick=e=>{const b=e.target.closest('button');if(!b||(b.dataset.zt==='1')===onZT())return;

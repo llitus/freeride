@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.49','version');
+test(VERSION==='1.8.50','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -284,6 +284,15 @@ enterAs('Tester');test(acctSpent===100000&&wallet()===20000&&BEST.ski===13&&gear
  if(!OFFLINE&&!peers.size){srvUp=true;test(label()==='Connected · 1 player','connection label');peers.set('x',{});netOK=true;test(connectionShort()==='Connected · 2 players','players counted');peers.delete('x');
   srvUp=false;offAt=0;test(label()==='','silent while connecting');offAt=performance.now()-OFF_WAIT-1;test(label()==='Offline','offline after a while');clearTimeout(offTimer)}
  [srvUp,offAt]=keep;setLang(de,true)
+}
+{ // A rider deleted by an admin loses the progress on this device, once and only under this name.
+ const keep=[acctSend,ACCT,acctOn,steez,acctSpent,{...BEST},naming],seen=[];let at=5e12;
+ acctSend=async(op,b)=>{seen.push(b.w);return {ok:true,...(at>b.w?{wipe:at}:{})}};
+ naming=true;steez=900;store.set(steezKey(),900);store.set('summitSteez13_other',77);BEST[PISTES[0].key]=50;store.set('fs3d_best',BEST);
+ await acctPost('check',{name:'Tester'});test(steez===0&&!store.get(steezKey(),0)&&!Object.keys(BEST).length&&!Object.keys(store.get('fs3d_best',{})).length&&store.get('summitSteez13_other',0)===77,'a deleted rider starts from zero');
+ steez=40;store.set(steezKey(),40);await acctPost('check',{name:'tester'});test(steez===40&&seen[1]===at,'and only once');
+ delete acctGone.tester;localStorage.removeItem('fs3d_gone:tester');localStorage.removeItem('summitSteez13_other');
+ let b;[acctSend,ACCT,acctOn,steez,acctSpent,b,naming]=keep;Object.assign(BEST,b);store.set('fs3d_best',BEST);store.set(steezKey(),steez)
 }
 { // The last outfit survives a reload, for guests and with an account, even if the server still has an older one.
  const spent=acctSpent,keep=[acctPost,ACCT,acctOn,steez],worn=OUTFITS.find(o=>o.need===100000),sent=[];let srv={steez:120000,kit:'Park Rat',gear:{board:1}},down=false;

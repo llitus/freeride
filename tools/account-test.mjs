@@ -115,6 +115,13 @@ console.log('PASS  Two account clients, idle-device polling, language, equipment
  assert.equal(list.length,451);assert.deepEqual(mine.slice(1,3),[held.steez,held.spent]);assert.ok(!JSON.stringify(list).includes('secret'));
  const gone=await say({cmd:'accountDelete',name:name.toUpperCase()});assert.equal(gone[0].type,'accountGone');assert.equal(gone[0].name,name);
  assert.equal((await call('load',{token:a.token})).err,'token');assert.equal((await call('save',{token:a.token,data:{steez:5}})).err,'token');assert.equal((await call('check')).taken,false);
- assert.equal((await say({cmd:'accounts'}))[0].list.length,450);assert.ok((await say({cmd:'accountDelete',name}))[0].bad)
+ assert.equal((await say({cmd:'accounts'}))[0].list.length,450);assert.ok((await say({cmd:'accounts'}))[0].gone[name.toLowerCase()]>0);
+ // Riders without a password: listed with their Steez, deleted on their own device, not back by leaving late.
+ const gast=(n,steez,since)=>room.keepGuest({name:n,steez,since,real:true}),guests=async()=>(await say({cmd:'accounts'}))[0].guests.map(g=>g.slice(0,2));
+ await gast('Gast_1',700,Date.now());await gast('Bulk3',9,Date.now());await gast('Gast_1',900,Date.now());assert.deepEqual(await guests(),[['Gast_1',900]]);
+ const joined=Date.now()-5000;await say({cmd:'accountDelete',name:'gast_1'});await gast('Gast_1',900,joined);assert.deepEqual(await guests(),[]);
+ const {wipe}=await call('check',{name:'Gast_1'});assert.ok(wipe>0);assert.equal((await call('check',{name:'Gast_1',w:wipe})).wipe,undefined);
+ const again=await call('register',{name:'Gast_1',key,data:{steez:900,best:{park:9}}});assert.equal(again.data.steez||0,0);assert.deepEqual(again.data.best,{});
+ assert.equal((await call('load',{name:'Gast_1',token:again.token})).wipe,undefined);assert.equal((await call('check',{name:'Nobody'})).wipe,undefined)
 }
 console.log('PASS  Admin lists and deletes accounts, nobody else can');

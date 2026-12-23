@@ -36,7 +36,29 @@ async function acctOrder(item='beer'){
  if(r.data)setSpent(Math.max(acctSpent,r.data.spent||0));
  return !!r.ok
 }
+// An admin deleted this name (since 1.8.50): its progress on this device goes as well, once per deletion. The server says so with
+// 'wipe' = the time of the deletion and gets the last one carried out here back as 'w'.
+const goneKey=id=>'fs3d_gone:'+id,acctGone={};
+function acctWipe(name,at){
+ const id=name.toLowerCase(),riding=started&&!naming&&riderName.toLowerCase()===id;
+ if(acctGone[id]===at)return;acctGone[id]=at;
+ const clear=()=>{
+  const tail='summitSteez13_'+id;
+  for(const k of Object.keys(localStorage))if(k===tail||k==='spent:'+tail||k==='fs3d_darts:'+tail||k.endsWith(':'+id)&&PERSONAL.some(p=>k.startsWith(p)))localStorage.removeItem(k);
+  store.set(goneKey(id),at);
+  if(ACCT&&ACCT.name.toLowerCase()===id){ACCT=null;acctOn=false;store.set('fs3d_acct',null)}
+  if(profileId===id){steez=acctSpent=0;for(const o of [BEST,records])for(const k of Object.keys(o))delete o[k];hill.best=0;lbMe=null}
+ };
+ clear();
+ if(!riding)return;
+ say('Admin','Your rider was deleted. You start again from zero.','admin');toast('Your rider was deleted. You start again from zero.');
+ setTimeout(()=>{clear();location.reload()},3500)
+}
 async function acctPost(op,body){
+ const id=body.name.toLowerCase(),r=await acctSend(op,{...body,w:Math.max(acctGone[id]||0,Number(store.get(goneKey(id),0))||0)});
+ if(r.wipe)acctWipe(body.name,r.wipe);return r
+}
+async function acctSend(op,body){
  if(OFFLINE)return {ok:false,err:'net'};
  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),op==='check'?2500:8000);
  try{const r=await fetch(ACCT_URL+op,{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'text/plain'},signal:ctl.signal,keepalive:op==='save'});return await r.json()}
@@ -142,7 +164,7 @@ function acctSubmit(name,pw){
     if(acctConfirm!==name.toLowerCase()){acctConfirm=name.toLowerCase();$('loginLabel').textContent='Create account';acctMsg('No account “'+name+'” yet. Press Enter again to create it.');return}
     r=await acctPost('register',{name,key,data:{...acctCollectFor(name)}});made=r.ok
    }
-  }else if(mine){acctMsg('Loading your account …');r=await acctPost('load',{name,token:ACCT.token});if(r.err==='token'){ACCT=null;store.set('fs3d_acct',null);acctShow();acctMsg('Session expired. Enter your password.',true);return}}
+  }else if(mine){acctMsg('Loading your account …');r=await acctPost('load',{name,token:ACCT.token});if(r.err==='token'){ACCT=null;store.set('fs3d_acct',null);acctShow();acctMsg(r.wipe?'Your rider was deleted. You start again from zero.':'Session expired. Enter your password.',true);return}}
   else{
    r=await acctPost('check',{name});
    if(r.ok&&r.taken){acctMsg('“'+name+'” belongs to an account. Enter its password.',true);$('riderPass').focus();return}

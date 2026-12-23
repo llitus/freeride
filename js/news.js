@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.50',t:'Every rider on the list',l:['The admin list now also shows riders without a password, with their Steez','A rider deleted by an admin starts again from zero']},
   {v:'1.8.49',t:'Behind the scenes',l:['Admins now see all accounts with their Steez and can remove them','Admins can switch between Rißer-Tal and Zirbental without signing in again']},
   {v:'1.8.48',t:'New ways through the Zirbental',l:['Four narrow ways link the runs: 6 and 7 to 1, two between 2 and 3, and 5 to 9','The trail map now shows the streets, houses and lake of the village','Run 1 is now the Bachweg and run 4 the Westgrat: no more gnomes and no more mine','The tunnel stays, with a level floor from wall to wall']},
   {v:'1.8.47',t:'Zirbental, refined',l:['Dense forests with clearings, all the way up the hills around the valley','New along the runs: carved stag, sundial, viewing deck, witch, Krampus masks, ski school','Ski jump: scoreboard with your last and best jump','Sun terrace at the Zirbenalm, old lanterns in the mine, smoking chimneys in the village','No map choice on the start screen: change maps on the trail map']},
