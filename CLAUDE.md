@@ -63,7 +63,7 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 | park.js: gemeinsame Ziele ab 1.8.26 | `GOALS`: Pisten, die am selben Lift enden, teilen sich ein breites Zieltor (Ort, Richtung in Grad, halbe Breite). Jede Piste behält ihren eigenen Eintrag in `GATES` (`goal` zeigt auf das gemeinsame Tor), dazu `p._goal` und `p._aim` (Stelle, an der ihre Linie durchs Tor geht) |
 | park.js: Tore | Seit 1.8.5 setzt `siteGate` je Piste ein Start- und ein Zieltor: so breit wie die Piste, schmaler oder verschoben nur bei Platzmangel (`p._start`, `p._fin`). Schilder, Torpfosten und Fangnetze sind fest. `solidNear(x,z,m)` sagt, ob etwas im Weg steht |
 | race.js | Modi (0 Abfahrt, 1 Slalom, 2 Tricks, 3 Lawine, 4 frei), `sel`, `order`, `current()`, `go()`, `finishRun`, `records` |
-| leaderboards.js | Weltweite Bestenlisten über Nostr, `lbPublish` |
+| leaderboards.js | Weltweite Bestenlisten über Nostr, `lbPublish`. Einträge lassen sich dort nicht löschen: Cheater ab 1.8.37 mit ihrem öffentlichen Schlüssel in `LB_BANNED` eintragen, dann blendet das Spiel sie überall aus |
 | lodge.js | Gipfelstube ab 1.8.0 mit separater 3D-Szene. `Lodge` steuert Bewegung zu Fuß, Bestellungen (`MENU`, Preise auch in `ITEMS` im Worker), Tanzen, Darts, Lokalrunde und temporäre Fahreffekte (`Lodge.effect` 0–1, `reel` = Kamera, `haze` = Unschärfe und Doppelbild auf `#ghost`). Online-Zustand 8, dabei steht in `s[20]` die Geste: 1 trinken, 2 tanzen, 3 Lokalrunde |
 | band.js | MP3-Playlist in music/ mit gemeinsamer Zeitbasis vom Worker, Titelhinweis, keine Liedtexte. Titellängen und Reihenfolge im Worker und in band.js gemeinsam pflegen. |
 | snowbreak.js | Gelber Schnee, zweimal Taste 8, Strafe über acctOrder oder das lokale Profil |

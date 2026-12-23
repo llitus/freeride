@@ -6,6 +6,9 @@ const LB_LIBS=['https://cdn.jsdelivr.net/npm/nostr-tools@2.7.2/+esm','https://es
 const LB_APP=NET_APP.startsWith('freeride-summit-multiplayer-v1')?'freeride-summit-lb1'+MAPID:'freeride-summit-lokal-test'+MAPID;
 const escH=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const hexOf=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join(''),bytesOf=s=>Uint8Array.from(s.match(/../g),h=>parseInt(h,16));
+// Riders taken off every board for cheating (since 1.8.37). Their signed entries stay on the relays, where only they could delete
+// them, so the game leaves them out by public key; a new name does not help.
+const LB_BANNED=new Set(['da92a3fdb4a75e47ff76efef8a8f1ef60ccef8670b19f21032f921f16e72bb62']);
 let NT=null,lbMe=null,lbSteezSent=0;const lbCache={};
 async function lbLib(){
  if(OFFLINE)throw Error("offline");
@@ -41,7 +44,7 @@ function lbFormat(b,v){
 async function lbPublish(b,v){
  if(OFFLINE||!riderName||noTimes()||!lbValid(b,v))return false;
  try{
-  const m=await lbLib(),k=await lbSigner();
+  const m=await lbLib(),k=await lbSigner();if(LB_BANNED.has(k.pk))return false;
   const ev=m.finalizeEvent({kind:30078,created_at:Math.floor(Date.now()/1000),tags:[['d',LB_APP+':'+b],['t',LB_APP+'-'+b]],content:JSON.stringify({n:riderName,v,g:gear.board?1:0})},k.sk);
   const ok=await Promise.all(LB_RELAYS.map(u=>lbSocket(u,['EVENT',ev],d=>d[0]==='OK'&&d[1]===ev.id?!!d[2]:undefined,7000)));
   const rows=lbCache[b];if(rows){const r=rows.find(r=>r.pk===k.pk);if(r){r.v=v;r.name=riderName}else rows.push({pk:k.pk,name:riderName,v,g:gear.board?1:0});rows.sort((x,y)=>lbHigher(b)?y.v-x.v:x.v-y.v)}
@@ -51,7 +54,7 @@ async function lbPublish(b,v){
 async function lbFetch(b){
  const m=await lbLib();await lbSigner();const seen=new Map();
  await Promise.all(LB_RELAYS.map(u=>lbSocket(u,['REQ','lb',{kinds:[30078],'#t':[LB_APP+'-'+b],limit:500}],d=>{
-  if(d[0]==='EVENT'&&d[2]&&typeof d[2].pubkey==='string'){const e=d[2],o=seen.get(e.pubkey);if(!o||o.created_at<e.created_at)seen.set(e.pubkey,e)}
+  if(d[0]==='EVENT'&&d[2]&&typeof d[2].pubkey==='string'&&!LB_BANNED.has(d[2].pubkey)){const e=d[2],o=seen.get(e.pubkey);if(!o||o.created_at<e.created_at)seen.set(e.pubkey,e)}
   if(d[0]==='EOSE'||d[0]==='CLOSED')return true},7000)));
  const rows=[];
  for(const e of seen.values()){

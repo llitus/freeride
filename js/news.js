@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.37',t:'Fair leaderboards',l:['Cheated entries no longer show on the world leaderboards','Anyone caught cheating disappears from every list, even under a new name']},
   {v:'1.8.36',t:'Lower top station for Lift 64',l:['The top station of the Gamskarbahn (64) now stands 45 m lower, the knoll under it has become an even slope','Hochtalweg (15), Westtal (25) and Gamsrinne (39) start right at the station','The valley station now opens towards the finish of Gamskar and Gamsrinne','Longer runs, new races: best times on these three runs start again']},
   {v:'1.8.35',t:'Runs from the top of Lift 56',l:['Lärchenweg (2), Silberwald (10), Tannenrausch (19), Abendrot (23), Schattengrat (31) and Wolfszahn (36) now start at the top of Lift 56','Abendrot and Wolfszahn begin as narrow paths along the slope, Lärchenweg and Schattengrat pass under the gondola together','The top of West Face no longer goes uphill','Longer runs, new races: best times on these six runs start again']},
   {v:'1.8.34',t:'Runs from the top of Lift 55',l:['Donnergrat (20), Falkengrat (38) and Eisbrecher (35) now start right at the top of Lift 55','Falkengrat and Donnergrat pass under the lift, Donnergrat stays high along the slope; Eisbrecher goes round the knoll to the west','No climbing up to the old starts any more','Longer runs, new races: best times on these three runs start again']},
