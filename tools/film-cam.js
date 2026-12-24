@@ -259,7 +259,8 @@ function airKeys(r,st){
  const k=st.k;if(!k)return;if(k.spin&&Math.abs(P.spin)<Math.abs(k.spin)-.75)K[k.spin>0?'KeyA':'KeyD']=1;if(k.flip&&Math.abs(P.flip)<Math.abs(k.flip)-1)K[k.flip>0?'KeyW':'KeyS']=1;if(k.grab&&P.airT>.3&&P.toGround>.55)K.KeyF=1
 }
 function pilot(r){
- const p=r.p,off=s=>(r.off||0)+Math.min(r.carve??3.2,p.w*.55)*Math.sin((s-(r.phase||0))/(r.wave??46)*TAU)*sstep(0,25,s-r.from);let s=r.from;const st={n:0,on:false,k:null};
+ const p=r.p;r.carve??=p.jump?.3:3.2; // Schanzen gerade anfahren, sonst landet der Fahrer neben der Bahn
+ const off=s=>(r.off||0)+Math.min(r.carve,p.w*.55)*Math.sin((s-(r.phase||0))/(r.wave??46)*TAU)*sstep(0,25,s-r.from);let s=r.from;const st={n:0,on:false,k:null};
  const spot=q=>{const f=q/p.ds+(p.i0||0),i=clamp(Math.floor(f),0,p.n-1),k=clamp(f-i,0,1),x=lerp(p.X[i],p.X[i+1],k),z=lerp(p.Z[i],p.Z[i+1],k),dx=p.DX[i],dz=p.DZ[i],o=ZT&&p.diff==='gelb'?Zirbe.lane(q):off(q);return {x:x-dz*o,z:z+dx*o,dx,dz}};
  return {spot,get s(){return s},step(){
   for(let k=0;k<20;k++){const q=pisteAt(p,s+1);if((P.p.x-q.x)*q.dx+(P.p.z-q.z)*q.dz>0)s+=1;else break}

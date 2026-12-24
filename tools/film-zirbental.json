@@ -1,0 +1,12 @@
+{"name":"Freeride-TikTok-Zirbental","map":"zirbental","format":"tiktok","tod":"tag","blend":0,"fade":0,"shots":[
+ {"type":"follow","run":"Falkenschanze","view":"quarter","kit":"Cobalt","from":215,"top":30,"trick":["triple"],"jump":1,"lead":0.4,"tail":0.1,"dist":6.2},
+ {"type":"follow","run":"Teufelsrinne","view":"behind","kit":"Moss","from":140,"top":24,"sec":2.4,"dist":6.2,"h":2,"fov":56,"carve":2.2},
+ {"type":"follow","run":"Zirbenpark","view":"front","board":1,"kit":"Glacier","top":24,"from":255,"trick":["360"],"slow":0.5,"jump":1,"lead":0.3,"tail":0.2,"dist":5.4,"h":0.8},
+ {"type":"follow","run":"Zauberwald","view":"behind","kit":"Moss","top":20,"from":800,"dist":4.4,"h":1.6,"fov":58,"sec":2.8},
+ {"type":"follow","run":"Westgrat","view":"front","board":2,"kit":"Cobalt","from":400,"top":22,"sec":2.6,"dist":6,"h":1.3,"fov":56},
+ {"type":"follow","run":"Zauberwald","view":"quarter","kit":"Ember","top":20,"from":555,"jump":1,"trick":["grab"],"slow":0.6,"lead":0.6,"tail":0.4,"dist":5,"h":0.9,"fov":54},
+ {"type":"follow","run":"Hirschsprung","view":"drone","top":19,"from":300,"dist":9,"h":4.2,"riders":[{"board":1,"gap":6,"off":3},{"board":2,"gap":10,"off":-3},{"board":0,"gap":15,"off":1.5}],"sec":2.4},
+ {"type":"follow","run":"Hexenkessel","view":"quarter","kit":"Ember","top":19,"from":520,"dist":5,"h":0.9,"fov":54,"sec":2.2},
+ {"type":"follow","run":"Falkenschanze","view":"left","board":1,"kit":"Glacier","from":215,"top":30,"trick":[{"flip":-2,"spin":720}],"jump":1,"lead":0.3,"tail":0.3,"dist":5.5,"tod":"gold"},
+ {"type":"orbit","at":"Dorfplatz","tod":"abendrot","sec":4.2,"radius":32,"h":[5,12],"turn":55}
+],"stills":4}

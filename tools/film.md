@@ -10,7 +10,7 @@ Arbeit im Ordner, geht nie online und fasst keine Bestenliste an.
 1. **Orte klären:** `node tools/film.cjs find "Lift 54" "Piste 23"`, alles auf einmal: `places` (Zirbental: `places zirbental`).
    Nummern sind die vom Pistenplan. Passt eine Nummer nicht zur Beschreibung (Lift 53 ist ein Sessellift, keine Gondel),
    trotzdem die Nummer filmen und es dem Nutzer sagen.
-2. **Sprünge suchen,** falls gesprungen wird: `node tools/film.cjs scout "Adlerschanze" 30 1` (Tempo in m/s, 0 Ski, 1 Snowboard)
+2. **Sprünge suchen,** falls gesprungen wird: `node tools/film.cjs scout "Adlerschanze" 30 1` (Tempo in m/s, 0 Ski, 1 Snowboard; im Zirbental `zirbental` anhängen)
    sagt, bei welchem Meter und nach wie vielen Sekunden es wie weit geht.
 3. **Auftrag schreiben** (im Scratchpad, nicht im Projekt) und **planen:** `node tools/film.cjs plan auftrag.json`. Das dauert
    Sekunden und gibt Messwerte und einen Bilderbogen (`videos/pruefung/<name>-probe.jpg`).
@@ -65,7 +65,8 @@ Zirbenkogel, Zirbenalm, Kesselhütte.
   bis `tail` Sekunden nach der Landung (0.6), `sec` und `pre` entfallen. `slow` (0.5) ist Zeitlupe nur im Flug, mit weichem Übergang.
 - **`trick`** Liste, je Sprung einer: `grab`, `spin`, `360`, `540`, `720`, `1080`, `backflip`, `frontflip`, `double`, `triple`, `cork`, `rodeo` oder
   eigene `{"flip":-3,"spin":720}` (Minus = rückwärts). Ist der Flug zu kurz, wird der Trick kleiner. Große Tricks: Adlerschanze (4 s Flug),
-  Flugschule ab 200 m und Snowpark ab 20 m (2 s), Skyline Park ab 420 m (2 s).
+  Flugschule ab 200 m und Snowpark ab 20 m (2 s), Skyline Park ab 420 m (2 s), im Zirbental
+  Falkenschanze ab 215 m (4 s) und Zirbenpark ab 255 m (1,3 s, reicht für `360`).
 - **`orbit`** Bogen um ein Motiv: `at`, `radius`, `h` (Zahl oder `[von,bis]`), `turn` (Grad), `az` (Seite, 0 = Norden; sonst sucht die Regie Sicht und Licht).
 - **`pano`** ruhiger Rundblick: `at`, `h`, `turn`, `to` (Grad oder Ort, sonst dorthin, wo man am meisten sieht), `tilt`.
 
@@ -102,6 +103,7 @@ Tempo und Weg um Hindernisse regelt die Kamera selbst, die Werte sind die Kontro
 | Promo-Video | [film-promo.json](film-promo.json): fertiger Schnittplan, etwa 58 s |
 | TikTok mit viel Action | [film-action.json](film-action.json): acht schnelle Einstellungen mit Tricks, etwa 29 s hochkant |
 | TikTok bei Nacht | [film-nacht.json](film-nacht.json): Sprünge im Mondlicht, Tunnel, verschneites Dorf, etwa 29 s hochkant |
+| TikTok im Zirbental | [film-zirbental.json](film-zirbental.json): vom Tag in den Abend, Falkenschanze, Zauberwald, Felsentunnel, etwa 31 s hochkant |
 
 ## Aufbau
 
