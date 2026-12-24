@@ -9,7 +9,8 @@
 @media(max-height:640px){body.touch #online{right:calc(15px + env(safe-area-inset-right,0px));transform:none}body:not(.touch) #online{font-size:11.5px!important}}
 body:not(.touch) #online{top:calc(25px + var(--mm) + env(safe-area-inset-top,0px))}
 /* On a computer one box holds everything about the run: the line for lift, race and hints is its last line (fitUI in js/touch.js) */
-#zonebox>#racebar{position:static;transform:none;zoom:1;margin:7px 0 0;padding:7px 0 0;width:auto;max-width:200px;background:none;border:0!important;border-top:1px solid var(--frost)!important;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:14px!important}
+#zonebox>#racebar{position:static;transform:none;zoom:1;box-sizing:border-box;margin:8px 0 0;padding:7px 0 0;width:0;min-width:100%;max-width:none;overflow-wrap:break-word;background:none!important;border:0!important;border-top:1px solid var(--frost)!important;border-radius:0!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:14px!important;line-height:1.3}
+body:not(.touch) #hud{min-width:186px}
 @media(max-height:540px){body:not(.touch) #stats{display:grid}body:not(.touch) #stats>:nth-child(-n+6){display:none}}
 
 /* Pointer: style.css hides it, body.cur brings it back */

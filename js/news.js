@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.58',t:'Tidier run box',l:['Hints for keys, lift and race fit into the box with the run','Long hints wrap instead of running over the edge']},
   {v:'1.8.57',t:'Mouse control',l:['Every menu works with the mouse, all keys stay','Move the mouse while riding: the ☰ menu appears below the map','Tidier display: distance to the finish with the run, no speed bar']},
   {v:'1.8.56',t:'Getting up properly',l:['After a fall you get up more slowly and calmly','Arms and hands reach around the body, no longer through it','Flugschule: the start leads straight from the lift onto the run, best times start again']},
   {v:'1.8.55',t:'Calmer falls',l:['Falls no longer shake and the skis stay on.','You get up for real: onto the hip, push off, stand.','Braking on skis leaves one wide track.']},
