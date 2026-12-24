@@ -37,7 +37,7 @@ Object.assign(Zirbe,(()=>{
 
  // ---------- places ----------
  const slope=(x,z)=>{const v=vIdx(x,z);return Math.hypot(TGX[v],TGZ[v])};
- const ok=(x,z,{edge=2,road=.6,r=.6,lift=4,steep=.7}={})=>EDGE[vIdx(x,z)]>edge&&slope(x,z)<steep&&featH(x,z)<.02&&roadInfo(x,z).e>road&&Math.hypot(x-VIL.sq[0],z-VIL.sq[1])>19.5+r&&!nearLift(x,z,lift)&&!Stations.wayIn(x,z)&&!solidNear(x,z,r)&&Zirbe.shore(x,z)>r+.5;
+ const ok=(x,z,{edge=2,road=.6,r=.6,lift=4,steep=.7}={})=>EDGE[vIdx(x,z)]>edge&&slope(x,z)<steep&&featH(x,z)<.02&&roadInfo(x,z).e>road&&Math.hypot(x-VIL.sq[0],z-VIL.sq[1])>19.5+r&&!nearLift(x,z,lift)&&!Stations.wayIn(x,z)&&!solidNear(x,z,r)&&(!ZT||Zirbe.shore(x,z)>r+.5);
  // Nearest free place around a wanted one, or null.
  function near(x,z,o={},reach=26){for(let d=0;d<=reach;d+=2){const n=d?Math.ceil(d*1.6):1;for(let i=0;i<n;i++){const a=i/n*tau+d,X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d;if(ok(X,Z,o)&&(!o.flat||[[-1,0],[1,0],[0,1],[0,-1]].every(([p,q])=>Math.abs(hAt(X+p*o.r,Z+q*o.r)-hAt(X,Z))<o.flat)))return [X,Z]}}return null}
  const towards=(x,z,X,Z)=>Math.atan2(X-x,Z-z);
@@ -85,6 +85,37 @@ Object.assign(Zirbe,(()=>{
   if(lean){const n=normalAt(x,z,new V3(),1),q=new T.Quaternion().setFromUnitVectors(UPV,new V3(0,1,0).lerp(n,lean).normalize());m.compose(new V3(x,y,z),q.multiply(new T.Quaternion().setFromEuler(te.set(0,ry,0))),new V3(s,s,s))}
   (PLACED.get(kind)||PLACED.set(kind,[]).get(kind)).push(m);if(K.r)addCol(x,z,K.r*s,y+K.h*s)}
  function show(){let plant=null;for(const [kind,list] of PLACED){const K=KIND[kind];if(K.firs){const S=Firs.make(),m=new T.InstancedMesh(S.bush,S.bushMat,list.length);m.castShadow=!MOBILE;m.receiveShadow=true;m.customDepthMaterial=S.depth;localBatch(m,list,K.range);continue}const g=mergeGeos(K.geo()),m=new T.InstancedMesh(g,K.mat?K.mat():K.plant?plant||(plant=plantMat()):Houses.mat,list.length);m.castShadow=!!K.shade&&!MOBILE;m.receiveShadow=true;localBatch(m,list,K.range)}Zirbe.counts=[...PLACED].map(([k,l])=>k+' '+l.length).join(', ');PLACED.clear()}
+
+ // ---------- roadside (since 1.8.63 on both maps) ----------
+ // Along the streets: marker poles for the snow plough and what it left at the side, never where two ways meet.
+ function roadside(){
+  for(const {S,w} of VIL.plan.roads){if(w<5||w>10)continue;let far=0,n=0;for(let i=1;i<S.length-1;i++){far+=Math.hypot(S[i][0]-S[i-1][0],S[i][1]-S[i-1][1]);if(far<4.4)continue;far=0;n++;const a=S[i-1],b=S[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l;
+   for(const d of [-1,1]){const f=Math.abs(Math.sin(n*12.9+d*4.1+w)*43758.5)%1,pole=n%6===(d>0?0:3),o=w/2+(pole?.75:1.55+.7*f),x=S[i][0]+nx*o*d,z=S[i][1]+nz*o*d;if(!pole&&f<.42||!ok(x,z,{edge:1.5,road:pole?.45:1.15,r:.7,lift:4}))continue;roadInfo(x,z);if(roadNear.filter(q=>q.e<6).length>1)continue;
+    if(pole)put('pole',x,z,{ry:f*6});else put('pile',x,z,{ry:Math.atan2(b[0]-a[0],b[1]-a[1])+(f-.5)*.3,s:.7+.55*f,lean:.8})}}}
+ }
+ // Bushes and dry stalks behind a house.
+ function backyard(h,i){const r=j=>{const s=Math.sin(i*12.99+j*78.2)*43758.5;return s-Math.floor(s)};
+  for(let j=0;j<5;j++){const [x,z]=spin(h.x,h.z,h.rot,(r(20+j)*2-1)*(h.w/2+2),-h.d/2-1.2-r(30+j)*3.4);if(ok(x,z,{edge:3,road:.9,r:.3,lift:3}))put(pick(['shrub','hips','stalks','latsche'],Math.floor(r(40+j)*4)),x,z,{ry:r(50+j)*6,s:.6+.4*r(60+j)})}}
+ // The old village (Rißer-Tal): the same roadside, and because its ways are mostly narrow lanes between fences of snow, low heaps
+ // and bunches of bushes and grass along those too. Doors, crossings, lamps and views onto the road stay free.
+ const doorway=(x,z)=>VIL.plan.homes.some(h=>{const c=Math.cos(h.rot),s=Math.sin(h.rot),u=(x-h.x)*c-(z-h.z)*s,v=(x-h.x)*s+(z-h.z)*c;return v>0&&v<h.d/2+9&&Math.abs(u)<2.1});
+ function verges(){
+  const homes=VIL.plan.homes;roadside();homes.forEach(backyard);
+  withSeed(61803,()=>{
+   VIL.plan.roads.forEach(({S,w},k)=>{if(w>10)return;const lane=w<5;let far=0,run=0;
+    for(let i=1;i<S.length-1;i++){const st=Math.hypot(S[i][0]-S[i-1][0],S[i][1]-S[i-1][1]);far+=st;run+=st;if(far<1.7)continue;far=0;const a=S[i-1],b=S[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l,yaw=Math.atan2(b[0]-a[0],b[1]-a[1]);
+     for(const d of [-1,1]){
+      // Where the plough threw the snow out of a bend or a lane, heaps lie one behind the other; then the bank is smooth again.
+      const at=o=>[S[i][0]+nx*o*d,S[i][1]+nz*o*d],g=noise(run*.045+k*7.3,d*3.1);
+      if(lane&&g>.16&&run%4.6<1.75){const s=.42+.3*rnd(),[x,z]=at(w/2+1.05+.5*s+.25*rnd());if(ok(x,z,{edge:1.5,road:.85,r:.5,lift:4})&&!doorway(x,z)&&(roadInfo(x,z),roadNear.filter(q=>q.e<4.5).length<2))put('pile',x,z,{ry:yaw+(rnd()-.5)*.35,s,sink:.05,lean:.8})}
+      // Plants stand in bunches a little behind the bank, thinning out into the meadow.
+      const m=noise(run*.06+k*11.7+40,d*5.7);if(m+.3*rnd()<.14)continue;
+      const o=w/2+(lane?2.1:3.1)+rnd()*rnd()*6.5,[x,z]=at(o);if(!ok(x,z,{edge:2,road:lane?1.7:2.4,r:.35,lift:4,steep:.8})||doorway(x,z)||homes.some(h=>Math.hypot(h.x-x,h.z-z)<Math.max(h.w,h.d)/2+.6))continue;
+      const n=noise(x*.05,z*.05),r=rnd(),kind=n>.12?(r<.5?'shrub':r<.8?'hips':'latsche'):r<.42?'grass':r<.82?'stalks':'shrub';
+      put(kind,x,z,{ry:rnd()*tau,s:kind==='latsche'?.6+rnd()*.5:.7+rnd()*.5,sink:.05+(kind==='grass'||kind==='stalks'?.1*rnd():0),lean:kind==='latsche'?.7:.25})}}})
+  });
+  show()
+ }
 
  // ---------- plants beside the runs ----------
  function plants(){
@@ -278,7 +309,7 @@ Object.assign(Zirbe,(()=>{
    {const p=free(w+1.6,-d*.6,{r:.5});if(p&&r(11)<.45){sledge(p[0],p[1],h.rot+r(12)*2);if(r(13)<.5)sledge(p[0]+.7,p[1]+.3,h.rot+1+r(14))}}
    {const p=free(w+2.4,d+.4,{r:.3,road:.4});if(p&&r(15)<.6){const b=at(p[0],p[1],h.rot);b.box(0,.55,0,.07,1.1,.07,DARK).box(0,1.2,0,.26,.3,.4,pick(['#c5261f','#2f6db3','#d9a520'],i)).box(0,1.38,0,.3,.07,.44,SNOW).col(0,0,.15,1.3)}}
    {const p=free(-w-1.3,-d-1.6,{r:1.3});if(p&&r(16)<.3)logs(p[0],p[1],h.rot+PI/2,3,2.2)}
-   for(let j=0;j<5;j++){const p=free((r(20+j)*2-1)*(w+2),-d-1.2-r(30+j)*3.4,{r:.3});if(p)put(pick(['shrub','hips','stalks','latsche'],Math.floor(r(40+j)*4)),p[0],p[1],{ry:r(50+j)*6,s:.6+.4*r(60+j)})}});
+   backyard(h,i)});
   // Maypole with wreath and guild signs, village fountain, sleigh with two horses.
   {const n=near(74,985,{edge:4,road:1,r:1.5},22);if(n){const q=at(n[0],n[1]),H=17;q.cyl(0,H/2,0,.19,H,(X,Y,Z)=>Math.sin(Math.atan2(X-q.x,Z-q.z)+Y*2.2)>0?'#f4f1ea':'#2f6db3',{r2:.11,n:lod(14,8)}).cyl(0,.35,0,.6,.9,'#8b857c',{n:10});for(const [h,R] of [[12.6,1.35],[9.6,1.75]]){q.add(new T.TorusGeometry(1,.13,6,lod(26,14)),needles,M4(0,h,0,R,R,R,0,PI/2));for(let i=0;i<4;i++){const a=i*PI/2;q.rod([0,h+1,0],[Math.cos(a)*R,h,Math.sin(a)*R],.02,IRON,3).box(Math.cos(a)*R,h-.45,Math.sin(a)*R,.34,.6,.05,pick(['#c5261f','#f0c22e','#1f7d46','#f4f1ea'],i),-a)}}for(let i=0;i<4;i++){const h=5+i*1.1,s=i%2?1:-1;q.box(s*.75,h,0,1.2,.75,.06,pick(['#c5261f','#f0c22e','#2f6db3','#1f7d46'],i)).box(s*.75,h,.04,.8,.4,.03,'#f7f1e4').rod([0,h+.42,0],[s*1.35,h+.42,0],.03,IRON)}q.add(coneG(9),needles,M4(0,H-.4,0,.9,2.4,.9)).col(0,0,.6,16)}}
   {const n=near(2,984,{edge:4,road:1,r:2},18);if(n){const q=at(n[0],n[1]);q.cyl(0,.35,0,1.55,.9,'#a59c8e',{n:8}).cyl(0,.76,0,1.35,.08,'#b9dceb',{n:8}).cyl(0,1.2,0,.3,1.9,'#8b857c',{n:8}).ball(0,2.35,0,.36,.36,.36,'#a59c8e').ball(0,2.62,0,.3,.13,.3,SNOW);for(let i=0;i<4;i++){const a=i*PI/2;q.rod([Math.cos(a)*.3,1.8,Math.sin(a)*.3],[Math.cos(a)*.65,1.72,Math.sin(a)*.65],.04,IRON).add(cylG(.15,1,6),'#d6edf6',M4(Math.cos(a)*.64,1.3,Math.sin(a)*.64,.07,.8,.07,0,PI))}for(let i=0;i<8;i++){const a=(i+.5)/8*tau;q.ball(Math.cos(a)*1.42,.84,Math.sin(a)*1.42,.36,.1,.24,SNOW,8,-a)}q.col(0,0,1.6,2.5)}}
@@ -299,10 +330,7 @@ Object.assign(Zirbe,(()=>{
   fence([[-232,1010],[-236,1030],[-232,1052],[-222,1074],[-206,1092]],{rails:3});fence([[-30,896],[-44,892],[-60,888],[-80,890]],{});fence([[250,1000],[262,1016],[266,1036],[258,1058]],{rails:3});fence([[380,890],[396,904],[402,924],[396,946]],{rails:3});
   [[-470,905],[-530,960],[520,905],[590,965],[430,1010],[-150,870],[130,866],[300,1060],[-430,1120],[620,870]].forEach(([x,z],i)=>{const n=near(x,z,{edge:5,road:3,r:3.6,lift:7,steep:.35},26);if(n)hayhut(n[0],n[1],i*1.3,i)});
   {const n=near(-46,888,{edge:3,road:1,r:1},16);if(n)shrine(n[0],n[1],2.6)}{const n=near(352,944,{edge:3,road:1,r:1},16);if(n)shrine(n[0],n[1],-2.2)}
-  // Along the streets: marker poles for the snow plough and what it left at the side, never where two ways meet.
-  for(const [pts,w] of Zirbe.ROADS){if(w<5||w>10)continue;const S=vilLine(pts);let far=0,n=0;for(let i=1;i<S.length-1;i++){far+=Math.hypot(S[i][0]-S[i-1][0],S[i][1]-S[i-1][1]);if(far<4.4)continue;far=0;n++;const a=S[i-1],b=S[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l;
-   for(const d of [-1,1]){const f=Math.abs(Math.sin(n*12.9+d*4.1+w)*43758.5)%1,pole=n%6===(d>0?0:3),o=w/2+(pole?.75:1.55+.7*f),x=S[i][0]+nx*o*d,z=S[i][1]+nz*o*d;if(!pole&&f<.42||!ok(x,z,{edge:1.5,road:pole?.45:1.15,r:.7,lift:4}))continue;roadInfo(x,z);if(roadNear.filter(q=>q.e<6).length>1)continue;
-    if(pole)put('pole',x,z,{ry:f*6});else put('pile',x,z,{ry:Math.atan2(b[0]-a[0],b[1]-a[1])+(f-.5)*.3,s:.7+.55*f,lean:.8})}}}
+  roadside();
   // Groomers at the garage, and what stands at the lifts.
   for(const [x,z,ry,c] of [[268,838,-.7,'#c5261f'],[285,842,-.5,'#d9dee3'],[30,-742,1.7,'#c5261f']]){const n=near(x,z,{edge:3,road:1,r:4.2,lift:7,steep:.5,flat:1.6},28);if(n)groomer(n[0],n[1],ry,c)}
   for(const L of LIFTDATA)for(const [x,z] of [[L.ax,L.az],[L.bx,L.bz]]){for(const [d,f] of [[24,'rack'],[29,'bench']]){const a=Math.atan2(L.px,L.pz)+(f==='rack'?.5:-.4),n=near(x+Math.sin(a)*d,z+Math.cos(a)*d,{edge:2.5,road:1,r:1.7,lift:5,steep:.45},16);if(n)f==='rack'?rack(n[0],n[1],a+PI):bench(n[0],n[1],a)}}
@@ -442,5 +470,5 @@ Object.assign(Zirbe,(()=>{
  }
  const MIR=new T.Matrix4().makeScale(-1,1,1);let topH=0;const by0=S=>topH||(topH=hAt(S[0],S[1]));
  function props(){brook();lake();alp();jump();outrun();park();village();heights();sights();plants();smoke();sky();flush();show()}
- return {props,live}
+ return {props,live,verges}
 })());

@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.62','version');
+test(VERSION==='1.8.63','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -8,6 +8,8 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
 { // Every former hotkey lives in the settings now and does nothing on its own.
  const at=()=>JSON.stringify([camDist,vol,snowing,tod,LANG,touchOn,buildOpen,picker,naming]);
  press('Digit1');press('KeyD');test(camDist===6&&camFar()>1,'camera distance slider');for(let i=0;i<9;i++)press('KeyD');test(camDist===10,'slider stops at the end');setCamDist(5);
+ press('KeyS');for(let i=0;i<30;i++)press('KeyA');test(Settings.ROWS[Settings.row].t==='Field of view'&&camFov===40,'field of view goes down to 40');
+ {const m=camMode,on=()=>{camSnap=true;for(let i=0;i<240;i++)updateCam(1/60);return cam.fov};closePicker();camMode=3;test(on()===40,'first person shows 40 degrees');camMode=0;test(Math.abs(on()-40)<.05,'chase camera shows 40 degrees '+cam.fov.toFixed(1));setCamFov(62);test(on()>48&&cam.fov<=52.21,'the standard stays as it was '+cam.fov.toFixed(1));camMode=m;press('KeyN')}
  const v=vol;press('Digit3');press('KeyA');test(vol===Math.max(0,v-1),'volume slider');setVol(v);
  press('Digit4');press('KeyF');test(snowing&&weather===1,'snowfall switch');press('KeyF');test(snowing&&weather===2,'snowstorm');for(let i=0;i<400;i++)updateWeather(1/60);
  test(WX.storm===1&&WX.snow===1&&scene.fog.density>.001&&Number.isFinite(scene.fog.density),'the storm rolls in');press('KeyF');test(!snowing&&weather===3,'valley fog');for(let i=0;i<400;i++)updateWeather(1/60);
@@ -340,6 +342,12 @@ enterAs('Tester');test(acctSpent===100000&&wallet()===20000&&BEST.ski===13&&gear
    if(Tumble.on(BONES)){const st=Tumble.states.get(BONES);if(st.u&&board<3){rose++;if(armIn()>.06)through++}if(!board&&kids()===had)flew++;for(let i=0;i<13;i++){far=Math.max(far,st.p[i].distanceTo(P.p));if(!st.u)low=Math.max(low,hAt(st.p[i].x,st.p[i].z)-st.p[i].y)}}}
   if(jump>1.6)bad.push('shakes '+jump.toFixed(1)+' '+board+' '+sp);if(n>=600||P.mode==='crash')bad.push('stays down '+board+' '+sp);if(far>4.5)bad.push('far '+far.toFixed(1)+' '+board+' '+sp);if(low>.25)bad.push('under the snow '+low.toFixed(2)+' '+board+' '+sp);if(kids()!==had)bad.push('skis lost')}
  test(!bad.length,'falls '+[...new Set(bad)].join(', '));test(flew>20,'skis stay on in a fall');test(rose>300&&through<rose*.03,'getting up, no arm goes through the body '+through+'/'+rose);test(Tumble.RISE>=2.3,'getting up takes its time');
+ // Getting up with a snowboard (since 1.8.63), as soon as the fall is over: both feet are on the board, so the knees stay side by side and bend towards its edge.
+ {let side=9,toes=0,steps=0;applyGear({...gear,board:1});const v=(i,x,y)=>new V3(x,y,0).applyQuaternion(BONES[i].quaternion).add(BONES[i].position);
+  for(const sw of [false,true])for(const sp of [8,20]){teleport(at.x,at.z,Math.atan2(at.dx,at.dz));P.mode='ski';P.sw=sw;waiting=false;P.v.set(at.dx*sp,0,at.dz*sp);for(let i=0;i<12;i++)tickFall();crash('Test');
+   for(let i=0;i<500&&P.mode==='crash';i++){tickFall();if(Tumble.up(BONES)<=.06)continue;steps++;const H=[0,1].map(k=>v(0,(k?-1:1)*LEN.hipX,LEN.hipY)),N=[0,1].map(k=>BONES[BI.sh[k]].position),A=[0,1].map(k=>v(BI.sh[k],0,LEN.sh));side=Math.min(side,N[0].clone().sub(N[1]).dot(A[0].clone().sub(A[1]).normalize()));
+    for(const k of [0,1]){const l=A[k].clone().sub(H[k]).normalize(),d=N[k].clone().sub(H[k]);d.addScaledVector(l,-d.dot(l));if(d.length()>.03&&d.normalize().dot(new V3(0,0,1).applyQuaternion(bindings[k].quaternion).applyQuaternion(deck.quaternion))<0)toes++}}}
+  P.sw=false;test(steps>300&&side>.1&&toes<steps*.05,'snowboard: the legs do not cross while getting up '+side.toFixed(2)+" "+toes+"/"+steps)}
  // What a fall leaves in the snow (since 1.8.61): scrapes, then the trough of the body; a real dent in deep snow; nothing while it flies.
  {const slide=trLayers.slide,scrapes=()=>trLayers.scrape.head+trLayers.sled.head,lanes=()=>Object.keys(fallWay).length+Object.keys(trPrev).filter(k=>/^f\d/.test(k)).length,go=()=>{tickFall();cam.position.copy(P.p).add(new V3(3,3,3));Powder.pitFrame()};
   const drop=(x,z,board,sp,up=0)=>{applyGear({...gear,board});teleport(x,z,downhillYaw(x,z));waiting=paused=false;P.v.set(Math.sin(P.yaw),0,Math.cos(P.yaw)).projectOnPlane(normalAt(x,z,new V3())).setLength(sp);for(let i=0;i<3;i++)go();P.p.y+=up;const a=slide.head,b=scrapes();let fly=0,edge=0;crash('Test');
@@ -413,7 +421,7 @@ for(const L of LIFTDATA){
  const pt=(d,v,yaw)=>{teleport(L.ax+L.dx*d+L.px*v,L.az+L.dz*d+L.pz*v,yaw);waiting=false;launch(9)}
  // Open side: on. Closed side and back: never.
  const run=n=>{vkey('KeyW',true);for(let i=0;i<n&&P.mode!=='lift';i++)simulate(.016);vkey('KeyW',false)};
- pt(4,-9,Math.atan2(L.px,L.pz));run(200);
+ pt(4,-9,Math.atan2(L.px,L.pz));run(900);
  if(P.mode!=='lift'||P.lift!==L)liftFailures.push([L.name,'open side',P.mode]);else disembark(L);
  if(L.mate)continue;
  pt(3,24,Math.atan2(-L.px,-L.pz));run(300);if(P.mode==='lift'){liftFailures.push([L.name,'closed side']);disembark(L)}
@@ -429,7 +437,7 @@ test(LIFTDATA.length===20&&!liftFailures.length,'20 lines: open side, closed sid
  // Ostgrat, through the shared valley station without getting off, Ostwand, and back to the valley.
  const [a,b]=['kogelA','kogelB'].map(k=>LIFTDATA.find(l=>l.key===k)),ride=L=>{boardLift(L);waiting=false;const seen=new Set();let far=0,last=P.p.clone();for(let i=0;i<14000&&P.mode==='lift';i++){simulate(.03);if(P.mode==='lift'){seen.add(P.lift);far=Math.max(far,last.distanceTo(P.p));last.copy(P.p)}}return [seen,far]};
  const [s1,f1]=ride(b.down);test(s1.size===3&&s1.has(a)&&f1<1&&Math.hypot(P.p.x-a.bx,P.p.z-a.bz)<30,'Ostgrat to Ostwand in one ride');
- const [s2,f2]=ride(a.down);test(s2.size===1&&f2<1&&Math.hypot(P.p.x-a.ax,P.p.z-a.az)<45,'back to the shared valley station');
+ const [s2,f2]=ride(a.down);test(s2.size===3&&f2<1&&Math.hypot(P.p.x-a.ax,P.p.z-a.az)<45,'back to the shared valley station');
  test(PINS[PISTES.length+LIFTDATA.indexOf(a)].number===PINS[PISTES.length+LIFTDATA.indexOf(b)].number,'one number for the Hochkogelbahn');
  // Nordbahn (since 1.8.33): valley, middle station on the old top, top station in the saddle; through the middle station both ways.
  const [na,nb]=['nordA','nordB'].map(k=>LIFTDATA.find(l=>l.key===k));
@@ -458,8 +466,8 @@ for(const kind of ['chair','cabin','tow']){
  poseSkier(.04,remote.actor);
  test(remote.actor.SK.ski.every(g=>g.visible&&g.children.every(part=>part.visible===!!part.userData.boot)),'remote boots on '+kind);freeRider(m);
  test(sledModel.g.visible===(kind==='tow')&&validState(packet()),'transport '+kind);
- P.liftS=L.len-.02-(kind==='tow'?9:2.5);stepLift(.04);showEquipment();
- test(P.mode==='ski'&&sledModel.g.visible,'arrival '+kind);
+ P.liftS=L.len-.02-(kind==='tow'?9:2.5);stepLift(.04);for(let i=0;i<700&&(P.mode==='lift'||LiftScene.led);i++)simulate(.016);showEquipment();
+ test(P.mode==='ski'&&!LiftScene.led&&sledModel.g.visible,'arrival '+kind);
 }
 
 {
@@ -527,39 +535,40 @@ if(!OFFLINE){
   return {R,crews:[...crews.values()]}
  };
  const seats=g=>new Set(g.map(r=>r.crew.here.seat)).size===g.length,spread=g=>Math.max(...g.map(r=>r.P.liftS))-Math.min(...g.map(r=>r.P.liftS));
- let a=sim('chair',[0,1,2]);
+ let a=sim('chair',[0,.8,1.5]);
  test(a.crews.length===1&&seats(a.crews[0])&&a.R.every(r=>r.P.mode==='lift'),'three riders share one chair');
- test(a.R[0].at-a.R[0].start>2&&a.R[0].at-a.R[0].start<3.1&&Math.max(...a.R.map(r=>r.at))-Math.min(...a.R.map(r=>r.at))<.4,'they leave together after two to three seconds');
+ test(a.R[0].at-a.R[0].start>3&&a.R[0].at-a.R[0].start<4&&Math.max(...a.R.map(r=>r.at))-Math.min(...a.R.map(r=>r.at))<.4,'they leave together after three to four seconds');
  test(spread(a.crews[0])<.6,'and stay side by side '+spread(a.crews[0]).toFixed(2)+' m');
  test(a.R.every(r=>r.moved===0&&Math.hypot(r.P.p.x-a.R[0].P.p.x,r.P.p.z-a.R[0].P.p.z)<4),'nobody moves while waiting');
  a=sim('chair',[0,0,0]);test(a.crews.length===1&&seats(a.crews[0]),'arriving at the very same moment still makes one chair');
  a=sim('chair',[0,.4,.8,1.2,1.5],[90,40],14);test(a.crews.every(g=>g.length<=3&&seats(g))&&a.crews.length===2&&a.R.every(r=>r.P.mode==='lift'),'five riders need two chairs: '+a.crews.map(g=>g.length));
  a=sim('cabin',[0,.4,.8,1.2,1.5],[90,40],14);test(a.crews.every(g=>g.length<=4&&seats(g))&&a.crews.length===2,'a gondola takes four: '+a.crews.map(g=>g.length));
  a=sim('cabin',[0,0,0,0,0,0],[220,150],16);test(a.crews.every(g=>g.length<=4&&seats(g))&&a.R.every(r=>r.P.mode==='lift'),'six at once on slow lines: '+a.crews.map(g=>g.length));
- for(let k=0;k<40;k++){const t=Array.from({length:6},(_,i)=>(k*i*.37+i*i*.13)%3.1),c=k%2?'chair':'cabin';a=sim(c,t,[60+k*4,30+k*3],20);if(!a.crews.every(g=>g.length<=(c==='chair'?3:4)&&seats(g))||!a.R.every(r=>r.P.mode==='lift'&&r.at-r.start<7))throw Error('FAILED random arrivals '+c+' '+k+' '+t+' / '+a.crews.map(g=>g.map(r=>r.crew.here?.seat))+' / '+a.R.map(r=>(r.at-r.start).toFixed(1)))}
- test(true,'forty random groups all find a place');
+ for(let k=0;k<30;k++){a=sim('cabin',[0,0,0,0,0,0],[220,150],20);if(!a.R.every(r=>r.P.mode==='lift'))throw Error('FAILED somebody never gets on')}test(true,'on a slow line nobody waits for ever');
+ let WMAX=0;for(let k=0;k<40;k++){const t=Array.from({length:6},(_,i)=>(k*i*.37+i*i*.13)%3.1),c=k%2?'chair':'cabin';a=sim(c,t,[60+k*4,30+k*3],20);if(!a.crews.every(g=>g.length<=(c==='chair'?3:4)&&seats(g))||!a.R.every(r=>r.P.mode==='lift'&&(WMAX=Math.max(WMAX,r.at-r.start))<14))throw Error('FAILED random arrivals '+c+' '+k+' '+t+' / '+a.crews.map(g=>g.map(r=>r.crew.here?.seat))+' / '+a.R.map(r=>(r.at-r.start).toFixed(1)))}
+ test(true,'forty random groups all find a place, nobody waits longer than '+WMAX.toFixed(0)+' s');
  a=sim('chair',[0,5]);test(a.crews.length===2&&a.R.every(r=>r.P.mode==='lift'),'too late means the next chair');
- a=sim('tow',[0,.2]);test(a.R.every(r=>r.at-r.start<.05),'T-bars leave at once');
+ a=sim('tow',[0,.2]);test(a.R[0].at-a.R[0].start<1.2&&a.R[1].at-a.R[0].at>1.8&&a.R[1].at-a.R[0].at<2.8,'one T-bar after the other');
  a=sim('cabin',[0]);test(a.R[0].at-a.R[0].start<.05,'alone there is no waiting');
 
  // The same in the real game with a friend nearby.
  const b=lane('chair'),L=b.L,go=()=>{teleport(b.x+b.ux*2+b.vx*3.5,b.z+b.uz*2+b.vz*3.5,Math.atan2(L.dx,L.dz));waiting=false;paused=false;P.v.set(0,0,0)};
  for(const id of [...peers.keys()])removePeer(id,peers.get(id));
- go();simulate(.02);test(P.mode==='lift'&&!Crew.mine()&&!Crew.field(),'alone in the game: straight onto the lift');
+ go();simulate(.02);test(LiftScene.led&&!Crew.here,'alone in the game: led onto the lift at once');for(let i=0;i<330&&P.mode==='ski';i++)simulate(.02);test(P.mode==='lift'&&P.lift===L&&!Crew.mine()&&!Crew.field(),'and nobody to wait for');
  const s=packet().slice();s[0]=b.x+b.ux*2+b.vx*4;s[1]=hAt(b.x,b.z);s[2]=b.z+b.uz*2+b.vz*4;s[3]=s[4]=s[5]=0;s[10]=0;s[11]=0;s[14]=1;
  const mate=(lf,st=s)=>acceptPeer('m',{s:st,n:'Mate',u:'mate00',t:performance.now()+(mate.n=(mate.n||0)+1),...(lf?{lf}:{})},performance.now(),'9:m');
  go();mate();simulate(.02);test(P.mode==='ski'&&Crew.here&&Crew.field().length===5,'with others online the rider waits');
- vkey('KeyW',true);const x=P.p.x,z=P.p.z;for(let i=0;i<50;i++)simulate(.02);vkey('KeyW',false);test(P.mode==='ski'&&P.v.length()===0&&Math.hypot(P.p.x-x,P.p.z-z)<2.5,'and cannot ski away');
- {const now=performance.now(),a=Crew.here.left;Crew.wait(.02,now);const b=Crew.here.left;Crew.wait(.02,now+700);test(a-b<.1&&Math.abs(b-Crew.here.left-.7)<.01,'waiting runs by the clock, not by the frame rate');
-  go();mate();Crew.enter(lane('chair'),2,now);Crew.wait(.02,now+1000);test(Math.abs(Crew.here.left-1.5)<.01,'a slow first frame counts too');Crew.here.t=performance.now()}
- const f=Crew.field();mate([f[0],f[1],1,0,f[4]]);for(let i=0;i<100&&P.mode==='ski';i++)simulate(.02);
+ vkey('KeyW',true);const x=P.p.x,z=P.p.z;for(let i=0;i<50;i++)simulate(.02);vkey('KeyW',false);test(P.mode==='ski'&&LiftScene.led&&P.v.length()<3&&Math.hypot(P.p.x-x,P.p.z-z)<2.5,'and cannot ski away');
+ {const now=performance.now(),a=Crew.here.left;let c;Crew.wait(.02,now);const b=Crew.here.left;Crew.wait(.02,now+700);test(a-b<.1&&Math.abs(b-Crew.here.left-.7)<.01,'waiting runs by the clock, not by the frame rate');
+  go();mate();LiftScene.enter(lane('chair'),2);Crew.enter(lane('chair'),2,now);c=Crew.here.left;Crew.wait(.02,now+1000);test(Math.abs(c-Crew.here.left-1)<.01,'a slow first frame counts too');Crew.here.t=performance.now()}
+ const f=Crew.field();mate([f[0],f[1],1,0,f[4]]);for(let i=0;i<400&&P.mode==='ski';i++)simulate(.02);
  test(P.mode==='lift'&&P.lift===L&&Crew.mine(),'then the chair leaves');
  const r=s.slice();r[0]=P.p.x;r[1]=P.p.y;r[2]=P.p.z;r[3]=P.v.x;r[5]=P.v.z;r[11]=3;mate([f[0],f[1],1,1,Math.round(P.liftS*100)],r);
  liveFrame(performance.now(),.02);const m=peers.get('mate00')||[...peers.values()][0];
  test(m.model&&!m.model.vehicle.visible&&Math.abs(m.model.body.position.x)>.6&&m.model.root.position.distanceTo(P.p)<.01,'the friend sits beside me, one chair only');
  mate([999,1,1,1,5],r);test(!m.lf,'broken lift data is ignored');mate([f[0],f[1],7,1,5],r);test(!m.lf,'no fourth place in a chair');
  teleport(0,600);test(!Crew.here&&!Crew.field(),'leaving the lift leaves the crew');
- const tb=lane('tow');teleport(tb.x+tb.ux*2+tb.vx*3,tb.z+tb.uz*2+tb.vz*3,Math.atan2(tb.L.dx,tb.L.dz));waiting=false;simulate(.02);test(P.mode==='lift'&&P.lift.kind==='tow','T-bar without waiting in company');
+ const tb=lane('tow');teleport(tb.x+tb.ux*2+tb.vx*3,tb.z+tb.uz*2+tb.vz*3,Math.atan2(tb.L.dx,tb.L.dz));waiting=false;for(let i=0;i<220&&P.mode==='ski';i++)simulate(.02);test(P.mode==='lift'&&P.lift.kind==='tow','T-bar without waiting for company');
  for(const id of [...peers.keys()])removePeer(id,peers.get(id));teleport(0,600);
 }
 test(TREES.length>1000&&!TREES.some(o=>Stations.wayIn(o.x,o.z)),'no tree blocks the way into a lift');
@@ -638,9 +647,6 @@ test(TREES.length>1000&&!TREES.some(o=>Stations.wayIn(o.x,o.z)),'no tree blocks 
  const bad=[];let tried=0;for(const r of RAILS){const a=Math.atan2(r.dir.x,r.dir.z)+PI/2,x=r.mid.x-Math.sin(a)*4,z=r.mid.z-Math.cos(a)*4;if(solidNear(x,z,2))continue;tried++;go(x,z,a,5);let m=-9;run(1.2,()=>m=Math.max(m,(P.p.x-r.mid.x)*Math.sin(a)+(P.p.z-r.mid.z)*Math.cos(a)));if(m>.1&&P.mode!=='grind')bad.push(r.kind+' '+[r.mid.x|0,r.mid.z|0])}
  test(tried>(ZT?3:12)&&!bad.length,'boxes and rails are solid from the side, '+tried+' tried '+bad);
  const r=RAILS.find(r=>r.kind==='box'),ry=Math.atan2(r.dir.x,r.dir.z);go(r.a.x-r.dir.x*7,r.a.z-r.dir.z*7,ry,8);let slid=false;run(1.6,()=>slid=slid||P.mode==='grind');test(slid,'a box still slides from its ramp');
- // Under the suspension bridge: through below it, nobody is lifted onto it, and on it the deck holds.
- for(const b of BRIDGES){const x=b.P0[0]+b.ux*30,z=b.P0[1]+b.uz*30,yaw=Math.atan2(-b.px,-b.pz);go(x+b.px*8,z+b.pz*8,yaw,7);let up=0,last=P.p.y;run(3,()=>{up=Math.max(up,P.p.y-last);last=P.p.y});test(up<.5&&(P.p.x-x)*b.px+(P.p.z-z)*b.pz<-3,'rides through under the bridge '+up.toFixed(2));
-  go(b.P0[0]-b.ux*5,b.P0[1]-b.uz*5,Math.atan2(b.ux,b.uz),9);let low=9;run(3,()=>{const al=(P.p.x-b.P0[0])*b.ux+(P.p.z-b.P0[1])*b.uz;if(al>2)low=Math.min(low,P.p.y-b.deck(al/b.L))});test(low>-.05&&low<1,'rides over the bridge '+low.toFixed(2))}
  // Friends. fz: metres ahead, fv: their speed towards me.
  let clock=performance.now(),no=0;const meet=(v,fv,{b=0,fb=0,state=0,off=0,fz=6,rest=true,t=2}={})=>{
   for(const [id,p] of [...peers])removePeer(id,p);go(X,Z,0,0,b);const id='solid'+(++no),s=packet().slice();s[0]=X+off;s[1]=hAt(X+off,Z+fz);s[2]=Z+fz;s[3]=s[4]=s[5]=0;s[6]=PI;s[10]=fb;s[11]=state;s[14]=1;

@@ -49,7 +49,6 @@ function book(){
  spot('Gipfelstube',16,974,16,'apres ski huette lodge gipfelstube');spot('Village',0,880,40,'dorf dorfplatz village marktplatz');
  HUTS.forEach((h,i)=>spot(ZT?['Zirbenalm','Kesselhütte'][i]||'Hütte '+(i+1):'Berghütte '+(i+1),h[0],h[1],Math.max(h[2],h[3]),'huette almhuette'));
  if(typeof VBIG!=='undefined'&&VIL.sq)spot('Dorfplatz',VIL.sq[0],VIL.sq[1],24,'marktplatz weihnachtsmarkt platz');
- BRIDGES.forEach((b,i)=>spot('Hängebrücke'+(i?' '+(i+1):''),b.P0[0]+b.ux*b.L/2,b.P0[1]+b.uz*b.L/2,b.L/2,'bruecke suspension bridge'));
  TUNNELS.forEach((t,i)=>{const n=t.s0+Math.round(t.count/2);spot('Tunnel '+(i+1)+' ('+t.p.name+')',t.p.X[n],t.p.Z[n],20,'tunnel '+(t.A?'felstunnel':'gletschertunnel'))});
  if(HALFPIPE)spot('Halfpipe',HALFPIPE.cx,HALFPIPE.cz,60,'pipe');
  if(ZT)for(const [x,z,n,k] of Zirbe.PLACES)if(k==='lake'||k==='peak')spot(n,x,z,k==='lake'?60:30,k==='lake'?'see zugefrorener see lake':'gipfel berg');

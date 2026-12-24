@@ -78,8 +78,8 @@ const Firs=(()=>{
  // ---------- Two trees: 0 broad fir, 1 tall slender spruce ----------
  // In the Zirbental the wide tree is a Swiss stone pine: bare trunk below, round crown, branches that hardly hang.
  const SHAPE=[ZT?{H:6.3,R:2.05,n:MOBILE?8:10,y0:1.25,pw:.5,seed:71,sag:.5}:{H:6.9,R:1.95,n:MOBILE?8:10,y0:.6,pw:.82,seed:71},{H:8.1,R:1.72,n:MOBILE?9:12,y0:.75,pw:.95,seed:113}];
- // Dwarf mountain pine (Zirbental): only rising branches, no trunk.
- if(ZT)SHAPE.push({H:1.55,R:1.55,n:MOBILE?3:4,y0:.02,pw:.42,seed:29,sag:-.62,low:1});
+ // Dwarf mountain pine: only rising branches, no trunk.
+ SHAPE.push({H:1.55,R:1.55,n:MOBILE?3:4,y0:.02,pw:.42,seed:29,sag:-.62,low:1});
  const WHITE=[.981,.5];
  function geo(kind){
   const {H,R,n,y0,pw,seed,sag=1,low}=SHAPE[kind],P0=[],N0=[],U0=[],C0=[];
@@ -161,7 +161,7 @@ const Firs=(()=>{
   const tex=paintBranches(),near=[geo(0),geo(1)],mat=dress(soft({map:tex,vertexColors:true,alphaTest:.42,side:T.DoubleSide}),'near');
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:tex,alphaTest:.42,side:T.DoubleSide});
   depth.customProgramCacheKey=()=>'fir-depth';depth.onBeforeCompile=s=>sway(s,false);
-  return set={near,mat,depth,bush:ZT?geo(2):null,bushMat:ZT?dress(soft({map:tex,vertexColors:true,alphaTest:.42,side:T.DoubleSide,color:0xf4fbff}),'low'):null,far:near.map((g,k)=>photo(g,tex,k))}
+  return set={near,mat,depth,bush:geo(2),bushMat:dress(soft({map:tex,vertexColors:true,alphaTest:.42,side:T.DoubleSide,color:0xf4fbff}),'low'),far:near.map((g,k)=>photo(g,tex,k))}
  }
  // Tiles of 250 m (125 m in the dense woods of the Zirbental): close tiles show the full trees, distant tiles the pictures in the same place.
  // list[k]: {m: matrix, c: brightness} of every tree of kind k.

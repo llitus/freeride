@@ -83,7 +83,7 @@ const Hitbox=(()=>{
    const o=r.box||(r.box=railBox(r));if(touch(o))solid()}
  }
  function railBox(r){const hw=r.kind==='box'?r.hw:.1,hd=Math.max(.2,r.len*Math.hypot(r.dir.x,r.dir.z)/2-.25),a=Math.atan2(r.dir.x,r.dir.z);return {x:r.mid.x,z:r.mid.z,r:Math.hypot(hw,hd),rect:{hw,hd,rr:.06,c:Math.cos(a),s:Math.sin(a)}}}
- // How far the rider reaches to the side of a line (tunnel walls, bridge ropes).
+ // How far the rider reaches to the side of a line (tunnel walls).
  function across(dx,dz){body();let m=0;for(const q of parts)m=Math.max(m,Math.abs(q[0]*dz-q[1]*dx)+q[2]);return m}
  // ---------- other riders ----------
  // Friends are solid where they are seen. Everybody works out their own part of a knock, so both feel it. Nobody is solid in a lift,
@@ -96,7 +96,7 @@ const Hitbox=(()=>{
   if(P.mode==='lift'||P.mode==='walk'||P.mode==='crash'||Math.hypot(p.x-lastX,p.z-lastZ)>25)calm=time+CALM;lastX=p.x;lastZ=p.z;
   if(P.mode==='lift'||P.mode==='walk')return;
   for(const [id,q] of peers){
-   const s=q.s;if(!s||!solidState(s)||q.lf&&performance.now()-q.lf.at<3000){q.apart=false;continue}
+   const s=q.s;if(!s||!solidState(s)||q.la||q.lf&&performance.now()-q.lf.at<3000){q.apart=false;continue}
    if(Math.abs(q.pos.x-p.x)>7||Math.abs(q.pos.z-p.z)>7||Math.abs(q.pos.y-p.y)>5){q.apart=true;continue}
    const kind=clamp(s[10]|0,0,3),F=SHAPE[kind],down=s[11]===5,a=q.yaw+(q.model?.actor.AN.brakeYaw||0),list=[];
    if(down)list.push({x:q.pos.x,z:q.pos.z,r:.4,top:q.pos.y+.6});

@@ -7,7 +7,7 @@ const AN={cr:.15,crV:0,phi:0,ctr:0,tuck:0,wob:0,brakeYaw:0,spinPitch:0,slide:0,g
 const K={},KP={},KR={};let started=false,paused=false,autoPause=false,time=0,camMode=clamp(store.get('fs3d_cam',0)|0,0,3),tod=1,snowing=false,buildOpen=false;
 
 function resetAir(){P.spaceGrab=false;P.airT=0;P.spin=0;P.spinV=0;P.spinSnap=null;P.flip=0;P.flipV=0;P.flipSnap=null;P.grab=-1;P.grabT=0;P.maxAlt=0}
-function teleport(x,z,yaw){if(Lodge.inside())Lodge.detach();Crew.drop();liftBonus=0;P.tun=null;P.sink=P.sinkV=P.deep=P.stone=P.rise=P.rut=0;hill.active=false;if(race)clearRace();x=clamp(x,-WORLD+15,WORLD-15);z=clamp(z,-WORLD+15,WORLD-15);P.mode='ski';P.p.set(x,hAt(x,z),z);P.v.set(0,0,0);P.yaw=yaw==null?downhillYaw(x,z):yaw;P.sw=false;P.brake=P.tuck=P.edge=P.steer=P.latA=AN.brakeYaw=AN.land=AN.phi=0;P.brakeSide=1;resetAir();P.crashT=0;P.charge=0;P.grind=null;P.lift=null;P.run=null;$('timer').style.display='none';
+function teleport(x,z,yaw){if(Lodge.inside())Lodge.detach();Crew.drop();LiftScene.stop();liftBonus=0;P.tun=null;P.sink=P.sinkV=P.deep=P.stone=P.rise=P.rut=0;hill.active=false;if(race)clearRace();x=clamp(x,-WORLD+15,WORLD-15);z=clamp(z,-WORLD+15,WORLD-15);P.mode='ski';P.p.set(x,hAt(x,z),z);P.v.set(0,0,0);P.yaw=yaw==null?downhillYaw(x,z):yaw;P.sw=false;P.brake=P.tuck=P.edge=P.steer=P.latA=AN.brakeYaw=AN.land=AN.phi=0;P.brakeSide=1;resetAir();P.crashT=0;P.charge=0;P.grind=null;P.lift=null;P.run=null;$('timer').style.display='none';
  P.start={x,z,yaw:P.yaw};Hitbox.rest();AN.contact=null;trackReset('me');P.prevX=x;P.prevZ=z;normalAt(x,z,P.n);AN.nrm.copy(P.n);groundQuat(P.yaw,P.n,rig.quaternion);AN.spinPitch=0;spinner.quaternion.identity();camSnap=true;closeMap()}
 function groundQuat(yaw,n,out){tv1.set(Math.sin(yaw),0,Math.cos(yaw));tv1.addScaledVector(n,-tv1.dot(n)).normalize();tv2.crossVectors(n,tv1).normalize();tm4.makeBasis(tv2,n,tv1);return out.setFromRotationMatrix(tm4)}
 
@@ -212,6 +212,7 @@ function stepGrind(h,pop){const r=P.grind;P.gu+=(-G*r.dir.y-(.9+P.gu*.02)*Math.s
   if(P.gTime>.25)scoreTrick(name,P.gPts,P.gTime.toFixed(1)+' s');P.grind=null;if(pop)P.v.y+=3.6;P.p.y+=.06;takeoff(pop);P.spin=0}}
 // The normal arrival and the X shortcut use the same spot: beside the platform, on the open side, facing a free way down.
 function liftExit(L){
+ if(L.isLand)return liftExit(L.home.down);
  if(L.out)return L.out;
  // Riding down to the shared valley station ends on the platform of the other line, next to the runs.
  const st=L.down===L?L.mate.lower:L.upper;let best,score=Infinity;
@@ -235,7 +236,7 @@ function stationTransition(){
 function disembark(L){
  stationTransition();
  // X during the glide through the valley station: get off there.
- if(L.curve)L=L.next.mate.down;
+ if(L.isLand)L=L.home.down;else if(L.curve)L=(L.next.home||L.next.mate).down;
  const seat=Crew.mine()?.i||0;let {x,z,yaw}=liftExit(L);
  // Riders of one vehicle get off side by side.
  if(seat){const o=[0,1.7,-1.7,3.4][seat],X=x+Math.cos(yaw)*o,Z=z-Math.sin(yaw)*o;if(!solidNear(X,Z,.8)){x=X;z=Z}}
@@ -243,19 +244,19 @@ function disembark(L){
 }
 function stepLift(dt){
  let L=P.lift;
- const run=LiftClock.ride(dt,Crew.behind());P.liftS+=run*L.speed*liftPace(L,P.liftS);
- // Down to a shared station and on up the other line: Ostgrat to Ostwand, and both ways on the Nordbahn (thru).
- const through=L.curve||L.down===L&&L.thru;
- if(through&&P.liftS>=L.len){P.liftS-=L.len;L=P.lift=L.next;P.liftS=Math.min(P.liftS,4);LiftLook.reset()}
+ P.liftS=LiftScene.advance(L,P.liftS,LiftClock.ride(dt,Crew.behind()));
+ // Down to a shared station and on up the other line: Ostgrat to Ostwand, and both ways on the Nordbahn (thru). Whoever does not ride on
+ // glides round to the platform and gets off there (land).
+ if((L.curve||L.down===L)&&P.liftS>=L.len){P.liftS-=L.len;L=P.lift=L.next;P.liftS=Math.min(P.liftS,4);P.liftIn=false;LiftLook.reset()}
  const s=P.liftS;
- if(!through&&!L.curve&&s>=L.len-(L.kind==='tow'?9:2.5)){disembark(L);return}
+ if(LiftScene.leave(L,s))return;
  const speed=LiftClock.boost*L.speed*liftPace(L,s);let x,z;
  if(L.curve){const p=L.curve.at(s),f=Math.sign(L.px*L.dz-L.pz*L.dx)||1;x=p.x;z=p.z;L.dx=p.dx;L.dz=p.dz;L.px=f*p.dz;L.pz=-f*p.dx}
  else{x=L.ax+L.dx*s-L.px*2.5;z=L.az+L.dz*s-L.pz*2.5}
  const y=rideHeight(L,s,x,z);
- const vy=dt?(y-P.p.y)/dt:0;P.p.set(x,y,z);P.v.set(L.dx*speed,clamp(vy,-90,90),L.dz*speed);
+ const vy=dt?(y-P.p.y)/dt:0;P.p.set(x,y,z);P.v.set(L.dx*speed,clamp(vy,-90,90),L.dz*speed);P.yaw=Math.atan2(L.dx,L.dz);
  if(L.kind==='tow'&&dt&&!isFoot())trackStep('me',speed*dt,x,z,Math.atan2(L.dx,L.dz),gear.board,0,0,0,false,SK.ski,rig);
- $('racebar').textContent=(touchOn?L.name+' ':'')+(L.to?'→ '+(L.curve?L.next.to:L.down===L?(L.thru?L.mate.to:'Valley'):L.to)+', ':touchOn?', ':'')+Math.max(0,Math.ceil(L.len-s))+' m, '+(touchOn?'Swipe to look':'Mouse or WASD to look, V camera, Space fast-forward, X '+(L.down===L||L.curve?L.ends[0]:L.ends[1]))
+ $('racebar').textContent=(touchOn?L.name+' ':'')+(L.to?'→ '+(L.isLand||L.next?.isLand?'Valley':L.curve?L.next.to:L.down===L?(L.thru?L.mate.to:'Valley'):L.to)+', ':touchOn?', ':'')+Math.max(0,Math.ceil(L.len-s))+' m, '+(touchOn?'Swipe to look':'Mouse or WASD to look, V camera, Space fast-forward, X '+(L.down===L||L.curve||L.isLand?L.ends[0]:L.ends[1]))
 }
 // Free look on the lift (since 1.8.3): the mouse, WASD or the arrows turn the view, on a phone a swipe or the stick does.
 // In third person the camera circles the rider, in first person the head turns. V and every new ride start straight again.
@@ -268,10 +269,13 @@ function liftCamera(dt){
  const L=P.lift,p=P.p,tow=L.kind==='tow',cabin=L.kind==='cabin';
  const seat=tow?1.46:cabin?1.26:.77,step=camMode===3?12:19;
  const liftSlope=tow?hAt(p.x+step*L.dx,p.z+step*L.dz)-p.y:cableY(L,Math.min(L.len,P.liftS+step))-cableY(L,P.liftS);
- const me=camMode===3&&Crew.mine(),aside=me?Math.sign(L.dz*L.px-L.dx*L.pz||1)*me.x:0,way=me&&me.back?-1:1;
- const point=(v,d,side,h)=>v.set(p.x+way*d*L.dx+(side+aside)*L.px,p.y+h,p.z+way*d*L.dz+(side+aside)*L.pz);
+ // First person: the eyes sit down, get up and turn with the rider (js/liftscene.js).
+ const eye=camMode===3&&LiftScene.eye(),was=eye&&!camSnap&&tq2.copy(cam.quaternion);
+ const point=(v,d,side,h)=>v.set(p.x+d*L.dx+side*L.px,p.y+h,p.z+d*L.dz+side*L.pz);
  const tp=tv1,la=tv2;
- if(camMode===3){point(tp,tow?.59:cabin?-.47:.24,0,seat);point(la,step,0,seat+clamp(liftSlope*.78,-3,8)-.55)}
+ if(eye){const y0=Math.atan2(L.dx,L.dz),c=Math.cos(y0),q=Math.sin(y0),y1=y0+eye.yaw;tp.set(p.x+eye.x*c+eye.z*q,p.y+eye.y,p.z+eye.z*c-eye.x*q);
+  la.set(tp.x+Math.sin(y1)*step,tp.y+clamp(liftSlope*.78,-3,8)*eye.w*Math.cos(eye.yaw)-lerp(1.2,.55,eye.w),tp.z+Math.cos(y1)*step)}
+ else if(camMode===3){point(tp,.59,0,seat);point(la,step,0,seat+clamp(liftSlope*.78,-3,8)-.55)}
  else if(camMode===2){point(tp,cabin?9:6,3.3,3.4);point(la,-3,0,.6)}
  else if(camMode===1){point(tp,1.7,tow?-5:-7,2.35);point(la,0,0,seat*.61)}
  else{point(tp,cabin?-9:-6,-1.7,cabin?3.8:2.8);point(la,2,0,seat*.8+liftSlope*.12)}
@@ -290,10 +294,11 @@ function liftCamera(dt){
  if(camMode!==3)tp.y=Math.max(tp.y,hAt(tp.x,tp.z)+1.3);
  if(camSnap||camMode===3){cam.position.copy(tp);cs.look.copy(la)}
  else{const a=1-Math.exp(-dt*13);cam.position.lerp(tp,a);cs.look.lerp(la,a)}
- cam.lookAt(cs.look);cam.fov=camMode===3?64:55;cam.updateProjectionMatrix();cs.yaw=liftYaw;camSnap=false;fpSnap=true
+ cam.lookAt(cs.look);if(was&&LiftScene.moving)cam.quaternion.copy(was.slerp(tq1.copy(cam.quaternion),1-Math.exp(-9*dt)));cam.fov=camMode===3?camFov:55*(camMode===2?1:fovK());cam.updateProjectionMatrix();cs.yaw=liftYaw;camSnap=false;fpSnap=true
 }
-// Boarding: ski or walk from the open side onto the marked lane under the cable. u = where along the platform.
-function boardLift(L,u=3){stationTransition();rideSlot=null;LiftLook.reset();trackReset("me");P.mode='lift';P.lift=L;P.liftS=clamp(u,1,8);P.yaw=Math.atan2(L.dx,L.dz);P.sw=false;P.charge=0;resetAir();P.tuck=P.edge=P.steer=P.brake=AN.brakeYaw=0;camSnap=true;stepLift(0);P.run=null;$('timer').style.display='none';$('racebar').textContent=L.name+', '+liftType(L)+(touchOn?'':', V camera, Space fast-forward, X top station');sfx.chime?.(1)}
+// On the lift. u = where along the platform. led: at the end of the scene that leads the rider there (js/liftscene.js); without it the
+// ride starts with the rider in the seat.
+function boardLift(L,u=3,led=false){if(!led){stationTransition();LiftScene.stop()}rideSlot=null;LiftLook.reset();trackReset("me");LiftScene.start();P.mode='lift';P.lift=L;P.liftIn=led;P.liftS=led?u:clamp(u,1,8);P.yaw=Math.atan2(L.dx,L.dz);P.sw=false;P.charge=0;resetAir();P.tuck=P.edge=P.steer=P.brake=AN.brakeYaw=0;if(!led)camSnap=true;stepLift(0);P.run=null;$('timer').style.display='none';$('racebar').textContent=L.name+', '+liftType(L)+(touchOn?'':', V camera, Space fast-forward, X top station');sfx.chime?.(1)}
 let liftHintAt=-99;
 function checkLifts(){
  if(race||P.mode!=='ski')return false;
@@ -303,7 +308,9 @@ function checkLifts(){
   const u=x*b.ux+z*b.uz,v=x*b.vx+z*b.vz;
   // Bumping along the closed side or the back wall: say where to get on.
   if(u>-14&&u<13&&v<.6&&v>-13&&P.v.length()<3&&time-liftHintAt>15&&!waiting&&!b.L.mate){liftHintAt=time;toast('Get on from the open side, follow the arrows')}
-  if(u>=b.u0&&u<=b.u1&&v>.95&&v<4.5&&P.v.x*b.vx+P.v.z*b.vz<1.2){Crew.enter(b,u);return true}
+  // Whoever comes in fast starts to brake a little earlier.
+  const out=P.v.x*b.vx+P.v.z*b.vz;
+  if(u>=b.u0&&u<=b.u1&&v>.95&&v<4.5+(out<0?Math.min(1.8,out*out/10):0)&&out<1.2){LiftScene.enter(b,u);return true}
  }
  return false
 }
@@ -319,7 +326,8 @@ function simulate(dt){
  Lodge.tick(dt);
  if(Lodge.inside()){Lodge.step(dt);return}
  if(waiting){if(inU())depart();if(waiting)return}
- if(Crew.wait(dt)){Powder.frame(dt);trackReset('me');accTrack=0;return}
+ // Getting on or off a lift: the rider is led, the keys have to wait.
+ if(LiftScene.step(dt)){Powder.frame(dt);accTrack=0;return}
 
  if(!race&&P.mode!=='lift'){
   const p=zoneInfo();P.toFin='';
@@ -335,7 +343,7 @@ function simulate(dt){
  liftBonus=Math.max(0,liftBonus-dt);
  if(P.mode!=='lift'&&P.mode!=='crash'&&P.v.length()>1&&underCable(P.p))liftBonus=2.5;
  const pop=!!KR.Space;
- if(P.mode==='lift'){liftBonus=0;P.sink=P.sinkV=P.rise=0;stepLift(dt);return}
+ if(P.mode==='lift'){liftBonus=0;P.sink=P.sinkV=0;stepLift(dt);P.rise=P.lift&&P.lift.kind==='tow'?damp(P.rise||0,Powder.road(P.p.x,P.p.z,P.yaw,.8),16,dt):0;return}
  Powder.frame(dt);
  // Asphalt in the village: the bases scrape, edges hold a little less and the ground buzzes (since 1.8.7).
  P.road=damp(P.road,P.mode==='ski'&&streetAt(P.p.x,P.p.z)?1:0,16,dt);
@@ -343,7 +351,7 @@ function simulate(dt){
  for(let i=0;i<n;i++){const first=i===0;Hitbox.level(P.p);
   if(isFoot()&&(P.mode==='ski'||P.mode==='air')){if(P.mode==='ski')stepFoot(h,first&&KP.Space);else stepFootAir(h)}else if(P.mode==='ski')stepSki(h,first&&pop);else if(P.mode==='air')stepAir(h,first&&pop);else if(P.mode==='grind')stepGrind(h,first&&pop);else if(P.mode==='crash')stepCrash(h);
   if(Lodge.approach()||checkLifts())return;
-  if(P.mode==='ski'||P.mode==='air'){checkGrind();if(P.mode!=='grind'){Hitbox.world();tunnelWalls(false);bridgeRails()}}else if(P.mode==='crash'){Hitbox.world();tunnelWalls(true);bridgeRails()}
+  if(P.mode==='ski'||P.mode==='air'){checkGrind();if(P.mode!=='grind'){Hitbox.world();tunnelWalls(false)}}else if(P.mode==='crash'){Hitbox.world();tunnelWalls(true)}
   Hitbox.riders(h)}
  if(P.impact>1.6)AN.crV+=Math.min(3,P.impact*.07);P.impact=0;
  if(race)raceStep(dt);else{if(P.mode!=='lift')checkGates();if(P.run)P.run.t+=dt}if(P.comboT>0){P.comboT-=dt;if(P.comboT<=0)P.combo=0}
@@ -368,8 +376,3 @@ function freeSpot(x,z,yaw,jitter){
  for(let d=3;d<=40;d+=1.5)for(const [s,f] of [[1,0],[-1,0],[0,-1],[.7,-.7],[-.7,-.7],[0,1]]){
   const px=x+(fz*s+fx*f)*d,pz=z+(-fx*s+fz*f)*d;if(!spotBlocked(px,pz,2.5))return{x:px,z:pz}}
  return{x,z}}
-// Bridge hand rails keep riders on the deck; only a jump clearly above the rope carries them over the side.
-function bridgeRails(){const p=P.p;for(const b of BRIDGES){const rx=p.x-b.P0[0],rz=p.z-b.P0[1],al=rx*b.ux+rz*b.uz;if(al<0||al>b.L)continue;
- const la=rx*b.px+rz*b.pz,lim=b.hw-.05-Math.max(.3,Hitbox.across(b.ux,b.uz));if(Math.abs(la)<lim||Math.abs(la)>b.hw+1.2)continue;const dk=b.deck(al/b.L);if(p.y>dk+1.3||p.y<dk-1.5)continue;
- const s=Math.sign(la);p.x-=b.px*(la-s*lim);p.z-=b.pz*(la-s*lim);const out=(P.v.x*b.px+P.v.z*b.pz)*s;
- if(out>0){P.v.x-=b.px*s*out*1.3;P.v.z-=b.pz*s*out*1.3;P.v.multiplyScalar(.97)}}}

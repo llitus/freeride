@@ -637,6 +637,7 @@ function growWoods(){
  }});
  // No tree may stick through a tunnel (the fourth one moved down the run in 1.8.18) or block the way into a lift.
  const inside=(x,z)=>TUNNELS.some(t=>tunnelHere(t,{x,z})&&Math.abs(TUN.la)<(t.A||ARCH).R+5)||Stations.wayIn(x,z);
+ if(!ZT)Zirbe.gardens(L,MOBILE?45:95);
  L.forEach((l,k)=>{L[k]=l.filter(t=>!inside(t.m.elements[12],t.m.elements[14]))});
  TREES=TREES.filter(o=>!inside(o.x,o.z)||(remCol(o),false));
  Firs.plant(L)

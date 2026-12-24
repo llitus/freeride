@@ -106,9 +106,10 @@ Object.assign(Zirbe,(()=>{
   const c=new T.Color();L.forEach((l,k)=>{if(!l.length)return;const m=new T.InstancedMesh(S.far[k].geo,S.far[k].mat,l.length);l.forEach(([M,b],i)=>{m.setMatrixAt(i,M);m.setColorAt(i,c.setRGB(b,b,b))});m.frustumCulled=false;m.receiveShadow=true;scene.add(m)})
  }
  // Firs and stone pines between the houses and along the lake, planted last so they leave room for everything else.
- function gardens(){withSeed(55221,()=>{const q=new T.Quaternion(),homes=VIL.plan.homes;for(let i=0,n=0;i<9000&&n<(MOBILE?110:230);i++){const x=(rnd()*2-1)*470,z=838+rnd()*350,v=vIdx(x,z);
-  if(noise(x*.035+9,z*.035)<.02-.25*(z>1090)||EDGE[v]<7||Zirbe.shore(x,z)<5||roadInfo(x,z).e<3.4||Math.hypot(x-VIL.sq[0],z-VIL.sq[1])<27||nearLift(x,z,13)||Stations.wayIn(x,z)||Stations.near(x,z,6)||solidNear(x,z,3)||homes.some(h=>Math.hypot(x-h.x,z-h.z)<h.w/2+4.5))continue;
-  const s=.62+rnd()*.7,k=rnd()<.3?0:1,h=hAt(x,z);WOODS[k].push({x,z,m:new T.Matrix4().compose(new V3(x,h-.15,z),q.setFromEuler(te.set((rnd()-.5)*.05,rnd()*TAU,(rnd()-.5)*.05)).clone(),new V3(s,s*(.9+rnd()*.3),s)),c:.88+rnd()*.14});TREES.push(addCol(x,z,.38*s+.15,h+6*s));n++}})}
+ // The old village gets fewer, handed over by growWoods as L: its old trees keep their places (since 1.8.63).
+ function gardens(L=WOODS,max=MOBILE?110:230){withSeed(55221,()=>{const q=new T.Quaternion(),homes=VIL.plan.homes;for(let i=0,n=0;i<9000&&n<max;i++){const x=(rnd()*2-1)*470,z=838+rnd()*350,v=vIdx(x,z);
+  if(noise(x*.035+9,z*.035)<.02-.25*(z>1090)||EDGE[v]<7||ZT&&Zirbe.shore(x,z)<5||roadInfo(x,z).e<3.4||Math.hypot(x-VIL.sq[0],z-VIL.sq[1])<27||nearLift(x,z,13)||Stations.wayIn(x,z)||Stations.near(x,z,6)||solidNear(x,z,3)||homes.some(h=>Math.hypot(x-h.x,z-h.z)<h.w/2+4.5))continue;
+  const s=.62+rnd()*.7,k=rnd()<.3?0:1,h=hAt(x,z);L[k].push({x,z,m:new T.Matrix4().compose(new V3(x,h-.15,z),q.setFromEuler(te.set((rnd()-.5)*.05,rnd()*TAU,(rnd()-.5)*.05)).clone(),new V3(s,s*(.9+rnd()*.3),s)),c:.88+rnd()*.14});TREES.push(addCol(x,z,.38*s+.15,h+6*s));n++}})}
  // Lookout of the paragliders and the weather station on the east crest.
  const LX=420,LZ=-742;
 
@@ -147,5 +148,5 @@ Object.assign(Zirbe,(()=>{
   setLoad(.82,'Decorating the valley');await tick();Zirbe.props();gardens();
   Powder.drawFirst(rig);Lodge.outside();Houses.buildPools();growWoods()
  }
- return {build,farTree,rim,spot,lane,run,inWood,keepOff,sight,LX,LZ}
+ return {build,gardens,farTree,rim,spot,lane,run,inWood,keepOff,sight,LX,LZ}
 })());

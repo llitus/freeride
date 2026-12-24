@@ -449,12 +449,12 @@ function bootsOnly(sk,on){
 }
 function showEquipment(){
  const cab=P.mode==='lift'&&P.lift?.kind==='cabin';
- const standing=cab||gear.board===3||gear.board===2;
+ const off=cab||LiftScene.foot,standing=off||gear.board===3||gear.board===2;
  // Set every time: the outfit photos put skis on and off in between, a remembered state went wrong there.
  bootsOnly(SK,standing);
- deck.visible=nearBoard.visible=gear.board===1&&!cab;bootGaiters.forEach(m=>m.visible=gear.board===1&&!cab);if(typeof showSled==="function")showSled();
+ deck.visible=nearBoard.visible=gear.board===1&&!off;bootGaiters.forEach(m=>m.visible=gear.board===1&&!off);if(typeof showSled==="function")showSled();
  for(let i=0;i<2;i++){SK.ski[i].visible=SK.cuff[i].visible=!gear.board||standing;blades[i].visible=!gear.board}
- for(const m of SK.pole)m.visible=hasPoles(gear)&&!cab;
+ for(const m of SK.pole)m.visible=hasPoles(gear)&&!off;
  const open=freeHands(gear);for(const m of SK.palm)m.visible=open;for(const m of SK.fist)m.visible=!open
 }
 function applyGear(k){
@@ -546,7 +546,7 @@ function povBoard(bob,fold,square,rail,turn){
  }
 }
 function renderSkis(){
- if(camMode!==3||spec||P.mode==='lift'&&P.lift.kind!=='tow'||P.mode==='crash')return;
+ if(camMode!==3||spec||P.mode==='lift'&&P.lift.kind!=='tow'||P.mode==='crash'||LiftScene.foot)return;
  nearCam.aspect=cam.aspect;nearCam.updateProjectionMatrix();
  const edge=P.edge,air=P.mode==='air',speed=clamp(P.v.length()/32,0,1),lean=clamp(AN.phi,-1,1);
  const bounce=AN.land*.047+Math.sin(time*8)*AN.wob*.014;
@@ -561,7 +561,7 @@ function renderSkis(){
   ski.position.set(sign*(.142+fold*.058+P.brake*.053)-turn*.059,-.565+bob+inside*.043+fold*.064+sign*.003*Math.sin(time*14)*speed,-.47-sign*turn*.095-sign*push*.061-.18*square);
   ski.rotation.set(.008-.095*fold+.065*AN.land+speed*.006*Math.cos(time*9+i),PI-sign*(hill.active?.21:.045)+turn*.19+brake*.44+rail*.56+sign*AN.grabW*.15,-turn*.55+sign*.035,'YXZ')
  });
- const driving=isSled()&&P.mode!=='lift';nearCam.fov=cam.fov;nearCam.updateProjectionMatrix();Cockpit.show(driving);
+ const driving=isSled()&&P.mode!=='lift';/* skis and hands stay in the picture when the view is narrow */nearCam.fov=62+(cam.fov-62)*(cam.fov<62?.4:1);nearCam.updateProjectionMatrix();Cockpit.show(driving);
  if(!driving)for(let i=0;i<2;i++){
   const {hand,pole,side,grip,flat}=povHands[i],plant=AN.pole[i],swing=Math.sin(time*5+i*PI)*speed;
   const jog=gear.board===3?(AN.stride||0):0;

@@ -222,10 +222,14 @@ function machine(k,{post='twin',body='#39505c',rail='#8d979e',cap=null,wheel=tru
  else if(post==='fin'){k.box(0,(H+.4-5)/2,4.6,.5,H+5.4,3.4,CONC);k.wall(0,4.6,.55,3.5,H)}
  else for(const u of [3,8.8]){k.cyl(0,(H+.4-5)/2,u,.36,.32,H+5.4,STEEL);k.cyl(0,.1,u,.66,.6,.6,CONC,{bin:'solid'});k.solid(0,u,.45,H)}
  // Rubber mat with a yellow line where the seats come round.
- k.box(2.5,.012,4,2.5,.03,12,'#333b41');k.box(3.86,.02,4,.14,.03,12,'#f2c230');
+ mat(k.st,1.25,-2,10);k.box(2.5,.012,4,2.5,.03,12,'#333b41');k.box(3.86,.02,4,.14,.03,12,'#f2c230');
  if(wheel){const w=new T.Mesh(LIFT_WHEEL,MAT_STEEL),[x,z]=toWorld(st,0,0);w.position.set(x,st.y+H,z);w.castShadow=true;scene.add(w);detailRanges.push([w,MOBILE?500:900]);
   liftWheels.push({wheel:w,x,z,dir:(st.L.kind==='tow'?1.1:1.7)*(st.top?1:-1)*st.hand})}
 }
+// The rubber mats lie on the snow: whoever stands on one stands that much higher (since 1.8.63, Powder.road). hw: half its width.
+S.mats=[];
+const mat=(st,hw,u0,u1)=>S.mats.push({st,hw,u0,u1});
+S.matAt=(x,z)=>{for(const {st,hw,u0,u1} of S.mats){const a=x-st.x,b=z-st.z;if(a>16||a<-16||b>16||b<-16)continue;const u=a*st.ux+b*st.uz;if(u>u0&&u<u1&&Math.abs(a*st.vx+b*st.vz-2.5)<hw)return Math.max(0,st.y+.027-hAt(x,z))}return 0};
 // Railing along the closed side, so nobody skis into the returning chairs.
 function railing(k,v,u0,u1,c='#d9a928'){
  const n=Math.max(1,Math.round((u1-u0)/2.2));
@@ -607,7 +611,7 @@ function tow(k){
  if(i===1){k.cyl(-5.6,.2,1.4,1.6,1.6,4.6,c,{seg:18,bin:'solid'});k.cyl(-5.6,1.6,1.4,1.64,1.64,.9,'#33505f',{seg:18,bin:'pane'});k.cyl(-5.6,2.75,1.4,2.1,.2,1,SNOW,{seg:18,bin:'solid'});k.solid(-5.6,1.4,1.7,3)}
  if(i===2){k.box(-5.6,.1,1.4,2.4,4.6,2.4,'#39434b');k.box(-5.6,1.6,1.4,2.46,1,2.46,'#33505f',{bin:'pane'});k.box(-5.6,2.6,1.4,3.2,.2,3.2,c);k.wall(-5.6,1.4,2.5,2.5,3)}
  // The loading point: gate arch at the side, mat and lane lines.
- k.box(2.5,.012,3.4,1.5,.03,9,'#333b41');for(const u of [-.6,7])k.box(5.4,.014,u,5.4,.03,.16,c);
+ mat(st,.75,-1.1,7.9);k.box(2.5,.012,3.4,1.5,.03,9,'#333b41');for(const u of [-.6,7])k.box(5.4,.014,u,5.4,.03,.16,c);
  for(const u of [-.9,7.3]){k.cyl(7.2,1.2,u,.12,.1,5,c,{});k.solid(7.2,u,.2,3.6)}
  k.beam([7.2,3.6,-.9],[7.2,3.6,7.3],.16,.2,c,'metal');
  k.sign([st.L.name,'GET ON HERE'],7.34,3.05,3.2,5.2,.95,'v',st.spec.sign);
@@ -681,7 +685,7 @@ function buildHub(k,st){
   const d=L.lower;d.y=st.y;const q=kit(d);
   q.sign(sp.lane(L),4.7,H+1.75,4,7.2,1.3,'v',[col,'#ffffff']);
   for(const u of [1.4,6.8])q.beam([4.6,H+2.2,u],[2.6,H+.8,u],.1,.1,DARK,'metal');
-  q.box(2.5,.012,4,2.5,.03,12,'#333b41');q.box(3.86,.02,4,.14,.03,12,'#f2c230');
+  mat(d,1.25,-2,10);q.box(2.5,.012,4,2.5,.03,12,'#333b41');q.box(3.86,.02,4,.14,.03,12,'#f2c230');
   for(const u of [-1.2,8.2])q.box(6.6,.014,u,5,.03,.18,'#f2c230');
   for(const u of [1.5,5,8.5])q.box(3.9,H+.5,u,.16,.1,1.1,'#fff2cf',{bin:'glow'});
   if(L===b){totem(q,10.6,-1.9,'',col);railing(q,-4.7,2.5,S.REACH)}else railing(q,-4.7,-1,S.REACH);

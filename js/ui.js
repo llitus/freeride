@@ -104,7 +104,7 @@ function travel(a,i){
  go();
  if(i<0||i>=PISTES.length){
   if(a.lodge){teleport(a.x,a.z,0);stand(a.n);return}
-  if(a.lift){const l=LIFTDATA[i-PISTES.length];teleport(l.load.x,l.load.z,Math.atan2(l.dx,l.dz));boardLift(l);waiting=false;$('ready').style.display='none'}
+  if(a.lift){const l=LIFTDATA[i-PISTES.length];teleport(l.load.x,l.load.z,Math.atan2(l.dx,l.dz));LiftScene.enter(Stations.boards.find(b=>b.L===l),4);waiting=false;$('ready').style.display='none'}
   else{const q=freeSpot(a.x,a.z,a.yaw,1);teleport(q.x,q.z,a.yaw);stand(a.n||'Open terrain')}
  }
 }

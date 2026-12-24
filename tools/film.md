@@ -45,7 +45,7 @@ Arbeit im Ordner, geht nie online und fasst keine Bestenliste an.
 (Mindestabstand zu Hindernissen in Metern) und `haze` (Dunst, 0 bis 1) gehen auch je Einstellung.
 
 **Orte:** Name, Nummer, `Lift 54 Bergstation|Mittelstation|Talstation`, `Piste 23 40%`, `Piste 23 300 m`, `[x,z]`, `{"at":"Dorfplatz","h":60}`.
-Dazu Gipfelstube, Dorfplatz, Berghütte 1 und 2, Hängebrücke, Halfpipe, Tunnel, Höchster Gipfel, Skigebiet (Mitte), im Zirbental Zirbensee,
+Dazu Gipfelstube, Dorfplatz, Berghütte 1 und 2, Halfpipe, Tunnel, Höchster Gipfel, Skigebiet (Mitte), im Zirbental Zirbensee,
 Zirbenkogel, Zirbenalm, Kesselhütte.
 
 ### Einstellungen

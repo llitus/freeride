@@ -121,10 +121,6 @@ function renderMap(){
  // Tunnels: the run is drawn dashed in grey where it goes through the rock or ice.
  for(const T0 of TUNNELS){const i=PISTES.indexOf(T0.p);if(i<0||!MV.scr[i])continue;const p=T0.p,q=[];for(let k=0;k<=T0.count;k+=Math.max(1,Math.round(4/p.ds))){const [a,b]=mp(p.X[T0.s0+k],p.Z[T0.s0+k]);q.push([X(a),Y(b)])}
   const w=W(p);trace(q);c.lineWidth=w+5;c.strokeStyle='#4b5059';c.stroke();c.lineWidth=w;c.strokeStyle='#fff';c.stroke();c.setLineDash([w*1.2,w*.9]);c.strokeStyle=diffCol(p);c.stroke();c.setLineDash([])}
- // Suspension bridge: brown deck with cross ticks.
- for(const B of BRIDGES){const [a,b]=mp(B.P0[0],B.P0[1]),[e,f]=mp(B.P0[0]+B.ux*B.L,B.P0[1]+B.uz*B.L),q=[[X(a),Y(b)],[X(e),Y(f)]],w=clamp(4.4*pxm,2.5,9);
-  trace(q);c.lineWidth=w+4;c.strokeStyle='#fff';c.stroke();c.lineWidth=w;c.strokeStyle='#7a4e2d';c.stroke();
-  if(pxm>.3){const n=Math.max(2,Math.round(Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1])/9)),nx=-(q[1][1]-q[0][1]),ny=q[1][0]-q[0][0],nl=Math.hypot(nx,ny);c.lineWidth=1.2;c.strokeStyle='#3d2714';c.beginPath();for(let k=0;k<=n;k++){const x=lerp(q[0][0],q[1][0],k/n),y=lerp(q[0][1],q[1][1],k/n);c.moveTo(x-nx/nl*w*.9,y-ny/nl*w*.9);c.lineTo(x+nx/nl*w*.9,y+ny/nl*w*.9)}c.stroke()}}
  // Lifts.
  MV.lscr=LIFTDATA.map((L,li)=>{if(MV.hide.lift&&li!==selL)return null;const [a,b]=mp(L.ax,L.az),[e,f]=mp(L.bx,L.bz);return[X(a),Y(b),X(e),Y(f)]});
  LIFTDATA.forEach((L,li)=>{const q=MV.lscr[li];if(!q)return;const col=L.kind==='cabin'?'#c4142a':'#1b1e24',w=L.kind==='cabin'?3:L.kind==='tow'?1.8:2.3;
@@ -157,7 +153,7 @@ function renderMap(){
    const nr=[mx-hb,my-vb,mx+hb,my+vb];if(free(nr)){placed.push(nr);draw.push({t:'ln',x:mx,y:my,a,txt:L.name})}}}});
  // Places.
  const poi=(wx,wz,name,kind,min)=>{if(pxm<min)return;const txt=trS(name);const[a,b]=mp(wx,wz),x=X(a),y=Y(b);c.font='bold 12px Arial';const tw=c.measureText(txt).width,r=[x-9,y-9,x+14+tw,y+9];if(!free(r))return;placed.push(r);draw.push({t:'poi',x,y,txt,kind})};
- poi(16,988,'Gipfelstube','house',.04);poi(0,880,'Village','house',0);if(ZT)for(const q of Zirbe.PLACES)poi(...q);for(const B of BRIDGES)poi(B.P0[0]+B.ux*B.L/2-B.px*14,B.P0[1]+B.uz*B.L/2-B.pz*14,'Suspension bridge','bridge',.12);
+ poi(16,988,'Gipfelstube','house',.04);poi(0,880,'Village','house',0);if(ZT)for(const q of Zirbe.PLACES)poi(...q);
  for(const T0 of TUNNELS){const n=T0.s0+Math.round(T0.count/2);poi(T0.p.X[n],T0.p.Z[n],T0.A?'Rock tunnel':'Tunnel','tunnel',.22)}
  for(const it of draw){
   if(it.t==='b'){const [x0,y0,x1,y1]=it.r;rrect(c,x0,y0,x1-x0,y1-y0,4);c.fillStyle=diffCol(it.p);c.fill();c.lineWidth=it.act?3:1.6;c.strokeStyle=it.act?'#ffce21':'#fff';c.stroke();
@@ -167,7 +163,6 @@ function renderMap(){
   else if(it.t==='ln'){c.save();c.translate(it.x,it.y);c.rotate(it.a);c.textAlign='center';c.textBaseline='middle';halo(c,it.txt,0,0,'#1b1e24','bold 11px Arial');c.restore()}
   else if(it.t==='poi'){const {x,y}=it;c.fillStyle='#fff';c.strokeStyle='#081b32';c.lineWidth=1.5;c.beginPath();c.arc(x,y,8,0,TAU);c.fill();c.stroke();c.fillStyle='#081b32';c.strokeStyle='#081b32';c.lineWidth=1.6;
    if(it.kind==='house'){c.beginPath();c.moveTo(x-4.5,y);c.lineTo(x,y-4.5);c.lineTo(x+4.5,y);c.lineTo(x+3.2,y);c.lineTo(x+3.2,y+4);c.lineTo(x-3.2,y+4);c.lineTo(x-3.2,y);c.closePath();c.fill()}
-   else if(it.kind==='bridge'){c.beginPath();c.moveTo(x-5,y+2);c.quadraticCurveTo(x,y-5,x+5,y+2);c.moveTo(x-5,y+3);c.lineTo(x+5,y+3);c.stroke()}
    else if(it.kind==='peak'){c.beginPath();c.moveTo(x-5,y+3.5);c.lineTo(x,y-4.5);c.lineTo(x+5,y+3.5);c.closePath();c.fill()}
    else if(it.kind==='lake'){c.beginPath();for(const d of [-2.2,1.8]){c.moveTo(x-5,y+d);c.quadraticCurveTo(x-2.5,y+d-3,x,y+d);c.quadraticCurveTo(x+2.5,y+d+3,x+5,y+d)}c.stroke()}
    else{c.beginPath();c.arc(x,y+3,4.5,PI,0);c.lineTo(x+4.5,y+3);c.stroke()}

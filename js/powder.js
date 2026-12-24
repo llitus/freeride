@@ -37,7 +37,7 @@ const Powder=(()=>{
  const depth=(x,z,s=stone(x,z))=>{const pw=(1-clamp(groomAt(x,z),0,1))*wild(x,z);return pw<.02||streetAt(x,z)?0:pw*(1-s)*(.8+.3*noise(x*.037+9,z*.037-4))*(1-.4*sstep(.28,.52,1-normalAt(x,z,N,2).y))};
  // Resting depth for a board type at a speed: skis float up as they get faster and press in deeper in a turn.
  const goal=(board,deep,sp,press=0)=>Math.min(.46,(DEEP[board]||0)*deep*(1-(board===3?0:.62*sstep(3,17,sp)))*(1+press));
- // Height of the drawn street above the terrain, along a ski of length 2r.
+ // Height of the drawn street (or of the mat in a lift station) above the terrain, along a ski of length 2r.
  const C={c:.72,y:new Map()};
  function roadAt(x,z){
   const i=Math.floor(x/C.c),j=Math.floor(z/C.c),k=i*8192+j,a=C.y.get(k),b=C.y.get(k+1),c=C.y.get(k+8192),d=C.y.get(k+8193);
@@ -45,6 +45,7 @@ const Powder=(()=>{
   const u=x/C.c-i,v=z/C.c-j;return Math.max(0,(u+v<1?a+(c-a)*u+(b-a)*v:d+(b-d)*(1-u)+(c-d)*(1-v))-hAt(x,z))
  }
  function road(x,z,yaw,r=0){
+  const m=Math.max(Stations.matAt(x,z),r?Stations.matAt(x+Math.sin(yaw)*r,z+Math.cos(yaw)*r):0);if(m)return m+.012;
   if(!C.y.size||z<800||z>1200||Math.abs(x)>500)return 0;
   let h=roadAt(x,z);if(r){const X=Math.sin(yaw)*r,Z=Math.cos(yaw)*r;h=Math.max(h,roadAt(x+X,z+Z),roadAt(x-X,z-Z),.8*roadAt(x+X*.5,z+Z*.5),.8*roadAt(x-X*.5,z-Z*.5))}
   return h&&h+.012

@@ -119,8 +119,8 @@ function frame(now){requestAnimationFrame(frame);
  // Each stage starts from the random state it had in 1.4.2, so a finer grid cannot shift jumps, woods or lifts elsewhere.
  setLoad(.62,'Placing jumps and rails');await tick();RS=2087332476;genFeatures();genExtFeatures();genSideKickers();genSkicross();genWaldpark();genSwells();
  setLoad(.74,'Planting forests');await tick();RS=1562121003;genTrees();
- setLoad(.86,'Building lifts and village');await tick();RS=240103754;genLifts();buildArrows();genPisteDressing();Tunnels.glacier();bendSigns();Tunnels.rock();haengebruecke();layTowRuts();
- chalet(...HUTS[0]);chalet(...HUTS[1]);genVillage();Powder.drawFirst(rig);Lodge.outside();Houses.buildPools();growWoods();
+ setLoad(.86,'Building lifts and village');await tick();RS=240103754;genLifts();buildArrows();genPisteDressing();Tunnels.glacier();bendSigns();Tunnels.rock();layTowRuts();
+ chalet(...HUTS[0]);chalet(...HUTS[1]);genVillage();Powder.drawFirst(rig);Lodge.outside();Houses.buildPools();growWoods();Zirbe.verges();
  }
  for(const f of LATE)f();
  // Built objects belong to this page session only. Ignore legacy saved builds.

@@ -1,5 +1,7 @@
 // Freeride · Rider pose (IK, grabs), rig placement and cameras
 const pelv=new V3(),hip=new V3(),ank=[new V3(),new V3()],knee=new V3(),endP=new V3(),hand=new V3(),elb=new V3(),tip=new V3(),hint=new V3(),shw=new V3(),skP=[new V3(),new V3()],skQ=[new T.Quaternion(),new T.Quaternion()],torQ=new T.Quaternion(),pelQ=new T.Quaternion();
+// Between standing and sitting on a lift two poses are mixed, see js/liftscene.js.
+const Mix=LiftScene.Mix;
 const lumP=new V3(),cheP=new V3(),chM=new T.Matrix4(),one=new V3(1,1,1),tmpA=new V3(),tmpB=new V3(),ahint=new V3();
 function ik2(a,c,l1,l2,hn,outK,outE){tv1.subVectors(c,a);let d=tv1.length();if(d<1e-6)tv1.set(0,-1,0);else tv1.multiplyScalar(1/d);d=clamp(d,Math.abs(l1-l2)+.02,l1+l2-.003);
  const ca=(l1*l1+d*d-l2*l2)/(2*l1*d),sa=Math.sqrt(Math.max(0,1-ca*ca));tv2.copy(hn).addScaledVector(tv1,-hn.dot(tv1));if(tv2.lengthSq()<1e-8)tv2.set(0,0,1);tv2.normalize();
@@ -7,10 +9,12 @@ function ik2(a,c,l1,l2,hn,outK,outE){tv1.subVectors(c,a);let d=tv1.length();if(d
 // [hand side, ski, x, y, z on that ski]: Mute, Tail, Safety, Japan.
 const GRABPT=[[1,1,0,.1,.26],[-1,1,0,.1,-.55],[-1,1,-.07,.09,.0],[1,1,.05,.1,.16]];
 function poseSkier(dt,actor){
- const a=actor||{P,AN,SK,BONES,gear,deck,bootGaiters,sled:sledModel.g};Tumble.before(a);poseRider(dt,a);Tumble.after(dt,a);Cloth.step(dt,a.BONES,a.P.v,a.P);
- if(a.gear.board===3&&a.P.mode==='ski'&&dt>.001)footSteps(a,!actor);
+ // act: the scene on a lift this rider is in, feet: skis, board or snowmobile are off for it (js/liftscene.js).
+ const a=actor||{P,AN,SK,BONES,gear,deck,bootGaiters,sled:sledModel.g,feet:LiftScene.foot,act:LiftScene.me};
+ Tumble.before(a);LiftScene.pose(dt,a,a.act);Tumble.after(dt,a);LiftScene.soften(dt,a);Cloth.step(dt,a.BONES,a.P.v,a.P);
+ if((a.gear.board===3||a.feet)&&a.P.mode==='ski'&&dt>.001)footSteps(a,!actor);
  else a.AN.contact=null;
- if(freeHands(a.gear))SnowHand.spray(a,dt)
+ if(freeHands(a.gear)&&!a.feet)SnowHand.spray(a,dt)
 }
 const m0=P=>P.mode==='ski'||P.mode==='air';
 // Room between hips and skis in metres, measured square to the ski: seat, boots and bindings fit into it in every trick.
@@ -75,7 +79,7 @@ function poseRider(dt,actor){
   }else pelQ.multiply(tq1.setFromAxisAngle(UPV,1.39*lead));
   const roll=air||lift?0:clamp(-phi*.72-AN.brakeYaw*.23,-.63,.63);
   deck.position.set(0,lift?-.5:.15*Math.abs(Math.sin(roll))+tk*.32+gw*.035,lift?.48:tk*.08);
-  deck.rotation.set(lift?.22:-tk*.13+ln*.12,P.sw?PI:0,roll,'ZXY')
+  deck.rotation.set(lift?.22:-tk*.13+ln*.12,P.sw?PI:0,roll,'ZXY');Mix.deck(deck)
  }
  const grabPitch=gw*(AN.grabK===3?.55:AN.grabK===1?.56:0);
  let seat=0;const skiPose=(k,s)=>{const inside=Math.sign(phi)===s?1:0;skP[k].set(s*(.124+spread+.036*Math.abs(phi))+Math.sin(phi)*.07,tk*.52+gw*.06+(air?0:Math.abs(Math.sin(phi))*.05+inside*Math.abs(phi)*.09),inside*Math.abs(phi)*.12+tk*.1);skQ[k].setFromEuler(te.set(-tk*.12+grabPitch+ln*.15*tk,s*spread*.8,air?0:-phi*1.12,'YXZ'))};
@@ -101,6 +105,7 @@ function poseRider(dt,actor){
    skQ[k].setFromEuler(te.set(tilt-Math.atan(gz)*(1-.6*up*st),s*.07,Math.atan(gx)*(1-up*st),'YXZ'));
    if(dw>.01){const lift2=Math.max(0,-s*Math.sin(eb));skP[k].y+=dw*.11*lift2;skP[k].x+=s*dw*.05;skP[k].z+=dw*.07*lift2}
   }
+  if(!boarding)Mix.feet(k,skP[k],skQ[k]);
   if(boarding){
    const b=bindings[k];
    skP[k].copy(b.position).applyQuaternion(deck.quaternion).add(deck.position);
@@ -108,6 +113,7 @@ function poseRider(dt,actor){
    ank[k].copy(ankleSockets[k]).applyQuaternion(skQ[k]).add(skP[k])
   }else ank[k].set(0,.11,-.02).applyQuaternion(skQ[k]).add(skP[k])
  }
+ if(Mix.step===2)Mix.hips(pelv,pelQ);
  if(boarding){
   // Constrain the pelvis rather than sliding the feet out of the bindings.
   for(let n=0;n<4;n++)for(let k=0;k<2;k++){
@@ -116,10 +122,11 @@ function poseRider(dt,actor){
    if(l>.838)pelv.addScaledVector(v,(l-.838)/l)
   }
  }
- if(!lift&&!boarding)for(let it=0;it<2;it++){let ex=0;for(let k=0;k<2;k++){hip.set((k?-1:1)*LEN.hipX,LEN.hipY,0).applyQuaternion(pelQ).add(pelv);ex=Math.max(ex,hip.distanceTo(ank[k])-(LEN.th+LEN.sh-.008))}if(ex>0)pelv.y-=ex*1.05}
+ if((!lift||Mix.step===2)&&!boarding)for(let it=0;it<2;it++){let ex=0;for(let k=0;k<2;k++){hip.set((k?-1:1)*LEN.hipX,LEN.hipY,0).applyQuaternion(pelQ).add(pelv);ex=Math.max(ex,hip.distanceTo(ank[k])-(LEN.th+LEN.sh-.008))}if(ex>0)pelv.y-=ex*1.05}
+ if(Mix.step===1)Mix.hips(pelv,pelQ);
  BONES[BI.pel].position.copy(pelv);BONES[BI.pel].quaternion.copy(pelQ);
  for(let k=0;k<2;k++){const s=k?-1:1;hip.set(s*LEN.hipX,LEN.hipY,0).applyQuaternion(pelQ).add(pelv);
-  hint.set(s*(boarding?.12:.17+.19*Math.abs(phi)),lift?.8:.12+tk*.5,1).applyQuaternion(skQ[k]);ik2(hip,ank[k],LEN.th,LEN.sh,hint,knee,endP);
+  hint.set(s*(boarding?.12:.17+.19*Math.abs(phi)),Mix.up(lift?.8:.12+tk*.5),1).applyQuaternion(skQ[k]);ik2(hip,ank[k],LEN.th,LEN.sh,hint,knee,endP);
   tmpA.subVectors(knee,hip).normalize();tmpB.copy(hint).addScaledVector(tmpA,-hint.dot(tmpA));setBone(BI.th[k],hip,knee,tmpB,BONES);
   tmpA.subVectors(endP,knee).normalize();tmpB.copy(hint).addScaledVector(tmpA,-hint.dot(tmpA));setBone(BI.sh[k],knee,endP,tmpB,BONES);
   if(boarding){
@@ -138,8 +145,9 @@ function poseRider(dt,actor){
  torQ.setFromEuler(te.set(tPitch,walking?(.1+.05*rn)*Math.sin(AN.gait)*AN.stride:AN.ctr+wd*.55,-phi*.38+wb*.25,'ZYX'));
  if(boarding)torQ.multiply(tq1.setFromAxisAngle(UPV,.8*lead));
  if(dw>.01)torQ.multiply(tq1.setFromEuler(te.set(.06*dw*Math.cos(eb*2),-.34*dw*Math.sin(eb),-.12*dw*Math.sin(eb))));
+ Mix.chest(torQ);
  lumP.set(0,LEN.lum,0).applyQuaternion(pelQ).add(pelv);
- const free=freeHands(actor.gear)&&!walking&&!lift&&!crashM&&!tow;if(free||AN.hand)SnowHand.look(actor,dt,free,torQ,lumP,gw);
+ const free=freeHands(actor.gear)&&!walking&&!lift&&!crashM&&!tow&&!Mix.step;if(free||AN.hand)SnowHand.look(actor,dt,free,torQ,lumP,gw);
  cheP.set(0,LEN.chest,0).applyQuaternion(torQ).add(lumP);
  BONES[BI.che].position.copy(cheP);BONES[BI.che].quaternion.copy(torQ);chM.compose(cheP,torQ,one);
  AN.look=damp(AN.look,idle?Math.sin(time*.45)*.7:air?-AN.ctr*.6:-P.steer*.28-wd*.4,3,dt);
@@ -147,6 +155,7 @@ function poseRider(dt,actor){
 
  if(ew>.01&&AN.emK===1)SK.head.rotation.x-=.3*AN.sipW*ew;if(dw>.01)SK.head.rotation.z+=.1*dw*Math.sin(eb);
  if(boarding)SK.head.rotation.y=-.8*lead-AN.ctr-wd*.55-P.steer*.08-AN.brakeYaw*.8;
+ Mix.face(SK.head.rotation);
  const ain=Math.abs(phi);
  for(let k=0;k<2;k++){const s=k?-1:1,inside=Math.sign(phi)===s&&ain>.08?1:0;
   shw.set(s*LEN.shX,LEN.shY,-.01).applyMatrix4(chM);
@@ -192,6 +201,7 @@ function poseRider(dt,actor){
    if(need>0&&s*(hand.x-kneePos.x)<need)hand.x=kneePos.x+s*need
   }
   if(free)SnowHand.pull(actor,k,hand);
+  Mix.grab(k,hand);
   ahint.set(s*(walking&&dw<.01?.22:.75+ain*.4),-.4,walking&&dw<.01?-.9:-.6).applyQuaternion(torQ);ik2(shw,hand,LEN.ua,LEN.fa,ahint,elb,endP);
   tmpA.subVectors(elb,shw).normalize();tmpB.copy(ahint).addScaledVector(tmpA,-ahint.dot(tmpA));setBone(BI.ua[k],shw,elb,tmpB,BONES);
   tmpA.subVectors(endP,elb).normalize();tmpB.copy(ahint).addScaledVector(tmpA,-ahint.dot(tmpA));setBone(BI.fa[k],elb,endP,tmpB,BONES);
@@ -200,7 +210,7 @@ function poseRider(dt,actor){
   if(idle)tip.set(s*.44,0,.2);else if(pk)tip.lerp(tv3.set(s*.42,.02,.72),pk);
   if(push)tip.lerp(tv3.set(s*.3,0,lerp(.35,-.6,P.pushPh)),push);
   if(lift)tip.set(s*.32,-1.15,.55);if(air||grind)tip.set(s*.35,-.55,-.85).normalize().applyQuaternion(torQ).multiplyScalar(1.12).add(gp0);
-  SK.pole[k].position.copy(gp0);tv3.subVectors(tip,gp0).normalize();SK.pole[k].quaternion.setFromUnitVectors(DOWNV,tv3)}}
+  Mix.pole(k,tip);SK.pole[k].position.copy(gp0);tv3.subVectors(tip,gp0).normalize();SK.pole[k].quaternion.setFromUnitVectors(DOWNV,tv3)}}
 
 const cufM=new T.Matrix4(),cufD=new V3(),cufF=new V3(),cufS=new V3();
 const qT=new T.Quaternion();let liftYaw=0;
@@ -208,28 +218,21 @@ function placeRig(dt){
  const m=P.mode;
  for(const [kind,f] of Object.entries(fleet))f.player.visible=m==='lift'&&P.lift.kind===kind;
  if(m==='lift'){
-  const L=P.lift,model=fleet[L.kind].player;
-  liftYaw=Math.atan2(L.dx,L.dz);model.position.copy(P.p);model.rotation.set(0,liftYaw,0);
-  rig.position.copy(P.p);rig.quaternion.copy(model.quaternion);
-  if(L.kind==='tow'){
-   groundQuat(liftYaw,normalAt(P.p.x,P.p.z,tv4),rig.quaternion);
-   const back=towAnchor(gear.board,rig.quaternion);
-   model.position.set(P.p.x+back.x+.24*L.dx,P.p.y+back.y-.8,P.p.z+back.z+.24*L.dz);
-   towStem(model,cableY(L,P.liftS)-model.position.y)
-  }else if(L.kind==='chair')rig.position.add(tv1.set(L.dx*.1,.06,L.dz*.1));
-  // With friends in the same chair or cabin everybody has a place of their own.
-  const seat=Crew.mine();if(seat){rig.position.add(tv1.set(seat.x,0,0).applyQuaternion(model.quaternion));if(seat.back)rig.quaternion.multiply(tq1.setFromAxisAngle(UPV,PI))}
-  spinner.quaternion.identity();AN.spinPitch=0;return
+  // Where the rider stands or sits in the vehicle, and the vehicle itself with its bar or doors: js/liftscene.js.
+  const L=P.lift;liftYaw=Math.atan2(L.dx,L.dz);rig.position.copy(P.p);
+  if(L.kind==='tow')rig.position.y+=P.rise||0,groundQuat(liftYaw,normalAt(P.p.x,P.p.z,tv4),rig.quaternion);
+  LiftScene.place();spinner.quaternion.identity();AN.spinPitch=0;return
  }
  rig.position.copy(P.p);rig.position.y+=(P.rise||0)-(P.sink||0);
- if(m==='ski'&&isFoot()){AN.nrm.copy(P.n);footSlope(AN,P.n,P.yaw,dt);P.back=P.v.x*Math.sin(P.yaw)+P.v.z*Math.cos(P.yaw)<-.2;qT.setFromAxisAngle(UPV,P.yaw);rig.quaternion.slerp(qT,1-Math.exp(-25*dt));AN.spinPitch=0;spinner.quaternion.identity()}
+ if(m==='ski'&&(isFoot()||LiftScene.foot)){AN.nrm.copy(P.n);footSlope(AN,P.n,P.yaw,dt);P.back=P.v.x*Math.sin(P.yaw)+P.v.z*Math.cos(P.yaw)<-.2;qT.setFromAxisAngle(UPV,P.yaw);rig.quaternion.slerp(qT,1-Math.exp(-25*dt));AN.spinPitch=0;spinner.quaternion.identity()}
  else if(m==='ski'){AN.nrm.lerp(P.n,1-Math.exp(-14*dt)).normalize();groundQuat(P.yaw+(P.sw&&!gear.board?PI:0)+(gear.board?0:AN.brakeYaw),AN.nrm,qT);if(gear.board===1)qT.multiply(tq1.setFromAxisAngle(UPV,AN.brakeYaw));
   // Powder: weight back, the tips come up out of the snow.
   if(P.sink>.01&&gear.board!==2)qT.multiply(tq1.setFromAxisAngle(XAX,-Math.min(.15,P.sink*.7)*Math.cos(AN.brakeYaw)));
   rig.quaternion.slerp(qT,1-Math.exp(-20*dt));AN.spinPitch=damp(AN.spinPitch,0,11,dt);spinner.quaternion.setFromAxisAngle(XAX,AN.spinPitch)}
  else if(m==='air'){qT.setFromAxisAngle(UPV,P.yaw+P.spin+(P.sw&&!gear.board?PI:0));rig.quaternion.slerp(qT,1-Math.exp(-30*dt));AN.spinPitch=P.flip+P.pitch;spinner.quaternion.setFromAxisAngle(XAX,AN.spinPitch)}
  else if(m==='grind'){const r=P.grind;tv1.copy(r.dir);tv2.crossVectors(UPV,tv1).normalize();tv3.crossVectors(tv1,tv2).normalize();tm4.makeBasis(tv2,tv3,tv1);qT.setFromRotationMatrix(tm4);tq1.setFromAxisAngle(UPV,AN.slide+(P.sw?PI:0));qT.multiply(tq1);rig.quaternion.slerp(qT,1-Math.exp(-25*dt));spinner.quaternion.identity();AN.spinPitch=0}
- else if(m==='crash'){AN.nrm.copy(normalAt(P.p.x,P.p.z,tv4));groundQuat(P.yaw,AN.nrm,rig.quaternion);if(isFoot())rig.quaternion.slerp(qT.setFromAxisAngle(UPV,P.yaw),sstep(.55,.95,Tumble.up(BONES)));AN.spinPitch=0;spinner.quaternion.identity()}}
+ else if(m==='crash'){AN.nrm.copy(normalAt(P.p.x,P.p.z,tv4));groundQuat(P.yaw,AN.nrm,rig.quaternion);if(isFoot())rig.quaternion.slerp(qT.setFromAxisAngle(UPV,P.yaw),sstep(.55,.95,Tumble.up(BONES)));AN.spinPitch=0;spinner.quaternion.identity()}
+ LiftScene.place()}
 
 const fpQ=new T.Quaternion(),FPOFF=new T.Quaternion().setFromEuler(new T.Euler(-.2,PI,0,'YXZ'));let fpSnap=true;
 let camShake=0,camSnap=true;const cs={yaw:0,look:new V3(),tri:new V3(),triOK:false,sl:0};
@@ -250,7 +253,16 @@ function specCam(dt){
 let camDist=clamp(Math.round(Number(store.get('fs3d_camdist',5))),0,10);if(!Number.isFinite(camDist))camDist=5;
 const camFar=()=>camDist<5?.6+camDist*.08:1+(camDist-5)*.2;
 function setCamDist(v){camDist=clamp(Math.round(v),0,10);store.set('fs3d_camdist',camDist)}
-function updateCam(dt){
+// Field of view in degrees (since 1.8.63), as seen in first person. The other cameras get wider or narrower with it, 40 is 40 there too
+// while standing. Until then the camera distance did this in first person: whoever had changed it keeps their picture.
+const FOV={min:40,max:80,step:2,std:62};
+let camFov=Number(store.get('fs3d_fov',camMode===3?FOV.std+(camDist-5)*3:FOV.std));
+function setCamFov(v){v=Number(v);camFov=clamp(Math.round((Number.isFinite(v)?v:FOV.std)/FOV.step)*FOV.step,FOV.min,FOV.max);store.set('fs3d_fov',camFov)}
+setCamFov(camFov);
+const fovK=()=>1+(camFov-FOV.std)*.0106;
+// Getting on and off a lift is watched from the side of the station, the normal camera works on meanwhile.
+function updateCam(dt){LiftScene.preCam();viewCam(dt);LiftScene.postCam(dt)}
+function viewCam(dt){
  if(DBG.cam){cam.position.copy(P.p).add(DBG.cam);cam.lookAt(P.p.x,P.p.y+(DBG.ly??.75),P.p.z);cam.fov=DBG.fov||40;cam.updateProjectionMatrix();return}
  if(Welcome.cam())return;
  if(spec){specCam(dt);return}
@@ -273,7 +285,7 @@ function updateCam(dt){
  else cam.quaternion.slerp(fpQ,1-Math.exp(-19*dt));
  // Lying in the snow: the eyes are where the head is.
  if(eye){cam.position.x+=(eye.x-p.x)*eye.w*.7;cam.position.z+=(eye.z-p.z)*eye.w*.7;cam.position.y=Math.max(hAt(cam.position.x,cam.position.z)+.25,lerp(cam.position.y,eye.y,eye.w));}
- fpSnap=false;camSnap=false;cam.fov=62+(camDist-5)*3;cam.updateProjectionMatrix();return}
+ fpSnap=false;camSnap=false;cam.fov=camFov;cam.updateProjectionMatrix();return}
 fpSnap=true;let ty=hs>1.5&&!isFoot()?Math.atan2(v.x,v.z):P.yaw+(P.mode==='ski'&&P.sw&&hs<1.5?0:0);
  if(camSnap)cs.yaw=ty;cs.yaw+=wrapA(ty-cs.yaw)*(1-Math.exp(-(air?1.4:P.mode==='crash'?.8:3)*dt));
  const fx=Math.sin(cs.yaw),fz=Math.cos(cs.yaw);let fov=60;const tp=tv1,la=tv2,far=camFar(),up=1+(far-1)*.7;let k=7;
@@ -287,5 +299,5 @@ fpSnap=true;let ty=hs>1.5&&!isFoot()?Math.atan2(v.x,v.z):P.yaw+(P.mode==='ski'&&
  const gy=hAt(cam.position.x,cam.position.z)+(camMode===3?.2:.7);if(cam.position.y<gy)cam.position.y=gy;
  const sh=camShake+(P.mode==='ski'&&!isFoot()?P.road*Math.min(.05,hs*.0045):0)+(P.mode==='ski'?Math.max(0,hs-16)*.002+P.deep*hs*.0007+(P.stone||0)*Math.min(.06,hs*.006):0);camShake*=Math.exp(-5*dt);
  if(camMode===3){if(fpSnap){cam.quaternion.copy(fpQ);fpSnap=false}else cam.quaternion.slerp(fpQ,1-Math.exp(-(P.mode==='crash'?5:17)*dt))}else{cam.lookAt(cs.look);fpSnap=true}if(sh>0&&camMode!==2){cam.rotateX((noise(time*23,1)*sh)*.12);cam.rotateY(noise(time*19,7)*sh*.12)}
- cam.fov=damp(cam.fov,clamp(fov*.87,20,66),camMode===2?20:4,dt);cam.updateProjectionMatrix();partU.uScale.value=innerHeight*.5/Math.tan(cam.fov*PI/360)}
+ cam.fov=damp(cam.fov,camMode===2?clamp(fov*.87,20,66):Math.max(FOV.min,clamp(fov*.87,20,66)*fovK()),camMode===2?20:4,dt);cam.updateProjectionMatrix();partU.uScale.value=innerHeight*.5/Math.tan(cam.fov*PI/360)}
 

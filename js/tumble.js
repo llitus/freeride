@@ -145,21 +145,48 @@ const Tumble=(()=>{
 
  // Getting up, seen from the rider's own ground: x sideways, y up, z along the skis, hs = side on which the slope rises.
  // 1: on the uphill hip, skis across the slope, hand on the snow. 2: pushing off, weight over the feet.
- const KEY=[0,1].map(()=>({pel:V(),pelQ:Q(),cheQ:Q(),hand:[V(),V()],knee:[V(),V()]})),dirUp=V(),dirTo=V();
+ const KEY=[0,1].map(()=>({pel:V(),pelQ:Q(),cheQ:Q(),hand:[V(),V()],knee:[V(),V()],deck:V(),deckQ:Q()})),dirUp=V(),dirTo=V();
  const aim=(q,ux,uy,uz,fx,fy,fz)=>frame(q,dirUp.set(ux,uy,uz).normalize(),dirTo.set(fx,fy,fz));
  function keys(hs,boarding){const [a,b]=KEY,u=hs>0?0:1,d=1-u;
   if(boarding){
-   // Sitting behind the board, then rolled forward over it.
-   a.pel.set(hs*.52,.15,0);aim(a.pelQ,hs*.3,.95,0,-hs,.2,0);aim(a.cheQ,-hs*.12,1,0,-hs,0,0);b.pel.set(hs*.36,.36,0);aim(b.pelQ,-hs*.5,.8,0,-hs,0,0);aim(b.cheQ,-hs*.6,.8,0,-hs,0,0);
-   for(const k of [0,1]){const z=(k?-1:1)*hs;a.hand[k].set(hs*.72,.05,z*.4);b.hand[k].set(k?-hs*.28:hs*.3,k?.42:.16,z*(k?.3:.4));for(const c of KEY)c.knee[k].set(-hs*.7,.7,z*.6)}
+   // Since 1.8.63 with the board on its edge, as on a real slope. The toes point to +x both times.
+   if(hs<0){
+    // Slope behind the back: sitting, board on its heel edge, then rocked forward over it.
+    edge(a,.85);edge(b,.36);a.pel.set(-.74,.16,0);aim(a.pelQ,-.22,.97,0,1,.2,0);aim(a.cheQ,.12,1,0,1,0,0);b.pel.set(-.42,.37,0);aim(b.pelQ,.42,.86,0,1,-.3,0);aim(b.cheQ,.62,.78,0,1,-.5,0);
+    for(const k of [0,1]){const z=k?1:-1;a.hand[k].set(-.8,.06,z*.33);b.hand[k].set(k?.16:-.47,k?.5:.27,z*.33)}
+   }else{
+    // Slope in front: on hands and knees, board behind on its toe edge, then pushed up over it.
+    edge(a,-1.4);edge(b,-.72);a.pel.set(.41,.51,0);aim(a.pelQ,.62,.78,0,.78,-.62,0);aim(a.cheQ,1,-.06,0,-.06,-1,0);b.pel.set(.27,.66,0);aim(b.pelQ,.68,.73,0,.73,-.68,0);aim(b.cheQ,.84,.54,0,.54,-.84,0);
+    for(const k of [0,1]){const z=k?1:-1;a.hand[k].set(.98,.06,z*.25);b.hand[k].set(.84,.5,z*.3)}
+   }
   }else{
    a.pel.set(hs*.5,.17,-.1);aim(a.pelQ,hs*.7,.7,.05,-hs*.25,0,1);aim(a.cheQ,hs*.35,.9,.3,-hs*.2,0,1);b.pel.set(hs*.27,.37,-.2);aim(b.pelQ,hs*.3,.75,.55,0,0,1);aim(b.cheQ,hs*.25,.42,.86,0,-.4,1);
    a.hand[u].set(hs*1,.05,.1);a.hand[d].set(hs*.1,.6,.3);b.hand[u].set(hs*.68,.05,.12);b.hand[d].set(-hs*.34,.52,.34);
    for(const c of KEY)for(const k of [0,1])c.knee[k].set((k?-1:1)*.22-hs*.1,.35,1)
   }}
- // Where the rider turns the skis before getting up: across the slope, on the side that is closer to how the body lies (+1, -1).
- function side(b,yaw){const st=states.get(b);if(!st||st.a.gear.board===1)return -1;let best=1,most=-2;axes(st.p);normalAt(st.base.x,st.base.z,nrm);pq.setFromRotationMatrix(m1.makeBasis(X,Y,Z));
-  for(const s of [1,-1]){keys(s,false);groundQuat(yaw+s*1.25,nrm,q3);const c=Math.abs(q3.multiply(KEY[0].pelQ).dot(pq));if(c>most){most=c;best=s}}return best}
+ // Board tipped onto an edge by w (toe side up when positive), the edge itself stays on the snow.
+ function edge(c,w){c.deckQ.setFromAxisAngle(a1.set(0,0,1),w);c.deck.set(0,.15*Math.abs(Math.sin(w)),0)}
+ // Where the rider turns skis or board before getting up: across the slope, on the side that is closer to how the body lies (+1, -1).
+ function side(b,yaw){const st=states.get(b);if(!st)return -1;const boarding=st.a.gear.board===1;let best=1,most=-1e9;axes(st.p);normalAt(st.base.x,st.base.z,nrm);pq.setFromRotationMatrix(m1.makeBasis(X,Y,Z));
+  if(boarding)deckOf(st.p,st.board);
+  for(const s of [1,-1]){keys(s,boarding);
+   // On a board: the way with less turning on the snow and less rolling over.
+   if(boarding){groundQuat(yaw+s*1.25,nrm,q3).invert();const w=turns(q3.multiply(st.board.q),lie),c=-Math.abs(w[0])-1.3*Math.abs(wrapA(w[2]-(s<0?.85:-1.4)));if(c>most){most=c;best=s}continue}groundQuat(yaw+s*1.25,nrm,q3);const c=Math.abs(q3.multiply(KEY[0].pelQ).dot(pq));if(c>most){most=c;best=s}}if(boarding)st.hs=best;return best}
+ // The deck under both ankles, from the joints p: b.q its rotation, b.c its place.
+ function deckOf(p,b){a1.subVectors(p[ANK],p[ANK+1]).normalize();mid(a2,p,KNEE,KNEE+1).sub(mid(a3,p,ANK,ANK+1));a2.addScaledVector(a1,-a2.dot(a1));if(a2.lengthSq()<1e-6)a2.copy(Y);a2.normalize();
+  b.q.setFromRotationMatrix(m1.makeBasis(a1,a2,a4.crossVectors(a1,a2))).multiply(b.inv);b.c.copy(a3).sub(a4.copy(b.mid).applyQuaternion(b.q))}
+ // A rotation of the board as three angles: where it points, how far its nose rises, how it is rolled about its length. Blending these
+ // instead of the rotation as a whole turns the board flat on the snow; its nose never swings down through it.
+ const lie=[0,0,0],eul=new T.Euler();
+ function turns(q,o){a1.set(0,0,1).applyQuaternion(q);o[0]=Math.atan2(a1.x,a1.z);o[1]=Math.asin(clamp(a1.y,-1,1));q1.setFromEuler(eul.set(-o[1],o[0],0,'YXZ')).invert().multiply(q);o[2]=wrapA(2*Math.atan2(q1.z,q1.w));return o}
+ // Knees over a board bend where the boots allow it: up from the deck and towards the toes, so both legs always stay side by side.
+ // o = way from the middle of the leg to its knee. A knee that would end in the snow swings up around the leg.
+ function boardKnee(hp,ak,q,k,o){a1.set(0,0,1).applyQuaternion(bindings[k].quaternion).applyQuaternion(q).multiplyScalar(.6);a2.set(0,1,0).applyQuaternion(q);return o.addVectors(a1,a2).normalize()}
+ function kneeUp(hp,ak,o){c3.subVectors(ak,hp);const d=clamp(c3.length(),.05,LEN.th+LEN.sh-.003);c3.normalize();const ca=(LEN.th**2+d*d-LEN.sh**2)/(2*LEN.th*d),sa=Math.sqrt(Math.max(0,1-ca*ca))*LEN.th;
+  c4.set(0,1,0).addScaledVector(c3,-c3.y);const l=c4.length();if(l<.05||sa<.03)return;c4.multiplyScalar(1/l);o.addScaledVector(c3,-o.dot(c3)).normalize();
+  // Height of the knee: hp.y + ca·th·axis.y + sa·(o·up). Only as much of the swing as it takes to keep .09 m.
+  const need=clamp((.09-hp.y-ca*LEN.th*c3.y)/(sa*l),-1,.98),has=o.dot(c4);if(has>=need)return;c5.copy(o).addScaledVector(c4,-has);const r=c5.length();if(r<1e-3)c5.crossVectors(c3,c4);else c5.multiplyScalar(1/r);
+  o.copy(c4).multiplyScalar(need).addScaledVector(c5,Math.sqrt(1-need*need))}
  // The bend of a knee or elbow turns about the limb at a limited pace. Nearly straight limbs have no clear bend of their own;
  // up to 1.8.54 it jumped to the other side from one frame to the next, which looked like shaking.
  function bend(st,i,axis,want,dt,out){const h=st.h[i];a1.copy(want).addScaledVector(axis,-want.dot(axis));if(a1.lengthSq()<1e-8)a1.set(axis.y,-axis.x,.01);a1.normalize();
@@ -191,7 +218,7 @@ const Tumble=(()=>{
   const ca=(LEN.ua**2+d*d-LEN.fa**2)/(2*LEN.ua*d),sa=Math.sqrt(Math.max(0,1-ca*ca));c6.copy(sh).addScaledVector(c3,ca*LEN.ua).addScaledVector(c5,sa*LEN.ua);c4.set(0,0,0);
   for(let j=1;j<5;j++){j<2?want.copy(c6):want.lerpVectors(c6,hd,(j-1)*.27);for(const c of CAPS){const e=inside(want,.045,c);if(e>.01)c4.addScaledVector(c1.normalize(),e*.6)}}
   if(c4.lengthSq()<1e-6)return false;hd.add(c4.clampLength(0,.12));clearHand(hd,sh);return true}
- const T0={pel:V(),pelQ:Q(),che:V(),cheQ:Q(),knee:[V(),V()],ank:[V(),V()],elb:[V(),V()],hand:[V(),V()],ski:[Q(),Q()],pole:[Q(),Q()],head:Q(),deck:V(),deckQ:Q()};
+ const T0={pel:V(),pelQ:Q(),che:V(),cheQ:Q(),knee:[V(),V()],ank:[V(),V()],elb:[V(),V()],hand:[V(),V()],ski:[Q(),Q()],pole:[Q(),Q()],head:Q(),deck:V(),deckQ:Q()},ride={pel:V(),pq:Q(),cq:Q(),hand:[V(),V()]};
  const L=Array.from({length:N},V),pel=V(),che=V(),pq=Q(),cq=Q(),hp=V(),ak=V(),kn=V(),sh=V(),hd=V(),el=V(),hint=V(),axis=V(),pl=V(),qInv=Q(),outK=V(),outE=V(),Yp=V(),XL=V();
  function after(dt,a){
   const st=states.get(a.BONES);if(!st)return;const {P:B,BONES,SK}=a,own=B===P,node=BONES[0].parent,rootP=node.parent.parent.position,fall=B.mode==='crash';
@@ -220,7 +247,7 @@ const Tumble=(()=>{
   for(let k=0;k<2;k++){T0.knee[k].copy(BONES[BI.sh[k]].position);end(T0.ank[k],BI.sh[k],LEN.sh);T0.elb[k].copy(BONES[BI.fa[k]].position);end(T0.hand[k],BI.fa[k],LEN.fa);T0.ski[k].copy(SK.ski[k].quaternion);T0.pole[k].copy(SK.pole[k].quaternion)}
   // Getting up: three moves that flow into each other, feet first, then hips, back and head.
   const u=st.u,boarding=a.gear.board===1,part=(from,to,late=0)=>sstep(from+late,to+late,u),w1=part(0,.42),w2=part(.42,.7),w3=part(.66,.97),wf=part(.02,.38),wh=part(.68,1);
-  if(u>0&&(!st.hs||!own&&u<.08)){a1.set(1,0,0).applyQuaternion(qi);normalAt(st.base.x,st.base.z,nrm);const d=-(a1.x*nrm.x+a1.z*nrm.z);st.hs=boarding?-1:Math.abs(d)>.03?Math.sign(d):st.hs||st.sgn}
+  if(u>0&&(!st.hs||!own&&u<.08)){a1.set(1,0,0).applyQuaternion(qi);normalAt(st.base.x,st.base.z,nrm);const d=-(a1.x*nrm.x+a1.z*nrm.z);st.hs=Math.abs(d)>.03?Math.sign(d):st.hs||(boarding?-1:st.sgn)}
   const [K1,K2]=(u>0&&keys(st.hs,boarding),KEY),flow=(o,a,b,c,l=0)=>o.lerp(a,part(0,.42,l)).lerp(b,part(.42,.7,l)).lerp(c,part(.66,.97,l)),turn=(o,a,b,c,l=0)=>o.slerp(a,part(0,.42,l)).slerp(b,part(.42,.7,l)).slerp(c,part(.66,.97,l));
   axes(L);XL.copy(X);
   // Hips tilt with the thighs, so the back stays round when the legs come up.
@@ -228,21 +255,36 @@ const Tumble=(()=>{
   pq.setFromRotationMatrix(m1.makeBasis(X,Yp,a4.crossVectors(X,Yp)));pel.copy(mid(a1,L,0,1)).addScaledVector(Yp,-LEN.hipY);
   a3.copy(Y).addScaledVector(Xc,-Y.dot(Xc)).normalize();cq.setFromRotationMatrix(m1.makeBasis(Xc,a3,a4.crossVectors(Xc,a3)));che.copy(mid(a1,L,2,3)).addScaledVector(a3,-LEN.shY).addScaledVector(a4,.01);
   a1.subVectors(L[HEAD],mid(a2,L,2,3)).normalize().applyQuaternion(q1.copy(cq).invert());q2.setFromUnitVectors(up0,a1);if(q2.w<.93)q2.slerp(q1.identity(),1-Math.acos(.93)/Math.acos(clamp(q2.w,-1,1)));
-  if(u>0){flow(pel,K1.pel,K2.pel,T0.pel);turn(pq,K1.pelQ,K2.pelQ,T0.pelQ);turn(cq,K1.cheQ,K2.cheQ,T0.cheQ,.03)}
+  if(boarding){const b=st.board;deckOf(L,b);a.deck.quaternion.copy(b.q);a.deck.position.copy(b.c);
+   if(u>0){
+    // Board and body turn as one piece into the first position: everything is measured from the deck, so hips and feet never turn
+    // against each other (up to 1.8.62 they did, and the legs went through one another).
+    const o=ride,w=w1,D=a.deck.quaternion,C=a.deck.position,rel=(x,y,c,q)=>x.copy(y).sub(c).applyQuaternion(q);q1.copy(b.q).invert();q2.copy(K1.deckQ).invert();
+    rel(o.pel,pel,b.c,q1).lerp(rel(a1,K1.pel,K1.deck,q2),w);o.pq.copy(q1).multiply(pq).slerp(q3.copy(q2).multiply(K1.pelQ),w);o.cq.copy(q1).multiply(cq).slerp(q3.copy(q2).multiply(K1.cheQ),w);
+    for(let k=0;k<2;k++)rel(o.hand[k],L[HAND+k],b.c,q1).lerp(rel(a1,K1.hand[k],K1.deck,q2),w);
+    const to=st.hs<0?.85:-1.4,t=turns(b.q,lie),was=st.lie||=[t[0],0,to+wrapA(t[2]-to)];
+    for(const i of [0,2])t[i]=was[i]+=wrapA(t[i]-was[i]);// always the same way round, also at half a turn
+    D.setFromEuler(eul.set(-t[1]*(1-w),t[0]*(1-w),0,'YXZ')).multiply(q3.setFromAxisAngle(a1.set(0,0,1),lerp(t[2],to,w)));C.lerp(K1.deck,w);
+    // While it turns no corner of the board dips into the snow.
+    let low=0;for(const x of [-.15,.15])for(const z of [-.78,.78])low=Math.min(low,a1.set(x,0,z).applyQuaternion(D).y+C.y);C.y-=low*Math.min(1,u*9);
+    const back=(x,y)=>x.copy(y).applyQuaternion(D).add(C),y0=lerp(pel.y,K1.pel.y,w)+.16*Math.sin(PI*w);back(pel,o.pel);pq.copy(D).multiply(o.pq);cq.copy(D).multiply(o.cq);for(let k=0;k<2;k++)back(L[HAND+k],o.hand[k]);
+    // The hips stay down on the snow while the legs with the board come around, never further from the feet than the legs are long.
+    pel.y=lerp(pel.y,clamp(pel.y,.14,Math.max(.14,y0)),Math.min(1,u*9));
+    for(let n=0;n<3;n++)for(let k=0;k<2;k++){a1.set((k?-1:1)*LEN.hipX,LEN.hipY,0).applyQuaternion(pq).add(pel);a2.copy(b.A[k]).applyQuaternion(D).add(C).sub(a1);const l=a2.length()||1,x=l>.83?l-.83:l<.3?l-.3:0;if(x){a2.multiplyScalar(x/l);if(x<0)a2.y=0;pel.add(a2)}}
+    D.slerp(K2.deckQ,w2).slerp(T0.deckQ,w3);C.lerp(K2.deck,w2).lerp(T0.deck,w3);pel.lerp(K2.pel,w2).lerp(T0.pel,w3);pq.slerp(K2.pelQ,w2).slerp(T0.pelQ,w3);cq.slerp(K2.cheQ,w2).slerp(T0.cheQ,w3)}
+  }else if(u>0){flow(pel,K1.pel,K2.pel,T0.pel);turn(pq,K1.pelQ,K2.pelQ,T0.pelQ);turn(cq,K1.cheQ,K2.cheQ,T0.cheQ,.03)}
   // Hips and chest stay one body while both are on their way.
   a1.set(0,LEN.lum,0).applyQuaternion(pq).add(pel);a2.set(0,LEN.chest,0).applyQuaternion(cq).add(a1);if(u>0)che.lerp(a2,Math.min(1,u*6)).lerp(T0.che,w3);
   BONES[BI.pel].position.copy(pel);BONES[BI.pel].quaternion.copy(pq);BONES[BI.che].position.copy(che);BONES[BI.che].quaternion.copy(cq);SK.head.quaternion.copy(q2.slerp(T0.head,wh));
-  if(boarding){const b=st.board;
-   a1.subVectors(L[ANK],L[ANK+1]).normalize();mid(a2,L,KNEE,KNEE+1).sub(mid(a3,L,ANK,ANK+1));a2.addScaledVector(a1,-a2.dot(a1));if(a2.lengthSq()<1e-6)a2.copy(Y);a2.normalize();
-   b.q.setFromRotationMatrix(m1.makeBasis(a1,a2,a4.crossVectors(a1,a2))).multiply(b.inv);b.c.copy(a3).sub(a4.copy(b.mid).applyQuaternion(b.q));
-   a.deck.quaternion.copy(b.q.slerp(T0.deckQ,wf));a.deck.position.copy(b.c.lerp(T0.deck,wf))}
   solids(pq,pel,cq,che);const free=1-sstep(.86,1,u);
   for(let k=0;k<2;k++){const s=k?-1:1;
    hp.set(s*LEN.hipX,LEN.hipY,0).applyQuaternion(pq).add(pel);
    if(boarding)ak.copy(st.board.A[k]).applyQuaternion(a.deck.quaternion).add(a.deck.position);else{ak.copy(L[ANK+k]);if(u>0){a1.copy(T0.ank[k]);if(a.gear.board===2)a1.set(s*.14,.11,-.02).lerp(T0.ank[k],w3);ak.lerp(a1,wf);ak.y+=.12*Math.sin(PI*wf)}}
    axis.subVectors(ak,hp).normalize();kn.addVectors(L[HIP+k],L[ANK+k]).multiplyScalar(-.5).add(L[KNEE+k]).addScaledVector(a1.crossVectors(axis,XL),.1);
-   if(u>0){a2.set(s*LEN.hipX,LEN.hipY,0).applyQuaternion(T0.pelQ).add(T0.pel).add(T0.ank[k]).multiplyScalar(-.5).add(T0.knee[k]).normalize();kn.normalize().lerp(K1.knee[k],w1).lerp(a2,w3)}
-   clearKnee(hp,ak,kn,hl.copy(st.h[k]).applyQuaternion(qInv),k?6:4,ha);if(free<1)ha.lerp(kn.normalize(),1-free);
+   const toEnd=o=>o.set(s*LEN.hipX,LEN.hipY,0).applyQuaternion(T0.pelQ).add(T0.pel).add(T0.ank[k]).multiplyScalar(-.5).add(T0.knee[k]).normalize();
+   if(boarding&&u>0){boardKnee(hp,ak,a.deck.quaternion,k,ha);kneeUp(hp,ak,ha);ha.lerp(kn.normalize(),1-sstep(0,.12,u)).lerp(toEnd(a2),sstep(.86,1,u))}
+   else{if(u>0)kn.normalize().lerp(K1.knee[k],w1).lerp(toEnd(a2),w3);
+    clearKnee(hp,ak,kn,hl.copy(st.h[k]).applyQuaternion(qInv),k?6:4,ha);if(free<1)ha.lerp(kn.normalize(),1-free)}
    bend(st,k,axis,ha,dt,hint);pl.crossVectors(hint,axis);/* plane of the limb: gives every bone a clear front, even in a fully bent joint */
    ik2(hp,ak,LEN.th,LEN.sh,hint,outK,outE);
    a1.subVectors(outK,hp).normalize();a2.crossVectors(a1,pl);setBone(BI.th[k],hp,outK,a2,BONES);
@@ -259,11 +301,11 @@ const Tumble=(()=>{
    const c=CAPS[5+k],e=CAPS[7+k];c[0].copy(hp);c[1].copy(outK);c[2]=.088;e[0].copy(outK);e[1].copy(outE);e[2]=.08
   }
   for(let k=0;k<2;k++){const s=k?-1:1;
-   outw.set(s,0,0).applyQuaternion(cq);sh.set(s*LEN.shX,LEN.shY,-.01).applyQuaternion(cq).add(che);hd.copy(L[HAND+k]);if(u>0)flow(hd,K1.hand[k],K2.hand[k],T0.hand[k],-.02);
+   outw.set(s,0,0).applyQuaternion(cq);sh.set(s*LEN.shX,LEN.shY,-.01).applyQuaternion(cq).add(che);hd.copy(L[HAND+k]);if(u>0)boarding?hd.lerp(K2.hand[k],w2).lerp(T0.hand[k],w3):flow(hd,K1.hand[k],K2.hand[k],T0.hand[k],-.02);
    // From where the hand was in the last picture towards where it wants to be, around whatever is in between.
    {const o=st.hr[k];c5.copy(st.h[2+k]).applyQuaternion(qInv);if(st.held){c6.copy(o).applyQuaternion(qInv);c6.lerp(hd,1-Math.exp(-16*dt))}else c6.copy(hd);ha.copy(c6);clearHand(ha,sh);if(st.held)for(let i=0;i<4&&giveWay(sh,ha,hl.copy(c5));i++);o.copy(ha).applyQuaternion(qi);hd.lerp(ha,free)}
    axis.subVectors(hd,sh).normalize();el.addVectors(L[SHO+k],L[HAND+k]).multiplyScalar(-.5).add(L[ELB+k]).addScaledVector(a1.crossVectors(axis,Xc),-.08);
-   if(u>0){a2.set(s*LEN.shX,LEN.shY,-.01).applyQuaternion(T0.cheQ).add(T0.che).add(T0.hand[k]).multiplyScalar(-.5).add(T0.elb[k]).normalize();el.normalize().lerp(a1.set(s*.55,-.1,-.8).applyQuaternion(cq),w1).lerp(a2,w3)}
+   if(u>0){a2.set(s*LEN.shX,LEN.shY,-.01).applyQuaternion(T0.cheQ).add(T0.che).add(T0.hand[k]).multiplyScalar(-.5).add(T0.elb[k]).normalize();el.normalize().lerp(a1.set(s*.55,-.1,-.8).applyQuaternion(cq),boarding?sstep(0,.12,u):w1).lerp(a2,w3)}
    axis.subVectors(hd,sh).normalize();clearElbow(sh,hd,el,hl.copy(st.h[2+k]).applyQuaternion(qInv),ha);if(free<1)ha.lerp(el.normalize(),1-free);
    bend(st,2+k,axis,ha,dt,hint);pl.crossVectors(hint,axis);/* plane of the limb: gives every bone a clear front, even in a fully bent joint */
    ik2(sh,hd,LEN.ua,LEN.fa,hint,outK,outE);

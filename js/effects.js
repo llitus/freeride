@@ -232,10 +232,6 @@ function snowHere(x,z,rock=true){
  if(Math.abs(x)>WORLD||Math.abs(z)>WORLD||!Number.isFinite(x+z))return false;
  if(z>825&&z<1180&&Math.abs(x)<470&&streetAt(x,z))return false;
  if(ZT&&Zirbe.shore(x,z)<-1.5)return false;
- for(const b of BRIDGES){
-  const u=(x-b.P0[0])*b.ux+(z-b.P0[1])*b.uz;
-  if(u>=0&&u<=b.L&&Math.abs((x-b.P0[0])*b.px+(z-b.P0[1])*b.pz)<=b.hw)return false
- }
  if(rock&&bil(TCOL,x,z,3,2)<.68&&bil(GEDGE,x,z)>-.6)return false;
  return !solidNear(x,z,.045)
 }

@@ -116,23 +116,25 @@ function makeRider(s,name){
  actor.SK.ski.forEach(o=>o.visible=!equipment.board);actor.SK.cuff.forEach(o=>o.visible=!equipment.board);
  bootsOnly(actor.SK,equipment.board===2);
  if(equipment.board===2){actor.SK.cuff.forEach(o=>o.visible=true);actor.SK.ski.forEach(o=>o.visible=true)}
- if(s[11]===7||s[11]===8||s[10]===3||(s[10]===2&&(s[11]===3||s[11]===7))){
-  actor.gear={...equipment,board:s[10]===3&&s[11]!==8?3:0};
-  actor.deck.visible=false;actor.bootGaiters.forEach(o=>o.visible=false);
-  get(sledModel.g).visible=false;
-  actor.SK.pole.forEach(o=>o.visible=false);actor.SK.cuff.forEach(o=>o.visible=true);
-  actor.SK.ski.forEach(o=>{o.visible=true;for(const m of o.children)m.visible=!!m.userData.boot})
- }
+ if(s[11]===8||s[10]===3)actor.gear={...equipment,board:s[11]===8?0:3};
+ bootsRider(actor,s[11]===8||s[10]===3);
  const label=textTex([name],'#0a1c32','#ffffff',512,104);
  const marker=new T.Sprite(new T.SpriteMaterial({map:label,transparent:true,opacity:.96,depthWrite:false,toneMapped:false}));
  root.add(marker);scene.add(root);return {root,body,marker,actor,owned,skeleton,finishes,tread:get(sledModel.tread),bars:get(sledModel.bars),skids:sledModel.skids.map(get)}
+}
+// Without skis, board or snowmobile, only in boots (on foot, in the Gipfelstube, in a gondola and while getting in or out), or with them.
+function bootsRider(a,on){
+ if(a.boots===on)return;a.boots=on;const b=a.gear.board;
+ a.deck.visible=!on&&b===1;a.bootGaiters.forEach(o=>o.visible=!on&&b===1);if(a.sled)a.sled.visible=!on&&b===2;
+ a.SK.pole.forEach(o=>o.visible=!on&&!b&&hasPoles(a.gear));
+ for(const list of [a.SK.cuff,a.SK.ski])list.forEach(o=>o.visible=on||!b||b===2);bootsOnly(a.SK,on||b===2)
 }
 function freeRider(p){
  const m=p.model;if(!m)return;Tumble.clear(m.actor.BONES);
  m.root.parent?.remove(m.root);m.owned.forEach(g=>g.dispose());m.finishes.forEach(f=>f.dispose());m.skeleton.dispose?.();
  m.marker.material.map.dispose();m.marker.material.dispose();p.model=null
 }
-function removePeer(id,p){freeRider(p);peers.delete(id);trackReset('p'+id);delete sprayAcc['p'+id]}
+function removePeer(id,p){freeRider(p);LiftScene.release(p);peers.delete(id);trackReset('p'+id);delete sprayAcc['p'+id]}
 const smallInt=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max;
 function validState(s){
  return Array.isArray(s)&&s.length===27&&s.every(Number.isFinite)&&s.every(v=>Math.abs(v)<1e10)&&
@@ -161,11 +163,11 @@ function acceptPeer(id0,d,now=performance.now(),rk){
   if(p.lastT!=null&&d.t<=p.lastT)return;
   p.lastT=d.t
  }
- Crew.read(p,d.lf,now);
+ Crew.read(p,d.lf,now);LiftScene.read(p,d.la);
  if(d.mark)SnowBreak.receive(p,s,d.mark,now);
  const changed=p.name!==name||p.s?.[10]!==s[10]||p.s?.[9]!==s[9];
  if(p.name!==name)sysMsg(p.name+' is now called '+name);
- p.name=name;const type=[name,s[11]===8,s[11]===7,s[10]===2&&(s[11]===3||s[11]===7),s[9],s[10],s[13],s[15],s[16],s[25]].join('/');
+ p.name=name;const type=[name,s[11]===8,s[9],s[10],s[13],s[15],s[16],s[25]].join('/');
  if(p.type!==type)freeRider(p);
  let at=now;
  if(Number.isFinite(d.t)){const off=now-d.t;if(p.off==null||off<p.off)p.off=off;else p.off+=Math.min(off-p.off,(now-(p.rx||now))*.002);at=d.t+p.off;p.jit=lerp(p.jit??25,clamp(now-at,0,220),.06)}
@@ -245,7 +247,7 @@ function connect(){
   if(room===R){failures++;rejoinMountain(Math.min(15000,1000*2**Math.min(4,failures)))}
  }finally{connecting=false;liveLabel()}
 }
-const statePacket=()=>({s:packet(),mark:SnowBreak.outgoing(),lf:Crew.field(),n:riderName,t:Math.round(performance.now()),u:UID});
+const statePacket=()=>({s:packet(),mark:SnowBreak.outgoing(),lf:Crew.field(),la:LiftScene.field(),n:riderName,t:Math.round(performance.now()),u:UID});
 // One way to a peer closed: the peer only leaves once no way to it is left.
 function dropRoute(rk){
  const id=alias.get(rk)||rk;alias.delete(rk);const p=peers.get(id);if(!p)return;
@@ -332,7 +334,7 @@ function beamTo(p){
 function liveFrame(now,dt){
  if(document.hidden)return;
  netTick(now);
- const f=1-Math.exp(-dt*18),viewer=spec&&peers.get(spec.id)?.pos||P.p;
+ const f=1-Math.exp(-dt*18),viewer=spec&&peers.get(spec.id)?.pos||P.p,onLift=s=>s[11]===3||s[11]===6||s[11]===7;LiftScene.cars.length=0;
  for(const [id,p] of peers)try{
   if(now>p.expiry){
    for(const rk of p.routes||[])alias.delete(rk);
@@ -341,14 +343,16 @@ function liveFrame(now,dt){
   // Play the snapshots back a little in the past (delay follows the measured jitter) and interpolate between
   // two real states; only past the newest one extrapolate briefly with its velocity.
   const want=clamp(55+2.2*(p.jit??25),70,320);p.delay=p.delay==null?want:p.delay+clamp(want-p.delay,-dt*100,dt*100);
-  const s=p.s,B=p.buf||[],rt=now-p.delay;let k=-1,yawT=s[6],pitchT=s[7];
+  const B=p.buf||[],rt=now-p.delay;let s=p.s,k=-1,yawT=s[6],pitchT=s[7];
   for(let j=B.length-2;j>=0;j--)if(B[j].t<=rt){k=j;break}
-  if(k>=0&&B[k+1].t>rt){const A=B[k].s,C=B[k+1].s,u=clamp((rt-B[k].t)/Math.max(1,B[k+1].t-B[k].t),0,1);
+  // On and off a lift the place jumps from the lane to the vehicle and back: up to that moment the friend is shown as before.
+  if(k>=0&&onLift(B[k].s)!==onLift(B[k+1].s)){s=B[k].s;const A=s,t=clamp((rt-B[k].t)*.001,0,.4);tv1.set(A[0]+A[3]*t,A[1]+A[4]*t,A[2]+A[5]*t);yawT=A[6];pitchT=A[7]}
+  else if(k>=0&&B[k+1].t>rt){if(onLift(s)!==onLift(B[k].s))s=B[k].s;const A=B[k].s,C=B[k+1].s,u=clamp((rt-B[k].t)/Math.max(1,B[k+1].t-B[k].t),0,1);
    tv1.set(lerp(A[0],C[0],u),lerp(A[1],C[1],u),lerp(A[2],C[2],u));yawT=A[6]+wrapA(C[6]-A[6])*u;pitchT=A[7]+wrapA(C[7]-A[7])*u}
   else if(B.length&&rt<B[0].t){const A=B[0].s;tv1.set(A[0],A[1],A[2]);yawT=A[6];pitchT=A[7]}
   else{const N=B.length?B[B.length-1]:{t:p.at,s},A=N.s,t=clamp((rt-N.t)*.001,0,.6);tv1.set(A[0]+A[3]*t,A[1]+A[4]*t-(A[11]===1?.5*G*t*t:0),A[2]+A[5]*t);yawT=A[6];pitchT=A[7]}
-  const g=1-Math.exp(-dt*26);if(p.pos.distanceToSquared(tv1)>30*30)p.pos.copy(tv1);else p.pos.lerp(tv1,g);
-  p.yaw+=wrapA(yawT-p.yaw)*g;p.pitch+=wrapA(pitchT-p.pitch)*g;p.lean=lerp(p.lean,s[8],f);
+  const g=1-Math.exp(-dt*26);if(p.pos.distanceToSquared(tv1)>30*30)p.pos.copy(tv1);else if(p.shown&&onLift(p.shown)!==onLift(s)){p.pos.copy(tv1);p.yaw=yawT;p.pitch=pitchT}else p.pos.lerp(tv1,g);
+  p.yaw+=wrapA(yawT-p.yaw)*g;p.pitch+=wrapA(pitchT-p.pitch)*g;p.lean=lerp(p.lean,s[8],f);const before=p.shown;p.shown=s;
   const near=p.pos.distanceTo(P.p),dist=spec?p.pos.distanceTo(viewer):near;Hitbox.level(p.pos);
   if((s[11]===8)!==Lodge.inside()){
    if(spec?.id===id)stopSpec();
@@ -363,7 +367,10 @@ function liveFrame(now,dt){
   }
   const {root,body,marker}=p.model;
   // Friends in one chair or cabin: one vehicle, and everybody sits on their own place in it.
-  const ride=Crew.other(id,p),lead=ride&&ride.lead;if(lead)p.pos.copy(lead==='me'?P.p:peers.get(lead).pos);if(lead==='me')p.yaw=Math.atan2(P.lift.dx,P.lift.dz);
+  const ride=onLift(s)?Crew.other(id,p):null,lead=ride&&ride.lead;if(lead)p.pos.copy(lead==='me'?P.p:peers.get(lead).pos);if(lead==='me')p.yaw=Math.atan2(P.lift.dx,P.lift.dz);
+  // Getting on, sitting, getting off: the same scene as for the own rider, from the place of the vehicle on its line (js/liftscene.js).
+  const act=LiftScene.friend(p,s,now);LiftScene.calling(id,p,now,dt);if(before)LiftScene.after(p,before,s);
+  bootsRider(p.model.actor,!!p.feet||s[10]===3);
   // A friend only disappears while the camera is right inside them (since 1.8.62 riders are solid, see hitbox.js).
   root.visible=lead==='me'||Math.hypot(p.pos.x-cam.position.x,p.pos.z-cam.position.z)>.42||cam.position.y>p.pos.y+2.1||cam.position.y<p.pos.y-.3;
   const range=p.pos.distanceTo(cam.position);
@@ -383,7 +390,8 @@ function liveFrame(now,dt){
    const g=hAt(p.pos.x,p.pos.z),y=Math.max(g,p.pos.y),low=1-clamp((y-g)/.5,0,1),B=p.model.actor.P;B.rise=p.rise*low;B.sink=p.sink*low;root.position.y=y+B.rise-B.sink;
    groundQuat(p.yaw,normalAt(p.pos.x,p.pos.z,tv4),root.quaternion);if(s[10]===3)root.quaternion.slerp(tq1.setFromAxisAngle(UPV,p.yaw),sstep(.55,.95,Tumble.up(a.BONES)))}
   else root.quaternion.setFromAxisAngle(UPV,p.yaw);
-  body.rotation.set(p.pitch,ride&&ride.back?PI:0,0,'YXZ');body.position.x=ride?ride.x:0;
+  if(act&&act.kind!=='tow'){body.rotation.set(0,act.yaw,0);body.position.set(act.x,act.y+spinner.position.y,act.z)}
+  else{body.rotation.set(p.pitch,0,0,'YXZ');body.position.set(0,spinner.position.y,0)}
   const kind=s[11]===7?'cabin':s[11]===6?'tow':s[11]===3?'chair':'';
   if(kind!==p.model.transport){
    if(p.model.vehicle)root.remove(p.model.vehicle);
@@ -393,18 +401,14 @@ function liveFrame(now,dt){
     vehicle.visible=true;vehicle.position.set(0,0,0);vehicle.quaternion.identity();root.add(vehicle);p.model.vehicle=vehicle
    }
   }
-  if(kind==='chair'||kind==='cabin')p.model.vehicle.visible=!lead;
-  if(kind==='tow'){
-   const v=p.model.vehicle;
-   v.quaternion.copy(root.quaternion).invert().multiply(tq1.setFromAxisAngle(UPV,p.yaw));
-   const L=LIFTDATA.find(l=>l.kind==='tow'&&Math.abs((p.pos.x-l.ax)*l.px+(p.pos.z-l.az)*l.pz)<10);
-   const back=towAnchor(s[10],root.quaternion);
-   v.position.set(back.x+.24*Math.sin(p.yaw),back.y-.8,back.z+.24*Math.cos(p.yaw)).applyQuaternion(tq1.copy(root.quaternion).invert());
-   if(L)towStem(v,cableY(L,(p.pos.x-L.ax)*L.dx+(p.pos.z-L.az)*L.dz)-root.position.y-back.y+.8)
+  if(kind){
+   const v=p.model.vehicle;v.visible=!lead&&(kind!=='tow'||!!act);
+   if(!lead)LiftScene.cars.push({kind,x:p.pos.x,z:p.pos.z,yaw:p.yaw});
+   if(act&&kind==='tow')LiftScene.towRide(v,act,root.position,root.quaternion,s[10],root);else if(act)LiftScene.dress(v,act)
   }
   if(kind==='cabin')marker.position.y+=.76;
   const a=p.model.actor;
-  a.SK.pole.forEach(o=>o.visible=hasPoles(a.gear)&&!s[10]&&kind!=='cabin');
+  a.SK.pole.forEach(o=>o.visible=hasPoles(a.gear)&&!s[10]&&!p.feet);
   a.P.v.set(s[3],s[4],s[5]);a.P.back=s[3]*Math.sin(p.yaw)+s[5]*Math.cos(p.yaw)<-.2;
   Object.assign(a.P,{snowPause:Math.max(0,((p.pauseUntil||0)-now)*.001),mode:['ski','air','air','lift','grind','crash','lift','lift'][s[11]],lift:kind?{kind}:null,sw:!!s[12],idleT:1,
    edge:p.lean,steer:p.lean,gSlide:p.lean,brakeSide:s[24]?1:-1,tuck:s[17]/100,charge:s[18]/100,
@@ -412,15 +416,16 @@ function liveFrame(now,dt){
   if(s[10]===2)sledTurn(p.model.bars,p.model.skids,a.AN.bar||0);
   if(s[10]===2)animateTrack(p.model.tread,s[11]?0:a.P.v.length(),now);
   if(s[10]===2){const glow=p.model.finishes.get(sledModel.glowMat);if(glow)glow.opacity=lerp(.05,.5,Gloss.dark())}
+  a.act=act;a.feet=!act&&!!p.feet&&s[10]!==3;
   if(range<70||now>=(p.model.poseTime||0)){
    poseSkier(Math.min(dt+(p.model.poseDebt||0),.08),a);p.model.poseDebt=0;
    p.model.poseTime=now+(range>140?70:38)
   }else p.model.poseDebt=(p.model.poseDebt||0)+dt;
   a.P.deep=p.deep||0;a.P.yaw=p.yaw;
-  if((!s[11]||s[11]===6)&&near<160)trackStep('p'+id,Math.hypot(s[3],s[5])*dt,p.pos.x,p.pos.z,p.yaw,s[10],s[19]/100,a.AN.brakeYaw,a.AN.phi,near<45&&p.sink>.025,range<70?a.SK.ski:null,root);else trackReset('p'+id);
-  if(!s[11]&&s[10]<3&&near<45&&p.sink>.025){root.updateMatrixWorld(true);Powder.press('p'+id,s[10],a.SK.ski,a.deck,p.model.tread)}
+  if((!s[11]||s[11]===6)&&near<160)trackStep('p'+id,Math.hypot(s[3],s[5])*dt,p.pos.x,p.pos.z,p.yaw,p.feet?3:s[10],s[19]/100,a.AN.brakeYaw,a.AN.phi,near<45&&p.sink>.025,range<70?a.SK.ski:null,root);else trackReset('p'+id);
+  if(!s[11]&&s[10]<3&&!p.feet&&near<45&&p.sink>.025){root.updateMatrixWorld(true);Powder.press('p'+id,s[10],a.SK.ski,a.deck,p.model.tread)}
   // Friends close by throw up snow as well.
-  if(!s[11]&&near<70&&s[10]!==3)rideSpray('p'+id,p.pos,a.P.v,p.yaw,a.AN.phi,s[19]/100,0,a.P.brakeSide,p.deep||0,s[10],dt,near<30?.7:.35)
+  if(!s[11]&&near<70&&s[10]!==3&&!p.feet)rideSpray('p'+id,p.pos,a.P.v,p.yaw,a.AN.phi,s[19]/100,0,a.P.brakeSide,p.deep||0,s[10],dt,near<30?.7:.35)
  }catch(err){console.warn('Live rider removed',err);removePeer(id,p);liveLabel()}
  Hitbox.level(P.p);
  if(mapOn()&&now-mapTick>90){drawMap();mapTick=now}

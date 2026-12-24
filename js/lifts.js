@@ -46,9 +46,10 @@ const fleet={};
 const liftType=L=>L.kind==='tow'?'T-bar':L.kind==='cabin'?'Gondola':'Chairlift';
 // Vehicles since 1.8.3. Everything hangs from the cable: the origin is where the rider sits (chair, cabin) or stands (T-bar).
 // rings: [height, half width, half depth, roundness] from bottom to top; a closed shell with softly rounded corners.
-function shellGeo(rings,seg=28,caps=true){
+// skip: segments left out, for doorways.
+function shellGeo(rings,seg=28,caps=true,skip=[]){
  const P=[],at=([y,a,b,e],i)=>{const t=i/seg*TAU,c=Math.cos(t),s=Math.sin(t),k=2/e;return [Math.sign(c)*Math.abs(c)**k*a,y,Math.sign(s)*Math.abs(s)**k*b]};
- for(let r=0;r<rings.length-1;r++)for(let i=0;i<seg;i++){const p=at(rings[r],i),q=at(rings[r],i+1),u=at(rings[r+1],i),v=at(rings[r+1],i+1);P.push(...p,...u,...q,...q,...u,...v)}
+ for(let r=0;r<rings.length-1;r++)for(let i=0;i<seg;i++){if(skip.includes(i))continue;const p=at(rings[r],i),q=at(rings[r],i+1),u=at(rings[r+1],i),v=at(rings[r+1],i+1);P.push(...p,...u,...q,...q,...u,...v)}
  if(caps)for(const [r,up] of [[rings[0],0],[rings.at(-1),1]])for(let i=0;i<seg;i++){const p=at(r,i),q=at(r,i+1),m=[0,r[0],0];P.push(...(up?[...p,...m,...q]:[...p,...q,...m]))}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3));g.computeVertexNormals();return g
 }
@@ -73,44 +74,52 @@ function chairParts(){
   o.push([shellGeo([[-.03,.27,.3,5],[.02,.3,.335,5],[.06,.29,.325,5],[.075,.24,.28,4]],16),pad,M4(x,.42,-.24,1,1,1,0,PI/2-.14)]);
   o.push([B,dark,M4(x,.42,-.162,.36,.018,.008,0,-.14)],[B,'#2a3238',M4(x,-.05,.08,.5,.03,.5)])
  }
- // Safety bar with footrests, closed in front of the riders.
- o.push(...rods([[-.98,.92,-.34],[-.98,.62,.34],[-.9,.5,.5],[.9,.5,.5],[.98,.62,.34],[.98,.92,-.34]],.024,metal,8));
- for(const x of [-.645,0,.645])o.push(rod([x,.5,.5],[x,-.42,.5],.02,metal,6),rod([x-.24,-.45,.53],[x+.24,-.45,.53],.026,'#252b30',6));
- o.push([B,'#f4d13d',M4(0,.5,.5,.22,.07,.07)]);
+ for(const s of [-1,1])o.push([new T.CylinderGeometry(.05,.05,.1,10),'#20262b',M4(s*.99,.92,-.34,1,1,1,0,0,PI/2)]);
  return o
 }
-const chairFar=()=>{const B=new T.BoxGeometry();return [[B,'#39434b',M4(0,1.85,-.2,.09,1.4,.09,0,.2)],[B,'#2c343b',M4(0,2.5,0,.2,.2,.5)],[B,'#b3202c',M4(0,.02,.08,1.95,.12,.6)],[B,'#b3202c',M4(0,.42,-.24,1.95,.62,.1,0,-.14)],[B,'#39434b',M4(0,1.12,-.42,1.95,.08,.08)],[B,'#39434b',M4(-1.02,.55,-.34,.07,1.15,.07)],[B,'#39434b',M4(1.02,.55,-.34,.07,1.15,.07)],[B,'#9aa4ab',M4(0,.5,.5,1.9,.05,.05)]]};
+// Safety bar with footrests, a part of its own since 1.8.63: it swings about the hinge at the back of the chair. Drawn closed, the
+// origin is the hinge; BAR_UP is the angle at which it stands open above the riders.
+const BAR_AT=[0,.92,-.34],BAR_UP=1.745;
+function chairBar(){
+ const B=new T.BoxGeometry(),metal='#9aa4ab',o=[],p=(x,y,z)=>[x,y-BAR_AT[1],z-BAR_AT[2]];
+ o.push(...rods([p(-.98,.92,-.34),p(-.98,.62,.34),p(-.9,.5,.5),p(.9,.5,.5),p(.98,.62,.34),p(.98,.92,-.34)],.024,metal,8));
+ // The pegs lie right under the skis or boots of a seated rider.
+ for(const x of [-.645,0,.645])o.push(rod(p(x,.5,.5),p(x,-.46,.585),.02,metal,6),rod(p(x-.195,-.478,.585),p(x+.195,-.478,.585),.024,'#252b30',6));
+ o.push([B,'#f4d13d',M4(...p(0,.5,.5),.22,.07,.07)]);
+ return o
+}
+const barMatrix=open=>new T.Matrix4().makeRotationX(-BAR_UP*open).setPosition(...BAR_AT);
+const chairFar=()=>{const B=new T.BoxGeometry();return [[B,'#39434b',M4(0,1.85,-.2,.09,1.4,.09,0,.2)],[B,'#2c343b',M4(0,2.5,0,.2,.2,.5)],[B,'#b3202c',M4(0,.02,.08,1.95,.12,.6)],[B,'#b3202c',M4(0,.42,-.24,1.95,.62,.1,0,-.14)],[B,'#39434b',M4(0,1.12,-.42,1.95,.08,.08)],[B,'#39434b',M4(-1.02,.55,-.34,.07,1.15,.07)],[B,'#39434b',M4(1.02,.55,-.34,.07,1.15,.07)],[B,'#9aa4ab',M4(0,1.82,-.07,1.9,.05,.05)]]};
+// Doorways of the gondola: 1.34 m wide in the middle of both sides, closed by two leaves each. DOOR: half a leaf and how far it slides.
+const DOOR={half:.332,slide:.61,out:.085},DOORWAY=[0,13,14,27];
 function cabinParts(){
  const B=new T.BoxGeometry(),dark='#1d2830',red='#c0262f',cream='#f2ead8',steel='#8d979e',o=gripParts(3.32);
  // Body: floor pan, bulging red lower shell with a cream stripe, dark window frames and a rounded roof.
  o.push([shellGeo([[-.2,.8,.72,4],[-.1,1.1,1.02,5],[0,1.18,1.1,5]]),dark]);
- o.push([shellGeo([[0,1.18,1.1,5],[.28,1.27,1.19,5],[.56,1.3,1.22,5]],28,false),red],[shellGeo([[.56,1.3,1.22,5],[.66,1.3,1.22,5]],28,false),cream],[shellGeo([[.66,1.3,1.22,5],[.8,1.285,1.205,5]],28,false),red]);
- o.push([shellGeo([[.8,1.3,1.22,5],[.86,1.3,1.22,5]],28,false),dark],[shellGeo([[1.98,1.2,1.12,5],[2.06,1.2,1.12,5]]),dark]);
+ o.push([shellGeo([[0,1.18,1.1,5],[.28,1.27,1.19,5],[.56,1.3,1.22,5]],28,false,DOORWAY),red],[shellGeo([[.56,1.3,1.22,5],[.66,1.3,1.22,5]],28,false,DOORWAY),cream],[shellGeo([[.66,1.3,1.22,5],[.8,1.285,1.205,5]],28,false,DOORWAY),red]);
+ o.push([shellGeo([[.8,1.3,1.22,5],[.86,1.3,1.22,5]],28,false,DOORWAY),dark],[shellGeo([[1.98,1.2,1.12,5],[2.06,1.2,1.12,5]]),dark]);
  o.push([shellGeo([[2.06,1.21,1.13,5],[2.16,1.23,1.15,5],[2.27,1.15,1.07,4.5],[2.36,.9,.84,4],[2.4,.5,.46,3]]),red],[shellGeo([[2.37,.93,.87,4],[2.44,.86,.8,4],[2.47,.5,.46,3]]),'#f5f9fc']);
  for(const [x,z] of [[1,1],[1,-1],[-1,1],[-1,-1]])o.push(rod([x*1.16,.8,z*1.08],[x*1.07,2.02,z*1],.055,dark,8));
  for(const s of [-1,1]){
-  // Double doors on both sides: seams, handles, rubber lips.
-  o.push(rod([s*1.315,.05,0],[s*1.31,.8,0],.018,dark,6),rod([s*1.3,.8,0],[s*1.2,2,0],.03,dark,6));
-  for(const z of [-.62,.62])o.push(rod([s*1.29,.08,z],[s*1.3,.8,z],.014,dark,6),rod([s*1.295,.8,z],[s*1.195,2,z],.024,dark,6));
-  o.push([B,steel,M4(s*1.325,.98,.1,.03,.22,.05)],[B,steel,M4(s*1.325,.98,-.1,.03,.22,.05)]);
-  // Ski racks outside with a few skis.
-  o.push([B,steel,M4(s*1.4,.34,-.86,.16,.06,.34)],[B,steel,M4(s*1.36,1.12,-.86,.12,.05,.34)]);
-  [['#f4d13d',-.97],['#2f7fd0',-.89],['#f3f6f8',-.81],['#31b27a',-.74]].forEach(([c,z],i)=>{if((i+(s>0))%2)o.push([B,c,M4(s*1.41,1.16,z,.025,1.72,.05,0,0,s*.05)])});
+  // Frame of the doorway (the leaves are parts of their own, see cabinLeaf), door sill and the rail the leaves run on.
+  for(const z of [-.675,.675])o.push(...rods([[s*1.17,0,z],[s*1.262,.28,z],[s*1.29,.56,z],[s*1.288,.86,z],[s*1.19,1.98,z]],.026,dark,6));
+  o.push([B,steel,M4(s*1.15,.012,0,.13,.03,1.34)],rod([s*1.3,2.02,-1.02],[s*1.3,2.02,1.02],.022,steel,6),rod([s*1.255,.02,-1.02],[s*1.255,.02,1.02],.016,steel,6));
   // Two facing benches. The floor is at y=0, seat surface at 0.49.
   o.push([B,dark,M4(0,.29,s*.81,1.94,.26,.38)],
    [B,'#40535d',M4(0,.44,s*.78,2.12,.10,.53)],
    [B,'#374652',M4(0,.72,s*1.019,2.1,.5,.093,0,s*.12)],
    [B,red,M4(0,.919,s*.994,2.07,.045,.10)]);
-  for(const x of [-.7,0,.7]){
-   o.push([B,'#24323d',M4(x,.496,s*.78,.673,.026,.495)],
-    [B,'#233341',M4(x,.715,s*.967,.673,.35,.052,0,s*.12)])
+  // Four places, two on each bench: as many as may ride (CAP in crew.js).
+  for(const x of [-.52,.52]){
+   o.push([B,'#24323d',M4(x,.496,s*.78,.96,.026,.495)],
+    [B,'#233341',M4(x,.715,s*.967,.96,.35,.052,0,s*.12)])
   }
   o.push(rod([s*.91,1.85,-.89],[s*.91,1.85,.89],.027,steel))
  }
  o.push([B,'#303a3e',M4(0,.008,0,2.14,.02,1.87)]);
  for(let j=-5;j<=5;j++)o.push([B,'#485258',M4(0,.02,j*.09,2.14,.009,.023)]);
  // Inner liner without a solid lid at windowsill level.
- const liner=shellGeo([[0,1.12,1.04,5],[.8,1.23,1.145,5],[.86,1.23,1.145,5]],28,false);
+ const liner=shellGeo([[0,1.12,1.04,5],[.8,1.23,1.145,5],[.86,1.23,1.145,5]],28,false,DOORWAY);
  liner.scale(-1,1,1);liner.computeVertexNormals();o.push([liner,'#49525b']);
  // Bright ceiling with a light strip, seen from inside
  o.push([B,'#e6e2d8',M4(0,1.972,0,2.02,.014,1.86)],[B,'#fffaf0',M4(0,1.958,0,1.3,.016,.12)]);
@@ -119,6 +128,23 @@ function cabinParts(){
  o.push([B,dark,M4(0,2.46,0,.5,.1,.9)],...rods([[-.2,2.48,.36],[-.12,2.78,.1],[.12,2.78,.1],[.2,2.48,.36]],.03,steel,6),...rods([[-.2,2.48,-.36],[-.12,2.78,-.1],[.12,2.78,-.1],[.2,2.48,-.36]],.03,steel,6),[B,dark,M4(0,2.79,0,.34,.1,.34)],...rods([[0,2.8,0],[.0,3.02,0],[0,3.22,0]],.06,steel,10));
  return o
 }
+// One leaf of a gondola door, for the side +x, its middle at z=0: it follows the bulge of the shell. Skis travel in the rack outside.
+const LEAF=[[.035,1.195],[.28,1.278],[.56,1.308],[.66,1.308],[.8,1.297],[.87,1.305],[1.97,1.203]];
+function cabinLeaf(){
+ const B=new T.BoxGeometry(),dark='#1d2830',red='#c0262f',cream='#f2ead8',steel='#8d979e',o=[],w=DOOR.half*2-.012;
+ const strip=(a,b,width,z,c,d=.034)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]);return [B,c,M4((a[1]+b[1])/2,(a[0]+b[0])/2,z,d,l+.004,width,0,0,-Math.atan2(b[1]-a[1],b[0]-a[0]))]};
+ [red,red,cream,red,dark].forEach((c,i)=>o.push(strip(LEAF[i],LEAF[i+1],w,0,c)));
+ for(const z of [-1,1])o.push(strip(LEAF[5],LEAF[6],.05,z*(w/2-.025),dark));
+ o.push([B,dark,M4(1.207,1.945,0,.034,.06,w)]);
+ // Rubber lips, handle, rack with a pair of skis.
+ for(const z of [-1,1])o.push(...rods([[1.2,.05,z*DOOR.half],[1.282,.28,z*DOOR.half],[1.312,.56,z*DOOR.half],[1.306,.87,z*DOOR.half],[1.206,1.96,z*DOOR.half]],.013,'#10161b',5));
+ o.push([B,steel,M4(1.345,.98,-.24,.03,.2,.04)],[B,steel,M4(1.375,.33,.05,.13,.05,.3)],[B,steel,M4(1.35,1.1,.05,.09,.045,.3)]);
+ for(const [c,z] of [['#f4d13d',.0],['#2f7fd0',.1]])o.push([B,c,M4(1.385,1.14,z,.022,1.66,.048,0,0,.055)]);
+ return o
+}
+const leafPane=()=>{const a=LEAF[5],b=LEAF[6];return new T.BoxGeometry(.012,Math.hypot(b[0]-a[0],b[1]-a[1])-.05,DOOR.half*2-.09).applyMatrix4(M4((a[1]+b[1])/2,(a[0]+b[0])/2,0,1,1,1,0,0,-Math.atan2(b[1]-a[1],b[0]-a[0])))};
+// Where the four leaves are: side x, half z, open 0 to 1 on that side. First a little outwards, then along the wall.
+function leafMatrix(out,x,z,open){return out.makeRotationY(x>0?0:PI).setPosition(x*DOOR.out*sstep(0,.22,open),0,z*(DOOR.half+DOOR.slide*sstep(.1,1,open)))}
 const cabinFar=()=>{const B=new T.BoxGeometry();return [[shellGeo([[-.15,.95,.9,4],[0,1.2,1.12,5],[.8,1.3,1.22,5]],12),'#c0262f'],[shellGeo([[.8,1.27,1.19,5],[2,1.17,1.09,5]],12,false),'#2f4450'],[shellGeo([[2,1.22,1.14,5],[2.2,1.2,1.12,5],[2.42,.8,.75,4]],12),'#d9dfe3'],[B,'#8d979e',M4(0,2.85,0,.12,.9,.12)],[B,'#2c343b',M4(0,3.32,0,.2,.2,.5)]]};
 function towParts(){
  const o=[],wood='#b9793d',steel='#7d878e';
@@ -133,12 +159,15 @@ function towParts(){
 }
 // Spring drum that rolls the T-bar's rope in, hanging right below the cable.
 const reelParts=()=>[...gripParts(0),[new T.CylinderGeometry(.27,.27,.2,18),'#14635d',M4(0,-.42,0,1,1,1,0,0,PI/2)],[new T.CylinderGeometry(.3,.3,.035,18),'#0f4a46',M4(.11,-.42,0,1,1,1,0,0,PI/2)],[new T.CylinderGeometry(.3,.3,.035,18),'#0f4a46',M4(-.11,-.42,0,1,1,1,0,0,PI/2)],[new T.CylinderGeometry(.07,.07,.28,10),'#c9d0d5',M4(0,-.42,0,1,1,1,0,0,PI/2)],[new T.BoxGeometry(.1,.34,.1),'#59646c',M4(0,-.17,0)]];
+// The other hand of a part, for lifts whose open side is on the other side.
+function mirrorGeo(g){const m=g.clone().scale(-1,1,1);for(const k in m.attributes){const a=m.attributes[k],n=a.itemSize,A=a.array;for(let i=0;i<a.count;i+=3)for(let j=0;j<n;j++){const p=(i+1)*n+j,q=(i+2)*n+j,t=A[p];A[p]=A[q];A[q]=t}}return m}
 function makeFleet(){
  const glass=new T.MeshStandardMaterial({color:0x8fb6c6,roughness:.12,metalness:.55,transparent:true,opacity:.3,depthWrite:false,side:T.DoubleSide});
  const enamel=Houses.surface(new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.2}),{wood:false});
  const rope=new T.CylinderGeometry(.021,.017,1,6).translate(0,.5,0);
- // far: cheaper shapes beyond FLEET_NEAR.
- const parts={chair:[[mergeGeos(chairParts()),enamel]],cabin:[[mergeGeos(cabinParts()),enamel],[shellGeo([[.84,1.285,1.205,5],[1.5,1.25,1.17,5],[2,1.19,1.11,5]],28,false),glass]],tow:[[mergeGeos(towParts()),enamel],[rope,MAT_STEEL],[mergeGeos(reelParts()),enamel]]},
+ // The empty chairs of the loop travel with the bar up. far: cheaper shapes beyond FLEET_NEAR.
+ const lifted=chairBar().map(([g,c,m])=>[g,c,barMatrix(1).multiply(m||new T.Matrix4())]);
+ const parts={chair:[[mergeGeos([...chairParts(),...lifted]),enamel]],cabin:[[mergeGeos(cabinParts()),enamel],[shellGeo([[.84,1.285,1.205,5],[1.5,1.25,1.17,5],[2,1.19,1.11,5]],28,false,DOORWAY),glass]],tow:[[mergeGeos(towParts()),enamel],[rope,MAT_STEEL],[mergeGeos(reelParts()),enamel]]},
   distant={chair:mergeGeos(chairFar()),cabin:mergeGeos(cabinFar()),tow:null};
  for(const [kind,pieces] of Object.entries(parts)){
   let total=0;
@@ -147,18 +176,22 @@ function makeFleet(){
   const mk=(geo,mat)=>{const im=new T.InstancedMesh(geo,mat,total);im.castShadow=mat===enamel;im.frustumCulled=false;scene.add(im);return im};
   const batches=pieces.map(([geo,mat])=>{const local=new T.Mesh(geo,mat);local.castShadow=mat===enamel;player.add(local);return mk(geo,mat)});
   const far=distant[kind]?mk(distant[kind],enamel):null;if(far)far.castShadow=false;
-  fleet[kind]={player,batches,far,count:0,farCount:0}
+  const f=fleet[kind]={player,batches,far,count:0,farCount:0};
+  const part=(geo,mat,to)=>{const m=new T.Mesh(geo,mat);m.castShadow=mat===enamel;to.add(m);return m};
+  // The vehicle a rider sits in has moving parts: children[1] of the chair is its bar, children[2] to [5] of the cabin are the leaves.
+  if(kind==='chair'){player.children[0].geometry=mergeGeos(chairParts());part(mergeGeos(chairBar()),enamel,player).position.set(...BAR_AT)}
+  if(kind==='cabin'){
+   const leaf=mergeGeos(cabinLeaf()),pane=leafPane();
+   for(const [x,z] of LEAVES){const g=new T.Group();part(leaf,enamel,g);part(pane,glass,g);g.matrixAutoUpdate=false;leafMatrix(g.matrix,x,z,0);player.add(g)}
+   total*=4;f.leaves=[mk(leaf,enamel),mk(pane,glass)]
+  }
+  if(kind==='tow'){f.hands=[pieces[0][0],mirrorGeo(pieces[0][0])];f.mirror=mk(f.hands[1],enamel)}
  }
 }
+const LEAVES=[[1,-1],[1,1],[-1,-1],[-1,1]];
 const FLEET_NEAR=MOBILE?90:190;
-function towAnchor(sport,q){
- // Behind the hips on skis and above the rear of the saddle on a snowmobile.
- return (sport===2?tv1.set(0,.98,-.65):tv1.set(0,.8,-.28)).applyQuaternion(q)
-}
-function towStem(model,height){
- const line=model.children[1];line.position.set(0,1.42,.83);line.scale.y=Math.max(.15,height-.69-1.42);
- const reel=model.children[2];reel.position.set(0,height,.83)
-}
+// The side of a line, 1 or -1: seen in the direction of travel the open side of a station is at -x*liftSide, for both lanes of a loop.
+const liftSide=L=>Math.sign(L.px*L.dz-L.pz*L.dx)||1;
 function rideHeight(L,s,x,z){return L.kind==='tow'?hAt(x,z):cableY(L,s)-(L.kind==='cabin'?3.32:2.5)}
 
 function cableY(L,s){const t=L.towers;let i=0;while(i<t.length-2&&t[i+1].s<s)i++;const a=t[i],b=t[i+1],f=clamp((s-a.s)/(b.s-a.s),0,1);
@@ -226,8 +259,12 @@ function ropeGeo(P3,r){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(V,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setIndex(ix);return g
 }
 const LIFT_SPEED={tow:4.1,cabin:8.1,chair:5.7};
-// Vehicles and riders slow down inside the stations, like on a detachable lift.
-const liftPace=(L,s)=>L.kind==='tow'?1:lerp(.3,1,sstep(7,27,L.curve?0:Math.min(s,L.len-s)));
+// Vehicles and riders slow down inside the stations, like on a detachable lift. Gondolas crawl along the platform (since 1.8.63), so
+// that everybody can walk in and out, and are a little faster in the bends between the lanes.
+const bendPace=(kind,s,len)=>kind==='tow'?1:kind==='cabin'?lerp(.14,.3,sstep(0,2.5,s)*sstep(0,2.5,len-s)):.3;
+const liftPace=(L,s)=>{if(L.kind==='tow')return 1;if(L.curve)return bendPace(L.kind,s,L.len);const e=Math.min(s,L.len-s);return L.kind==='cabin'?lerp(.14,1,sstep(9,31,e)):lerp(.3,1,sstep(7,27,e))};
+// How far the doors of a gondola stand open at s metres of a lane: shut after everybody has got in, open again in the next station.
+const liftDoor=(L,s)=>L.curve?1:Math.max(1-sstep(5.9,7.6,s),1-sstep(8.1,9.6,L.len-s));
 // Pylon heights: level through both stations, then up over a first mast and on with enough air below.
 function setTowers(L){
  const R=Stations.REACH,H=Stations.H[L.kind],ya=L.lower.y+H,yb=L.upper.y+H,at=s=>[L.ax+L.dx*s,L.az+L.dz*s];
@@ -259,6 +296,8 @@ function setTowers(L){
 }
 // The way back as a line of its own, and the glide through a station two lines share (Hochkogelbahn, Nordbahn).
 function linkLifts(){
+ // land: whoever comes down to a shared station and does not ride on glides round to the platform of the other line and gets off there.
+ for(const L of LIFTDATA)if(L.mate&&!L.thru)L.land={...L.mate,isLand:true,speed:LIFT_SPEED[L.kind],home:L};
  for(const L of LIFTDATA){
   if(!L.mate)continue;
   L.down={...L,ax:L.bx,az:L.bz,bx:L.ax,bz:L.az,dx:-L.dx,dz:-L.dz,px:-L.px,pz:-L.pz,lower:L.upper,upper:L.lower,towers:L.towers.map(t=>({...t,s:L.len-t.s})).reverse()};L.down.down=L.down
@@ -267,31 +306,47 @@ function linkLifts(){
   const path=Stations.curve({x:M.ax+M.px*2.5,z:M.az+M.pz*2.5,dx:-M.dx,dz:-M.dz},{x:L.ax-L.px*2.5,z:L.az-L.pz*2.5,dx:L.dx,dz:L.dz}),y=L.lower.y+Stations.H[L.kind];
   L.link=path;L.arrive={name:L.name,kind:L.kind,speed:LIFT_SPEED[L.kind],curve:path,len:path.len,next:L,to:L.to,thru:L.thru,ends:L.ends,ax:L.ax,az:L.az,bx:L.ax,bz:L.az,dx:L.dx,dz:L.dz,px:L.px,pz:L.pz,towers:[{s:0,y,st:1},{s:path.len,y,st:1}]};
  }
- for(const L of LIFTDATA)if(L.mate)L.down.next=L.mate.arrive
+ for(const L of LIFTDATA)if(L.mate)L.down.next=L.land?{...L.mate.arrive,next:L.land,name:L.name}:L.mate.arrive
 }
+// Every line somebody can ride on, by number: the lifts, then the ways back with their glides. The numbers go into the messages (crew.js).
+let lineList=null;
+const liftLines=()=>lineList||(lineList=[...LIFTDATA,...LIFTDATA.filter(L=>L.mate).flatMap(L=>[L.down,L.down.next,L.land].filter(Boolean))]);
 // One closed loop per cable, sampled in equal time steps: every vehicle just looks up where it is now.
 // All lifts run on one clock. Fast-forward (Space on a ride) speeds up the clock, so every chair, cabin and T-bar keeps its distance.
 const LiftClock={t:0,boost:1,ridden:0,
  // While riding: returns the time the lift moves on in dt seconds.
  // behind: metres to friends in the same vehicle who are further up (js/crew.js); the lift hurries until they sit together again.
- ride(dt,behind=0){this.boost=damp(this.boost,K.Space?8:clamp(1+(behind-.15)*1.6,1,8),6,dt);const d=dt*this.boost;this.ridden+=d;return d},
- frame(dt){if(P.mode!=='lift')this.boost=damp(this.boost,1,4,dt);this.t+=this.ridden||dt*this.boost;this.ridden=0;return this.t}};
+ ride(dt,behind=0){this.boost=damp(this.boost,LiftScene.haste(P.lift,P.liftS,K.Space?8:clamp(1+(behind-.15)*1.6,1,8),behind),6,dt);const d=dt*this.boost;this.ridden+=d;return d},
+ // want: while somebody waits, their next vehicle is called in a little faster or slower (js/liftscene.js).
+ want:0,frame(dt){if(P.mode!=='lift')this.boost=damp(this.boost,this.want||1,this.want?11:4,dt);this.want=0;this.t+=this.ridden||dt*this.boost;this.ridden=0;return this.t}};
 const liftTracks=[],TRACK_DT=.12;
+// lines: for every lane when it begins on the loop and the time to each quarter metre, so a rider and the vehicle of the loop agree.
 function buildTrack(parts,kind){
- const speed=LIFT_SPEED[kind],X=[],Z=[],Y=[],W=[];let t=0,next=0;
- for(const [len,at,pace] of parts){const n=Math.ceil(len/.25),ds=len/n;
-  for(let i=0;i<n;i++){const s=(i+.5)*ds;if(t>=next){const p=at(s);X.push(p[0]);Z.push(p[1]);Y.push(p[2]);W.push(p[3]);next+=TRACK_DT}t+=ds/(speed*pace(s))}}
+ const speed=LIFT_SPEED[kind],X=[],Z=[],Y=[],W=[],D=[],lines=new Map();let t=0,next=0,side=1;
+ for(const [len,at,pace,L] of parts){const n=Math.ceil(len/.25),ds=len/n,clock=L&&new Float32Array(n+1),t0=t;
+  for(let i=0;i<n;i++){const dt=ds/(speed*pace((i+.5)*ds));
+   while(t+dt>next){const p=at((i+(next-t)/dt)*ds);X.push(p[0]);Z.push(p[1]);Y.push(p[2]);W.push(p[3]);D.push(p[4]??1);next+=TRACK_DT}
+   t+=dt;if(clock)clock[i+1]=t-t0}
+  if(L){lines.set(L,{t0,ds,clock});side=liftSide(L)}}
  const period=X.length*TRACK_DT;
- return {kind,period,X:Float32Array.from(X),Z:Float32Array.from(Z),Y:Float32Array.from(Y),W:Float32Array.from(W),count:Math.max(2,Math.floor(period/((kind==='cabin'?82:kind==='tow'?31:36)/speed)))}
+ return {kind,period,lines,side,X:Float32Array.from(X),Z:Float32Array.from(Z),Y:Float32Array.from(Y),W:Float32Array.from(W),D:Float32Array.from(D),count:Math.max(2,Math.floor(period/((kind==='cabin'?82:kind==='tow'?31:36)/speed)))}
 }
+// Time on the loop when a vehicle stands at s of lane L, and the other way round.
+function loopTime(R,L,s){const q=R.lines.get(L),i=clamp(s/q.ds,0,q.clock.length-1.001),a=i|0;return q.t0+lerp(q.clock[a],q.clock[a+1],i-a)+(s<0?s/(R.kind==='tow'?LIFT_SPEED.tow:LIFT_SPEED[R.kind]*.3):0)}
+function loopPlace(R,L,t){const q=R.lines.get(L);t-=q.t0;if(t<0||t>q.clock[q.clock.length-1])return null;let a=0,b=q.clock.length-1;while(b-a>1){const m=(a+b)>>1;if(q.clock[m]<=t)a=m;else b=m}return (a+(t-q.clock[a])/(q.clock[b]-q.clock[a]))*q.ds}
+const loopOf=L=>liftTracks.find(R=>R.lines.has(L));
+const slotTime=(R,c,t=LiftClock.t+LiftClock.ridden)=>((t/R.period+c/R.count)%1)*R.period;
+// Place, cable height and heading at a time of the loop.
+function loopSpot(R,t,out={}){const n=R.X.length,at=((t/TRACK_DT)%n+n)%n,i=Math.min(n-1,at|0),j=(i+1)%n,k=at-i;
+ out.x=lerp(R.X[i],R.X[j],k);out.z=lerp(R.Z[i],R.Z[j],k);out.y=lerp(R.Y[i],R.Y[j],k);out.w=R.W[i]+wrapA(R.W[j]-R.W[i])*k;out.d=lerp(R.D[i],R.D[j],k);return out}
 function layTracks(){
- const lane=L=>[L.len,s=>[L.ax+L.dx*s-L.px*2.5,L.az+L.dz*s-L.pz*2.5,cableY(L,s),Math.atan2(L.dx,L.dz)],s=>liftPace(L,s)],slow=()=>.3;
+ const lane=L=>[L.len,s=>[L.ax+L.dx*s-L.px*2.5,L.az+L.dz*s-L.pz*2.5,cableY(L,s),Math.atan2(L.dx,L.dz),liftDoor(L,s)],s=>liftPace(L,s),L];
  // Half circle round the wheel at the far end of a lane.
  const turn=(L,top)=>{const k=top?1:-1,x=top?L.bx:L.ax,z=top?L.bz:L.az,y=(top?L.upper:L.lower).y+Stations.H[L.kind];return [PI*2.5,s=>{const a=s/2.5,c=-Math.cos(a)*k,q=Math.sin(a)*k;
   // from side -p (top) round the end to side +p, and back at the bottom
-  return [x+L.px*2.5*c+L.dx*2.5*q,z+L.pz*2.5*c+L.dz*2.5*q,y,Math.atan2((L.dx*Math.cos(a)+L.px*Math.sin(a))*k,(L.dz*Math.cos(a)+L.pz*Math.sin(a))*k)]},L.kind==='tow'?()=>1:slow]};
+  return [x+L.px*2.5*c+L.dx*2.5*q,z+L.pz*2.5*c+L.dz*2.5*q,y,Math.atan2((L.dx*Math.cos(a)+L.px*Math.sin(a))*k,(L.dz*Math.cos(a)+L.pz*Math.sin(a))*k)]},s=>bendPace(L.kind,s,PI*2.5)]};
  const back=L=>({...L,ax:L.bx,az:L.bz,dx:-L.dx,dz:-L.dz,px:-L.px,pz:-L.pz,towers:L.towers.map(t=>({...t,s:L.len-t.s})).reverse()});
- const glide=A=>[A.len,s=>{const p=A.curve.at(s);return [p.x,p.z,A.towers[0].y,Math.atan2(p.dx,p.dz)]},slow];
+ const glide=A=>[A.len,s=>{const p=A.curve.at(s);return [p.x,p.z,A.towers[0].y,Math.atan2(p.dx,p.dz)]},s=>liftPace(A,s)];
  for(const L of LIFTDATA){
   if(L.twin)continue;const M=L.mate;
   liftTracks.push(buildTrack(M?[lane(L),turn(L,true),lane(L.down),glide(M.arrive),lane(M),turn(M,true),lane(M.down),glide(L.arrive)]:[lane(L),turn(L,true),lane(back(L)),turn(L,false)],L.kind))
@@ -332,25 +387,24 @@ function nearSlot(t,kind,px,pz,yaw){
  return best
 }
 function updateChairs(t){
- const m=new T.Matrix4(),q=new T.Quaternion(),cx=cam.position.x,cz=cam.position.z,riding=P.mode==='lift';
+ const m=new T.Matrix4(),q=new T.Quaternion(),leafM=new T.Matrix4(),spot={},cx=cam.position.x,cz=cam.position.z,riding=P.mode==='lift';
  // The rider's own vehicle takes the place of one vehicle of the loop for the whole ride. All others stay in sight, also the one coming the other way.
- if(!riding)rideSlot=null;else if(!rideSlot)rideSlot=nearSlot(t,P.lift.kind,P.p.x,P.p.z,Math.atan2(P.lift.dx,P.lift.dz));
- for(const f of Object.values(fleet))f.count=f.farCount=0;
+ if(!riding&&!LiftScene.busy)rideSlot=null;else if(riding&&!rideSlot)rideSlot=nearSlot(t,P.lift.kind,P.p.x,P.p.z,Math.atan2(P.lift.dx,P.lift.dz));
+ for(const f of Object.values(fleet))f.count=f.farCount=f.hand=0;
  for(const R of liftTracks){
   const f=fleet[R.kind],n=R.X.length,tow=R.kind==='tow',reach=(MOBILE?850:1550)**2;
   for(let c=0;c<R.count;c++){
-   const at=((t/R.period+c/R.count)%1)*n,i=Math.min(n-1,at|0),j=(i+1)%n,k=at-i;
-   const x=lerp(R.X[i],R.X[j],k),z=lerp(R.Z[i],R.Z[j],k),far=(x-cx)**2+(z-cz)**2;
+   const {x,z,y:top,w:yw,d:open}=loopSpot(R,((t/R.period+c/R.count)%1)*R.period,spot),far=(x-cx)**2+(z-cz)**2;
    if(far>reach||tow&&far>(MOBILE?210:390)**2)continue;
-   if(rideSlot&&rideSlot.R===R&&rideSlot.c===c)continue;
-   const top=lerp(R.Y[i],R.Y[j],k),yw=R.W[i]+wrapA(R.W[j]-R.W[i])*k;
+   if(LiftScene.taken(R,c,x,z,yw))continue;
    const y=tow?Math.max(hAt(x,z)+1.2,top-4.1):top-(R.kind==='cabin'?3.32:2.5);
    q.setFromAxisAngle(UPV,yw);m.compose(tv1.set(x,y,z),q,tv2.set(1,1,1));
    if(f.far&&far>FLEET_NEAR**2){f.far.setMatrixAt(f.farCount++,m);continue}
-   f.batches[0].setMatrixAt(f.count,m);
+   if(tow&&R.side<0)f.mirror.setMatrixAt(f.hand++,m);else f.batches[0].setMatrixAt(tow?f.count-f.hand:f.count,m);
+   if(f.leaves)LEAVES.forEach(([X,Z],i)=>{leafMatrix(leafM,X,Z,X===-R.side?open:0).premultiply(m);for(const im of f.leaves)im.setMatrixAt(f.count*4+i,leafM)});
    if(tow){const X=x+.83*Math.sin(yw),Z=z+.83*Math.cos(yw);m.compose(tv1.set(X,top,Z),q,tv2.set(1,1,1));f.batches[2].setMatrixAt(f.count,m);m.compose(tv1.set(X,y+1.42,Z),q,tv2.set(1,Math.max(.15,top-.69-y-1.42),1))}
    if(f.batches[1])f.batches[1].setMatrixAt(f.count,m);f.count++
   }
  }
- for(const f of Object.values(fleet)){for(const im of f.batches){im.count=f.count;im.instanceMatrix.needsUpdate=true}if(f.far){f.far.count=f.farCount;f.far.instanceMatrix.needsUpdate=true}}
+ for(const f of Object.values(fleet)){for(const im of f.batches){im.count=f.count;im.instanceMatrix.needsUpdate=true}if(f.mirror){f.batches[0].count=f.count-f.hand;f.mirror.count=f.hand;f.mirror.instanceMatrix.needsUpdate=true}for(const im of f.leaves||[]){im.count=f.count*4;im.instanceMatrix.needsUpdate=true}if(f.far){f.far.count=f.farCount;f.far.instanceMatrix.needsUpdate=true}}
 }
