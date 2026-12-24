@@ -73,7 +73,7 @@ const paintRules=new Map(PAINTS);
 function makeRider(s,name){
  const root=new T.Group(),nodes=new Map(),owned=new Map(),kit=OUTFITS[s[9]];
  const finishes=new Map();
- const equipment={board:s[10],trim:s[13],base:s[15],style:s[16]};
+ const equipment={board:s[10],trim:s[13],base:s[15],style:s[16],poles:s[25]===1?0:1};
  function copy(src){
   const dst=src.clone(false);nodes.set(src,dst);
   const mat=src.material;
@@ -106,10 +106,11 @@ function makeRider(s,name){
  const body=copy(spinner),get=o=>nodes.get(o),bones=BONES.map(get),skin=get(SK.body);
  const skeleton=new T.Skeleton(bones,BINV.map(m=>m.clone()));
  skin.bind(skeleton,new T.Matrix4());for(const x of SKINX)get(x.mesh)?.bind(skeleton,new T.Matrix4());root.add(body);
- const actor={BONES:bones,SK:{head:get(SK.head),ski:SK.ski.map(get),cuff:SK.cuff.map(get),pole:SK.pole.map(get),body:skin},
+ const actor={BONES:bones,SK:{head:get(SK.head),ski:SK.ski.map(get),cuff:SK.cuff.map(get),pole:SK.pole.map(get),fist:SK.fist.map(get),palm:SK.palm.map(get),body:skin},
   sled:get(sledModel.g),deck:get(deck),bootGaiters:bootGaiters.map(get),gear:equipment,
-  AN:{...AN,cr:.2,crV:0,phi:0,ctr:0,wob:0,land:0,grabW:0,grabK:0,lean:0,wind:0,tuck:0,slide:0,brakeYaw:0,pole:[0,0]},
+  AN:{...AN,cr:.2,crV:0,phi:0,ctr:0,wob:0,land:0,grabW:0,grabK:0,lean:0,wind:0,tuck:0,slide:0,brakeYaw:0,pole:[0,0],hand:null},
   P:{v:new V3(),pre:{s:0,f:0},pushPh:1,poleT:2,airT:1,toGround:1,brakeSide:1}};
+ {const open=freeHands(equipment);actor.SK.palm.forEach(o=>o.visible=open);actor.SK.fist.forEach(o=>o.visible=!open);if(!hasPoles(equipment))actor.SK.pole.forEach(o=>o.visible=false)}
  actor.SK.head.children.forEach(o=>o.visible=true);applyKitForm(kit,get);
  actor.deck.visible=equipment.board===1;actor.bootGaiters.forEach(o=>o.visible=equipment.board===1);{const sl=get(sledModel.g);if(sl)sl.visible=equipment.board===2}
  actor.SK.ski.forEach(o=>o.visible=!equipment.board);actor.SK.cuff.forEach(o=>o.visible=!equipment.board);
@@ -176,11 +177,11 @@ function acceptPeer(id0,d,now=performance.now(),rk){
  if(isNew||changed)liveLabel()
 }
 function packet(){
- const moving=!(waiting||paused||mapOn()||picker||wardrobe||done||helpOn()||spec);
+ const moving=!(waiting||paused||mapOn()||picker||done||helpOn()||spec);
  const v=moving?P.v:ZERO_LIVE,air=P.mode==='air';
  return [P.p.x,P.p.y,P.p.z,v.x,v.y,v.z,wrapA(P.yaw+(P.sw&&!gear.board?PI:0)+(air?P.spin:0)),air?wrapA(P.flip+P.pitch):0,clamp(P.edge,-1,1),OUTFITS.indexOf(OUT),+gear.board,Lodge.inside()?8:air?1:P.mode==='lift'?(P.lift.kind==='tow'?6:P.lift.kind==='cabin'?7:3):P.mode==='grind'?4:P.mode==='crash'?5:0,+P.sw,gear.trim,+moving,
  gear.base,gear.style,...[P.tuck,P.charge,P.brake].map(v=>Math.round(clamp(v,0,1)*100)),Lodge.inside()?Lodge.emote():air?P.grab+1:0,
- ...[P.latA,P.spinV,P.flipV].map(v=>Math.round(clamp(v,-40,40))+40),+(P.brakeSide>0),0,wallet()].map(n=>Math.round(n*100)/100)
+ ...[P.latA,P.spinV,P.flipV].map(v=>Math.round(clamp(v,-40,40))+40),+(P.brakeSide>0),/* 1: skis without poles */+(!gear.board&&!hasPoles(gear)),wallet()].map(n=>Math.round(n*100)/100)
 }
 const ZERO_LIVE=new V3();
 async function loadLib(urls){
@@ -396,7 +397,7 @@ function liveFrame(now,dt){
   }
   if(kind==='cabin')marker.position.y+=.76;
   const a=p.model.actor;
-  a.SK.pole.forEach(o=>o.visible=!s[10]&&kind!=='cabin');
+  a.SK.pole.forEach(o=>o.visible=hasPoles(a.gear)&&!s[10]&&kind!=='cabin');
   a.P.v.set(s[3],s[4],s[5]);a.P.back=s[3]*Math.sin(p.yaw)+s[5]*Math.cos(p.yaw)<-.2;
   Object.assign(a.P,{snowPause:Math.max(0,((p.pauseUntil||0)-now)*.001),mode:['ski','air','air','lift','grind','crash','lift','lift'][s[11]],lift:kind?{kind}:null,sw:!!s[12],idleT:1,
    edge:p.lean,steer:p.lean,gSlide:p.lean,brakeSide:s[24]?1:-1,tuck:s[17]/100,charge:s[18]/100,

@@ -17,7 +17,7 @@ body:not(.touch) #hud{min-width:186px}
 body.cur,body.cur *{cursor:default!important}
 body.cur :is(button:not(:disabled),[role=button],[data-action],.pickrow,.crew[data-n],.set,.look,#mm,#news,#ready,#acctOut),body.cur :is(button:not(:disabled),.look,[data-action],.pickrow,.crew[data-n],.set,#ready) *{cursor:pointer!important}
 body.cur :is(input){cursor:text!important}
-body:not(.touch) :is(#picker,#closet){pointer-events:auto!important}
+body:not(.touch) #picker{pointer-events:auto!important}
 
 /* ☰ under the connection line, only while the pointer shows on the slope */
 #pcbar{position:fixed;z-index:6;zoom:var(--u,1);top:calc(57px + var(--mm) + env(safe-area-inset-top,0px));right:calc(var(--mr) + var(--mm)/2 + env(safe-area-inset-right,0px));transform:translateX(50%);display:none;gap:6px}

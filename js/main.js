@@ -93,7 +93,7 @@ const drawWorld=()=>{renderer.render(scene,cam);renderSkis()};
 function frame(now){requestAnimationFrame(frame);
  if(gpuLost||innerWidth<1||innerHeight<1){last=now;return}
  recoverState();if(touchOn)tuiSync();Mouse.tick();let dt=clamp((now-last)/1000,0,.085);
- perfTick(now-last,now);last=now;if(started&&!naming)liveFrame(now,dt);const still=dt;if((picker&&picker!=='settings')||wardrobe||mapOn()){frameSound(now);return}
+ perfTick(now-last,now);last=now;if(started&&!naming)liveFrame(now,dt);const still=dt;if((picker&&picker!=='settings')||mapOn()){frameSound(now);return}
  if(naming||paused||helpOn()||picker||touchSheet())dt=0;time+=dt;
  if(started&&dt>0&&!spec&&!DBG.freeze&&!adminFrozen){simulate(dt);recoverState()}
  SnowBreak.tick();
@@ -123,6 +123,6 @@ function frame(now){requestAnimationFrame(frame);
  chalet(...HUTS[0]);chalet(...HUTS[1]);genVillage();Powder.drawFirst(rig);Lodge.outside();Houses.buildPools();growWoods();
  }
  // Built objects belong to this page session only. Ignore legacy saved builds.
- setLoad(.95,'Drawing the trail map');await tick();RS=977741435;genMap();setKit(OUTFITS.indexOf(OUT));applyTOD();Look.apply();
+ setLoad(.95,'Drawing the trail map');await tick();RS=977741435;genMap();repaint();applyTOD();Look.apply();
  sel=Math.floor(Math.random()*PISTES.length);go();captureNeutral();
  readyToPlay=true;setLoad(1,'Ready');if(!gpuLost)$('load').style.display='none';askName();mapHop();requestAnimationFrame(frame)})();

@@ -49,7 +49,7 @@ const Tumble=(()=>{
    // Where the ankles sit on the deck, as a line and its middle.
    const A=[0,1].map(k=>ankleSockets[k].clone().applyQuaternion(bindings[k].quaternion).add(bindings[k].position)),x=A[0].clone().sub(A[1]).normalize(),y=new V3(0,1,0);y.addScaledVector(x,-y.dot(x)).normalize();
    st.board={A,mid:A[0].clone().add(A[1]).multiplyScalar(.5),inv:Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,V().crossVectors(x,y))).invert(),q:Q(),c:V()}
-  }else for(const k of [0,1]){a1.copy(SK.pole[k].position).add(a2.set(0,-1.12,0).applyQuaternion(SK.pole[k].quaternion)).applyMatrix4(M);p[TIP+k].copy(a1);if(board)p[TIP+k].copy(p[HAND+k]);const d=board?.02:1.1;st.links.push([HAND+k,TIP+k,d,d,1])}
+  }else for(const k of [0,1]){a1.copy(SK.pole[k].position).add(a2.set(0,-1.12,0).applyQuaternion(SK.pole[k].quaternion)).applyMatrix4(M);const none=board||!hasPoles(a.gear);p[TIP+k].copy(none?p[HAND+k]:a1);const d=none?.02:1.1;st.links.push([HAND+k,TIP+k,d,d,1])}
   st.n=15;
   if(!board){st.n=N;
    // A ski is a stiff triangle with the boot: ankle, front, back. The shin leans in the boot within a small range.

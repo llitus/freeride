@@ -59,7 +59,7 @@ fitUI();
 {
  const press=k=>{vkey(k,true);vkey(k,false)};
  // A touch anywhere on the free left half puts the stick under the finger.
- const skip='button,a,input,textarea,select,label,.tb,#tgrid,#mm,#map,#chatbar,#bp,#picker,#closet,#help,#finish,#identity,#lodge button,#news,[data-action]';
+ const skip='button,a,input,textarea,select,label,.tb,#tgrid,#mm,#map,#chatbar,#bp,#picker,#help,#finish,#identity,#lodge button,#news,[data-action]';
  addEventListener('pointerdown',e=>{
   if(chatOpen&&!e.target.closest?.('#chatbar')){e.preventDefault();closeChat();return}
   if(!touchOn||naming||joy.menu||spec||joy.id!==null||e.clientX>innerWidth*.52||e.target.closest?.(skip))return;
@@ -86,7 +86,9 @@ fitUI();
  $('mm').addEventListener('click',()=>{if(!uiOpen()){unlock();openMap()}});
  // Game mode and gear: tap a row, or its arrows. A second tap on the chosen mode starts it.
  $('pickcard').addEventListener('click',e=>{
-  if(picker!=='mode'&&picker!=='gear')return;const r=e.target.closest('.pickrow');if(!r)return;unlock();
+  if(picker!=='mode'&&picker!=='gear')return;
+  const look=e.target.closest('[data-o]');if(look&&picker==='gear'){unlock();row=kitRows().length-1;kitDraft.outfit=+look.dataset.o;drawPicker();return}
+  const r=e.target.closest('.pickrow');if(!r)return;unlock();
   const i=+r.dataset.row,step=e.target.closest('[data-step]');
   if(picker==='mode'){if(row===i){pickKey('KeyF');return}row=i}
   else{row=i;cycleGear(step?+step.dataset.step:1)}

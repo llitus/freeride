@@ -141,7 +141,7 @@ const Cockpit=(()=>{
   hold.rotation.set(.13+rel,steer*-.02,-P.edge*.075,'YXZ');
   sledTurn(bars,skids,steer);hold.updateMatrixWorld(true);
   povHands.forEach((h,i)=>{// side 1 = right in view = the model's -x
-   h.hand.visible=arms[i].visible=true;h.pole.visible=false;for(let k=1;k<5;k++)h.hand.children[k].visible=false;
+   h.hand.visible=arms[i].visible=true;h.pole.visible=h.flat.visible=false;h.grip.visible=true;for(let k=1;k<5;k++)h.hand.children[k].visible=false;
    v.set(-h.side*.362,.19,-.085);bars.localToWorld(v);h.hand.position.copy(v);
    bars.getWorldQuaternion(q);h.hand.quaternion.copy(q).multiply(qz.setFromAxisAngle(UPV,PI)).multiply(qz.setFromAxisAngle(v.set(0,0,1),h.side*PI/2));
    arms[i].position.copy(h.hand.position);arms[i].position.y-=.012;arms[i].lookAt(h.side*.47,-.47,-.16)

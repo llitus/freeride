@@ -9,12 +9,14 @@ const GRABPT=[[1,1,0,.1,.26],[-1,1,0,.1,-.55],[-1,1,-.07,.09,.0],[1,1,.05,.1,.16
 function poseSkier(dt,actor){
  const a=actor||{P,AN,SK,BONES,gear,deck,bootGaiters,sled:sledModel.g};Tumble.before(a);poseRider(dt,a);Tumble.after(dt,a);Cloth.step(dt,a.BONES,a.P.v,a.P);
  if(a.gear.board===3&&a.P.mode==='ski'&&dt>.001)footSteps(a,!actor);
- else a.AN.contact=null
+ else a.AN.contact=null;
+ if(freeHands(a.gear))SnowHand.spray(a,dt)
 }
 const m0=P=>P.mode==='ski'||P.mode==='air';
 // Room between hips and skis in metres, measured square to the ski: seat, boots and bindings fit into it in every trick.
 const SEAT_GAP=.43;
-function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
+function poseRider(dt,actor){
+ const {P,AN,SK,BONES,deck,bootGaiters}=actor;let {gear}=actor;const bare=!gear.board&&!hasPoles(gear);
  const foot=gear.board===3&&(P.mode==='ski'||P.mode==='crash'),walking=P.mode==='walk'||foot;
  const cab=P.mode==='lift'&&P.lift?.kind==='cabin',tow=P.mode==='lift'&&P.lift?.kind==='tow';
  if(cab||gear.board===3||P.mode==='lift'&&P.lift&&P.lift.kind!=='tow'&&gear.board===2)gear={...gear,board:0};
@@ -136,7 +138,9 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
  torQ.setFromEuler(te.set(tPitch,walking?(.1+.05*rn)*Math.sin(AN.gait)*AN.stride:AN.ctr+wd*.55,-phi*.38+wb*.25,'ZYX'));
  if(boarding)torQ.multiply(tq1.setFromAxisAngle(UPV,.8*lead));
  if(dw>.01)torQ.multiply(tq1.setFromEuler(te.set(.06*dw*Math.cos(eb*2),-.34*dw*Math.sin(eb),-.12*dw*Math.sin(eb))));
- lumP.set(0,LEN.lum,0).applyQuaternion(pelQ).add(pelv);cheP.set(0,LEN.chest,0).applyQuaternion(torQ).add(lumP);
+ lumP.set(0,LEN.lum,0).applyQuaternion(pelQ).add(pelv);
+ const free=freeHands(actor.gear)&&!walking&&!lift&&!crashM&&!tow;if(free||AN.hand)SnowHand.look(actor,dt,free,torQ,lumP,gw);
+ cheP.set(0,LEN.chest,0).applyQuaternion(torQ).add(lumP);
  BONES[BI.che].position.copy(cheP);BONES[BI.che].quaternion.copy(torQ);chM.compose(cheP,torQ,one);
  AN.look=damp(AN.look,idle?Math.sin(time*.45)*.7:air?-AN.ctr*.6:-P.steer*.28-wd*.4,3,dt);
  SK.head.rotation.set(-tPitch*.75+(air?.2:0)+(lift?.1:0)+AN.land*.15,-AN.ctr*.7-wd*.5+AN.look,phi*.22,'YXZ');
@@ -159,7 +163,12 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
    // Leave the inside knee a corridor during heavy compression and banking.
    hx+=s*(.037+ain*.072+cr*.057);hy+=cr*.073;hz+=.04*cr
   }
-  if(push){hz+=lerp(.22,-.3,P.pushPh)*1.2*push;hy+=lerp(.15,-.12,P.pushPh)}
+  // Hands without poles: low and loose at the sides, together in front in the tuck, the outside arm up for balance.
+  if(bare&&m==='ski'&&!walking&&!tow){
+   const loose=idle?1:0;hx=s*lerp(.37+ain*.13,.27,loose);hy=lerp(-.13+(inside?-.09:.24)*ain+Math.sin(time*2.7+k*PI)*.014,-.27,loose)-ch*.05;hz=lerp(.23+s*.1*phi+s*-wd*.22,.07,loose);
+   const t=P.tuck*(1-loose);hx=lerp(hx,s*.085,t);hy=lerp(hy,-.03,t);hz=lerp(hz,.36,t);
+   if(push){const q=s*Math.cos(P.pushPh*PI);hz+=q*.26*push+.06*push;hy+=.09*push;hx-=s*.06*push}
+  }else if(push){hz+=lerp(.22,-.3,P.pushPh)*1.2*push;hy+=lerp(.15,-.12,P.pushPh)}
   if(air){const spn=Math.min(1,Math.abs(P.spinV)/5);hx=lerp(hx,s*.42,.55*(1-spn));hy=lerp(hy,.13,.55*(1-spn));hz=lerp(hz,.18,.55);hx=lerp(hx,s*.16,Math.max(tk*.5,spn*.7));hz=lerp(hz,.34,Math.max(tk*.5,spn*.6));if(P.toGround<.3){hz=lerp(hz,.42,.6);hy=lerp(hy,-.02,.6)}}
   hy+=AN.land*-.06;hz+=AN.land*.08;
   if(grind){hx=s*.5;hy=.09+Math.sin(time*5+k)*.05;hz=.12}
@@ -174,7 +183,7 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
   if(rest){hx=lerp(hx,s*.126,rest);hy=lerp(hy,-.34,rest);hz=lerp(hz,.155,rest)}
   hand.set(hx,hy,hz).applyMatrix4(chM);
   if(gear.board===2&&lift&&m!=='lift')sledGrip(s,AN.bar||0,hand);
-  const pk=m==='ski'&&P.poleT<.45&&P.poleSide===s?Math.sin(P.poleT/.45*PI):0;AN.pole[k]=pk;if(pk)hand.addScaledVector(tv4.set(0,-.05,.13).applyQuaternion(torQ),pk);
+  const pk=m==='ski'&&P.poleT<.45&&P.poleSide===s&&!bare?Math.sin(P.poleT/.45*PI):0;AN.pole[k]=pk;if(pk)hand.addScaledVector(tv4.set(0,-.05,.13).applyQuaternion(torQ),pk);
   if(gw>.01&&AN.grabK===3&&gp[0]!==s)hand.lerp(tv4.set(s*.55,.5,-.08).applyMatrix4(chM),gw);
   if(gw>.01&&gp[0]===s){const sk=gp[1];tv4.set(gp[2],gp[3],gp[4]).applyQuaternion(skQ[sk]).add(SK.ski[sk].position);hand.lerp(tv4,gw)}
   if(m==='ski'&&!walking&&!gear.board){
@@ -182,6 +191,7 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
    const need=Math.sqrt(Math.max(0,.255**2-dy*dy-dz*dz));
    if(need>0&&s*(hand.x-kneePos.x)<need)hand.x=kneePos.x+s*need
   }
+  if(free)SnowHand.pull(actor,k,hand);
   ahint.set(s*(walking&&dw<.01?.22:.75+ain*.4),-.4,walking&&dw<.01?-.9:-.6).applyQuaternion(torQ);ik2(shw,hand,LEN.ua,LEN.fa,ahint,elb,endP);
   tmpA.subVectors(elb,shw).normalize();tmpB.copy(ahint).addScaledVector(tmpA,-ahint.dot(tmpA));setBone(BI.ua[k],shw,elb,tmpB,BONES);
   tmpA.subVectors(endP,elb).normalize();tmpB.copy(ahint).addScaledVector(tmpA,-ahint.dot(tmpA));setBone(BI.fa[k],elb,endP,tmpB,BONES);

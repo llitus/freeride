@@ -23,7 +23,7 @@ function stand(name){hill.active=false;
  $('racebar').textContent=barText()
 }
 function depart(){
- if(naming||!waiting||picker||paused||wardrobe||mapOn()||done||$('help').classList.contains('on'))return;
+ if(naming||!waiting||picker||paused||mapOn()||done||$('help').classList.contains('on'))return;
  waiting=false;$('ready').style.display='none';
  launch(isFoot()?0:race?13:11);if(!race)freeBar();if(current().jump)toast('Ride in straight, '+(touchOn?'let go of JUMP':'release Space')+' at the lip, K 120')
 }

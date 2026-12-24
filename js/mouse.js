@@ -21,7 +21,7 @@ const Mouse=(()=>{
  document.addEventListener('pointerleave',()=>{over=false;until=0});
  addEventListener('pointerdown',e=>{down=e.target});
  // A click beside a menu closes it, but not the end of a drag that began inside.
- const BESIDE=['picker','closet','map'];
+ const BESIDE=['picker','map'];
  document.addEventListener('click',e=>{
   if(touchOn)return;
   if(e.target===down&&BESIDE.includes(e.target.id))press('Escape');

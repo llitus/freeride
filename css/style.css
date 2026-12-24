@@ -271,27 +271,13 @@ body.touch.playing #touch{display:block}body.playing #tools{display:grid;grid-te
 #trail{padding:7px 14px;background:#071d36dd;color:white;font:bold 14px Arial;border-radius:6px;white-space:nowrap}
 #kick{border:none;border-radius:6px;padding:10px 23px;cursor:pointer;font:italic 800 25px 'Barlow Condensed',sans-serif;background:#ffdb42;color:#101b29;box-shadow:0 3px 12px #12233355}
 #kick kbd{font:bold 15px Arial;border:1px solid #08172a77;border-radius:4px;margin-left:15px;padding:3px 7px}
-#closet{display:none;position:fixed;inset:0;z-index:55;align-items:center;justify-content:center;background:linear-gradient(110deg,#0a1a2877,#091526df 65%);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-#closet.on{display:flex}
-.ward{width:min(960px,94vw);height:min(850px,94dvh);display:flex;flex-direction:column;gap:14px}
-.ward header,.ward footer,.caption{display:flex;align-items:center;justify-content:space-between}
-.ward h2{font:italic 800 49px/1 'Barlow Condensed',sans-serif;margin:4px 0}
-.cap{color:#ffda48;font:bold 12px Arial;letter-spacing:2px}
-.showroom{display:grid;grid-template-columns:41fr 59fr;gap:20px;flex:1;min-height:0}
-#model{position:relative;min-height:0;background:radial-gradient(ellipse,#ddeafa44,#36465c11 70%);display:flex;align-items:center;justify-content:center}
-#full{position:absolute;inset:0;width:100%;height:calc(100% - 45px);object-fit:contain;filter:drop-shadow(4px 14px 9px #00152977)}
-.caption{position:absolute;bottom:0;left:0;right:0;background:#f0f5fc;color:#0a2035;padding:10px 17px;font:italic 800 28px 'Barlow Condensed',sans-serif}
-#colors{display:flex;gap:4px}#colors i{width:19px;height:19px;border:1px solid #0003;transform:skew(-12deg)}
-#kits{display:grid;grid-template:repeat(4,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:7px;min-height:0}
 .look{position:relative;border:1px solid #ffffff59;background:linear-gradient(#26394dbd,#0b1826e8);overflow:hidden;cursor:pointer;color:white;padding:0}
 .look:hover{background:#3b586b}
 .look.worn{border:2px solid #ffda48;background:linear-gradient(#798da8,#233b50);box-shadow:inset 0 -5px #ffda48}
-.look canvas{width:100%;height:calc(100% - 23px);position:absolute;top:0;left:0;object-fit:contain}
+.look img{width:100%;height:calc(100% - 23px);position:absolute;top:0;left:0;object-fit:contain}
 .look span{position:absolute;left:0;right:0;bottom:7px;font:bold 14px Arial}
 .look kbd{position:absolute;left:6px;top:6px;background:#081724cc;min-width:23px;font:bold 14px/23px Arial;z-index:2}
 .worn kbd{color:#102135;background:#ffda48}
-.ward footer{border-top:1px solid #ffffff50;padding-top:10px;color:#fff;font:bold 14px Arial}
-.ward .cta{width:auto;gap:35px;font-size:23px;min-height:43px}
 #modebox{display:flex;align-items:center;gap:6px;margin-bottom:9px;flex-wrap:wrap}
 #modebox button{background:#ffffff14;color:#fff;padding:9px 12px;min-height:38px;border:1px solid #ffffff24;border-radius:6px;cursor:pointer;font:bold 14px Arial}
 #modebox .chosen{background:#ffda48;color:#071931}
@@ -304,9 +290,8 @@ body.touch.playing #touch{display:block}body.playing #tools{display:grid;grid-te
 #pins button{min-height:37px}
 #mapc footer{margin-top:5px}
 #pins button i{font-style:normal}
-@media(orientation:portrait){.showroom{grid-template-columns:36fr 64fr;gap:9px}.look span{font-size:12px}.caption{font-size:22px}#mc{width:min(70vw,40dvh);height:min(70vw,40dvh)}#maplist{max-height:26dvh}#mi{max-width:85vw}.ward{height:min(78dvh,720px)}}
-@media(max-width:710px){.ward{height:94dvh}.showroom{grid-template-columns:1fr;grid-template-rows:35fr 65fr}.ward h2{font-size:30px}.ward footer span{font-size:11px}.ward .cta{gap:10px}.caption{left:auto;flex-direction:column;gap:6px;font-size:20px;padding:6px}#full{height:100%}.look span{font-size:11px}#modebox button{font-size:11px;padding:6px}#modebox b{display:none}#mapc header strong{font-size:23px}#ready{bottom:27%}#trail{font-size:12px}}
-@media(max-height:550px){.ward h2{font-size:26px}.ward{gap:5px}.ward footer{padding-top:3px}.look span{font-size:11px}.ward footer span{font-size:11px}}
+@media(orientation:portrait){#mc{width:min(70vw,40dvh);height:min(70vw,40dvh)}#maplist{max-height:26dvh}#mi{max-width:85vw}}
+@media(max-width:710px){#modebox button{font-size:11px;padding:6px}#modebox b{display:none}#mapc header strong{font-size:23px}#ready{bottom:27%}#trail{font-size:12px}}
 *{pointer-events:none!important;cursor:none!important}#tools,.hint,#touch{display:none!important}#ready{bottom:18%}#racebar{top:113px;bottom:auto}#tools{visibility:hidden}#mapc{max-height:98dvh}
 #picker{position:fixed;inset:0;z-index:110;display:grid;place-items:center;background:linear-gradient(120deg,#061428b8,#081b3080);backdrop-filter:blur(8px);color:white;font:600 15px Arial}
 #picker[hidden]{display:none}
@@ -439,4 +424,4 @@ body.touch.playing #touch{display:block}body.playing #tools{display:grid;grid-te
 /* Unlockable outfits: price tag in the corner while locked (1.7.17) */
 .look .need{position:absolute;right:5px;top:6px;z-index:2;background:#081724dd;color:#ffda48;font:bold 11px/18px Arial;padding:0 6px;border-radius:3px;font-style:normal}
 .look:not(.locked) .need{display:none}
-.look.locked canvas{opacity:.55;filter:grayscale(.6)}
+.look.locked img{opacity:.55;filter:grayscale(.6)}

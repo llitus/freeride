@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.58','version');
+test(VERSION==='1.8.59','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -50,6 +50,24 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  toggleSheet(true);Mouse.tick();test(cl('inmenu'),'menu sheet for the mouse');k('Escape');test(!touchSheet()&&!paused,'Escape closes the sheet');
  touchOn=true;openPicker('gear');Mouse.tick();test(!cl('cur')&&!cl('inmenu'),'no pointer with touch');closePicker();fitUI();test($('racebar').parentNode!==$('zonebox'),'line keeps its place with touch');
  touchOn=on;fitUI();Mouse.tick()
+}
+{ // One menu for gear and outfits, poles as a choice, free hands in the snow (since 1.8.59)
+ const g0={...gear},o0=OUT,m0=mode,s0=sel,k=c=>{vkey(c,true);vkey(c,false)};
+ k('KeyO');test(!uiOpen(),'outfits have no key of their own');applyGear({...gear,board:0,poles:1});
+ k('KeyI');test(picker==='gear'&&kitRows().join()==='board,poles,base,trim,style,outfit'&&$('pickcard').innerHTML.includes('data-o="11"'),'everything in one menu');
+ k('ArrowDown');k('KeyD');k('Digit2');k('KeyI');test(!picker&&gear.poles===0&&OUT===OUTFITS[1],'poles off and outfit chosen in one menu');
+ test(!hasPoles(gear)&&SK.pole.every(p=>!p.visible)&&SK.palm.every(p=>p.visible)&&SK.fist.every(p=>!p.visible),'no poles, open hands');
+ test(packet().length===27&&packet()[25]===1&&validState(packet()),'riders online see it too');
+ openPicker('gear');kitDraft.board=1;test(!kitRows().includes('poles'),'no poles row on the snowboard');closePicker();
+ // Same turn on the same slope: only free hands reach down, and always the hand on the inside.
+ const lap=(g,key)=>{applyGear({...gear,...g});sel=order.indexOf(PISTES.findIndex(p=>p.name==='Panorama'));mode=4;go();waiting=false;AN.hand=null;K.KeyW=1;const r={touch:0,wrong:0,high:0,early:0,grains:0},E=emit;let own=0;emit=(...a)=>{if(own)r.grains++;E(...a)};const sp=SnowHand.spray;
+  for(let i=0;i<60*10;i++){K[key]=i>200&&(i%150)<80?1:0;time+=1/60;simulate(1/60);placeRig(1/60);poseSkier(1/60);const h=AN.hand;if(!h||P.mode!=='ski'&&P.mode!=='air')continue;
+   own=1;sp({P,AN,BONES},1/60);own=0;if(h.on[0]||h.on[1])r.touch++;if(h.on[0]&&h.on[1])r.wrong++;if(h.w[0]+h.w[1]>.05&&P.p.y-hAt(P.p.x,P.p.z)>3.5)r.high++;if(i<120&&(h.on[0]||h.on[1]))r.early++}
+  emit=E;releaseAll();return r};
+ const a=lap({board:0,poles:0},'KeyA'),b=lap({board:1},'KeyD'),c=lap({board:0,poles:1},'KeyA');
+ test(a.touch>20&&b.touch>20,'free hands touch the snow in hard turns '+a.touch+' '+b.touch);test(!a.early&&!b.early,'upright riding leaves the hands up');test(a.wrong+b.wrong<4,'only the nearer hand');
+ test(!a.high&&!b.high,'nothing reached for high in the air');test(a.grains>10&&b.grains>10,'snow sprays from the glove');test(!c.touch,'with poles the hands stay on them');
+ gear=g0;OUT=o0;mode=m0;sel=s0;repaint();showEquipment()
 }
 { // Tunnels: five of them, nothing solid reaches into the space riders use, all numbers sound, shadows follow the graphics level.
  let bad=0,inside=0,shells=0;scene.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.aIn)return;shells++;const p=o.geometry.attributes.position,q=o.geometry.attributes.aIn;if(!p.array.every(Number.isFinite)||!o.geometry.attributes.normal.array.every(Number.isFinite))bad++;
@@ -286,8 +304,8 @@ enterAs('Unrelated');test(!acctSpent&&!BEST.ski&&gear.board===0,'new profile');
 enterAs('Tester');test(acctSpent===100000&&wallet()===20000&&BEST.ski===13&&gear.board===2,'restored gear and local profile');
 { // Menus: the same keys lead from every menu to every other one, boards are chosen by difficulty, run and mode.
  const keep=lbShow,seen=[];lbShow=(box,b)=>{seen.push(b)};
- const now=()=>picker||(wardrobe?'closet':mapOn()?'map':helpOn()?helpKind:'');
- const want={KeyG:'mode',KeyI:'gear',KeyO:'closet',KeyL:'lb',KeyZ:'crew',KeyN:'settings',KeyH:'help',KeyM:'map'},keys=Object.keys(want);let bad=[];
+ const now=()=>picker||(mapOn()?'map':helpOn()?helpKind:'');
+ const want={KeyG:'mode',KeyI:'gear',KeyL:'lb',KeyZ:'crew',KeyN:'settings',KeyH:'help',KeyM:'map'},keys=Object.keys(want);let bad=[];
  for(const a of keys)for(const b of keys){if(a===b||a==='KeyM'&&['KeyI','KeyL','KeyZ'].includes(b))continue;press(a);if(now()!==want[a])bad.push(a);press(b);if(now()!==want[b])bad.push(a+b);press(b);if(now())bad.push(b+' stays open')}
  test(!bad.length,'every menu leads to every other one '+bad.join(' '));
  sel=order.indexOf(PISTES.findIndex(p=>p.name==='Ostwand'));mode=4;press('KeyL');const p=PISTES.find(p=>p.name==='Ostwand');test(seen.at(-1)===p.key+'_4','boards open on the current run');

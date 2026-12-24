@@ -1,6 +1,6 @@
 /* Freeride 1.8.0 */
 #identity section{position:relative;pointer-events:auto!important;touch-action:pan-y;max-height:94dvh;overflow-y:auto;overscroll-behavior:contain}
-#identity #switchLanguage,#identity #nameGo,#identity #acctOut,#lodge button,#identity input,#closet .look{pointer-events:auto!important;cursor:pointer!important}
+#identity #switchLanguage,#identity #nameGo,#identity #acctOut,#lodge button,#identity input{pointer-events:auto!important;cursor:pointer!important}
 #identity input{cursor:text!important}
 #switchLanguage{position:absolute;right:6%;top:clamp(20px,4vh,34px);border:1px solid #fff4;padding:8px 10px;background:#10273d;border-radius:8px;color:#ffe09a;font:700 13px Barlow,sans-serif}
 #identity #switchLanguage:hover,#lodge button:hover{filter:brightness(1.13)}
@@ -33,10 +33,8 @@ body.atLodge #toast{z-index:20}
 #identity .brand{padding-right:79px}
 #identity #switchLanguage{top:clamp(20px,4vh,34px);right:clamp(18px,4vh,34px)}
 #identity #riderPass{display:block;width:100%;min-width:0;outline:none}
-#closet #wear,#closet #wearClose,#closet .look{cursor:pointer!important;pointer-events:auto!important}
 .look.inspecting{outline:2px solid #89e8ed;outline-offset:-3px}
 .look.inspecting.worn{outline-color:transparent}
-#closet .caption{font-size:clamp(15px,2.6vh,24px)}
 @media(max-width:440px){
  #identity .brand{max-width:100%;gap:5px}
  #identity .brand .logo{width:26px}

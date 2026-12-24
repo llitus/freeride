@@ -40,32 +40,32 @@ let cursor=null;
 let draft=4,zoom=1,mapCenter=null,mapView=null;
 let picker='',row=0,kitDraft=null;
 // The same strip on top of every menu (since 1.8.41): the key that opens a menu from the slope also leads there from any other menu.
-const MENUS=[['KeyM','Map'],['KeyG','Mode'],['KeyI','Gear'],['KeyO','Outfits'],['KeyL','Boards'],['KeyZ','Riders'],['KeyN','Settings'],['KeyH','Help']];
+const MENUS=[['KeyM','Map'],['KeyG','Mode'],['KeyI','Gear'],['KeyL','Boards'],['KeyZ','Riders'],['KeyN','Settings'],['KeyH','Help']];
 const menuBar=now=>Lodge.inside()?'':'<nav class="mnav">'+MENUS.map(([k,t])=>'<button type="button" data-action="'+k+'"'+(k===now?' class="on" aria-current="page"':'')+'><kbd>'+k.slice(3)+'</kbd><span>'+t+'</span></button>').join('')+'</nav>';
 function menuGo(c,now){
  if(c===now||Lodge.inside()||!MENUS.some(m=>m[0]===c))return false;
- if(picker){keepGear();closePicker()}closeHelp();closeBuild();if(wardrobe)dress(false);if(mapOn())closeMap();if(c==='KeyO')leaveFinish();
+ if(picker){keepGear();closePicker()}closeHelp();closeBuild();if(mapOn())closeMap();
  uiKey(c);return true
 }
 // What the gear menu shows is what you ride: leaving it by any key keeps the choice.
 function keepGear(){if(picker==='gear'&&(Object.keys(gear).some(k=>gear[k]!==kitDraft[k])||OUTFITS[kitDraft.outfit]!==OUT))applyGear(kitDraft)}
 const choices=[4,0,1,2,3];
-function drawPicker(){
- const isMode=picker==='mode';
- const page=isMode?'Game mode':'Gear',details=isMode?touchOn&&choices[row]===4?'Ride through a start gate for timing or explore the mountain your own way.':modes[choices[row]][1]:gearHint();
- const body=isMode?choices.map((m,i)=>'<div class="pickrow '+(row===i?'on':'')+'" data-row="'+i+'"><strong>'+(i+1)+'</strong><b>'+modes[m][0]+'</b><em>'+(m===mode?'Active':'')+'</em></div>').join(''):gearPreview();
- $('pickcard').innerHTML=menuBar(isMode?'KeyG':'KeyI')+'<h2>'+page+'</h2>'+body+'<p>'+details+'</p><footer><span>W S select, '+(isMode?'1–5 pick':'A D change')+'</span><b>F '+(isMode?mode!==choices[row]?'Restart':'Apply':'Done')+'</b>'+(isMode?'<span>G back</span>':'<span>O all outfits</span>')+'</footer>'+touchFoot(isMode?[['Escape','Back'],['KeyF',mode!==choices[row]?'Start':'Apply',1]]:[['KeyO','All outfits'],['KeyF','Done',1]])
+function drawPicker(fresh){
+ $('pickcard').classList.toggle('gearcard',picker==='gear');if(picker==='gear'){drawKit(fresh);return}
+ const details=touchOn&&choices[row]===4?'Ride through a start gate for timing or explore the mountain your own way.':modes[choices[row]][1];
+ const body=choices.map((m,i)=>'<div class="pickrow '+(row===i?'on':'')+'" data-row="'+i+'"><strong>'+(i+1)+'</strong><b>'+modes[m][0]+'</b><em>'+(m===mode?'Active':'')+'</em></div>').join('');
+ $('pickcard').innerHTML=menuBar('KeyG')+'<h2>Game mode</h2>'+body+'<p>'+details+'</p><footer><span>W S select, 1–5 pick</span><b>F '+(mode!==choices[row]?'Restart':'Apply')+'</b><span>G back</span></footer>'+touchFoot([['Escape','Back'],['KeyF',mode!==choices[row]?'Start':'Apply',1]])
 }
 function openPicker(which){
  releaseAll();$('help').classList.remove('on');picker=which;row=which==='mode'?choices.indexOf(mode):0;
- kitDraft={...gear,outfit:OUTFITS.indexOf(OUT)};$('picker').hidden=false;$('picker').classList.toggle('side',which==='settings');if(which==='settings')Settings.open();else drawPicker()
+ kitDraft={...gear,outfit:OUTFITS.indexOf(OUT)};$('picker').hidden=false;$('picker').classList.toggle('side',which==='settings');if(which==='settings')Settings.open();else drawPicker(true)
 }
-function closePicker(){picker='';$('picker').hidden=true;$('picker').classList.remove('side');releaseAll()}
+function closePicker(){picker='';$('picker').hidden=true;$('pickcard').classList.remove('gearcard');$('picker').classList.remove('side');releaseAll()}
 function pickKey(c){
  if(menuGo(c,{mode:'KeyG',gear:'KeyI',settings:'KeyN',crew:'KeyZ'}[picker]))return;
  if(picker==='crew'){crewKey(c);return}
  if(picker==='settings'){Settings.key(c);return}
- const m=picker==='mode',n=m?choices.length:5;
+ const m=picker==='mode',n=m?choices.length:kitRows().length;
  if(c==='Escape'||c===(m?'KeyG':'KeyI')){keepGear();closePicker();return}
  if(c==='KeyF'||c==='Enter'||c==='Space'){
   closePicker();
@@ -76,7 +76,7 @@ function pickKey(c){
  if(c==='KeyW'||c==='ArrowUp')row=(row+n-1)%n;
  if(c==='KeyS'||c==='ArrowDown')row=(row+1)%n;
  if(m&&/^Digit[1-5]$/.test(c))row=Number(c.slice(-1))-1;
- if(!m&&/^Digit[1-9]$/.test(c)){row=4;kitDraft.outfit=Number(c.slice(-1))-1}
+ if(!m&&/^Digit[1-9]$/.test(c)){row=n-1;kitDraft.outfit=Number(c.slice(-1))-1}
  const dir=['KeyA','ArrowLeft'].includes(c)?-1:['KeyD','ArrowRight'].includes(c)?1:0;
  if(dir){if(m)row=(row+n+dir)%n;else cycleGear(dir)}
  drawPicker()
@@ -111,7 +111,7 @@ function travel(a,i){
 function mapKey(c){
  if(typeof mapSheetOn==='function'&&mapSheetOn()){if(['Escape','KeyM','KeyB'].includes(c))toggleMapSheet(false);else mapSheetKey(c);return}
  if(c==='KeyB'){toggleMapSheet(true);return}
- if(['KeyG','KeyO','KeyN','KeyH'].includes(c)&&menuGo(c,'KeyM'))return;
+ if(['KeyG','KeyN','KeyH'].includes(c)&&menuGo(c,'KeyM'))return;
  if(['KeyM','Escape'].includes(c)){closeMap();return}
  if(['KeyF','Enter','Space'].includes(c)){travel(cursor||PINS[pin],cursor?-1:pin);return}
  if(c==='KeyZ'){mapToggleZoom();return}

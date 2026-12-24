@@ -1,19 +1,19 @@
-# Freeride Summit 1.8.58
+# Freeride Summit 1.8.59
 
 Diese Version enthält das Spiel, die drei MP3s der Gipfelstube und den Cloudflare-Worker. Bei einem Update zuerst den Worker und anschließend die Website veröffentlichen. Die vorhandenen Konten und der Raum bleiben erhalten.
 
 [Anleitung zur Veröffentlichung](#webversion-veröffentlichen)
 
-## Zusammen spielen in 1.8.58
+## Zusammen spielen in 1.8.59
 
 1. Öffnet beide [Freeride](https://llitus.github.io/freeride/) und wählt unterschiedliche Namen. Ladet die Seite nach dem Update neu.
-2. Drückt **Z**. Vergleicht Version **1.8.58** und Raum **Live / berg v15**. Mit **1** springt ihr zum ersten Mitspieler. **T** öffnet den Chat.
+2. Drückt **Z**. Vergleicht Version **1.8.59** und Raum **Live / berg v15**. Mit **1** springt ihr zum ersten Mitspieler. **T** öffnet den Chat.
 3. **WebSocket** und **HTTPS** erreichen denselben Raum. Bei einem Abbruch verbindet euch das Spiel automatisch neu. Mit **Z**, dann **R** oder per Tipp auf den Button startet ihr den Verbindungsaufbau sofort neu. **Direktverbindung** bedeutet, dass ihr mindestens einen Spieler direkt erreicht, aber der Server gerade keine Verbindung bestätigt hat.
 4. Bei Problemen öffnet auf jedem Gerät [den Verbindungstest](./verbindung.html) im Browser auf der veröffentlichten Website. Er prüft beide Richtungen mit drei Testspielern in einem separaten Raum. Er funktioniert ohne WebGL. Für den eigentlichen Spieltest verwendet zwei Geräte in unterschiedlichen Netzen, z. B. WLAN und Mobilfunk. Fahrt mindestens 30 Sekunden, schreibt in beide Richtungen und prüft nach einem Netzwechsel erneut die Spielerliste.
 
 Es gibt zwei Karten: **Rißer-Tal** und **Zirbental**. Ihr seht euch nur, wenn beide auf derselben Karte fahren. Wechseln könnt ihr im Pistenplan mit **M**, dann **B**. Bestzeiten und Bestenlisten gelten je Karte, Steez und Ausrüstung für beide.
 
-Der Browser wartet auf die Bestätigung des Beitritts, erkennt unterbrochene Verbindungen und gleicht die Spielerliste regelmäßig ab. Ältere, doppelt codierte Nachrichten bleiben lesbar. Für dieselben Liftpositionen, Preise und die gemeinsame Musik sollten alle 1.8.58 verwenden.
+Der Browser wartet auf die Bestätigung des Beitritts, erkennt unterbrochene Verbindungen und gleicht die Spielerliste regelmäßig ab. Ältere, doppelt codierte Nachrichten bleiben lesbar. Für dieselben Liftpositionen, Preise und die gemeinsame Musik sollten alle 1.8.59 verwenden.
 
 ## Direkt zur Gipfelstube
 
@@ -52,11 +52,10 @@ Mit **H** öffnest du die Tastenübersicht im Spiel.
 | W / S in der Luft | Flip vor / zurück |
 | M | Karte mit Pisten und Liften |
 | G | Spielmodus (Abfahrt, Slalom, Trick-Session, Lawinenflucht, Freies Fahren) |
-| I | Ausrüstung mit Vorschau für Ski, Board, Schneemobil und der Option „Zu Fuß“ |
+| I | Ausrüstung, Skistöcke und Outfits |
 | 0 | Vor der Gipfelstube starten |
 | WASD / F / C / R / J / Leertaste / X | In der Hütte laufen, bestellen, Lokalrunde, nächstes Lied, tanzen, hinausgehen |
 | Z, dann C | Namen wechseln oder Konto öffnen, dort mit F2 abmelden |
-| O | Outfit wechseln |
 | L | Weltweite Bestenlisten: 1–8 Schwierigkeit, W S Piste, A D Modus |
 | T | Chat |
 | Z | Spielerliste, Verbindung, Raum und Version. 1–9 beamt zu einem Fahrer. R verbindet neu |
@@ -78,7 +77,7 @@ Jede Bahn hat seit 1.8.6 eigene, verschiedene Tal- und Bergstationen. Fahr im fr
 
 ## Kleidung
 
-**O** öffnet alle zwölf Outfits. Mit den Pfeiltasten oder per Antippen kannst du dir auch gesperrte Modelle ansehen. Die Freischaltung richtet sich nach den insgesamt verdienten Steez. Einkäufe reduzieren nur das verfügbare Guthaben, sichtbar unter **Z** und in der Hütte.
+**I** öffnet Ausrüstung, Skistöcke und alle zwölf Outfits in einem Menü. Mit den Pfeiltasten oder per Antippen kannst du dir auch gesperrte Modelle ansehen. Die Freischaltung richtet sich nach den insgesamt verdienten Steez. Einkäufe reduzieren nur das verfügbare Guthaben, sichtbar unter **Z** und in der Hütte.
 
 | Verdiente Steez | Outfit | Schnitt und Ausstattung |
 |---|---|---|

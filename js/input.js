@@ -3,7 +3,7 @@
 const KEYMAP=[
  ['Riding',[['W','Push, start'],['S','Brake'],['A D','Steer'],['Space','Hold to charge, release to jump'],['X','Back to the run'],['R','Restart'],['P','Pause']]],
  ['In the air',[['A D','Spin'],['W S','Front or back flip'],['Space','Mute grab'],['Q','Tail grab'],['F','Safety grab'],['Shift','Japan grab'],['','Grabs work with every spin and flip. Let go before landing.']]],
- ['Menus',[['M','Map: runs, lifts, maps'],['G','Game mode'],['I','Gear'],['O','Change outfit'],['L','Leaderboards'],['N','Settings'],['','Camera distance, volume, weather, time of day, language, touch controls, building and your password.'],['0','Après-Ski, Gipfelstube']]],
+ ['Menus',[['M','Map: runs, lifts, maps'],['G','Game mode'],['I','Gear, poles and outfits'],['L','Leaderboards'],['N','Settings'],['','Camera distance, volume, weather, time of day, language, touch controls, building and your password.'],['0','Après-Ski, Gipfelstube']]],
  ['On foot',[['W','Walk'],['Shift','Run'],['S','Step back'],['8 ×2','Snow break, 100,000 Steez fine'],['A D','Turn'],['Space','Jump'],['K','Skis off or on'],['','Also under Gear (I). Lifts and the Gipfelstube work on foot too.']]],
  ['Live & view',[['T','Chat'],['Z','Riders, 1–9 teleport'],['Y','Spectate, Y next'],['V','Camera'],['H','This help']]]
 ];
@@ -72,14 +72,13 @@ function stopSpec(){
 function specKey(c){
  if(c==='KeyY'){spectate();return true}
  if(['KeyX','KeyR','KeyW','KeyS','KeyP','Escape'].includes(c)){stopSpec();return true}
- if(['KeyM','KeyG','KeyI','KeyO'].includes(c)){stopSpec();return false}
+ if(['KeyM','KeyG','KeyI'].includes(c)){stopSpec();return false}
  return !['KeyT','KeyZ','KeyH','KeyN','KeyV'].includes(c)
 }
 function uiKey(c){
  if(naming)return;
  if(Lodge.inside()&&!picker){Lodge.key(c);return}
  if(picker){pickKey(c);return}
- if(wardrobe){clothesKey(c);return}
  if(mapOn()){mapKey(c);return}
  if(!started)return;
  if(helpOn()&&helpKind==='lb'){boardsKey(c);return}
@@ -93,7 +92,6 @@ function uiKey(c){
  if(c==='KeyM'){leaveFinish();openMap();return}
  if(c==='KeyG'){leaveFinish();openPicker('mode');return}
  if(c==='KeyI'){leaveFinish();closeBuild();openPicker('gear');return}
- if(c==='KeyO'&&!done){closeBuild();dress(true);return}
  if(c==='KeyN'){openPicker('settings');return}
  if(c==='KeyZ'&&!buildOpen){openCrew();return}
  if(c==='KeyT'&&!done){openChat();return}
@@ -142,7 +140,7 @@ addEventListener('keydown',e=>{
  const raw=keyCode(e);
  if(touchSheet()){toggleSheet(false);if(['Escape','KeyP'].includes(raw)){e.preventDefault();return}}
  if((['Space','Enter','Backspace','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(raw)||raw.startsWith('Key')))e.preventDefault();
- if(picker||wardrobe||mapOn()||!started||done||helpOn()||spec){
+ if(picker||mapOn()||!started||done||helpOn()||spec){
   if(!e.repeat||(mapOn()&&['KeyI','KeyJ','KeyK','KeyL','KeyW','KeyS'].includes(raw))||(helpOn()&&helpKind==='lb'&&['KeyW','KeyS','ArrowUp','ArrowDown'].includes(raw))||(picker==='settings'&&(['KeyW','KeyS'].includes(raw)||Settings.slider()&&['KeyA','KeyD'].includes(raw))))uiKey(raw);return
  }
  if(e.repeat)return;
@@ -151,7 +149,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{const raw=keyCode(e),c=actions[raw]||raw;if(K[c])KR[c]=1;K[c]=0;K[raw]=0});
 // ---- Keys pressed by code (touch.js, buttons in menus) and everything that can be clicked ----
-const uiOpen=()=>!!(picker||wardrobe||mapOn()||!started||done||helpOn()||spec||naming);
+const uiOpen=()=>!!(picker||mapOn()||!started||done||helpOn()||spec||naming);
 function vkey(code,down){
  const key=code==='Space'?' ':code==='ShiftLeft'?'Shift':/^Key/.test(code)?code.slice(3).toLowerCase():/^Digit/.test(code)?code.slice(5):code;
  dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,key,bubbles:true}))
@@ -177,7 +175,7 @@ function vkey(code,down){
  tap($('bp'),e=>{const b=e.target.closest('[data-b]');if(!b)return;if(b.dataset.b==='x')closeBuild();else build(b.dataset.b)});
  tap($('pickcard'),e=>{if(picker==='crew'&&e.target.closest('[data-retry]')){crewKey('KeyR');return}const r=e.target.closest('.crew[data-n]');if(r&&picker==='crew'){const p=crewRows[+r.dataset.n];if(p)beamTo(p)}})
 }
-addEventListener('blur',()=>{releaseAll();if(started&&!naming&&!picker&&!waiting&&!wardrobe&&!done&&!paused&&!mapOn()&&!helpOn()&&!spec){paused=autoPause=true}});
+addEventListener('blur',()=>{releaseAll();if(started&&!naming&&!picker&&!waiting&&!done&&!paused&&!mapOn()&&!helpOn()&&!spec){paused=autoPause=true}});
 const wake=()=>{if(autoPause&&!document.hidden){autoPause=false;if(paused&&!done)resumePlay()}};addEventListener('focus',wake);document.addEventListener('visibilitychange',wake);
 addEventListener('resize',()=>{if(typeof resizeView==='function')resizeView()});
 
