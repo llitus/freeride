@@ -1,0 +1,12 @@
+{"name":"Freeride-Promo","format":"youtube","tod":"tag","shots":[
+ {"type":"orbit","at":"Skigebiet","radius":[2000,1500],"h":[820,540],"turn":26,"az":235,"sec":8,"tod":"gold"},
+ {"type":"lift","lift":"Lift 64","from":"valley","part":[0.3,0.37],"sec":6},
+ {"type":"follow","run":"Piste 23","view":"side","from":330,"sec":5},
+ {"type":"follow","run":"Piste 23","view":"drone","from":300,"dist":14,"h":8,"riders":[{"board":1},{"board":0},{"board":2}],"sec":5},
+ {"type":"follow","run":"Gamskar","view":"quarter","kit":"Moss","from":300,"sec":5},
+ {"type":"follow","run":"Skyline Park","view":"side","board":1,"kit":"Glacier","trick":"grab","top":18,"from":470,"sec":5},
+ {"type":"follow","run":"Adlerschanze","from":26,"pre":5.6,"top":30,"view":[{"at":0,"view":"behind"},{"at":0.5,"view":"side"}],"dist":8.5,"sec":8},
+ {"type":"follow","run":"Adlerschanze","from":26,"pre":9.4,"top":30,"stand":300,"board":1,"kit":"Ember","sec":5},
+ {"type":"pano","at":"Höchster Gipfel","tod":"gold","sec":7,"turn":32},
+ {"type":"orbit","at":"Dorfplatz","tod":"nacht","sec":8}
+]}

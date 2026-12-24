@@ -122,6 +122,12 @@ bricht das ganze spätere Skript ab, und zwar ohne Syntaxfehler beim Einzeltest.
 - Pisten und Lifte vermessen, Probefahrten, Karte mit Hangneigung: `tools/measure.js`. Bilder aus dem Spiel: `tools/photos.js` mit `tools/receive.cjs`. Bilder danach löschen.
 - Bei kleinen Änderungen reicht ein kurzer Test. Gründlich testen bei Physik, Multiplayer und Rennen.
 
+## Filme drehen (Wunsch des Nutzers vom 24.12.2026)
+- Bittet der Nutzer um Aufnahmen („Mach mir ein Promo-Video“, „Kamerafahrt von Lift 54 bis zur Gipfelstube“), dreht Claude sie selbst mit `tools/film.cjs` und schickt die fertige MP4. **Zuerst `tools/film.md` lesen:** Ablauf, Aufbau eines Auftrags, Regie-Regeln, Beispiele.
+- Kurz: `find`/`places` (Orte) → `scout` (Sprünge) → `plan auftrag.json` (Probebogen ansehen, nachbessern) → `shoot auftrag.json` (Bogen und `pruefung` ansehen) → `stop`. Schlechte Aufnahmen ohne Nachfrage neu drehen.
+- Format nach Ziel: YouTube quer, TikTok hochkant. Filme liegen in `videos/` (nicht im Git) und haben keinen Ton.
+- Das Studio filmt den letzten Commit in einem unsichtbaren Chrome, offline, und ändert am Spiel nichts. Neue Orte, Pisten und Lifte kennt es von selbst.
+
 ## Multiplayer-Server (Cloudflare)
 - Code in `cloudflare/` (`worker.js`, `wrangler.toml`): ein Worker mit Durable Objects für Räume und Konten. Der Raum verwaltet WebSocket, HTTPS, Moderation und die gemeinsame Musikuhr.
   Läuft unter `wss://freeride-mp.freeride-sumit.workers.dev` (Subdomain wirklich mit einem m), im Cloudflare-Konto des Nutzers.
