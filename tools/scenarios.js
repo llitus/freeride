@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.55','version');
+test(VERSION==='1.8.56','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -286,7 +286,10 @@ enterAs('Tester');test(acctSpent===100000&&wallet()===20000&&BEST.ski===13&&gear
  press('KeyD');test(/_0$/.test(seen.at(-1)),'A D change the mode');press('KeyL');test(!helpOn(),'L closes the boards');lbShow=keep
 }
 { // Falls (js/tumble.js): the body stays whole and near the rider, skis stay on, nothing shakes, every sport gets up again.
- const kit={...gear},p=PISTES[0],at=pisteAt(p,p.L*.4),dt=1/60,bad=[],kids=()=>SK.ski.map(g=>g.children.length).join(),had=kids();let flew=0;
+ const kit={...gear},p=PISTES[0],at=pisteAt(p,p.L*.4),dt=1/60,bad=[],kids=()=>SK.ski.map(g=>g.children.length).join(),had=kids();let flew=0,rose=0,through=0;
+ // How deep forearm and hand are inside chest, hips, thighs or shins (since 1.8.56 the arms go around the body).
+ const armIn=()=>{const pt=(i,x,y)=>new V3(x,y,0).applyQuaternion(BONES[i].quaternion).add(BONES[i].position),off=(a,b,q)=>{const d=b.clone().sub(a);return a.clone().addScaledVector(d,clamp(q.clone().sub(a).dot(d)/d.lengthSq(),0,1)).distanceTo(q)},caps=[];for(const x of [-.055,.055])caps.push([pt(BI.che,x,-.07),pt(BI.che,x,.2),.135],[pt(BI.pel,x,-.04),pt(BI.pel,x,.12),.135]);for(const k of [0,1])caps.push([pt(BI.th[k],0,0),pt(BI.th[k],0,LEN.th),.088],[pt(BI.sh[k],0,0),pt(BI.sh[k],0,LEN.sh),.08]);
+  let m=0;for(const k of [0,1])for(const y of [.1,.2,.29])for(const [a,b,r] of caps)m=Math.max(m,r+.045-off(a,b,pt(BI.fa[k],0,y)));return m};
  const tickFall=()=>{simulate(dt);time+=dt;placeRig(dt);poseSkier(dt);rig.updateMatrixWorld(true)};
  for(let board=0;board<4;board++)for(const [sp,up] of [[2,0],[18,0],[34,0],[24,3]]){
   applyGear({...gear,board});teleport(at.x,at.z,Math.atan2(at.dx,at.dz));waiting=paused=false;P.v.set(at.dx*sp,0,at.dz*sp);for(let i=0;i<3;i++)tickFall();P.p.y+=up;crash('Test');
@@ -294,9 +297,9 @@ enterAs('Tester');test(acctSpent===100000&&wallet()===20000&&BEST.ski===13&&gear
    for(const b of BONES.slice(0,10))if(!Number.isFinite(b.position.lengthSq()+b.quaternion.lengthSq()))bad.push('NaN');
    // Shaking showed as limbs that turned over from one frame to the next.
    const now=BONES.slice(0,10).map(b=>rig.getWorldQuaternion(new T.Quaternion()).multiply(b.quaternion));if(last)now.forEach((q,i)=>jump=Math.max(jump,q.angleTo(last[i])));last=now;
-   if(Tumble.on(BONES)){const st=Tumble.states.get(BONES);if(!board&&kids()===had)flew++;for(let i=0;i<13;i++){far=Math.max(far,st.p[i].distanceTo(P.p));if(!st.u)low=Math.max(low,hAt(st.p[i].x,st.p[i].z)-st.p[i].y)}}}
+   if(Tumble.on(BONES)){const st=Tumble.states.get(BONES);if(st.u&&board<3){rose++;if(armIn()>.06)through++}if(!board&&kids()===had)flew++;for(let i=0;i<13;i++){far=Math.max(far,st.p[i].distanceTo(P.p));if(!st.u)low=Math.max(low,hAt(st.p[i].x,st.p[i].z)-st.p[i].y)}}}
   if(jump>1.6)bad.push('shakes '+jump.toFixed(1)+' '+board+' '+sp);if(n>=600||P.mode==='crash')bad.push('stays down '+board+' '+sp);if(far>4.5)bad.push('far '+far.toFixed(1)+' '+board+' '+sp);if(low>.25)bad.push('under the snow '+low.toFixed(2)+' '+board+' '+sp);if(kids()!==had)bad.push('skis lost')}
- test(!bad.length,'falls '+[...new Set(bad)].join(', '));test(flew>20,'skis stay on in a fall');
+ test(!bad.length,'falls '+[...new Set(bad)].join(', '));test(flew>20,'skis stay on in a fall');test(rose>300&&through<rose*.03,'getting up, no arm goes through the body '+through+'/'+rose);test(Tumble.RISE>=2.3,'getting up takes its time');
  // Leaving in the middle of a fall puts everything back at once.
  applyGear({...gear,board:0});teleport(at.x,at.z);P.v.set(at.dx*20,0,at.dz*20);crash('Test');for(let i=0;i<30;i++)tickFall();teleport(at.x+80,at.z+80);for(let i=0;i<30;i++)tickFall();test(kids()===had&&!Tumble.on(BONES),'teleport ends a fall');
  // A friend falls with the state 5 that every version sends.
@@ -532,6 +535,12 @@ test(TREES.length>1000&&!TREES.some(o=>Stations.wayIn(o.x,o.z)),'no tree blocks 
   // nothing solid (station, tower, gate post, tree) on the middle of the new part
   for(let s=-p.h0+3;s<(p.join||0);s+=3){const q=pisteAt(p,s);if(solidNear(q.x,q.z,1.2)){bad.push(p.name+' blocked at '+Math.round(q.x)+','+Math.round(q.z));break}}}
  test(PISTES.filter(p=>p.head).length>=3&&!bad.length,'lengthened runs begin at their lift and run smoothly into the old start '+bad);
+}
+{ // Flugschule (since 1.8.56): straight from the lift onto the run, nobody is led off it any more, not even without steering.
+ const p=PISTES.find(p=>p.name==='Flugschule');if(p){applyGear({...gear,board:0});const a=pisteAt(p,startS(p));teleport(a.x,a.z,Math.atan2(a.dx,a.dz));waiting=paused=false;let off=0,s=startS(p),turn=0,n=0;
+  for(;n<900&&s<100;n++){simulate(1/60);for(let q;q=pisteAt(p,s+1),(P.p.x-q.x)*q.dx+(P.p.z-q.z)*q.dz>0&&s<100;)s++;const q=pisteAt(p,s);off=Math.max(off,Math.hypot(P.p.x-q.x,P.p.z-q.z))}
+  for(let s=-p.h0;s<150;s+=10){const a=pisteAt(p,s),b=pisteAt(p,s+20);turn=Math.max(turn,Math.acos(clamp(a.dx*b.dx+a.dz*b.dz,-1,1)))}
+  test(s>=100&&off<20&&P.mode!=='crash'&&turn<.5,'Flugschule begins straight '+off.toFixed(1)+' m, '+turn.toFixed(2))}
 }
 { // One shape for the whole ski area (since 1.8.40, relief.js). Until 1.8.39 lengthened runs cut through others: the green Panorama fell at 68°.
  const cap={gruen:.52,blau:.6,rot:.72,lila:.85,schwarz:1,gelb:.95,pink:.8},bad=[],lost=[];

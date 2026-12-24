@@ -295,7 +295,8 @@ for(const [n,s] of [['Kogelwald',30],['Ostgrat',50],['Kogeltal',52]])PISTES.find
 // like: [run, metres]: leaves the lift together with that run and has exactly its height for so many metres.
 const HEADS={
  Wellenritt:{pts:[[-66,-205],[-100,-200],[-135,-182],[-150,-145],[-138,-105],[-112,-74]],y0:576,from:95},
- Flugschule:{pts:[[-24,-186],[-30,-166],[-20,-142],[-1,-127]],hw:14,y0:578},
+ // Straight down onto the run (1.8.56): until 1.8.55 it swung west, crossed the slope and turned off at a right angle.
+ Flugschule:{pts:[[-30,-182],[-23,-158],[-11,-126],[4,-92],[18,-58]],hw:14,y0:578,join:90,key:'h2',steep:.76},
  Kristallpass:{pts:[[1026,-372],[1027,-352],[1002,-345],[978,-334]],hw:11,y0:684},
  // Nordbahn (1.8.33): four runs from the top station in the saddle, Falkensturz from the middle station on the old top.
  // Nordstern shares the first metres with Polarstern and turns off above its first kicker, so its start gate is below.
@@ -326,7 +327,7 @@ const HEADS={
  Westtal:{pts:[[-2364,-368],[-2369,-381],[-2366,-394],[-2355,-402],[-2340,-404],[-2322,-396],[-2302,-386],[-2282,-380]],hw:9,y0:764,join:40,own:1,cap:.65,from:60,like:['Hochtalweg',45]},
  Hochtalweg:{pts:[[-2364,-368],[-2369,-381],[-2366,-394],[-2355,-402],[-2340,-407],[-2326,-418],[-2312,-435]],hw:9,y0:764,join:40,own:1,cap:.26,from:62}};
 // A longer run is a new race: its best times start again under a new key.
-for(const n in HEADS){const p=PISTES.find(p=>p.name===n),h=HEADS[n];p.head=h.pts;if(h.keep)p.keep=1;else p.key+=h.key||'h';if(h.hw)p.hw=h.hw;if(h.y0)p.y0=h.y0;if(h.from)p.from=h.from;if(h.join)p.join=h.join;if(h.own)p.own=1;if(h.cap)p.cap=h.cap;if(h.like)p.like=h.like}
+for(const n in HEADS){const p=PISTES.find(p=>p.name===n),h=HEADS[n];p.head=h.pts;if(h.keep)p.keep=1;else p.key+=h.key||'h';if(h.hw)p.hw=h.hw;if(h.y0)p.y0=h.y0;if(h.from)p.from=h.from;if(h.join)p.join=h.join;if(h.own)p.own=1;if(h.steep)p.steep=h.steep;if(h.cap)p.cap=h.cap;if(h.like)p.like=h.like}
 // Since 1.8.40 (relief.js) these runs fall much more evenly and take a clearly different time: new best times.
 for(const n of ['Adlerklamm','Wildbruch','Gamskar','Drachenrücken','Wolfszahn','Ostgrat','Spiralgrat'])PISTES.find(p=>p.name===n).key+='r';
 const startS=p=>(p.from||9)-(p.keep?0:p.h0||0);
