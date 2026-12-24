@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.61','version');
+test(VERSION==='1.8.62','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -621,5 +621,45 @@ test(TREES.length>1000&&!TREES.some(o=>Stations.wayIn(o.x,o.z)),'no tree blocks 
   for(const m of race?.marks||[])if(m.s>finS(p)-20)bad.push(p.name+' mark');leaveFinish();clearRace()}
  test(!bad.length,'all runs of a shared gate finish there '+bad);
  [sel,mode]=before;Object.assign(BEST,best);for(const k in BEST)if(!(k in best))delete BEST[k];for(const k in records)if(!(k in rec))delete records[k];Object.assign(records,rec);paused=false;done=false;P.run=null;teleport(0,600)
+}
+{ // Hitboxes (since 1.8.62, hitbox.js): what is on the feet is solid too, knocks far out turn the rider, friends are solid.
+ if(race)clearRace();waiting=done=paused=false;const chat=chatLine;chatLine=()=>{};for(const [id,p] of [...peers])removePeer(id,p);
+ let X=0,Z=0;out:for(X=-900;X<900;X+=7)for(Z=-900;Z<1000;Z+=7)if(!solidNear(X,Z,18)&&normalAt(X,Z,new V3()).y>.99&&hAt(X,Z)===gridH(X,Z))break out;
+ const run=(t,f)=>{for(let i=0;i<t*60;i++){simulate(1/60);f&&f()}},go=(x,z,yaw,v,board=0)=>{applyGear({...gear,board});teleport(x,z,yaw);waiting=false;P.v.set(Math.sin(yaw)*v,0,Math.cos(yaw)*v)};
+ // A wall: nothing of the rider ends up inside it, with any equipment, and a hard hit is a fall.
+ const wall=addRect(X,Z,9,.5,0,hAt(X,Z)+4,.05),deep=()=>Math.max(...Hitbox.parts.map(q=>q[2]-colDist(wall,P.p.x+q[0],P.p.z+q[1])[0]));
+ for(const b of [0,1,2,3]){let m=0;go(X,Z-6,0,4,b);run(2.5,()=>m=Math.max(m,deep()));const near=wall.z-.5-P.p.z;test(m<.02&&P.mode==='ski'&&near<8,'stops at a wall '+b+', '+m.toFixed(3)+' m inside');if(b<3)test(near>[.93,.75,1.44][b],'the tips stop at the wall '+b+', middle '+near.toFixed(2)+' m away')}
+ go(X,Z-6,0,14);let fell=false;run(1,()=>fell=fell||P.mode==='crash');test(fell,'a wall at 50 km/h is a fall');
+ go(X-6,Z-3.2,1.25,16);fell=false;run(1.1,()=>fell=fell||P.mode==='crash');test(!fell&&P.v.length()>7&&P.p.z<Z-.4,'glances off a wall and keeps '+(P.v.length()*3.6).toFixed(0)+' km/h');remCol(wall);
+ // A post beside the middle turns the skis, the middle of it stops the rider.
+ const post=addCol(X,Z,.4,hAt(X,Z)+9);go(X-.55,Z-6,0,14);const y0=P.yaw;fell=false;run(.7,()=>fell=fell||P.mode==='crash');test(!fell&&P.p.z>Z,'a post brushed at the side only turns the rider '+((P.yaw-y0)*57.3).toFixed(0)+'°');
+ go(X,Z-6,0,14);fell=false;run(.7,()=>fell=fell||P.mode==='crash');test(fell,'a post in the middle is a fall');remCol(post);
+ // Boxes and rails from the side: nobody gets through, from the ramp they still work.
+ const bad=[];let tried=0;for(const r of RAILS){const a=Math.atan2(r.dir.x,r.dir.z)+PI/2,x=r.mid.x-Math.sin(a)*4,z=r.mid.z-Math.cos(a)*4;if(solidNear(x,z,2))continue;tried++;go(x,z,a,5);let m=-9;run(1.2,()=>m=Math.max(m,(P.p.x-r.mid.x)*Math.sin(a)+(P.p.z-r.mid.z)*Math.cos(a)));if(m>.1&&P.mode!=='grind')bad.push(r.kind+' '+[r.mid.x|0,r.mid.z|0])}
+ test(tried>(ZT?3:12)&&!bad.length,'boxes and rails are solid from the side, '+tried+' tried '+bad);
+ const r=RAILS.find(r=>r.kind==='box'),ry=Math.atan2(r.dir.x,r.dir.z);go(r.a.x-r.dir.x*7,r.a.z-r.dir.z*7,ry,8);let slid=false;run(1.6,()=>slid=slid||P.mode==='grind');test(slid,'a box still slides from its ramp');
+ // Under the suspension bridge: through below it, nobody is lifted onto it, and on it the deck holds.
+ for(const b of BRIDGES){const x=b.P0[0]+b.ux*30,z=b.P0[1]+b.uz*30,yaw=Math.atan2(-b.px,-b.pz);go(x+b.px*8,z+b.pz*8,yaw,7);let up=0,last=P.p.y;run(3,()=>{up=Math.max(up,P.p.y-last);last=P.p.y});test(up<.5&&(P.p.x-x)*b.px+(P.p.z-z)*b.pz<-3,'rides through under the bridge '+up.toFixed(2));
+  go(b.P0[0]-b.ux*5,b.P0[1]-b.uz*5,Math.atan2(b.ux,b.uz),9);let low=9;run(3,()=>{const al=(P.p.x-b.P0[0])*b.ux+(P.p.z-b.P0[1])*b.uz;if(al>2)low=Math.min(low,P.p.y-b.deck(al/b.L))});test(low>-.05&&low<1,'rides over the bridge '+low.toFixed(2))}
+ // Friends. fz: metres ahead, fv: their speed towards me.
+ let clock=performance.now(),no=0;const meet=(v,fv,{b=0,fb=0,state=0,off=0,fz=6,rest=true,t=2}={})=>{
+  for(const [id,p] of [...peers])removePeer(id,p);go(X,Z,0,0,b);const id='solid'+(++no),s=packet().slice();s[0]=X+off;s[1]=hAt(X+off,Z+fz);s[2]=Z+fz;s[3]=s[4]=s[5]=0;s[6]=PI;s[10]=fb;s[11]=state;s[14]=1;
+  const send=(z,v)=>{const q=peers.get(id),a=q.s.slice();a[2]=z;a[1]=hAt(a[0],z);a[5]=-v;q.s=a;q.buf=[{t:clock-400,s:a}];q.at=clock;q.expiry=clock+1e4;return q};
+  acceptPeer(id,{s,n:'Solid',t:clock,u:id},clock,'9:'+id);let z=Z+fz,min=9,hidden=false,side=0,fell=false;const frame=v=>{clock+=1000/60;z-=v/60;const q=send(z,v);liveFrame(clock,1/60);simulate(1/60);return q};
+  if(rest){for(let i=0;i<40;i++){P.p.set(X,hAt(X,Z),Z);P.v.set(0,0,0);frame(0)}time+=9}
+  P.p.set(X,hAt(X,Z),Z);P.yaw=0;P.v.set(0,0,v);for(let i=0;i<t*60;i++){const q=frame(fv),d=Math.hypot(P.p.x-q.pos.x,P.p.z-q.pos.z);min=Math.min(min,d);if(d<2.5&&!q.model?.root.visible)hidden=true;side=Math.max(side,Math.abs(P.p.x-X));fell=fell||P.mode==='crash'}
+  return {min,hidden,side,fell,v:P.v.length()*3.6}};
+ let m=meet(4.2,0);test(!m.fell&&m.min>1.7&&!m.hidden,'stops at a friend and still sees them, '+m.min.toFixed(2)+' m');
+ acceptPeer('markup',{s:packet(),n:'<b>Solid',t:clock,u:'markup'},clock,'9:markup');test(!peers.has('markup'),'names with markup never arrive');
+ m=meet(14,0);test(m.fell&&m.min>.55,'riding into a friend at 50 km/h is a fall');
+ m=meet(0,6);test(!m.fell&&m.min>.55,'a slow friend only pushes, '+m.min.toFixed(2)+' m');
+ m=meet(0,14);test(m.fell,'a fast friend knocks me over');
+ m=meet(0,14,{rest:false});test(!m.fell,'but not right after the start');
+ m=meet(13,0,{off:.5,t:1});test(!m.fell&&m.min>.55&&m.side>.05&&m.v>25,'shoulder to shoulder both ride on '+m.v.toFixed(0)+' km/h');
+ m=meet(13,0,{off:1.05,t:1});test(!m.fell&&m.v>25,'one metre is enough to pass, '+m.side.toFixed(2)+' m aside, '+m.v.toFixed(0)+' km/h');
+ for(const state of [3,6,7]){m=meet(10,0,{state,t:1});test(!m.fell&&m.min<.5,'friends in a lift are not in the way '+state)}
+ m=meet(0,0,{rest:false,fz:0});test(!m.fell&&m.side>.4&&m.v<4,'two riders on one spot move apart gently');
+ m=meet(0,7,{fb:2});test(m.fell,'a snowmobile weighs more');m=meet(7,0,{b:2,t:1});test(!m.fell,'and its rider hardly feels it');
+ for(const [id,p] of [...peers])removePeer(id,p);chatLine=chat;applyGear({...gear,board:0});teleport(X,Z)
 }
 })()

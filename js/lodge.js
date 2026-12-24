@@ -202,9 +202,9 @@ const Lodge=(()=>{
   built=true
  }
  function approach(){
-  if(P.mode!=='ski'||race||P.run||Math.abs(P.p.x-X)>6||Math.abs(P.p.z-front)>3)return false;
+  if(P.mode!=='ski'||race||P.run||Math.abs(P.p.x-X)>6||Math.abs(P.p.z-front)>4)return false;
   const x=P.p.x-X,z=P.p.z-front;
-  if((Math.abs(x)<1.33&&z>=-1.24&&z<0||Math.abs(x-4)<1.9&&Math.abs(z+2)<.9)&&P.v.z>0){
+  if((Math.abs(x)<1.33&&z>=-1.75&&z<0||Math.abs(x-4)<1.9&&Math.abs(z+2)<1.7)&&P.v.z>0){
    enter();return true
   }
   return false
@@ -249,6 +249,8 @@ const Lodge=(()=>{
   };
   for(const [a,b] of tables){avoid(a,b,1.13);avoid(a,b-1.06,.56);avoid(a,b+1.06,.56)}
   for(const a of chairs)avoid(a,-1.72,.56);
+  // Friends in the hut are solid too; it is a small room, so they only take the space of their shoulders.
+  if(u||v)for(const q of peers.values())if(q.s?.[11]===8)avoid(q.pos.x-X,q.pos.z-Z,.5);
   p.set(X+clamp(x,-5.01,5.01),floor,Z+clamp(z,-2,4.3));
   P.v.set((p.x-oldX)/dt,0,(p.z-oldZ)/dt);
   if(u||v)P.yaw+=wrapA(Math.atan2(u,v)-P.yaw)*(1-Math.exp(-15*dt));

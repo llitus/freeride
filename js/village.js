@@ -147,7 +147,7 @@ function vilGround(x,z,w,d,ry){let lo=1e9,hi=-1e9;const c=Math.cos(ry),s=Math.si
 const VPLINTH=.8; // height of the ground floor above the highest ground
 function vilBuild(x,z,w,d,ry,draw,top){
  const [lo,hi]=vilGround(x,z,w,d,ry),out={parts:[],fine:[],glass:[],lights:[]},{parts,lights}=out,lamps=out.glass,B=Houses.B,
-  ground=(u,v)=>hAt(...spin(x,z,ry,u,v))-lo,stairs=(u,top,v0,w,o)=>Houses.stairs((a,b,c,p,q,r,col,rx=0)=>parts.push([B,col,M4(a,b,c,p,q,r,0,rx)]),ground,u,top,v0,w,{dir:-1,...o});
+  ground=(u,v)=>hAt(...spin(x,z,ry,u,v))-lo,stairs=(u,top,v0,w,o)=>{Houses.stairs((a,b,c,p,q,r,col,rx=0)=>parts.push([B,col,M4(a,b,c,p,q,r,0,rx)]),ground,u,top,v0,w,{dir:-1,...o}),Houses.solidStairs(x,z,ry,lo)};
  const box=(px,py,pz,sx,sy,sz,col,r=0)=>parts.push([B,col,M4(px,py,pz,sx,sy,sz,r)]);
  const win=(px,py,pz,sx,sy,sz,r=0)=>lamps.push([B,'#fff2dc',M4(px,py,pz,sx,sy,sz,r),2]);
  const lit=(px,py,pz,s,col)=>lights.push([B,col,M4(px,py,pz,s,s,s)]);

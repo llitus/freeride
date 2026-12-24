@@ -349,7 +349,7 @@ function liveFrame(now,dt){
   else{const N=B.length?B[B.length-1]:{t:p.at,s},A=N.s,t=clamp((rt-N.t)*.001,0,.6);tv1.set(A[0]+A[3]*t,A[1]+A[4]*t-(A[11]===1?.5*G*t*t:0),A[2]+A[5]*t);yawT=A[6];pitchT=A[7]}
   const g=1-Math.exp(-dt*26);if(p.pos.distanceToSquared(tv1)>30*30)p.pos.copy(tv1);else p.pos.lerp(tv1,g);
   p.yaw+=wrapA(yawT-p.yaw)*g;p.pitch+=wrapA(pitchT-p.pitch)*g;p.lean=lerp(p.lean,s[8],f);
-  const near=p.pos.distanceTo(P.p),dist=spec?p.pos.distanceTo(viewer):near;
+  const near=p.pos.distanceTo(P.p),dist=spec?p.pos.distanceTo(viewer):near;Hitbox.level(p.pos);
   if((s[11]===8)!==Lodge.inside()){
    if(spec?.id===id)stopSpec();
    freeRider(p);trackReset('p'+id);continue
@@ -364,7 +364,8 @@ function liveFrame(now,dt){
   const {root,body,marker}=p.model;
   // Friends in one chair or cabin: one vehicle, and everybody sits on their own place in it.
   const ride=Crew.other(id,p),lead=ride&&ride.lead;if(lead)p.pos.copy(lead==='me'?P.p:peers.get(lead).pos);if(lead==='me')p.yaw=Math.atan2(P.lift.dx,P.lift.dz);
-  root.visible=lead==='me'||(spec||near>1.18)&&p.pos.distanceTo(cam.position)>.95;
+  // A friend only disappears while the camera is right inside them (since 1.8.62 riders are solid, see hitbox.js).
+  root.visible=lead==='me'||Math.hypot(p.pos.x-cam.position.x,p.pos.z-cam.position.z)>.42||cam.position.y>p.pos.y+2.1||cam.position.y<p.pos.y-.3;
   const range=p.pos.distanceTo(cam.position);
   marker.visible=range<220;
   const w=clamp(range*2*Math.tan(cam.fov*PI/360)*158/innerHeight,.72,68);
@@ -421,6 +422,7 @@ function liveFrame(now,dt){
   // Friends close by throw up snow as well.
   if(!s[11]&&near<70&&s[10]!==3)rideSpray('p'+id,p.pos,a.P.v,p.yaw,a.AN.phi,s[19]/100,0,a.P.brakeSide,p.deep||0,s[10],dt,near<30?.7:.35)
  }catch(err){console.warn('Live rider removed',err);removePeer(id,p);liveLabel()}
+ Hitbox.level(P.p);
  if(mapOn()&&now-mapTick>90){drawMap();mapTick=now}
 }
 

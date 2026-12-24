@@ -406,6 +406,9 @@ const R={
   for(let i=0;i<=8;i++){let last=null;for(let j=0;j<=9;j++){const [a,b]=map(j/9,i/8),y=fn(a,b),q=[a,y+.22,b];if(last)k.beam(last,q,.2,.24,rib);last=q}}
   k.sheet({map:(p,q)=>map(lerp(.02,.6,p),lerp(.06,.94,q)),fn:(a,b)=>fn(a,b)+.2,np:6,nq:20,th:.18,top:SNOW,under:SNOW});
   for(let i=0;i<9;i++){const [a,b]=map(1,(i+.5)/9);if(a<-3.6||b<-5)k.solid(a,b,1.2,3)}
+  lateSolid(()=>{
+   for(let i=0;i<9;i++){const [a,b]=map(1,(i+.5)/9),[x,z]=toWorld(k.st,a,b);for(const o of [...(COLB.get(ckey(Math.floor(x/CBS),Math.floor(z/CBS)))||[])])if(o.r===1.2&&Math.hypot(o.x-x,o.z-z)<.01)remCol(o)}
+   for(let i=0;i<24;i++){const [a,b]=map(1,i/24),[c,d]=map(1,(i+1)/24),p=toWorld(k.st,a,b),q=toWorld(k.st,c,d);addRect((p[0]+q[0])/2,(p[1]+q[1])/2,.22,Math.hypot(q[0]-p[0],q[1]-p[1])/2+.05,Math.atan2(q[0]-p[0],q[1]-p[1]),k.st.y+3,.1)}});
   return fn
  },
  // Timber lamellas with gaps of sky between them.

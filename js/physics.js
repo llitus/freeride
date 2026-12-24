@@ -8,7 +8,7 @@ const K={},KP={},KR={};let started=false,paused=false,autoPause=false,time=0,cam
 
 function resetAir(){P.spaceGrab=false;P.airT=0;P.spin=0;P.spinV=0;P.spinSnap=null;P.flip=0;P.flipV=0;P.flipSnap=null;P.grab=-1;P.grabT=0;P.maxAlt=0}
 function teleport(x,z,yaw){if(Lodge.inside())Lodge.detach();Crew.drop();liftBonus=0;P.tun=null;P.sink=P.sinkV=P.deep=P.stone=P.rise=P.rut=0;hill.active=false;if(race)clearRace();x=clamp(x,-WORLD+15,WORLD-15);z=clamp(z,-WORLD+15,WORLD-15);P.mode='ski';P.p.set(x,hAt(x,z),z);P.v.set(0,0,0);P.yaw=yaw==null?downhillYaw(x,z):yaw;P.sw=false;P.brake=P.tuck=P.edge=P.steer=P.latA=AN.brakeYaw=AN.land=AN.phi=0;P.brakeSide=1;resetAir();P.crashT=0;P.charge=0;P.grind=null;P.lift=null;P.run=null;$('timer').style.display='none';
- P.start={x,z,yaw:P.yaw};AN.contact=null;trackReset('me');P.prevX=x;P.prevZ=z;normalAt(x,z,P.n);AN.nrm.copy(P.n);groundQuat(P.yaw,P.n,rig.quaternion);AN.spinPitch=0;spinner.quaternion.identity();camSnap=true;closeMap()}
+ P.start={x,z,yaw:P.yaw};Hitbox.rest();AN.contact=null;trackReset('me');P.prevX=x;P.prevZ=z;normalAt(x,z,P.n);AN.nrm.copy(P.n);groundQuat(P.yaw,P.n,rig.quaternion);AN.spinPitch=0;spinner.quaternion.identity();camSnap=true;closeMap()}
 function groundQuat(yaw,n,out){tv1.set(Math.sin(yaw),0,Math.cos(yaw));tv1.addScaledVector(n,-tv1.dot(n)).normalize();tv2.crossVectors(n,tv1).normalize();tm4.makeBasis(tv2,n,tv1);return out.setFromRotationMatrix(tm4)}
 
 const inL=()=>K.KeyA||K.ArrowLeft,inR=()=>K.KeyD||K.ArrowRight,inU=()=>K.KeyW||K.ArrowUp,inD=()=>K.KeyS||K.ArrowDown;
@@ -155,17 +155,7 @@ function stepCrash(h){const p=P.p,v=P.v,gh=hAt(p.x,p.z);P.crashT-=h;
   if(go<=0)v.multiplyScalar(Math.exp(-6*h));else{P.yaw+=wrapA(down-P.yaw)*(1-Math.exp(-11*h));if(!isFoot())v.set(Math.sin(P.yaw),0,Math.cos(P.yaw)).projectOnPlane(normalAt(p.x,p.z,P.n)).setLength(6*go*go)}}
  p.addScaledVector(v,h);clampWorld();const g2=hAt(p.x,p.z);if(p.y<g2){p.y=g2;normalAt(p.x,p.z,tv3);const vn=v.dot(tv3);if(vn<0){v.addScaledVector(tv3,-vn*1.12);const l=v.length();if(l>.1)v.multiplyScalar(1-Math.min(.6,-vn*.4/l))}}
  if(P.crashT<=0){P.mode='ski';P.v.multiplyScalar(0);P.sw=false;P.yaw=downhillYaw(p.x,p.z);P.steer=P.edge=P.skidT=0;P.v.set(Math.sin(P.yaw),0,Math.cos(P.yaw)).projectOnPlane(normalAt(p.x,p.z,P.n)).setLength(isFoot()?.4:6);resetAir()}}
-let collisionPass=0;
-function collide(){const stamp=++collisionPass,p=P.p,i0=Math.floor(p.x/CBS),j0=Math.floor(p.z/CBS);
- for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++){const a=COLB.get(ckey(i,j));if(!a)continue;for(const o of a){if(p.y>o.top||o.pass===stamp)continue;
-  o.pass=stamp;
-  // Screen repeated grid references and distant objects before evaluating their exact outline.
-  const pad=isSled()?.62:gear.board===1?.32:.30;
-  if(Math.abs(p.x-o.x)>o.r+pad||Math.abs(p.z-o.z)>o.r+pad)continue;
-  const [dd,nx,nz]=colDist(o,p.x,p.z);if(dd>=pad)continue;
-  const sp=Math.hypot(P.v.x,P.v.z),into=-(P.v.x*nx+P.v.z*nz);
-  if(into>7.5&&P.mode!=='crash'){crash('Hit an obstacle');P.v.x*=.2;P.v.z*=.2}else if(into>0){P.v.x+=nx*into*1.3;P.v.z+=nz*into*1.3;P.v.multiplyScalar(.8)}
-  p.x+=nx*(pad-dd);p.z+=nz*(pad-dd);if(sp>4)burst(6,p,P.v,2,.4)}}}
+let collisionPass=0; // what a rider can run into: hitbox.js
 // Tunnel shells are solid: whoever is inside stays inside (also under the roof), whoever is outside stays out.
 // Only the two open portals let riders in and out.
 const TUN={x:0,z:0,dx:0,dz:1,la:0,g:0};
@@ -185,7 +175,7 @@ function tunnelWalls(soft){
  if(t<0||Math.abs(TUN.la)>(TUNNELS[t].A||ARCH).R+22){P.tun=null;return}
  const A=TUNNELS[t].A||ARCH,{la,g,dx,dz}=TUN,lx=-dz,lz=dx,yy=Math.max(0,p.y+1.1-g-A.Y0);
  // Room for the rider inside, and the outer skin (rock: its own colliders) for everybody outside.
- const iR=A.R-.75,iH=A.H-.5,oR=A.R+(TUNNELS[t].A?.6:3),oH=A.H+(TUNNELS[t].A?.6:3.4);
+ const iR=A.R-.45-Math.max(.3,Hitbox.across(dx,dz)),iH=A.H-.5,oR=A.R+(TUNNELS[t].A?.6:3),oH=A.H+(TUNNELS[t].A?.6:3.4);
  if(!P.tun||P.tun.t!==t)P.tun={t,inside:Math.hypot(la/(iR+oR)*2,yy/(iH+oH)*2)<1};
  let nx=0,ny=0,nz=0;
  if(P.tun.inside){
@@ -349,11 +339,12 @@ function simulate(dt){
  Powder.frame(dt);
  // Asphalt in the village: the bases scrape, edges hold a little less and the ground buzzes (since 1.8.7).
  P.road=damp(P.road,P.mode==='ski'&&streetAt(P.p.x,P.p.z)?1:0,16,dt);
- const n=Math.max(1,Math.ceil(dt/.0075)),h=dt/n;
- for(let i=0;i<n;i++){const first=i===0;
+ const n=Math.max(1,Math.ceil(dt/.0075)),h=dt/n;Hitbox.around();
+ for(let i=0;i<n;i++){const first=i===0;Hitbox.level(P.p);
   if(isFoot()&&(P.mode==='ski'||P.mode==='air')){if(P.mode==='ski')stepFoot(h,first&&KP.Space);else stepFootAir(h)}else if(P.mode==='ski')stepSki(h,first&&pop);else if(P.mode==='air')stepAir(h,first&&pop);else if(P.mode==='grind')stepGrind(h,first&&pop);else if(P.mode==='crash')stepCrash(h);
   if(Lodge.approach()||checkLifts())return;
-  if(P.mode==='ski'||P.mode==='air'){checkGrind();if(P.mode!=='grind'){collide();tunnelWalls(false);bridgeRails()}}else if(P.mode==='crash'){collide();tunnelWalls(true);bridgeRails()}}
+  if(P.mode==='ski'||P.mode==='air'){checkGrind();if(P.mode!=='grind'){Hitbox.world();tunnelWalls(false);bridgeRails()}}else if(P.mode==='crash'){Hitbox.world();tunnelWalls(true);bridgeRails()}
+  Hitbox.riders(h)}
  if(P.impact>1.6)AN.crV+=Math.min(3,P.impact*.07);P.impact=0;
  if(race)raceStep(dt);else{if(P.mode!=='lift')checkGates();if(P.run)P.run.t+=dt}if(P.comboT>0){P.comboT-=dt;if(P.comboT<=0)P.combo=0}
  if(hill.active)$('racebar').textContent=(ZT?'FALKENSCHANZE':'ADLERSCHANZE')+', '+Math.max(0,Math.round(P.p.z-hill.z))+' m, K 120, Best '+hill.best+' m';
@@ -379,6 +370,6 @@ function freeSpot(x,z,yaw,jitter){
  return{x,z}}
 // Bridge hand rails keep riders on the deck; only a jump clearly above the rope carries them over the side.
 function bridgeRails(){const p=P.p;for(const b of BRIDGES){const rx=p.x-b.P0[0],rz=p.z-b.P0[1],al=rx*b.ux+rz*b.uz;if(al<0||al>b.L)continue;
- const la=rx*b.px+rz*b.pz,lim=b.hw-.35;if(Math.abs(la)<lim||Math.abs(la)>b.hw+1.2)continue;const dk=b.deck(al/b.L);if(p.y>dk+1.3||p.y<dk-1.5)continue;
+ const la=rx*b.px+rz*b.pz,lim=b.hw-.05-Math.max(.3,Hitbox.across(b.ux,b.uz));if(Math.abs(la)<lim||Math.abs(la)>b.hw+1.2)continue;const dk=b.deck(al/b.L);if(p.y>dk+1.3||p.y<dk-1.5)continue;
  const s=Math.sign(la);p.x-=b.px*(la-s*lim);p.z-=b.pz*(la-s*lim);const out=(P.v.x*b.px+P.v.z*b.pz)*s;
  if(out>0){P.v.x-=b.px*s*out*1.3;P.v.z-=b.pz*s*out*1.3;P.v.multiplyScalar(.97)}}}

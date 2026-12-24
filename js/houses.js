@@ -150,12 +150,16 @@ const Houses=(()=>{
   // On ground that falls away the steps get higher, so the stairs always catch up with the snow.
   {const a=ground(u,v),fall=(a-ground(u,v+dir*2))/2;step=clamp(fall*tread+(top-a)/9,step,.32)}
   while(n<18&&y-step*1.15>ground(u,v+dir*tread)){y-=step;slab(v+dir*tread/2,tread+.02,y,n%2?'#a39d94':col);put(u,y+.012,v+dir*(tread-.05),width+.06,.05,.1,'#c9ced2');v+=dir*tread;n++}
+  steps={u,v:[v0+dir*deep/2,v0+dir*(deep+n*tread/2)],hw:width/2,hd:[deep/2,n*tread/2],top:[top,(top+y)/2]};
   // Hand rails from the fourth step on.
   if(n>3)for(const s of [-1,1]){const x=u+s*(width/2-.08),len=Math.hypot(n*tread,n*step),vm=v0+dir*(deep+n*tread/2);
    put(x,(top+y)/2+.95,vm,.08,.09,len+.2,'#4b2d1c',dir*Math.atan2(step,tread));
    for(const [pv,py] of [[v0+dir*(deep-.1),top],[v-dir*.16,y]])put(x,py+.47,pv,.1,1.02,.1,'#4b2d1c')}
   return n
  }
+ // Hitboxes for the stairs built last: x, z, yaw and y as the building has them.
+ let steps=null;
+ function solidStairs(x,z,yaw,y){const s=steps;if(s)lateSolid(()=>s.v.forEach((v,i)=>{if(s.hd[i]>.1)addRect(...spin(x,z,yaw,s.u,v),s.hw,s.hd[i],yaw,y+s.top[i],.06)}))}
  // ---------- chalets ----------
  const STYLE=[ // ground floor, upper floor, gable, shutters, window frames
   {low:'#e9e1d2',up:'#8f5a33',gable:'#7d4c2a',shut:'#3f6b55',frame:'#f3ede2'},
@@ -195,7 +199,7 @@ const Houses=(()=>{
    const F=facade(out,side,d/2);
    for(let i=0;i<nw;i++){const u=(i+.5)*w/nw-w/2;
     if(side===0&&i===gate){F.door(u,1.02,1.05,Math.min(2.15,split-1.2));F.lantern(u+.95,2.45);
-     stairs((a,b,c,e,f,g,col,rx=0)=>parts.push([B,col,M4(a,b,c,e,f,g,0,rx)]),ground,u,1.02,d/2,2.7)}
+     stairs((a,b,c,e,f,g,col,rx=0)=>parts.push([B,col,M4(a,b,c,e,f,g,0,rx)]),ground,u,1.02,d/2,2.7);solidStairs(x,z,rot,gh)}
     else F.window(u,low,1.02,wh,{shut:S.shut,frame:S.frame});
     if(two)F.window(u,up,balc&&side===0?1.1:1,balc&&side===0?uh+.25:uh,{shut:balc&&side===0?null:S.shut,frame:S.frame,snow:!(balc&&side===0)})}
    // Loft window in the gable between crossed braces.
@@ -213,6 +217,7 @@ const Houses=(()=>{
   if(seed*5%1>.4&&pile.dh<.5){const u=pile.q*(w/2+.46),v=-d*.18,y0=pile.lo+.1,n=MOBILE?5:9;
    for(const e of [-1,1]){box(u+e*.2,y0-.12,v,.12,.3,2.6,dark);for(const o of [-1,1])box(u+o*.27,y0+.5,v+e*1.28,.09,1.75,.09,dark)}
    for(let r=0;r<5;r++)for(let i=0;i<n;i++)fine.push([LOG,['#c99a62','#b98850','#d6ab76'][(i+r*2)%3],M4(u,y0+.15+r*.235,v+(i+(r%2)*.5-n/2)*1.95/n*1.25,.12,.42,.12,0,0,PI/2)]);
+   lateSolid(()=>addRect(...spin(x,z,rot,u,v),.37,1.4,rot,gh+y0+1.5,.06));
    box(u,y0+1.38,v,.74,.07,2.8,dark);box(u,y0+1.47,v,.72,.13,2.76,'#f5fbff')}
   if(seed*9%1>.5){const u=(gate+.5)*w/nw-w/2-.82;for(let i=0;i<4;i++)fine.push([B,['#e8542c','#2f80d0','#f2c530','#f4f6f8'][(i+Math.floor(seed*40))%4],M4(u-(i>>1)*.22-(i%2)*.1,1.9,d/2+.16,.085,1.75,.03,0,-.08)])}
   // Chimney of field stone with a slate cap.
@@ -247,6 +252,6 @@ const Houses=(()=>{
   U.uBounce.value.copy(sun.color).multiplyScalar(sun.intensity*Math.max(0,sunDir.y)*.8);U.uWin.value=win;U.uLampL.value=lerp(.35,1.15,dark);
   poolMat.color.setScalar(.42*dark);for(const m of pools)m.visible=dark>.02
  }
- return {B,mat,matStation,surface,panes,snowCap,icicles,roof,facade,raise,stairs,chalet,chimneys,spots,buildPools,light,U}
+ return {B,mat,matStation,surface,panes,snowCap,icicles,roof,facade,raise,stairs,solidStairs,chalet,chimneys,spots,buildPools,light,U}
 })();
 const chalet=Houses.chalet;

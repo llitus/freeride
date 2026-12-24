@@ -492,7 +492,10 @@ function genSkicross(){
  box(2*p.w+2,.5,4,wood,0,.25,-3);box(2*p.w+2,.35,5,roof,0,3.6,-3.2);for(const x of [-p.w-.6,p.w+.6])box(.4,3.4,.4,wood,x,1.7,-1);
  for(let i=0;i<4;i++){const x=(i-1.5)*p.w*.45;box(.12,1.1,.12,bar,x-1.3,.55,0);box(.12,1.1,.12,bar,x+1.3,.55,0);box(2.6,.1,.1,bar,x,.85,0);
   box(1.2,.7,.05,new T.MeshStandardMaterial({color:flag[i],roughness:.6}),x,2.6,-1)}
- g.position.set(st.x,hAt(st.x,st.z),st.z);g.rotation.y=Math.atan2(st.dx,st.dz);scene.add(g)
+ g.position.set(st.x,hAt(st.x,st.z),st.z);g.rotation.y=Math.atan2(st.dx,st.dz);scene.add(g);
+ // Two posts carry the roof, and everybody rides over the wooden deck instead of through it.
+ lateSolid(()=>{const y=g.position.y,on=(u,v)=>spin(st.x,st.z,g.rotation.y,u,v);for(const u of [-p.w-.6,p.w+.6])addRect(...on(u,-1),.2,.2,g.rotation.y,y+3.4,.04);
+  Hitbox.deck({P0:on(0,-5),P1:on(0,-1),hw:p.w+1,top:()=>y+.5,thick:.5})})
 }
 // Waldpark: two lines of wooden boxes, log rails, natural kickers and rollers between the trees, with a wooden entrance arch.
 function genWaldpark(){
@@ -586,4 +589,6 @@ function haengebruecke(){
  for(const [list,mat] of [[W,Gloss.finish(new T.MeshStandardMaterial({vertexColors:true,roughness:.9}))],[M,steel],[F,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.9})]]){const m=new T.Mesh(mergeGeos(list),mat);m.position.copy(mid);m.castShadow=true;scene.add(m)}
  // Sign at the Lärchenweg end.
  {const sg=new T.Mesh(new T.PlaneGeometry(4.6,1.4),new T.MeshStandardMaterial({map:textTex(['SUSPENSION BRIDGE','to Panorama, 112 m'],'#5c3a22','#f3e2c4'),roughness:.8}));const p=at(-2,0,h0+TH-1.9);sg.position.copy(p).addScaledVector(new V3(ux,0,uz),-.35);sg.rotation.y=yaw+PI;scene.add(sg)}
- BRIDGES.push({P0,L,ux,uz,px,pz,hw,deck})}
+ BRIDGES.push({P0,L,ux,uz,px,pz,hw,deck});
+ // Whoever comes from below passes under the bridge or stops at its side, nobody is lifted onto it.
+ lateSolid(()=>Hitbox.deck({P0,P1,hw,top:al=>deck(al/L),thick:.5,f}))}

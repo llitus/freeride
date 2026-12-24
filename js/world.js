@@ -473,6 +473,9 @@ function addRect(x,z,hw,hd,yaw,top,rr=.25){rr=Math.min(rr,hw,hd);const o={x,z,r:
  for(const k of colCells(o)){let a=COLB.get(k);if(!a)COLB.set(k,a=[]);a.push(o)}return o}
 function colCells(o){const n=o.rect||o.poly?Math.ceil(o.r/CBS):0,i0=Math.floor(o.x/CBS),j0=Math.floor(o.z/CBS),out=[];
  for(let i=i0-n;i<=i0+n;i++)for(let j=j0-n;j<=j0+n;j++)out.push(ckey(i,j));return out}
+// Hitboxes that came later than the things they belong to (since 1.8.62: stairs, wood piles, tower bases, ...). They are set at the very
+// end of loading: trees, rocks and decoration look for free places with solidNear, and everything has to stay where it is.
+const LATE=[],lateSolid=f=>LATE.push(f);
 // Distance from (px,pz) to a collider's outline (negative inside) and the outward direction there: [d,nx,nz].
 function colDist(o,px,pz){const dx=px-o.x,dz=pz-o.z;
  if(o.poly)return polyDist(o.poly,px,pz);

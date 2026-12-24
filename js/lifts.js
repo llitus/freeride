@@ -305,7 +305,9 @@ function genLifts(){
   const steel=[],yaw=Math.atan2(L.dx,L.dz);let no=0;
   towers.forEach((t,ti)=>{if(t.st)return;const x=L.ax+L.dx*t.s,z=L.az+L.dz*t.s,gh=hAt(x,z);
    const slope=ti&&ti<towers.length-1?Math.atan2(towers[ti+1].y-towers[ti-1].y,towers[ti+1].s-towers[ti-1].s):0;
-   pylon(steel,new T.Matrix4().compose(new V3(x,gh,z),new T.Quaternion().setFromAxisAngle(UPV,yaw),new V3(1,1,1)),t.y-gh,slope,L.kind,++no);addCol(x,z,.5,t.y)});
+   pylon(steel,new T.Matrix4().compose(new V3(x,gh,z),new T.Quaternion().setFromAxisAngle(UPV,yaw),new V3(1,1,1)),t.y-gh,slope,L.kind,++no);
+   // The padded tube and the round concrete foot below it.
+   const c=addCol(x,z,.5,t.y);lateSolid(()=>{c.r=.52+(t.y-gh)*.009;addCol(x,z,.93,gh+.34)})});
   if(steel.length){const m=new T.Mesh(mergeGeos(steel),pylonMat);m.castShadow=!MOBILE;m.receiveShadow=true;scene.add(m)}
   // Cables: a real rope up close, plus a hairline that keeps it visible from far away.
   for(const sd of[-1,1]){const pts=[];for(const t of towers){if(pts.length){const a=towers[towers.indexOf(t)-1],n=Math.max(2,Math.round((t.s-a.s)/9));for(let i=1;i<n;i++)pts.push(lerp(a.s,t.s,i/n))}pts.push(t.s)}

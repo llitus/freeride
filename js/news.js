@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.62',t:'Real collisions',l:['Riders now bump into each other: a nudge when slow, a fall when fast','Friends stay visible, no matter how close you are','Skis, board and snowmobile are solid at their full length, a brush at the tip only turns you','Lift stations, stairs, boxes and rails are solid where you see them, and you can ride under bridges']},
   {v:'1.8.61',t:'Falls leave a trail',l:['When you fall, your body leaves a trough in the snow, as wide as you lie there','Skis, board and boots scrape over the snow until you are down','In deep snow the whole fall is pressed in and stays','You see the trail of other riders too, and a loose snowmobile draws its own']},
   {v:'1.8.60',t:'A warm welcome',l:['The start window shows your rider in the mountains, at a different run each time','If you have played here before, you are greeted without the long text','The ☰ menu is sorted into three groups, every button with its own icon','On phones both fit the screen, upright and sideways']},
   {v:'1.8.59',t:'Hands in the snow',l:['Gear and outfits are one menu now, everything on I','Ski poles can be left at home, with a riding style of its own','On the snowboard and on ski without poles, the nearer hand reaches for the snow whenever it is close, and snow sprays from the glove','Other riders see it too, and in first person your hands are open']},

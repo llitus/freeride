@@ -122,6 +122,7 @@ function frame(now){requestAnimationFrame(frame);
  setLoad(.86,'Building lifts and village');await tick();RS=240103754;genLifts();buildArrows();genPisteDressing();Tunnels.glacier();bendSigns();Tunnels.rock();haengebruecke();layTowRuts();
  chalet(...HUTS[0]);chalet(...HUTS[1]);genVillage();Powder.drawFirst(rig);Lodge.outside();Houses.buildPools();growWoods();
  }
+ for(const f of LATE)f();
  // Built objects belong to this page session only. Ignore legacy saved builds.
  setLoad(.95,'Drawing the trail map');await tick();RS=977741435;genMap();repaint();applyTOD();Look.apply();
  sel=Math.floor(Math.random()*PISTES.length);go();captureNeutral();
