@@ -170,7 +170,7 @@ function askName(){
  pwClose();
  releaseAll();naming=true;$('identity').hidden=false;
  const field=$('riderName');field.value=riderName||(typeof savedRider==='string'?savedRider:'');
- $('nameError').textContent='';field.focus?.();field.select?.();$('riderPass').value='';acctConfirm='';$('loginLabel').textContent='Hit the slopes';acctShow()
+ $('nameError').textContent='';if(!touchOn){field.focus?.();field.select?.()}$('riderPass').value='';acctConfirm='';$('loginLabel').textContent='Hit the slopes';acctShow()
 }
 function submitName(){
  if(pwMode){pwSave();return}

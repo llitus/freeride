@@ -252,6 +252,7 @@ const camFar=()=>camDist<5?.6+camDist*.08:1+(camDist-5)*.2;
 function setCamDist(v){camDist=clamp(Math.round(v),0,10);store.set('fs3d_camdist',camDist)}
 function updateCam(dt){
  if(DBG.cam){cam.position.copy(P.p).add(DBG.cam);cam.lookAt(P.p.x,P.p.y+(DBG.ly??.75),P.p.z);cam.fov=DBG.fov||40;cam.updateProjectionMatrix();return}
+ if(Welcome.cam())return;
  if(spec){specCam(dt);return}
  if(P.mode==='lift'){liftCamera(dt);return}
  const p=P.p,v=P.v,hs=Math.hypot(v.x,v.z),air=P.mode==='air'&&P.airT>.3;

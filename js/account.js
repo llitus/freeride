@@ -100,7 +100,9 @@ function acctShow(){
  if(pwMode){$('acctInfo').textContent='Everything stays exactly as it is: Steez, outfits, gear, best times and records. From now on this name only opens with your password, on every device.';return}
  const on=ACCT&&$('riderName').value.trim().toLowerCase()===ACCT.name.toLowerCase();
  $('riderPass').placeholder=on?'Logged in ✓':'Password (optional)';
- $('acctInfo').innerHTML=ACCT?'Account <b>'+escH(ACCT.name)+'</b> on this device <span id="acctOut">F2 log out</span>':guestSteez()?'This device has '+guestSteez().toLocaleString(LANG)+' Steez for this name. Enter a password to protect it, nothing gets lost.':'With a password your Steez, outfits and best times sync to every device. A new name with a password creates an account.'
+ $('acctInfo').innerHTML=ACCT?'Account <b>'+escH(ACCT.name)+'</b> on this device <span id="acctOut">F2 log out</span>':guestSteez()?'This device has '+guestSteez().toLocaleString(LANG)+' Steez for this name. Enter a password to protect it, nothing gets lost.':'With a password your Steez, outfits and best times sync to every device. A new name with a password creates an account.';
+ // Someone this device knows needs no introduction.
+ const known=on||guestSteez()>0;$('idTitle').textContent=known?'Welcome back':'Your rider name';$('nameInfo').hidden=known
 }
 function guestSteez(){const n=$('riderName').value.trim().toLowerCase();return n?Number(store.get('summitSteez13_'+n,0))||0:0}
 // Settings menu: an account sets a new password (pwMode 'change', since 1.8.7), or the guest who is riding right now adds a password. The running game is uploaded as it is,

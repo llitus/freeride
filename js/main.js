@@ -92,10 +92,10 @@ function frameSound(now){
 const drawWorld=()=>{renderer.render(scene,cam);renderSkis()};
 function frame(now){requestAnimationFrame(frame);
  if(gpuLost||innerWidth<1||innerHeight<1){last=now;return}
- recoverState();if(touchOn)tuiSync();Mouse.tick();let dt=clamp((now-last)/1000,0,.085);
+ recoverState();if(touchOn)tuiSync();Mouse.tick();Welcome.tick();let dt=clamp((now-last)/1000,0,.085);
  perfTick(now-last,now);last=now;if(started&&!naming)liveFrame(now,dt);const still=dt;if((picker&&picker!=='settings')||mapOn()){frameSound(now);return}
- if(naming||paused||helpOn()||picker||touchSheet())dt=0;time+=dt;
- if(started&&dt>0&&!spec&&!DBG.freeze&&!adminFrozen){simulate(dt);recoverState()}
+ const hello=Welcome.on();if(naming&&!hello||paused||helpOn()||picker||touchSheet())dt=0;time+=dt;
+ if(started&&dt>0&&!hello&&!spec&&!DBG.freeze&&!adminFrozen){simulate(dt);recoverState()}
  SnowBreak.tick();
  if(Lodge.inside()){
   Lodge.render(dt);News.tick(dt);frameSound(now);
@@ -103,8 +103,8 @@ function frame(now){requestAnimationFrame(frame);
   for(const k in KP)delete KP[k];for(const k in KR)delete KR[k];return
  }
  if(dt>0){updateChairs(LiftClock.frame(dt));liftLights(time,dt);Apres.smoke();if(ZT)Zirbe.live(dt);updateParticles(dt);updateWeather(dt);updateSnowfall(dt);Firs.wind(dt);trkFrame(dt)}
- placeRig(Math.max(dt,1e-4));poseSkier(Math.max(dt,1e-4));rig.visible=camMode!==3||!!spec;showEquipment();
-{const fp=camMode===3&&started&&!spec;SK.head.children.forEach(c=>{if(c.isMesh)c.visible=!fp&&kitOn(c)})}
+ placeRig(Math.max(dt,1e-4));poseSkier(Math.max(dt,1e-4));rig.visible=camMode!==3||!!spec||hello;showEquipment();
+{const fp=camMode===3&&started&&!spec&&!hello;SK.head.children.forEach(c=>{if(c.isMesh)c.visible=!fp&&kitOn(c)})}
  rig.updateMatrixWorld(true);Powder.pitFrame();if(picker){updateWeather(still);updateSnowfall(still)}updateCam(picker?Math.max(still,1e-4):Math.max(dt,1e-4));Lodge.sway();
  const fp=spec&&peers.get(spec.id)?peers.get(spec.id).pos:started?P.p:cs.look;sun.position.copy(fp).addScaledVector(sunDir,300);sun.target.position.copy(fp);sky.position.copy(cam.position);
  if(started){updateHUD(dt);contactShade()}

@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.60',t:'A warm welcome',l:['The start window shows your rider in the mountains, at a different run each time','If you have played here before, you are greeted without the long text','The ☰ menu is sorted into three groups, every button with its own icon','On phones both fit the screen, upright and sideways']},
   {v:'1.8.59',t:'Hands in the snow',l:['Gear and outfits are one menu now, everything on I','Ski poles can be left at home, with a riding style of its own','On the snowboard and on ski without poles, the nearer hand reaches for the snow whenever it is close, and snow sprays from the glove','Other riders see it too, and in first person your hands are open']},
   {v:'1.8.58',t:'Tidier run box',l:['Hints for keys, lift and race fit into the box with the run','Long hints wrap instead of running over the edge']},
   {v:'1.8.57',t:'Mouse control',l:['Every menu works with the mouse, all keys stay','Move the mouse while riding: the ☰ menu appears below the map','Tidier display: distance to the finish with the run, no speed bar']},

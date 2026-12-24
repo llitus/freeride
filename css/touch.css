@@ -30,10 +30,26 @@ body.touch :is(#ready,#map,#finish,#again,#nameGo,#bp,#pickcard .crew) kbd,body.
 
 /* Menu sheet */
 #tgrid.on{position:fixed;inset:0;z-index:120;display:grid;place-items:center;overflow-y:auto;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#061428b3;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-#tgrid>div{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;width:min(100%,430px)}
-#tgrid button{min-height:58px;padding:6px;border:1px solid #ffffff38;border-radius:12px;background:#12304fed;color:#fff;font:700 19px/1.1 'Barlow Condensed',sans-serif}
-#tgrid button:active,body.touch .tfoot button:active{background:#ffda48;color:#07192b}
-#tgrid button:last-child{background:#ffda48;color:#07192b}
+#tgrid>div{width:min(100%,430px);box-sizing:border-box;padding:12px 14px 14px;border:1px solid var(--frost);border-radius:20px;background:linear-gradient(160deg,#10304ff5,#08182af7);box-shadow:0 24px 70px #00102480;color:#fff}
+#tgrid header{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+#tgrid header b{font:italic 800 27px/1 'Barlow Condensed',sans-serif}
+#tgrid header button{min-height:38px;padding:4px 16px;border:0;border-radius:10px;background:linear-gradient(180deg,var(--sun),var(--sun2));color:#16110a;font:italic 800 18px/1 'Barlow Condensed',sans-serif}
+#tgrid h3{margin:9px 2px 6px;font:700 14px/1 'Barlow Condensed',sans-serif;letter-spacing:.4px;color:var(--ice)}
+#tgrid section>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#tgrid section button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:56px;padding:5px 3px;border:1px solid #ffffff24;border-radius:12px;background:#ffffff12;color:#fff;font:700 16px/1.05 'Barlow Condensed',sans-serif}
+#tgrid svg{width:21px;height:21px;flex:none;fill:none;stroke:var(--sun);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tgrid section button:active,body.touch .tfoot button:active{background:#ffda48;color:#07192b}#tgrid button:active svg{stroke:#07192b}
+/* Wide screens: the three groups side by side, one line per button */
+@media(min-width:640px) and (orientation:landscape){
+ #tgrid>div{width:min(100%,780px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:16px}#tgrid header{grid-column:1/-1}
+ #tgrid section>div{grid-template-columns:minmax(0,1fr);gap:6px}#tgrid section button{flex-direction:row;justify-content:flex-start;gap:12px;min-height:44px;padding:4px 14px;font-size:19px}
+}
+/* Phones held sideways and very low windows: two tiles side by side in every group */
+@media(min-width:640px) and (orientation:landscape) and (max-height:560px){
+ #tgrid>div{column-gap:20px;padding:10px 14px 12px}#tgrid header b{font-size:23px}#tgrid h3{margin:5px 2px}
+ #tgrid section>div{grid-template-columns:repeat(2,minmax(0,1fr))}#tgrid section button{position:relative;flex-direction:column;justify-content:center;gap:3px;min-height:60px;padding:5px 3px;font-size:16px}
+ #tgrid section kbd{position:absolute;top:4px;right:7px}
+}
 
 /* Gear, game mode, riders, boards, help */
 body.touch #pickcard{overflow-y:auto;box-sizing:border-box;max-height:calc(100dvh - 12px)}
@@ -79,7 +95,6 @@ body.touch #ready{bottom:calc(48px + env(safe-area-inset-bottom,0px))}
  body.touch :is(#maplist,#mapwrap){display:block!important}body.touch #listT{display:none}
  body.touch #mapwrap,body.touch #mc{height:100%!important;min-height:0}body.touch #maplist{height:100%;max-height:100%!important;min-height:0;overflow-y:auto}
  body.touch #mapc footer{flex:none;margin:0;padding:4px 0 0;align-items:center;flex-wrap:nowrap}body.touch #mapc footer #fly{width:auto;min-height:42px;padding:4px 18px}body.touch #mi{min-height:0;max-width:none}
- #tgrid>div{grid-template-columns:repeat(6,1fr);width:min(100%,760px)}
  #joy{width:124px;height:124px}
  #tui #tJump{--s:110px;--x:18px;--y:16px}#tui #tBrake{--s:76px;--x:140px;--y:12px}
  #tui #tLeave{--s:76px;--x:35px;--y:136px}
@@ -137,7 +152,6 @@ body.touch:has(#ready[style*="flex"]) #tui #tBrake{display:none}
  body.touch #help.boards .lbgrid{grid-template:minmax(0,1fr)/minmax(0,30fr) minmax(0,70fr)}
  body.touch #pickcard,body.touch #picker.side #pickcard{width:min(calc(var(--MW,100vw)*.96),760px);max-height:calc(var(--MH,100dvh) - 12px)}
  body.touch #finish section{max-height:calc(var(--MH,100dvh) - 12px)}
- #tgrid>div{width:min(100%,760px);grid-template-columns:repeat(6,minmax(0,1fr))}#tgrid button{font-size:17px;padding:4px 2px}
 }
 /* Short phones held upright: the update card shows its first two lines, so it stays clear of the brake */
 @media(orientation:portrait) and (max-height:700px){body.touch #news li:nth-child(n+3){display:none}}

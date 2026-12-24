@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.59','version');
+test(VERSION==='1.8.60','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -50,6 +50,18 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  toggleSheet(true);Mouse.tick();test(cl('inmenu'),'menu sheet for the mouse');k('Escape');test(!touchSheet()&&!paused,'Escape closes the sheet');
  touchOn=true;openPicker('gear');Mouse.tick();test(!cl('cur')&&!cl('inmenu'),'no pointer with touch');closePicker();fitUI();test($('racebar').parentNode!==$('zonebox'),'line keeps its place with touch');
  touchOn=on;fitUI();Mouse.tick()
+}
+{ // Start window (since 1.8.60): on every run the camera finds a clear view of the rider, nothing moves until the rider starts
+ const s0=sel,m0=mode,c0=camMode,n0=naming;mode=4;camMode=3;let bad=[];
+ for(let i=0;i<PISTES.length;i++){
+  naming=false;Welcome.tick();sel=i;go();naming=true;Welcome.tick();const at=P.p.clone();updateCam(.016);const e=cam.position,d=e.distanceTo(P.p),name=PISTES[order[i]]?.name;
+  if(!Number.isFinite(d)||d<3||d>7||e.y-hAt(e.x,e.z)<.5)bad.push(name+' place');
+  for(let f=.3;f<=1.01;f+=.1)if(solidNear(lerp(P.p.x,e.x,f),lerp(P.p.z,e.z,f),.2)){bad.push(name+' blocked');break}
+  const v=new V3(P.p.x,P.p.y+1,P.p.z);cam.updateMatrixWorld(true);v.project(cam);if(Math.abs(v.x)>.9||Math.abs(v.y)>.9||v.z>1)bad.push(name+' out of view');if(at.distanceTo(P.p)>.01)bad.push(name+' moves')
+ }
+ test(!bad.length,'start window shows the rider on every run '+bad.slice(0,6).join(', '));test(document.body.classList.contains('atStart'),'start window hides the riding display');
+ pwMode='add';test(!Welcome.on(),'setting a password keeps the riding view');pwMode='';
+ naming=false;Welcome.tick();test(!document.body.classList.contains('atStart')&&!Welcome.cam()&&camSnap,'back to the riding camera');naming=n0;sel=s0;mode=m0;camMode=c0
 }
 { // One menu for gear and outfits, poles as a choice, free hands in the snow (since 1.8.59)
  const g0={...gear},o0=OUT,m0=mode,s0=sel,k=c=>{vkey(c,true);vkey(c,false)};

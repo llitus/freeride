@@ -30,11 +30,9 @@ body.watching #pcbar{right:calc(14px + env(safe-area-inset-right,0px));transform
 body:not(.touch) .tfoot{display:flex;justify-content:flex-end;gap:9px;margin-top:14px}
 body:not(.touch) .tfoot button{width:auto;min-width:104px;min-height:42px;margin:0;padding:4px 18px;display:flex;align-items:center;justify-content:center;gap:9px;font-size:18px}
 body:not(.touch) :is(.tfoot,#tgrid) kbd{padding:0;border:0;background:none;color:inherit;opacity:.6;font-size:.78em;min-width:0}
+body:not(.touch) #tgrid section kbd{margin-left:auto}body:not(.touch) #tgrid header kbd{margin-left:9px}
 body:not(.touch) #pickcard footer{display:none}
 body:not(.touch) #pickcard .setx{display:flex;position:static;float:right;min-height:36px;padding:0 16px}
-body:not(.touch) #tgrid>div{width:min(100%,560px)}
-body:not(.touch) #tgrid button{display:flex;align-items:center;justify-content:center;gap:10px}
-@media(max-height:560px){body:not(.touch) #tgrid>div{grid-template-columns:repeat(6,1fr);width:min(100%,860px)}}
 
 /* What lies under the pointer answers */
 @media(hover:hover){

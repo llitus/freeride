@@ -261,3 +261,23 @@ body.touch #pickcard.gearcard .pickrow{min-height:44px}
 @media(orientation:landscape) and (max-height:560px){body.touch #pickcard.gearcard{width:calc(var(--MW,100vw) - 16px);max-width:none;height:calc(var(--MH,100dvh) - 12px);padding:10px 14px}body.touch .kitgrid{grid-template-columns:26fr 74fr}body.touch #pickcard.gearcard #kithint{display:none}body.touch #pickcard.gearcard #kitdeck :is(svg,.sledshot){height:44px}body.touch #pickcard.gearcard .pickrow b{font-size:17px}body.touch #pickcard.gearcard .pickrow{padding:0 6px 0 10px;gap:4px}body.touch #pickcard.gearcard .pickrow em span{min-width:88px;padding:0 2px;font-size:13px}body.touch #pickcard.gearcard .pkarr{min-width:38px}}
 @media(orientation:landscape) and (max-height:560px){body.touch #pickcard.gearcard .kitfoot{justify-content:flex-end;margin-top:6px}body.touch .kitcap{padding:5px 9px}body.touch .kitcap b{font-size:17px}body.touch #colors i{width:10px;height:10px}}
 @media(orientation:portrait){body.touch #pickcard.gearcard .kitfoot{position:sticky;bottom:-13px;margin:10px -12px -12px;padding:8px 12px 12px;background:#0b1c30}body.touch #pickcard.gearcard .tfoot{width:100%;position:static}body.touch #pickcard.gearcard #kithint{display:none}}
+
+/* Start window (since 1.8.60, js/welcome.js): the card stands beside your rider, nothing of the riding display shows */
+body.atStart :is(#hud,#vig,#racebar,#feedback,#mm,#tools,#charge,#chl,#timer,#ready,#tui,#online,#pcbar,#chatlog,#news,#toast){display:none!important}
+body.atStart #identity{-webkit-backdrop-filter:none;backdrop-filter:none;align-items:end;padding:0 0 calc(14px + env(safe-area-inset-bottom,0px));box-sizing:border-box;background:linear-gradient(0deg,rgba(3,13,26,.72),rgba(3,13,26,.12) 62%,transparent)!important}
+body.atStart.touch #identity:has(input:focus){align-items:start;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+body.atStart #identity section{animation:cardIn .55s cubic-bezier(.2,.8,.3,1) both}
+@keyframes cardIn{from{opacity:0;transform:translateY(16px)}}
+@media(min-width:640px) and (min-aspect-ratio:115/100){
+ body.atStart #identity,body.atStart.touch #identity:has(input:focus){place-items:center start;padding:0 0 0 clamp(16px,6.5vw,120px);background:linear-gradient(90deg,rgba(3,13,26,.78),rgba(3,13,26,.36) 38%,transparent 66%)!important}
+ body.atStart #identity section{width:min(46vw,430px)!important}
+}
+@media(prefers-reduced-motion:reduce){body.atStart #identity section{animation:none}}
+@media(max-height:480px) and (orientation:landscape){
+ body.atStart #identity section{max-height:calc(100dvh - 12px);padding:13px 18px!important}body.atStart #identity .brand span:not(.ver){font-size:22px!important}body.atStart #identity .brand .logo{width:28px;height:19px}
+ body.atStart #identity #switchLanguage{top:9px;right:16px}body.atStart #identity h2{margin:9px 0 7px!important;font-size:25px!important}
+ body.atStart #identity input{padding:7px 12px!important;font-size:18px!important}body.atStart #identity #riderPass{margin-top:7px;font-size:16px!important}
+ body.atStart #acctInfo{margin-top:7px;font-size:12px;line-height:1.35}body.atStart #nameInfo{margin:5px 0 9px!important;font-size:12px!important;line-height:1.35!important}
+ body.atStart #identity strong{padding:9px 16px!important;font-size:20px!important;margin-top:9px}
+}
+#tgrid h3{font-size:15px!important}@media(max-width:380px){#tgrid section button{font-size:14.5px;padding-inline:1px}}
