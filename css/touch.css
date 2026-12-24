@@ -1,17 +1,17 @@
 /* Touch controls and finger-sized menus (since 1.8.39, js/touch.js). Loads last. style.css switches every element off for the
    pointer, so whatever a finger may tap has to be listed here. */
-#tui,#tgrid,.tfoot,.tonly{display:none}
+#tui,#tgrid,.tfoot{display:none}
 body.touch{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body.touch.playing{touch-action:none;overscroll-behavior:none}
 body.touch #tui{display:block;position:fixed;inset:0;z-index:6;touch-action:none}
 body.tmenu #tui,body.tmenu #news,body.tmenu #ready{display:none!important}
 
 /* What a finger may tap */
-body.touch :is(#tui>.tb,#tgrid,#tgrid button,.tfoot button,#mm,#pickcard,#pickcard .pickrow,#pickcard .pkarr,#pickcard .crew[data-n],#help,#help *,#map,#map *,#bp [data-b],#closet .ward,#closet .btn,#closet .cta,#kits,#finish section,#finish button,#lbBox,#lbPanel,#ready,#kick,#pause,#news,#chatbar,#chatIn,#riderName,#riderPass,#riderPass2,#nameGo,#acctOut,[data-action]){pointer-events:auto!important}
+/* the same list serves the mouse (js/mouse.js) */
+:is(#tui>.tb,#tgrid,#tgrid button,.tfoot button,#mm,#pickcard,#pickcard .pickrow,#pickcard .pkarr,#pickcard .crew[data-n],#help,#help *,#map,#map *,#bp [data-b],#closet .ward,#closet .btn,#closet .cta,#kits,#finish section,#finish button,#lbBox,#lbPanel,#ready,#kick,#pause,#pause *,#news,#switchLanguage,#chatbar,#chatIn,#riderName,#riderPass,#riderPass2,#nameGo,#acctOut,[data-action]){pointer-events:auto!important}
 body.touch :is(#help,#pickcard,#maplist,#kits,#tgrid,#lbPanel,#finish section){touch-action:pan-y;overscroll-behavior:contain}
 /* Key hints mean nothing without a keyboard */
 body.touch :is(#ready,#map,#closet,#finish,#again,#nameGo,#bp,#pickcard .crew) kbd,body.touch :is(#wear,#fly) small,body.touch #help .hfoot,body.touch #help .hhead span,body.touch .ward footer span{display:none!important}
-body.touch .tonly{display:inline-flex}
 
 /* Joystick: a quiet ring at rest, under the thumb while held */
 #joy{position:fixed;left:calc(26px + env(safe-area-inset-left,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px));width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,#0a244000 38%,#0a2440a8);border:2px solid #ffffff52;opacity:.5}
@@ -51,7 +51,7 @@ body.touch #help{box-sizing:border-box;width:min(720px,96vw);max-height:calc(100
 body.touch #again{flex-wrap:wrap}body.touch #again .btn{flex:1 1 auto;min-height:46px;justify-content:center}
 body.touch #finish section{box-sizing:border-box;max-height:calc(100dvh - 12px);overflow-y:auto}
 body.touch #pins button[data-i]{min-height:42px}
-body.touch :is(#wearClose,#mx,#zoom,#zin,#zout,#listT,#map .tonly){min-height:42px}
+body.touch :is(#wearClose,#mx,#zoom,#zin,#zout,#listT,#mmode){min-height:42px}
 /* The phone keyboard covers the lower half: type at the top */
 body.touch #chatbar{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto;left:50%;width:min(420px,72vw);margin-left:calc(min(420px,72vw)/-2);z-index:130}
 body.touch #chatlog{bottom:calc(190px + env(safe-area-inset-bottom,0px))}

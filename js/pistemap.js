@@ -201,15 +201,15 @@ function mapTip(i,x,y){const t=$('mtip');if(i<0){t.style.display='none';return}c
  const loc=e=>{const r=mc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
  mc.addEventListener('wheel',e=>{e.preventDefault();const [x,y]=loc(e);zoomAt(x,y,clamp(Math.pow(1.0022,-e.deltaY*(e.deltaMode?30:1)),.6,1.7))},{passive:false});
  mc.addEventListener('pointerdown',e=>{e.preventDefault();try{mc.setPointerCapture(e.pointerId)}catch{}pts.set(e.pointerId,loc(e));
-  if(pts.size===1){drag={p:loc(e),cx:MV.cx,cy:MV.cy};moved=false;mc.style.cursor='grabbing'}
+  if(pts.size===1){drag={p:loc(e),cx:MV.cx,cy:MV.cy};moved=false;mc.style.setProperty('cursor','grabbing','important')}
   else if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);moved=true}});
  mc.addEventListener('pointermove',e=>{const p=loc(e);
-  if(!pts.has(e.pointerId)){if(e.pointerType==='mouse'){const i=mapPick(...p),h=i>=0&&i<PISTES.length+LIFTDATA.length?{i}:null;if((h&&h.i)!==(MV.hover&&MV.hover.i)){MV.hover=h;kickMap()}mapTip(i,...p);mc.style.cursor=i>=0?'pointer':'grab'}return}
+  if(!pts.has(e.pointerId)){if(e.pointerType==='mouse'){const i=mapPick(...p),h=i>=0&&i<PISTES.length+LIFTDATA.length?{i}:null;if((h&&h.i)!==(MV.hover&&MV.hover.i)){MV.hover=h;kickMap()}mapTip(i,...p);mc.style.setProperty('cursor',i>=0?'pointer':'grab','important')}return}
   pts.set(e.pointerId,p);
   if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch>0)zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,d/pinch);pinch=d;return}
   if(!drag)return;const dx=p[0]-drag.p[0],dy=p[1]-drag.p[1];if(Math.hypot(dx,dy)>5)moved=true;
   if(moved){const s=fitS()*MV.z;mapTip(-1);setView(MV.tz,drag.cx-dx/s,drag.cy-dy/s,true)}});
- const up=e=>{if(!pts.has(e.pointerId))return;const p=loc(e);pts.delete(e.pointerId);mc.style.cursor='grab';
+ const up=e=>{if(!pts.has(e.pointerId))return;const p=loc(e);pts.delete(e.pointerId);mc.style.setProperty('cursor','grab','important');
   if(!pts.size&&drag&&!moved){const now=performance.now();if(now-lastTap<320){zoomAt(p[0],p[1],2.2);lastTap=0}else{lastTap=now;const i=mapPick(...p);if(i>=0)focusPin(i)}}
   if(pts.size<2)pinch=0;if(!pts.size)drag=null};
  mc.addEventListener('pointerup',up);mc.addEventListener('pointercancel',up);

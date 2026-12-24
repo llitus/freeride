@@ -10,4 +10,5 @@ rm -rf "$D/js" "$D/css" "$D/tools"; cp -r css js tools index.html verbindung.htm
 node tools/game-test.cjs >desktop.txt 2>&1 & node tools/game-test.cjs --mobile >mobile.txt 2>&1 & node tools/account-test.mjs >account.txt 2>&1 &
 for q in 0 1; do MAP=zirbental PART=$q TEST_SCRIPT="$D/tools/zirbental.js" node tools/game-test.cjs >zirbental$q.txt 2>&1 & done; MAP=zirbental TEST_SCRIPT="$D/tools/zirbental.js" node tools/game-test.cjs --mobile >zirbental-mobile.txt 2>&1 &
 (node tools/multiplayer-test.cjs >multiplayer.txt 2>&1; node tools/radio-test.cjs >radio.txt 2>&1) & wait
-for t in desktop mobile zirbental0 zirbental1 zirbental-mobile account multiplayer radio; do echo "$t: $(grep -c PASS $t.txt) bestanden"; grep -v "PASS\|INFO" $t.txt | head -6 | cut -c1-260; done
+bad=0;for t in desktop mobile zirbental0 zirbental1 zirbental-mobile account multiplayer radio; do echo "$t: $(grep -c PASS $t.txt) bestanden"; grep -v "PASS\|INFO" $t.txt | head -6 | cut -c1-260; grep -v PASS $t.txt | grep -q "FAIL\|Error" && bad=1; done
+exit $bad

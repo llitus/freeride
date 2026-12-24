@@ -27,7 +27,7 @@ function keyCaps(k){return k?k.split(' ').map(x=>'<kbd>'+x+'</kbd>').join(' '):'
 // H: every key in four groups, then a few short tips and the piste colours.
 function openHelp(){
  releaseAll();helpKind='help';const h=$('help');h.classList.add('wide');h.classList.remove('boards');
- h.innerHTML=menuBar('KeyH')+'<header class="hhead"><h2>Help</h2><span><kbd>H</kbd> close</span></header>'
+ h.innerHTML=menuBar('KeyH')+'<header class="hhead"><h2>Help</h2></header>'
   +(touchOn?'<div class="tips">'+TOUCHTEXT.map(([t,d])=>'<p><b>'+t+'</b>'+d+'</p>').join('')+'</div>':'<div class="kgrid">'+KEYMAP.map(([t,rows])=>'<section><h3>'+t+'</h3><div class="keys">'+rows.map(([k,d])=>k?'<span>'+keyCaps(k)+'</span><span>'+d+'</span>':'<span class="knote">'+d+'</span>').join('')+'</div></section>').join('')+'</div>'
   +'<div class="tips">'+HELPTEXT.map(([t,d])=>'<p><b>'+t+'</b>'+d+'</p>').join('')+'</div>')
   +'<div class="pdots"><b>Runs</b>'+DIFFORDER.map(k=>'<span><i style="background:'+DIFF[k][0]+'"></i>'+DIFF[k][1]+', '+DIFF[k][2]+'</span>').join('')+'</div>'+touchFoot([['KeyH','Close',1]]);
@@ -140,6 +140,7 @@ addEventListener('keydown',e=>{
  }
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  const raw=keyCode(e);
+ if(touchSheet()){toggleSheet(false);if(['Escape','KeyP'].includes(raw)){e.preventDefault();return}}
  if((['Space','Enter','Backspace','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(raw)||raw.startsWith('Key')))e.preventDefault();
  if(picker||wardrobe||mapOn()||!started||done||helpOn()||spec){
   if(!e.repeat||(mapOn()&&['KeyI','KeyJ','KeyK','KeyL','KeyW','KeyS'].includes(raw))||(helpOn()&&helpKind==='lb'&&['KeyW','KeyS','ArrowUp','ArrowDown'].includes(raw))||(picker==='settings'&&(['KeyW','KeyS'].includes(raw)||Settings.slider()&&['KeyA','KeyD'].includes(raw))))uiKey(raw);return

@@ -55,8 +55,6 @@ kbd{font-family:Barlow,system-ui,sans-serif!important;font-weight:700}
 #speedo{padding:8px 16px 10px!important}
 #spd{font-size:62px!important;color:var(--snow);text-shadow:0 2px 14px rgba(0,8,20,.4)}
 #spdu{color:var(--mute);opacity:1!important;font-size:14px!important}
-#spdbar{height:4px!important;background:rgba(255,255,255,.1)!important}
-#spdbar i{background:linear-gradient(90deg,var(--ice),var(--sun),var(--signal))!important}
 #zonebox{padding:10px 16px!important}
 #zone{font-size:20px!important}
 #stats{font:600 13px Barlow,sans-serif!important}#stats b{color:var(--mute)!important;font-weight:500!important}
@@ -163,7 +161,7 @@ body.touch #pause .pcard{pointer-events:auto!important}
 #pickcard .sbar i{position:absolute;inset:0 auto 0 0;background:var(--ice);transition:width .12s}
 #pickcard .set.on{background:var(--sun);border-color:var(--sun);color:#16110a}
 #pickcard .set.on strong{color:#16110a}#pickcard .set.on .sbar{background:rgba(22,17,10,.2)}#pickcard .set.on .sbar i{background:#16110a}
-body.touch #pickcard .set,body.touch #pickcard .set *{pointer-events:auto!important}
+#pickcard .set,#pickcard .set *{pointer-events:auto!important}
 body.touch #picker.side{place-items:center;padding:0}body.touch #pickcard .sbar{height:26px;border-radius:13px}
 @media(max-height:560px){#picker.side #pickcard h2{font-size:22px;margin:0 0 5px}#picker.side #pickcard>small{display:none}#pickcard .sets{grid-template-columns:1fr 1fr;gap:4px}#picker.side #pickcard{width:min(96vw,720px)}#pickcard .set{min-height:38px;gap:8px;padding:2px 9px 2px 5px;grid-template-columns:20px auto 1fr auto}#pickcard .set b{font-size:18px}#picker.side #pickcard p{min-height:0;margin:7px 0}}
 #pickcard{position:relative}#pickcard .setx{display:none}

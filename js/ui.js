@@ -16,14 +16,15 @@ function zoneInfo(){const v=vIdx(P.p.x,P.p.z),z=ZONE[v];if(!ZT&&featH(P.p.x,P.p.
 let hudT=0;
 function updateHUD(dt){
  trickT-=dt;if(trickT<=0)$('trick').innerHTML='';toastT-=dt;if(toastT<=0)$('toast').style.opacity=0;
- const sp=P.v.length()*3.6;$('spd').textContent=Math.round(sp);$('spdbar').firstChild.style.width=clamp(sp/130*100,0,100)+'%';$('vig').style.opacity=clamp((sp-65)/115,0,.45);
+ const sp=P.v.length()*3.6;$('spd').textContent=Math.round(sp);$('vig').style.opacity=clamp((sp-65)/115,0,.45);
  $('charge').style.opacity=P.charge>.02?1:0;$('charge').firstChild.style.width=P.charge*100+'%';
  if(P.charge>.02){const q=P.pre,t=[q.s?(q.s>0?'◀ Spin':'Spin ▶'):'',q.f?(q.f>0?'Frontflip':'Backflip'):'',q.g>=0?['Mute','Tail','Safety','Japan'][q.g]+' grab':''].filter(Boolean).join(', ');$('chl').textContent=t;$('chl').style.opacity=t?1:0}else $('chl').style.opacity=0;
  $('combo').textContent=[P.combo>1&&P.comboT>0?'COMBO ×'+P.combo:'',liftBonus>0?'LIFT ×2':''].filter(Boolean).join(', ');
  if(P.run)$('tTime').textContent=fmtT(P.run.t);
  hudT-=dt;if(hudT>0)return;hudT=.15;
  const z=P.mode==='lift'?null:zoneInfo();const zi=$('zone');zi.firstChild.style.background=P.mode==='lift'?'#c4142a':z?z.col:'#ffffff';zi.lastChild.textContent=P.mode==='lift'?P.lift.name:z?(z.key==='powder'?z.name+', off-piste':z.name):regionName(P.p.x,P.p.z);
- $('sAlt').textContent=(Math.round(P.p.y+1460)).toLocaleString('en-US')+' m';$('sScore').textContent=P.score.toLocaleString('en-US');$('sAir').textContent=P.lastAir>.2?P.lastAir.toFixed(2)+' s':'–';drawMini()}
+ $('sAlt').textContent=(Math.round(P.p.y+1460)).toLocaleString('en-US')+' m';$('sScore').textContent=P.score.toLocaleString('en-US');$('sAir').textContent=P.lastAir>.2?P.lastAir.toFixed(2)+' s':'–';
+ const fin=!touchOn&&!race&&P.mode!=='lift'&&P.toFin||'';$('sFin').textContent=fin;$('sFin').hidden=$('sFinT').hidden=!fin;drawMini()}
 
 // Map coordinates stay 800 units wide; the base images are drawn sharper (MR pixels) because the world grew.
 const MW=800,MR=MOBILE?1280:2048,mapBase=document.createElement('canvas'),miniBase=document.createElement('canvas');mapBase.width=mapBase.height=miniBase.width=miniBase.height=MR;const MS=2*WORLD/MW,mp=(x,z)=>[(x+WORLD)/MS,(z+WORLD)/MS];let PINS=[];
@@ -214,7 +215,7 @@ function roster(){
  const info=OFFLINE?'Offline':connectionText()+', '+(NET_APP.includes('lokal-test')?'Test':'Live')+' / '+ROOM+' '+MAPID.slice(1)+', '+NET_VERSION;
  const retry=OFFLINE?'':'<button type="button" class="netRetry" data-retry>'+(touchOn?'':'R ')+(LANG==='de'?'Neu verbinden':'Reconnect')+'</button>';
  $('pickcard').innerHTML=menuBar('KeyZ')+'<h2>On the mountain ('+(sorted.length+1)+')</h2>'+own+names+
- '<p>'+(OFFLINE?'Offline':!netOK?connectionText():!sorted.length?'You are alone on the mountain right now. Everyone who opens the game lands here automatically.':(pages>1?(touchOn?'Page ':'W S page, ')+(crewPage+1)+' / '+pages+', ':'')+(touchOn?'Tap a rider to teleport':'1–9 teleport to a rider, Y spectate'))+'</p><div class="netinfo"><small>'+info+'</small>'+retry+'</div><footer><span>C change name'+(acctOn||OFFLINE?'':', P add a password')+', T chat</span><b>1–9 teleport</b><span>Z back</span></footer>'+touchFoot([['KeyZ','Back'],...(pages>1?[['KeyW','‹'],['KeyS','›']]:[]),['KeyC','Change name'],...(acctOn||OFFLINE?[]:[['KeyP','Add a password']]),['KeyY','Watch'],['KeyT','Chat',1]])
+ '<p>'+(OFFLINE?'Offline':!netOK?connectionText():!sorted.length?'You are alone on the mountain right now. Everyone who opens the game lands here automatically.':(pages>1?(touchOn?'Page ':'W S page, ')+(crewPage+1)+' / '+pages+', ':'')+(touchOn?'Tap a rider to teleport':'Click a rider to teleport'))+'</p><div class="netinfo"><small>'+info+'</small>'+retry+'</div><footer><span>C change name'+(acctOn||OFFLINE?'':', P add a password')+', T chat</span><b>1–9 teleport</b><span>Z back</span></footer>'+touchFoot([['KeyZ','Back'],...(pages>1?[['KeyW','‹'],['KeyS','›']]:[]),['KeyC','Change name'],...(acctOn||OFFLINE?[]:[['KeyP','Add a password']]),['KeyY','Watch'],['KeyT','Chat',1]])
 }
 let crewRows=[];
 function crewKey(c){

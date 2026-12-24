@@ -1,0 +1,43 @@
+/* HUD order and everything only a mouse needs (since 1.8.57, js/mouse.js). Loads last. */
+:root{--mm:156px;--mr:14px}
+@media(pointer:coarse),(max-width:1024px){:root{--mm:123px}}
+@media(max-height:640px){:root{--mm:83px}body:not(.touch){--mr:27px}}
+#mm{width:var(--mm);height:var(--mm);right:calc(var(--mr) + env(safe-area-inset-right,0px))}
+/* The connection line stands centred below the minimap */
+#online{right:calc(var(--mr) + var(--mm)/2 + env(safe-area-inset-right,0px));transform:translateX(50%);width:max-content;max-width:none;white-space:nowrap;text-align:center;line-height:1.2}
+/* Phones: the small map leaves no room to centre the line inside the screen */
+@media(max-height:640px){body.touch #online{right:calc(15px + env(safe-area-inset-right,0px));transform:none}body:not(.touch) #online{font-size:11.5px!important}}
+body:not(.touch) #online{top:calc(25px + var(--mm) + env(safe-area-inset-top,0px))}
+/* On a computer one box holds everything about the run: the line for lift, race and hints is its last line (fitUI in js/touch.js) */
+#zonebox>#racebar{position:static;transform:none;zoom:1;margin:7px 0 0;padding:7px 0 0;width:auto;max-width:200px;background:none;border:0!important;border-top:1px solid var(--frost)!important;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:14px!important}
+@media(max-height:540px){body:not(.touch) #stats{display:grid}body:not(.touch) #stats>:nth-child(-n+6){display:none}}
+
+/* Pointer: style.css hides it, body.cur brings it back */
+body.cur,body.cur *{cursor:default!important}
+body.cur :is(button:not(:disabled),[role=button],[data-action],.pickrow,.crew[data-n],.set,.look,#mm,#news,#ready,#acctOut),body.cur :is(button:not(:disabled),.look,[data-action],.pickrow,.crew[data-n],.set,#ready) *{cursor:pointer!important}
+body.cur :is(input){cursor:text!important}
+body:not(.touch) :is(#picker,#closet){pointer-events:auto!important}
+
+/* ☰ under the connection line, only while the pointer shows on the slope */
+#pcbar{position:fixed;z-index:6;zoom:var(--u,1);top:calc(57px + var(--mm) + env(safe-area-inset-top,0px));right:calc(var(--mr) + var(--mm)/2 + env(safe-area-inset-right,0px));transform:translateX(50%);display:none;gap:6px}
+body.cur.playing:not(.inmenu):not(.touch):not(.atLodge) #pcbar{display:flex}
+#pcbar button{pointer-events:auto!important;min-height:30px;padding:3px 13px;border:1px solid var(--frost);border-radius:14px;background:#081d32e6;color:#fff;font:700 15px/1 'Barlow Condensed',sans-serif;white-space:nowrap}
+#pcbar .sp{display:none}body.watching #pcbar .sp{display:block}body.watching #pcMenu{display:none}
+body.watching #pcbar{right:calc(14px + env(safe-area-inset-right,0px));transform:none}
+
+/* Buttons at the foot of a menu, with their key */
+body:not(.touch) .tfoot{display:flex;justify-content:flex-end;gap:9px;margin-top:14px}
+body:not(.touch) .tfoot button{width:auto;min-width:104px;min-height:42px;margin:0;padding:4px 18px;display:flex;align-items:center;justify-content:center;gap:9px;font-size:18px}
+body:not(.touch) :is(.tfoot,#tgrid) kbd{padding:0;border:0;background:none;color:inherit;opacity:.6;font-size:.78em;min-width:0}
+body:not(.touch) #pickcard footer{display:none}
+body:not(.touch) #pickcard .setx{display:flex;position:static;float:right;min-height:36px;padding:0 16px}
+body:not(.touch) #tgrid>div{width:min(100%,560px)}
+body:not(.touch) #tgrid button{display:flex;align-items:center;justify-content:center;gap:10px}
+@media(max-height:560px){body:not(.touch) #tgrid>div{grid-template-columns:repeat(6,1fr);width:min(100%,860px)}}
+
+/* What lies under the pointer answers */
+@media(hover:hover){
+ body.cur :is(button:not(:disabled),.set:not(.on),.crew[data-n],.pickrow:not(.on),.pkarr):hover{filter:brightness(1.18)}
+ body.cur :is(.set,.pickrow,.crew[data-n]):not(.on):hover{border-color:var(--ice);background:rgba(127,214,255,.13)}
+ body.cur #mm:hover{filter:brightness(1.06)}
+}

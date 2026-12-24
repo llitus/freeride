@@ -4,7 +4,7 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const {createCanvas}=require('@napi-rs/canvas');
 const root=path.join(__dirname,'..'),demo=process.argv.includes('--offline');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
-const html=read(demo?'../Freeride-1.8.56-Offline.html':'index.html');
+const html=read(demo?'../Freeride-1.8.57-Offline.html':'index.html');
 const none=()=>{},ids=new Map(),events={};
 function classes(){
  const entries=new Set();
@@ -15,7 +15,7 @@ function elem(tag='div'){
  const n=tag==='canvas'?createCanvas(400,400):{};
  return Object.assign(n,{
   style:{setProperty:none},classList:classes(),nodeType:1,children:[],dataset:{},
-  addEventListener:none,removeEventListener:none,appendChild(v){this.children.push(v)},
+  addEventListener:none,removeEventListener:none,appendChild(v){this.children.push(v);if(v)v.parentNode=this},insertBefore(v){this.appendChild(v)},
   append:none,prepend:none,remove:none,replaceWith:none,replaceChildren:none,focus:none,blur:none,select:none,
   scrollIntoView:none,getAttribute:()=>null,setAttribute:none,hasAttribute:()=>false,querySelector:()=>elem(),
   querySelectorAll:s=>s==='canvas'?Array.from({length:12},()=>elem('canvas')):[],
@@ -25,7 +25,7 @@ function elem(tag='div'){
 for(const [,tag,id] of html.matchAll(/<(\w+)[^>]*? id="(\w+)"/g))ids.set(id,elem(tag));
 const document={body:elem(),documentElement:elem(),getElementById:id=>ids.get(id),createElement:elem,
  createTextNode:v=>({nodeType:3,nodeValue:v}),querySelectorAll:()=>[],
- querySelector:()=>({content:html.match(/<meta name="version" content="(.*?)"/)[1],src:'net.js?v=1.8.56'}),
+ querySelector:()=>({content:html.match(/<meta name="version" content="(.*?)"/)[1],src:'net.js?v=1.8.57'}),
  addEventListener:none,removeEventListener:none,hidden:false};
 const mem=new Map(process.env.MAP?[['fs3d_map',JSON.stringify(process.env.MAP)]]:[]),
  // Like the real one: Object.keys gives the saved keys.

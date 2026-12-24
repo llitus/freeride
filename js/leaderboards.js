@@ -117,7 +117,7 @@ function openBoards(){
  h.classList.remove('wide');h.classList.add('boards','on');
  h.innerHTML=menuBar('KeyL')+'<header class="hhead"><h2>Leaderboards</h2><div class="lbgrps"></div></header>'
   +'<div class="lbgrid"><div class="lbruns"></div><section><div class="lbmodes"></div><div id="lbPanel"></div><div class="lbown"></div></section></div>'
-  +'<p class="hfoot"><span><kbd>1</kbd>–<kbd>'+lbGroups().length+'</kbd> <span>Difficulty</span></span><span><kbd>W</kbd> <kbd>S</kbd> <span>Choose run</span></span><span><kbd>A</kbd> <kbd>D</kbd> <span>Mode</span></span><span><kbd>L</kbd> <span>Close</span></span></p>'+touchFoot([['KeyL','Close',1]]);
+  +'<p class="hfoot"><span><kbd>1</kbd>–<kbd>'+lbGroups().length+'</kbd> <span>Difficulty</span></span><span><kbd>W</kbd> <kbd>S</kbd> <span>Choose run</span></span><span><kbd>A</kbd> <kbd>D</kbd> <span>Mode</span></span></p>'+touchFoot([['KeyL','Close',1]]);
  drawBoards()
 }
 // Only what changed is drawn again, so the list keeps its place while scrolling.

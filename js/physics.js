@@ -265,7 +265,7 @@ function stepLift(dt){
  const y=rideHeight(L,s,x,z);
  const vy=dt?(y-P.p.y)/dt:0;P.p.set(x,y,z);P.v.set(L.dx*speed,clamp(vy,-90,90),L.dz*speed);
  if(L.kind==='tow'&&dt&&!isFoot())trackStep('me',speed*dt,x,z,Math.atan2(L.dx,L.dz),gear.board,0,0,0,false,SK.ski,rig);
- $('racebar').textContent=L.name+(L.to?' → '+(L.curve?L.next.to:L.down===L?(L.thru?L.mate.to:'Valley'):L.to):'')+', '+Math.max(0,Math.ceil(L.len-s))+' m, '+(touchOn?'Swipe to look':'Mouse or WASD to look, V camera, Space fast-forward, X '+(L.down===L||L.curve?L.ends[0]:L.ends[1]))
+ $('racebar').textContent=(touchOn?L.name+' ':'')+(L.to?'→ '+(L.curve?L.next.to:L.down===L?(L.thru?L.mate.to:'Valley'):L.to)+', ':touchOn?', ':'')+Math.max(0,Math.ceil(L.len-s))+' m, '+(touchOn?'Swipe to look':'Mouse or WASD to look, V camera, Space fast-forward, X '+(L.down===L||L.curve?L.ends[0]:L.ends[1]))
 }
 // Free look on the lift (since 1.8.3): the mouse, WASD or the arrows turn the view, on a phone a swipe or the stick does.
 // In third person the camera circles the rider, in first person the head turns. V and every new ride start straight again.
@@ -332,12 +332,14 @@ function simulate(dt){
  if(Crew.wait(dt)){Powder.frame(dt);trackReset('me');accTrack=0;return}
 
  if(!race&&P.mode!=='lift'){
-  const p=zoneInfo();
+  const p=zoneInfo();P.toFin='';
   if(p&&p.high){
    let d=Infinity,j=0;
    for(let i=0;i<=p.n;i++){const ds=(p.X[i]-P.p.x)**2+(p.Z[i]-P.p.z)**2;if(ds<d){j=i;d=ds}}
 
-   $('racebar').textContent=p.name+', '+Math.max(0,Math.round(finS(p)-sOfI(p,j)))+' m to the finish'
+   const m=Math.max(0,Math.round(finS(p)-sOfI(p,j)))+' m';
+   // On a computer the distance is a row of the box with the run (updateHUD), by touch a line of its own.
+   if(touchOn)$('racebar').textContent=p.name+', '+m+' to the finish';else{P.toFin=m;$('racebar').textContent=''}
   }
  }
  liftBonus=Math.max(0,liftBonus-dt);

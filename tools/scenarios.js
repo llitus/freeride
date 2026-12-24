@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.56','version');
+test(VERSION==='1.8.57','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -40,6 +40,16 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  at(.4)();test(!K.KeyD&&!K.KeyW&&!K.KeyS,'a gentle curve presses no key');joyMove(200+JOY_R,200);test(K.KeyD&&!K.KeyA,'full deflection also presses the key');joyMove(200,200-JOY_R);test(K.KeyW&&!K.KeyD,'stick up pushes off');
  openPicker('gear');tuiSync();test(!stick.on&&!joy.held.size&&joy.id===null,'a menu lets go of the joystick');test($('pickcard').innerHTML.includes('data-action="KeyF"')&&$('pickcard').innerHTML.includes('data-step="1"'),'gear menu has buttons');closePicker();tuiSync();
  touchOn=on;stickSharp=sharp
+}
+{ // Mouse on a computer (since 1.8.57): every menu shows the pointer and has buttons, touch stays as it is
+ const on=touchOn,cl=c=>document.body.classList.contains(c),k=c=>{vkey(c,true);vkey(c,false)};
+ touchOn=false;fitUI();Mouse.tick();test(!cl('inmenu')&&$('racebar').parentNode===$('zonebox'),'one box for the run on a computer');
+ const keep=lbShow;lbShow=()=>{};const bad=[];for(const [key,name] of MENUS){k(key);Mouse.tick();if(!cl('cur')||!cl('inmenu'))bad.push(name);k('Escape');if(helpOn())closeHelp();Mouse.tick();if(uiOpen()||cl('inmenu'))bad.push(name+' stays')}
+ lbShow=keep;test(!bad.length,'pointer in every menu '+bad.join(', '));
+ openPicker('mode');test($('pickcard').innerHTML.includes('class="konly"'),'buttons name their key');closePicker();
+ toggleSheet(true);Mouse.tick();test(cl('inmenu'),'menu sheet for the mouse');k('Escape');test(!touchSheet()&&!paused,'Escape closes the sheet');
+ touchOn=true;openPicker('gear');Mouse.tick();test(!cl('cur')&&!cl('inmenu'),'no pointer with touch');closePicker();fitUI();test($('racebar').parentNode!==$('zonebox'),'line keeps its place with touch');
+ touchOn=on;fitUI();Mouse.tick()
 }
 { // Tunnels: five of them, nothing solid reaches into the space riders use, all numbers sound, shadows follow the graphics level.
  let bad=0,inside=0,shells=0;scene.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.aIn)return;shells++;const p=o.geometry.attributes.position,q=o.geometry.attributes.aIn;if(!p.array.every(Number.isFinite)||!o.geometry.attributes.normal.array.every(Number.isFinite))bad++;

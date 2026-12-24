@@ -8,12 +8,15 @@ let uiScale=1,JOY_R=58;
 function fitUI(){
  const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight),r=w>h?Math.min(w/740,h/360):Math.min(w/360,h/640);
  uiScale=r<1?Math.max(.4,r):touchOn?Math.min(1.25,1+(r-1)*.5):1;JOY_R=58*uiScale;
- const s=document.documentElement.style;s.setProperty('--u',uiScale.toFixed(4));s.setProperty('--W',(w/uiScale).toFixed(1)+'px');const m=Math.min(1,uiScale);s.setProperty('--m',m.toFixed(4));s.setProperty('--MW',(w/m).toFixed(1)+'px');s.setProperty('--MH',(h/m).toFixed(1)+'px')
+ const s=document.documentElement.style;s.setProperty('--u',uiScale.toFixed(4));s.setProperty('--W',(w/uiScale).toFixed(1)+'px');const m=Math.min(1,uiScale);s.setProperty('--m',m.toFixed(4));s.setProperty('--MW',(w/m).toFixed(1)+'px');s.setProperty('--MH',(h/m).toFixed(1)+'px');
+ // Distance, lift and race: on a computer the last line inside the box with the run, by touch between stick and buttons.
+ const bar=$('racebar'),home=touchOn?document.body:$('zonebox');if(bar.parentNode!==home){if(touchOn)home.insertBefore(bar,$('finish'));else home.appendChild(bar)}
 }
 const joy={id:null,ox:0,oy:0,held:new Set(),ctx:'',menu:false,hold:0};
 const touchSheet=()=>$('tgrid').classList.contains('on');
-// Buttons for the foot of a menu, shown instead of the key hints: [key, label, main button].
-const touchFoot=list=>'<div class="tfoot">'+list.map(([k,t,main])=>'<button type="button" class="'+(main?'cta':'btn')+'" data-action="'+k+'">'+t+'</button>').join('')+'</div>';
+const keyName=k=>k==='Escape'?'Esc':k.replace(/^(Key|Digit)/,'');
+// Buttons for the foot of a menu, for finger and mouse: [key, label, main button].
+const touchFoot=list=>'<div class="tfoot">'+list.map(([k,t,main])=>'<button type="button" class="'+(main?'cta':'btn')+'" data-action="'+k+'">'+t+'<kbd class="konly">'+keyName(k)+'</kbd></button>').join('')+'</div>';
 function joyKeys(){
  // The keys take hold later and let go earlier than the stick itself: a gentle curve is no spin and no brake.
  const want=new Set(),on=(k,v)=>{if(v>(joy.held.has(k)?.38:.5))want.add(k)};
@@ -58,7 +61,7 @@ fitUI();
  // A touch anywhere on the free left half puts the stick under the finger.
  const skip='button,a,input,textarea,select,label,.tb,#tgrid,#mm,#map,#chatbar,#bp,#picker,#closet,#help,#finish,#identity,#lodge button,#news,[data-action]';
  addEventListener('pointerdown',e=>{
-  if(touchOn&&chatOpen&&!e.target.closest?.('#chatbar')){e.preventDefault();closeChat();return}
+  if(chatOpen&&!e.target.closest?.('#chatbar')){e.preventDefault();closeChat();return}
   if(!touchOn||naming||joy.menu||spec||joy.id!==null||e.clientX>innerWidth*.52||e.target.closest?.(skip))return;
   e.preventDefault();unlock();joyStart(e.pointerId,e.clientX,e.clientY)
  },{passive:false});
@@ -80,7 +83,7 @@ fitUI();
  // The menu sheet: tap a tile, or anywhere beside it to close.
  $('tgrid').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b&&e.target!==$('tgrid'))return;unlock();toggleSheet(false);if(b&&b.dataset.k!=='CLOSE')press(b.dataset.k)});
  document.addEventListener('click',e=>{const b=e.target.closest?.('[data-action]');if(!b)return;e.preventDefault();unlock();press(b.dataset.action)});
- $('mm').addEventListener('click',()=>{if(touchOn&&!uiOpen()){unlock();openMap()}});
+ $('mm').addEventListener('click',()=>{if(!uiOpen()){unlock();openMap()}});
  // Game mode and gear: tap a row, or its arrows. A second tap on the chosen mode starts it.
  $('pickcard').addEventListener('click',e=>{
   if(picker!=='mode'&&picker!=='gear')return;const r=e.target.closest('.pickrow');if(!r)return;unlock();
