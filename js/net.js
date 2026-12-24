@@ -369,12 +369,18 @@ function liveFrame(now,dt){
   marker.visible=range<220;
   const w=clamp(range*2*Math.tan(cam.fov*PI/360)*158/innerHeight,.72,68);
   marker.scale.set(w,w*.203,1);marker.position.y=2.15+w*.115;root.position.copy(p.pos);
+  // Friends stand on the street and sink into powder just like the player, also when they fall.
+  const down=s[11]===5;
+  if(!s[11]||s[11]===6||down){
+   if(near<140){const px=p.pos.x,pz=p.pos.z,k=1-Math.exp(-8*dt);p.deep=lerp(p.deep||0,s[11]===6?0:Powder.depth(px,pz),k);p.sink=lerp(p.sink||0,down?.2*p.deep:Powder.goal(s[10],p.deep,Math.hypot(s[3],s[5]),.5*Math.abs(p.lean||0)),k);p.rise=lerp(p.rise||0,Powder.road(px,pz,p.yaw,s[10]===3?0:.75),1-Math.exp(-30*dt))}else p.deep=p.sink=p.rise=0;
+  }
   if(!s[11]||s[11]===6){
-   // Friends stand on the street and sink into powder just like the player.
-   if(near<140){const px=p.pos.x,pz=p.pos.z,k=1-Math.exp(-8*dt);p.deep=lerp(p.deep||0,s[11]?0:Powder.depth(px,pz),k);p.sink=lerp(p.sink||0,Powder.goal(s[10],p.deep,Math.hypot(s[3],s[5]),.5*Math.abs(p.lean||0)),k);p.rise=lerp(p.rise||0,Powder.road(px,pz,p.yaw,s[10]===3?0:.75),1-Math.exp(-30*dt))}else p.deep=p.sink=p.rise=0;
    root.position.y=hAt(p.pos.x,p.pos.z)+p.rise-p.sink;
    normalAt(p.pos.x,p.pos.z,tv4);if(s[10]===3){root.quaternion.setFromAxisAngle(UPV,p.yaw);footSlope(p.model.actor.AN,tv4,p.yaw,dt)}else groundQuat(p.yaw,tv4,root.quaternion);if(s[10]&&s[10]!==3)root.quaternion.multiply(tq1.setFromAxisAngle(UPV,p.model.actor.AN.brakeYaw))
-  }else if(s[11]===5){groundQuat(p.yaw,normalAt(p.pos.x,p.pos.z,tv4),root.quaternion);if(s[10]===3)root.quaternion.slerp(tq1.setFromAxisAngle(UPV,p.yaw),sstep(.55,.95,Tumble.up(a.BONES)))}
+  }else if(down){
+   // Thrown through the air nobody sinks in, and between two messages nobody slips under the ground.
+   const g=hAt(p.pos.x,p.pos.z),y=Math.max(g,p.pos.y),low=1-clamp((y-g)/.5,0,1),B=p.model.actor.P;B.rise=p.rise*low;B.sink=p.sink*low;root.position.y=y+B.rise-B.sink;
+   groundQuat(p.yaw,normalAt(p.pos.x,p.pos.z,tv4),root.quaternion);if(s[10]===3)root.quaternion.slerp(tq1.setFromAxisAngle(UPV,p.yaw),sstep(.55,.95,Tumble.up(a.BONES)))}
   else root.quaternion.setFromAxisAngle(UPV,p.yaw);
   body.rotation.set(p.pitch,ride&&ride.back?PI:0,0,'YXZ');body.position.x=ride?ride.x:0;
   const kind=s[11]===7?'cabin':s[11]===6?'tow':s[11]===3?'chair':'';

@@ -53,7 +53,7 @@ const Powder=(()=>{
   const on=P.mode==='ski'||P.mode==='air'||P.mode==='crash',x=P.p.x,z=P.p.z;
   P.stone=on?damp(P.stone||0,stone(x,z),18,dt):0;P.deep=on?damp(P.deep||0,depth(x,z,P.stone),14,dt):0;
   const want=on&&P.mode!=='air'?road(x,z,P.yaw,isFoot()?0:gear.board===1?.65:.8):0;P.rise=want>(P.rise||0)?lerp(P.rise||0,want,1-Math.exp(-45*dt)):damp(P.rise||0,want,16,dt);
-  if(P.mode==='crash'||P.mode==='ski'&&isFoot())P.sink=damp(P.sink||0,P.mode==='crash'?.12*P.deep:goal(3,P.deep,0),10,dt);else if(P.mode!=='ski')P.sink=damp(P.sink||0,0,9,dt);
+  if(P.mode==='crash'||P.mode==='ski'&&isFoot())P.sink=damp(P.sink||0,P.mode==='crash'?.2*P.deep:goal(3,P.deep,0),10,dt);else if(P.mode!=='ski')P.sink=damp(P.sink||0,0,9,dt);
   if(P.mode!=='ski'||isFoot())P.sinkV=0
  }
  // Soft suspension while riding: it gives way under pressure, carries again and swings a little from turn to turn.
@@ -105,6 +105,15 @@ const Powder=(()=>{
     if(hit){if(i<m0)m0=i;if(i>m1)m1=i;if(j<n0)n0=j;if(j>n1)n1=j}}
    if(m1<m0)continue;q.clock=trkSnowClock;q.hot=tick;const r=q.r;q.r=r?[Math.min(r[0],m0),Math.max(r[1],m1),Math.min(r[2],n0),Math.max(r[3],n1)]:[m0,m1,n0,n1]
   }
+ }
+ // A fallen body (since 1.8.61): limbs as capsules [from, to, radius]. It dents the snow where it really lies, also while it rolls.
+ function body(key,limbs){
+  const old=last.get(key),go=old&&tick-old.tick<3&&old.now.length===limbs.length,now=limbs.map(([a,b,r])=>[a.x,a.y-r,a.z,b.x,b.y-r,b.z,r]);last.set(key,{now,tick});
+  now.forEach((s,i)=>{
+   const p=go?old.now[i]:s,m=Math.max(Math.hypot(s[0]-p[0],s[2]-p[2]),Math.hypot(s[3]-p[3],s[5]-p[5])),n=m<3?clamp(Math.ceil(m/.14),1,5):1;if(go&&m<.006&&Math.abs(s[1]-p[1])<.006)return;
+   for(let k=1;k<=n;k++){const q=j=>lerp(p[j],s[j],k/n),x0=q(0),y0=q(1),z0=q(2),x1=q(3),y1=q(4),z1=q(5),l=Math.hypot(x1-x0,z1-z0),h=Math.max(.05,l/2);
+    if(Math.min(y0-hAt(x0,z0),y1-hAt(x1,z1))>-.015)continue;
+    stamp({x:(x0+x1)/2,y:l<.1?Math.min(y0,y1):(y0+y1)/2,z:(z0+z1)/2,dx:l<.1?1:(x1-x0)/l,dz:l<.1?0:(z1-z0)/l,up:l<.1?0:(y1-y0)/l,w:s[6],nose:h,heel:h,push:0})}})
  }
  // Soles of a rider: [object, x, y, z in it, half width, front, back].
  const soles=(board,skis,deck,tread)=>board===1?[[deck,0,0,0,.15,.74,.74]]:board===2?[[tread,0,-.95,-.75,.25,.75,.8],[tread,.52,-.95,1.25,.05,.75,.75],[tread,-.52,-.95,1.25,.05,.75,.75]]:skis.map(o=>[o,0,0,0,.06,.94,.84]);
@@ -190,5 +199,5 @@ const Powder=(()=>{
   tick++
  }
  const drawFirst=o=>o.traverse(m=>{if(m.isMesh&&!m.material.transparent)m.renderOrder=-5});
- return {stone,depth,wild,goal,road,frame,ride,streets:C,press,dug,pitFrame,drawFirst,chunks,slots,SEE}
+ return {stone,depth,wild,goal,road,frame,ride,streets:C,press,body,forget:key=>last.delete(key),dug,pitFrame,drawFirst,chunks,slots,SEE}
 })();

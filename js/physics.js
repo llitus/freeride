@@ -353,7 +353,7 @@ function simulate(dt){
  for(let i=0;i<n;i++){const first=i===0;
   if(isFoot()&&(P.mode==='ski'||P.mode==='air')){if(P.mode==='ski')stepFoot(h,first&&KP.Space);else stepFootAir(h)}else if(P.mode==='ski')stepSki(h,first&&pop);else if(P.mode==='air')stepAir(h,first&&pop);else if(P.mode==='grind')stepGrind(h,first&&pop);else if(P.mode==='crash')stepCrash(h);
   if(Lodge.approach()||checkLifts())return;
-  if(P.mode==='ski'||P.mode==='air'){checkGrind();if(P.mode!=='grind'){collide();tunnelWalls(false);bridgeRails()}}else if(P.mode==='crash'){collide();tunnelWalls(true);bridgeRails();if(P.mode==='crash'&&!isFoot()&&P.p.y<hAt(P.p.x,P.p.z)+.12&&P.v.length()>2)trackStep('me',P.v.length()*h,P.p.x,P.p.z,Math.atan2(P.v.x,P.v.z),1,1,1.3)}}
+  if(P.mode==='ski'||P.mode==='air'){checkGrind();if(P.mode!=='grind'){collide();tunnelWalls(false);bridgeRails()}}else if(P.mode==='crash'){collide();tunnelWalls(true);bridgeRails()}}
  if(P.impact>1.6)AN.crV+=Math.min(3,P.impact*.07);P.impact=0;
  if(race)raceStep(dt);else{if(P.mode!=='lift')checkGates();if(P.run)P.run.t+=dt}if(P.comboT>0){P.comboT-=dt;if(P.comboT<=0)P.combo=0}
  if(hill.active)$('racebar').textContent=(ZT?'FALKENSCHANZE':'ADLERSCHANZE')+', '+Math.max(0,Math.round(P.p.z-hill.z))+' m, K 120, Best '+hill.best+' m';
@@ -361,6 +361,8 @@ function simulate(dt){
  if(P.mode==='ski'){const sp=P.v.length();accTrack+=sp*dt;normalAt(P.p.x,P.p.z,tv3);fV.set(Math.sin(P.yaw),0,Math.cos(P.yaw));lV.crossVectors(tv3,fV).normalize();
   const pw=P.deep;if(!isFoot()&&sp>.6)trackStep('me',sp*dt,P.p.x,P.p.z,P.yaw,gear.board,P.skid,AN.brakeYaw,AN.phi,P.sink>.025,SK.ski,rig);
   if(!isFoot())rideSpray('me',P.p,P.v,P.yaw,AN.phi,P.skid,P.brake,P.brakeSide,pw,gear.board,dt)}
+ // Back on the feet after a fall the skis glide off: their track starts there. What the body leaves behind: tumble.js.
+ else if(P.mode==='crash'&&P.fallen&&P.crashT<.4&&!isFoot()){const sp=P.v.length();if(sp>.6)trackStep('me',sp*dt,P.p.x,P.p.z,P.yaw,gear.board,0,0,0,P.sink>.025,SK.ski,rig)}
  else{trackReset('me');accTrack=0}}
 
 // Spawn points: never inside a station, house or tree; prefer a calm spot close to the wanted one.

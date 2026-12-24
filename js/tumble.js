@@ -69,6 +69,7 @@ const Tumble=(()=>{
   return st
  }
  function finish(st){
+  trough0(st);
   if(st.sled){st.sled.o.position.copy(st.sled.p0);st.sled.o.quaternion.copy(st.sled.q0)}
   states.delete(st.a.BONES)
  }
@@ -196,6 +197,8 @@ const Tumble=(()=>{
   const st=states.get(a.BONES);if(!st)return;const {P:B,BONES,SK}=a,own=B===P,node=BONES[0].parent,rootP=node.parent.parent.position,fall=B.mode==='crash';
   st.a=a;const jump=a1.subVectors(rootP,st.base);if(jump.length()>7+dt*60){finish(st);return}
   if(!fall)st.out=true;
+  // The own base is the point on the snow, without the sinking in: measured the same way, or the joints would drift down in deep snow.
+  if(own)jump.y=B.p.y-st.base.y;
   const left=own&&fall?B.crashT:st.dur-st.t0;st.t0+=dt;if(!own&&st.u===0&&st.base.y>hAt(st.base.x,st.base.z)+.5)st.t0=Math.min(st.t0,st.dur-RISE-.7);
   st.left=left;const rising=st.u>0||st.out||left<RISE;
   if(rising){for(const q of st.p)q.add(jump);st.u=st.out?st.u+dt/.24:Math.max(st.u,clamp((RISE-left)/RISE,0,.97))}
@@ -207,6 +210,8 @@ const Tumble=(()=>{
    snow(st,dt,own);
    const f=1-Math.exp(-dt*26);for(let i=0;i<st.n;i++)st.s[i].lerp(a1.subVectors(st.p[i],st.base),f)
   }
+  // The trough follows the body until it really lies still, also when getting up has already begun.
+  if(dt>0&&!st.rose){const far=st.base.distanceTo(cam.position);if(far<90&&(!rising||!st.out&&st.u<.25&&B.v.length()>.4))trough(st,far);else{st.rose=rising;trough0(st)}}
   const p=st.p;M.decompose(a1,qi,a2);qInv.copy(qi).invert();
   for(let i=0;i<st.n;i++)L[i].copy(st.s[i]).add(st.base).applyMatrix4(inv);
   // The normal pose, as poseRider has just left it: where getting up leads to.
@@ -272,6 +277,46 @@ const Tumble=(()=>{
    t.o.position.set(0,.95,0).applyQuaternion(t.q).add(t.c).applyMatrix4(inv).lerp(t.p0,w);t.o.quaternion.copy(q1.invert()).multiply(t.q).slerp(t.q0,w)}
   if(own){const e=st.eye;a1.copy(st.s[HEAD]).add(st.base);e.x=a1.x;e.z=a1.z;e.y=a1.y+.12;axes(st.s);e.roll=clamp(-X.y,-1,1)*.45;e.w=sstep(0,.16,st.t)*(1-sstep(.3,.95,u))}
  }
+ // The trough the body leaves (since 1.8.61): a flat band on firm snow, a real dent in deep snow, both as wide as the body lies there.
+ const LIMBS=[[0,2,.15],[1,3,.15],[0,5,.09],[1,6,.09],[5,7,.07],[6,8,.07],[2,11,.055],[3,12,.055],[4,4,.12]];let falls=0;
+ function trough(st,far){
+  st.key||='f'+ ++falls;const p=st.p,pts=[],B=st.a.P,cut=st.off<-.025&&far<45;
+  // Skimming just above the snow still counts, and a trough that has begun goes on over short hops.
+  const hop=st.mark?.24:.12;for(let i=0;i<13;i++)if(p[i].y<hAt(p[i].x,p[i].z)+st.off+RAD[i]+hop)pts.push([p[i].x,p[i].z,RAD[i]+.02]);
+  // A single hand or foot is no trough yet.
+  const body=st.mark=pts.length>2;let x=0,z=0;for(let i=0;i<4;i++){x+=p[i].x/4;z+=p[i].z/4}
+  fallTrack(st.key,x,z,B.v.x,B.v.z,body?pts:[],cut);
+  if(cut)Powder.body(st.key,LIMBS.map(([a,b,r])=>[p[a],p[b],r]).concat(soles(st)));
+  // Until the body lies there, skis, board or boots scrape over the snow.
+  if(!cut&&(!body||(fallWay[st.key]?.way||0)<.7))edges(st);else noEdges(st);
+  // The snowmobile slides on by itself and leaves its own track.
+  if(st.sled){const s=st.sled,k=st.key+'s',sp=Math.hypot(s.v.x,s.v.z);if(sp<.8||s.c.y>hAt(s.c.x,s.c.z)+.35){if(trPrev[k])delete trPrev[k];return}
+   a1.set(0,0,1).applyQuaternion(s.q);const side=Math.abs(a1.x*s.v.z-a1.z*s.v.x)/sp/(Math.hypot(a1.x,a1.z)||1),was=trPrev[k];trkCut=0;
+   if(!was||Math.hypot(s.c.x-was.x,s.c.z-was.z)>.3)trkSeg(k,side>(was?.kind==='scrape'?.25:.4)?'scrape':'sled',s.c.x,s.c.z,1.28+.5*side,.95)}
+ }
+ // Both ends of what is under the feet: skis, board or boots, with half its width.
+ const ENDS=[[V(),V(),.06],[V(),V(),.06]],BOARD=[[V(),V(),.14]];
+ function soles(st){
+  const p=st.p,sport=st.sled?2:st.a.gear.board;if(sport===2)return [];
+  if(sport===1){const [a,b]=BOARD[0];b.subVectors(p[ANK+1],p[ANK]).normalize().multiplyScalar(.5);a.copy(p[ANK]).add(p[ANK+1]).multiplyScalar(.5);b.add(a);a.multiplyScalar(2).sub(b);return BOARD}
+  for(let i=0;i<2;i++){const [a,b]=ENDS[i];if(sport===0){a.copy(p[FRONT+i]);b.copy(p[BACK+i])}else{a.copy(p[ANK+i]);b.copy(a)}}return ENDS
+ }
+ const e0=V(),e1=V(),noEdges=st=>{endEdge(st,'e0');endEdge(st,'e1')};
+ // A scrape runs out over half a metre.
+ function endEdge(st,i){const k=st.key+i,o=trPrev[k],v=st.a.P.v,l=Math.hypot(v.x,v.z);if(!o)return;if(o.str>0&&l>.3){trkCut=0;trkSeg(k,'scrape',o.x+v.x/l*.5,o.z+v.z/l*.5,o.w*.75,0)}delete trPrev[k]}
+ function edges(st){
+  const v=st.a.P.v,l=Math.hypot(v.x,v.z),sport=st.a.gear.board,list=soles(st);if(l<1.2||!list.length){noEdges(st);return}
+  const ux=-v.z/l,uz=v.x/l,low=(q,h)=>q.y<hAt(q.x,q.z)+st.off+h;
+  for(let i=0;i<list.length;i++){const k=st.key+'e'+i,h=sport===1?.2:sport?RAD[ANK]+.06:.09;e0.copy(list[i][0]);e1.copy(list[i][1]);
+   const a=low(e0,h),b=low(e1,h);if(!a&&!b){endEdge(st,'e'+i);continue}
+   if(!a)e0.lerp(e1,.8);else if(!b)e1.lerp(e0,.8);
+   let x=(e0.x+e1.x)/2,z=(e0.z+e1.z)/2;const was=trPrev[k];let w=clamp(Math.abs((e1.x-e0.x)*ux+(e1.z-e0.z)*uz)*1.15+.16,.2,1.6),str=0;
+   if(was){const m=Math.hypot(x-was.x,z-was.z);if(m<.22)continue;
+    // One end lifts, the other digs in: the mark drifts over there, it never jumps sideways.
+    const side=(x-was.x)*ux+(z-was.z)*uz,off=clamp(side,-.3*m,.3*m)-side;x+=ux*off;z+=uz*off;w=clamp(w,was.w-.3*m,was.w+.3*m);str=Math.min(.85,was.str+.6*m)}
+   trkCut=0;trkSeg(k,'scrape',x,z,w,str)}
+ }
+ function trough0(st){if(st.key){noEdges(st);fallEnd(st.key);delete trPrev[st.key+'s'];Powder.forget(st.key)}}
  // Snow flies where the body hits, and a plume runs along while it slides.
  function snow(st,dt,own){
   const B=st.a.P,sp=B.v.length(),far=st.base.distanceTo(cam.position);if(far>90||!snowHere(st.base.x,st.base.z))return;

@@ -110,12 +110,12 @@ snowfall.onBeforeRender=(r,_s,c)=>{snowU.uPx.value=r.getPixelRatio();snowU.uCam.
 // snowboard carve, the lug pattern of a snowmobile track between its two runners, and deep, crumbly trenches
 // in powder. A normal map lets low sun catch the edges. Old tracks fade out at the end of their buffer, they
 // slowly fill in while it snows, and other riders leave tracks too.
-const TRK_DEF={ski:{n:3200,len:2.4,k:5},board:{n:1800,len:3,k:5},sled:{n:1400,len:1.05,k:6},deepski:{n:2500,len:1.75,k:6.5},deep:{n:2000,len:1.7,k:5},deepsled:{n:1000,len:1.2,k:5.5},scrape:{n:1500,len:1.6,k:3.4},plow:{n:1100,len:2.1,k:5.5},foot:{n:900,len:.46,k:4.2},tow:{n:3600,len:3.1,k:4.4,fixed:1}};
+const TRK_DEF={ski:{n:3200,len:2.4,k:5},board:{n:1800,len:3,k:5},sled:{n:1400,len:1.05,k:6},deepski:{n:2500,len:1.75,k:6.5},deep:{n:2000,len:1.7,k:5},deepsled:{n:1000,len:1.2,k:5.5},scrape:{n:1500,len:1.6,k:3.4},plow:{n:1100,len:2.1,k:5.5},foot:{n:900,len:.46,k:4.2},slide:{n:700,len:3.4,k:4.2},tow:{n:3600,len:3.1,k:4.4,fixed:1}};
 let trkSnowClock=0;// trkCut: the snow itself is dented here (js/powder.js), so the flat track only shows from far away.
 let trkCut=0;const trPrev={},trAcc={},trDeep={},trWay={};
 // How deep each kind is cut, in metres. From graphics level Medium on the grooves are traced as real relief: the view
 // reaches down into them, the near wall hides the bottom and the rim throws its shadow inside.
-const TRK_DEPTH={ski:.05,board:.05,sled:.075,deepski:.21,deep:.24,deepsled:.22,scrape:.04,plow:.2,foot:.09,tow:.07};
+const TRK_DEPTH={ski:.05,board:.05,sled:.075,deepski:.21,deep:.24,deepsled:.22,scrape:.04,plow:.2,foot:.09,slide:.085,tow:.07};
 // Overall strength of all tracks (1 = as before 1.8.2, .48 up to 1.8.6).
 const TRK_ALPHA=.74;
 function trkProfile(kind,x,v){
@@ -142,6 +142,12 @@ function trkProfile(kind,x,v){
   const y=(.5-v)*.46/.16,u=x*.106/.061;
   const e=Math.min(Math.hypot(u*(y>0?.96:1.08),(y-.38)/.62),Math.hypot(u*1.14,(y+.6)/.4));
   return e<1?-.92+.28*sstep(.45,.65,Math.cos(y*26+Math.abs(u)*2.8)):.24*bump(1,1.44,e)
+ }
+ // A fallen rider (since 1.8.61): a wide trough wiped out by the body, uneven, with drag marks of arms and legs and loose snow on both sides.
+ if(kind==='slide'){
+  const s=x+.09*loop(2.2,1.3,6),r=Math.abs(s),floor=-.62*(1-sstep(.5,.76,r))*(.78+.34*loop(2.6,1.8,3));
+  const drag=(c,w,o)=>{const t=Math.abs(s-c-.13*loop(0,1.1,o))/w;return t<1?-.3*(1-t*t)*clamp(.5+1.1*loop(0,1.7,o+5),0,1):0};
+  return floor+drag(-.3,.1,1)+drag(.08,.07,8)+drag(.36,.09,14)+.085*loop(7,2.4,2)+(r>.6?.5*bump(.6,1,Math.min(1,r))*clamp(.5+.95*loop(5,3,s>0?4:12),.08,1.3):0)
  }
  // Under a T-bar: a shallow, packed trough with the grooves of many pairs of skis in it.
  if(kind==='tow'){
@@ -210,7 +216,7 @@ for(const [kind,d] of Object.entries(TRK_DEF)){
  const n=MOBILE&&!d.fixed?d.n>>1:d.n,g=new T.BufferGeometry(),idx=new Uint32Array(n*6);for(let i=0;i<n;i++){const a=i*4;idx.set([a,a+1,a+2,a+1,a+3,a+2],i*6)}
  const A=(s,k)=>{const b=new T.BufferAttribute(new Float32Array(n*4*s),s);b.setUsage(T.DynamicDrawUsage);g.setAttribute(k,b);return b};
  const pos=A(3,'position'),nor=A(3,'normal'),uv=A(2,'uv'),seq=A(1,'aSeq'),snw=A(1,'aSnow'),dir=A(3,'aDir'),bare=A(3,'aBare'),lamp=A(4,'aLamp');g.setIndex(new T.BufferAttribute(idx,1));g.setDrawRange(0,0);
- const {map,nm}=trkTextures(kind,d.k*(kind.startsWith('deep')||kind==='foot'||kind==='plow'?1.02:.78)),u={uHead:{value:0},uN:{value:d.fixed?1e7:n},uSnow:{value:0},uDeep:{value:0},noiseTex:{value:NOISETEX},tunShade:TUNSHADE,...TEXU},str=A(1,'aStr');
+ const {map,nm}=trkTextures(kind,d.k*(kind.startsWith('deep')||kind==='foot'||kind==='plow'||kind==='slide'?1.02:.78)),u={uHead:{value:0},uN:{value:d.fixed?1e7:n},uSnow:{value:0},uDeep:{value:0},noiseTex:{value:NOISETEX},tunShade:TUNSHADE,...TEXU},str=A(1,'aStr');
  const m=new T.MeshStandardMaterial({map,normalMap:nm,color:0xf3f7ff,roughness:.92,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
  m.defines={...m.defines,TRK_RELIEF:''};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
@@ -323,6 +329,19 @@ function trackStep(key,dist,x,z,yaw,board,skid,brakeYaw,lean=0,cut=false,skis=nu
   else trkSeg(key+s,'ski',X,Z,Math.min(most,.145-.025*bank+side*.3),alpha*clamp(.95+.3*press,.6,1.25))
  }
 }
+// The body of a fallen rider. pts: joints that touch the snow, [x, z, radius]; the band is as wide as the body lies across its way.
+const fallWay={};
+function fallTrack(key,x,z,vx,vz,pts,cut){
+ const w=fallWay[key]||(fallWay[key]={x,z,on:false,w:.5,o:0,way:0}),l=Math.hypot(vx,vz),dist=Math.hypot(x-w.x,z-w.z);
+ if(!pts.length||l<.35){fallEnd(key,vx,vz);return}
+ if(w.on&&dist<.24)return;w.x=x;w.z=z;
+ const ux=-vz/l,uz=vx/l;let lo=9,hi=-9;for(const [px,pz,r] of pts){const d=(px-x)*ux+(pz-z)*uz;lo=Math.min(lo,d-r);hi=Math.max(hi,d+r)}
+ // The rim lies outside the body. Arms and legs swing fast, the edge of the trough follows them more slowly.
+ const f=w.on?.42:1,wide=clamp((hi-lo)*1.24,.5,1.9);w.w=lerp(w.w,wide,f);w.o=lerp(w.o,clamp((lo+hi)/2,-.8,.8),f);if(w.on)w.way+=dist;w.ux=vx/l;w.uz=vz/l;
+ trkCut=+!!cut;trkSeg(key+'C','slide',x+ux*w.o,z+uz*w.o,w.w*(.55+.45*sstep(0,.8,w.way)),clamp(.95+.25*Math.min(1,l/12),0,1.2)*sstep(0,.7,w.way));w.on=true
+}
+// The body leaves the snow or comes to rest: the trough runs out instead of ending in a straight edge.
+function fallEnd(key){const w=fallWay[key],o=trPrev[key+'C'];if(w?.on&&o&&o.str>0){trkCut=0;const {x,z,w:wide,str}=o;for(const f of [.3,.6,1])trkSeg(key+'C','slide',x+w.ux*.95*f,z+w.uz*.95*f,wide*(1-.5*f),str*(1-f))}delete trPrev[key+'C'];delete fallWay[key]}
 function trackReset(key){for(const s of['L','R','C'])delete trPrev[key+s];delete trWay[key];delete trAcc[key];delete trAcc[key+'P'];delete trDeep[key]}
 // Each frame: upload the segments written since the last frame, advance the fade and the snow clock.
 function trkFrame(dt){if(snowing)trkSnowClock+=dt;

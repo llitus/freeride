@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.60','version');
+test(VERSION==='1.8.61','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -340,11 +340,24 @@ enterAs('Tester');test(acctSpent===100000&&wallet()===20000&&BEST.ski===13&&gear
    if(Tumble.on(BONES)){const st=Tumble.states.get(BONES);if(st.u&&board<3){rose++;if(armIn()>.06)through++}if(!board&&kids()===had)flew++;for(let i=0;i<13;i++){far=Math.max(far,st.p[i].distanceTo(P.p));if(!st.u)low=Math.max(low,hAt(st.p[i].x,st.p[i].z)-st.p[i].y)}}}
   if(jump>1.6)bad.push('shakes '+jump.toFixed(1)+' '+board+' '+sp);if(n>=600||P.mode==='crash')bad.push('stays down '+board+' '+sp);if(far>4.5)bad.push('far '+far.toFixed(1)+' '+board+' '+sp);if(low>.25)bad.push('under the snow '+low.toFixed(2)+' '+board+' '+sp);if(kids()!==had)bad.push('skis lost')}
  test(!bad.length,'falls '+[...new Set(bad)].join(', '));test(flew>20,'skis stay on in a fall');test(rose>300&&through<rose*.03,'getting up, no arm goes through the body '+through+'/'+rose);test(Tumble.RISE>=2.3,'getting up takes its time');
+ // What a fall leaves in the snow (since 1.8.61): scrapes, then the trough of the body; a real dent in deep snow; nothing while it flies.
+ {const slide=trLayers.slide,scrapes=()=>trLayers.scrape.head+trLayers.sled.head,lanes=()=>Object.keys(fallWay).length+Object.keys(trPrev).filter(k=>/^f\d/.test(k)).length,go=()=>{tickFall();cam.position.copy(P.p).add(new V3(3,3,3));Powder.pitFrame()};
+  const drop=(x,z,board,sp,up=0)=>{applyGear({...gear,board});teleport(x,z,downhillYaw(x,z));waiting=paused=false;P.v.set(Math.sin(P.yaw),0,Math.cos(P.yaw)).projectOnPlane(normalAt(x,z,new V3())).setLength(sp);for(let i=0;i<3;i++)go();P.p.y+=up;const a=slide.head,b=scrapes();let fly=0,edge=0;crash('Test');
+   for(let i=0;i<600&&(P.mode==='crash'||Tumble.on(BONES));i++){const h=slide.head;go();if(P.crashT>.5)edge=scrapes()-b;const st=Tumble.states.get(BONES);if(st&&!st.u&&slide.head>h&&Math.min(...st.p.slice(0,13).map(q=>q.y-hAt(q.x,q.z)))>1)fly++}return [slide.head-a,edge,fly]};
+  for(let board=0;board<4;board++){const [body,edge,fly]=drop(at.x,at.z,board,board===3?14:18);test(body>=5&&!fly&&!lanes(),'a fall leaves a trough, sport '+board+': '+body+' '+edge);test(edge>0,'skis, board, boots or sled scrape, sport '+board)}
+  test(drop(at.x,at.z,0,18,6)[2]===0,'no trough in the air');
+  let deep=null;for(const q of PISTES){for(let s=60;s<q.L-60&&!deep;s+=20)for(const o of [-60,-45,45,60]){const a=pisteAt(q,s),x=a.x+o*a.dz,z=a.z-o*a.dx,y=downhillYaw(x,z),x2=x+Math.sin(y)*12,z2=z+Math.cos(y)*12;if(Powder.depth(x,z)>.8&&Powder.depth(x2,z2)>.7&&!solidNear(x,z,8)&&!solidNear(x2,z2,8)){deep=[x,z];break}}if(deep)break}
+  for(const board of [0,1]){Powder.chunks.clear();drop(...deep,board,10);let dig=0,rim=0,n=0;for(const c of Powder.chunks.values())for(let i=0;i<c.dig.length;i++){if(c.dig[i]>.03)n++;dig=Math.max(dig,c.dig[i]);rim=Math.max(rim,c.rim[i])}test(n>(MOBILE?150:500)&&dig>.12&&dig<.6&&rim<.3,'deep snow keeps the shape of a fall '+board+': '+n+' '+dig.toFixed(2)+' '+rim.toFixed(2))}
+  Powder.chunks.clear();applyGear({...gear,board:0});teleport(at.x,at.z)}
  // Leaving in the middle of a fall puts everything back at once.
  applyGear({...gear,board:0});teleport(at.x,at.z);P.v.set(at.dx*20,0,at.dz*20);crash('Test');for(let i=0;i<30;i++)tickFall();teleport(at.x+80,at.z+80);for(let i=0;i<30;i++)tickFall();test(kids()===had&&!Tumble.on(BONES),'teleport ends a fall');
  // A friend falls with the state 5 that every version sends.
- const s5=packet();s5[0]+=5;s5[3]=at.dx*16;s5[5]=at.dz*16;s5[10]=0;s5[11]=0;let now=performance.now();acceptPeer('faller',{s:s5.slice(),n:'Faller'});const go5=n=>{for(let i=0;i<n;i++){now+=16;const q=peers.get('faller');q.at=now;liveFrame(now,.016)}};go5(3);
- const q=peers.get('faller'),B=q.model?.actor.BONES;q.s[11]=5;(q.buf||[]).forEach(b=>b.s[11]=5);go5(30);test(!!B&&Tumble.on(B),'friends fall too');q.s[11]=0;go5(60);test(!!B&&!Tumble.on(B),'friends get up');q.s[11]=5;go5(5);removePeer('faller',q);test(!Tumble.on(B),'a friend who leaves takes the fall along');
+ const s5=packet(),off=[s5[0]+5,s5[2]];s5[0]=at.x+5;s5[2]=at.z;{s5[1]=hAt(s5[0],s5[2]);const v=new V3(at.dx,0,at.dz).projectOnPlane(normalAt(s5[0],s5[2],new V3())).setLength(16);s5[3]=v.x;s5[4]=v.y;s5[5]=v.z}s5[10]=0;s5[11]=0;let now=performance.now();acceptPeer('faller',{s:s5.slice(),n:'Faller'});const go5=n=>{for(let i=0;i<n;i++){now+=16;const q=peers.get('faller');q.at=now;liveFrame(now,.016)}};go5(3);
+ const q=peers.get('faller'),B=q.model?.actor.BONES;q.s[11]=5;(q.buf||[]).forEach(b=>b.s[11]=5);cam.position.copy(q.pos).add(new V3(3,3,3));const marks=()=>trLayers.slide.head+trLayers.scrape.head,m0=marks();for(let i=0;i<45;i++){for(const b of [q,...(q.buf||[])]){b.s=b.s.slice();b.s[0]+=at.dx*.25;b.s[2]+=at.dz*.25;b.s[1]=hAt(b.s[0],b.s[2])}go5(1)}test(!!B&&Tumble.on(B),'friends fall too');test(marks()>m0+5,'friends leave a trough as well '+(marks()-m0));q.s[11]=0;go5(60);test(!!B&&!Tumble.on(B),'friends get up');q.s[11]=5;go5(5);removePeer('faller',q);test(!Tumble.on(B),'a friend who leaves takes the fall along');
+ // The same in deep snow beside the run: pressed in, and the friend lies in it instead of on top.
+ {Powder.chunks.clear();s5[0]=off[0];s5[2]=off[1];s5[1]=hAt(...off);acceptPeer('deepfall',{s:s5.slice(),n:'Deepfall'});let t=performance.now();const q=peers.get('deepfall'),all=f=>[q,...(q.buf||[])].forEach(b=>{b.s=b.s.slice();f(b.s)});let low=0;
+  for(let i=0;i<60;i++){all(s=>{if(i>3){s[11]=5;s[0]+=at.dx*.2;s[2]+=at.dz*.2;s[1]=hAt(s[0],s[2])}});t+=16;q.at=t;liveFrame(t,.016);cam.position.copy(q.pos).add(new V3(3,3,3));Powder.pitFrame();low=q.model.root.position.y-hAt(q.pos.x,q.pos.z)}
+  let n=0;for(const c of Powder.chunks.values())for(const d of c.dig)if(d>.03)n++;test(Powder.depth(q.pos.x,q.pos.z)>.5&&n>150&&low<-.05&&low>-.35,'friends sink into deep snow when they fall '+n+' '+low.toFixed(2));removePeer('deepfall',q);Powder.chunks.clear()}
  applyGear(kit);teleport(at.x,at.z)
 }
 { // No dots between pieces of information; commas and colons translate just as well.
