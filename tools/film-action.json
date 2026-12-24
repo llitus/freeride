@@ -1,0 +1,148 @@
+{
+ "name": "Freeride-TikTok-Action",
+ "format": "tiktok",
+ "tod": "tag",
+ "blend": 0,
+ "fade": 0,
+ "shots": [
+  {
+   "type": "follow",
+   "run": "Adlerschanze",
+   "view": "quarter",
+   "from": 26,
+   "top": 30,
+   "trick": [
+    "triple"
+   ],
+   "jump": 1,
+   "lead": 0.45,
+   "tail": 0.1,
+   "dist": 6.2
+  },
+  {
+   "type": "follow",
+   "run": "Flugschule",
+   "view": "front",
+   "board": 2,
+   "kit": "Ember",
+   "top": 21,
+   "from": 420,
+   "jump": 1,
+   "lead": 0.35,
+   "tail": 0.35,
+   "dist": 7.5,
+   "h": 1.4,
+   "fov": 52
+  },
+  {
+   "type": "follow",
+   "run": "Snowpark",
+   "view": "side",
+   "board": 1,
+   "kit": "Ember",
+   "top": 18,
+   "from": 20,
+   "trick": [
+    "backflip"
+   ],
+   "slow": 0.55,
+   "jump": 1,
+   "lead": 0.35,
+   "tail": 0.15,
+   "dist": 5.4
+  },
+  {
+   "type": "follow",
+   "run": "Skicross",
+   "view": "behind",
+   "top": 17,
+   "from": 25,
+   "pre": 1.9,
+   "dist": 4.6,
+   "h": 1.7,
+   "fov": 54,
+   "riders": [
+    {
+     "board": 1,
+     "gap": 6,
+     "off": 2.6
+    },
+    {
+     "board": 0,
+     "gap": 10,
+     "off": -2.4
+    }
+   ],
+   "sec": 2.3
+  },
+  {
+   "type": "follow",
+   "run": "Flugschule",
+   "view": "low",
+   "board": 1,
+   "kit": "Glacier",
+   "top": 20,
+   "from": 200,
+   "trick": [
+    "720"
+   ],
+   "slow": 0.5,
+   "jump": 1,
+   "lead": 0.3,
+   "tail": 0.2,
+   "dist": 5.5
+  },
+  {
+   "type": "follow",
+   "run": "West Face",
+   "view": "quarter",
+   "kit": "Moss",
+   "top": 21,
+   "from": 250,
+   "dist": 5,
+   "h": 1.1,
+   "fov": 54,
+   "carve": 4.5,
+   "sec": 2.2
+  },
+  {
+   "type": "follow",
+   "run": "Skyline Park",
+   "view": "front",
+   "top": 22,
+   "from": 420,
+   "trick": [
+    "rodeo"
+   ],
+   "jump": 1,
+   "slow": 0.65,
+   "lead": 0.35,
+   "tail": 0.2,
+   "dist": 6.5
+  },
+  {
+   "type": "follow",
+   "run": "Adlerschanze",
+   "stand": 345,
+   "off": 9,
+   "h": 1.6,
+   "size": 2.6,
+   "from": 26,
+   "top": 30,
+   "board": 1,
+   "kit": "Ember",
+   "trick": [
+    {
+     "flip": -3,
+     "spin": 720
+    }
+   ],
+   "jump": 1,
+   "slow": 0.7,
+   "lead": -1.3,
+   "tail": 0.9,
+   "turnMax": 120
+  }
+ ],
+ "stills": 6
+}

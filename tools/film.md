@@ -57,9 +57,15 @@ Zirbenkogel, Zirbenalm, Kesselhütte.
   `side` (`left`, `right`), `off` (11 m), `up` (2.5 m über dem Seil). Beginnt über der Station, endet mit Blick auf die andere.
 - **`follow`** Fahrt mit einem Fahrer: `run`, `from`, `view` (`side`, `left`, `right`, `behind`, `front`, `quarter`, `low`, `high`, `drone` oder Wechsel
   `[{"at":0,"view":"behind"},{"at":0.5,"view":"side"}]`), `dist`, `h`, `board` (0 Ski, 1 Snowboard, 2 Schneemobil), `kit` (Outfit:
-  Cobalt, Ember, Moss, Glacier …), `top` (Höchsttempo m/s, 15), `trick` (`grab`, `spin`), `riders` (bis fünf Mitfahrer:
+  Cobalt, Ember, Moss, Glacier …), `top` (Höchsttempo m/s, 15), `trick` (siehe unten), `riders` (bis fünf Mitfahrer:
   `[{"board":1,"gap":10,"off":4}]`), `pre` (Anlauf vor dem ersten Bild, 3 s), `carve`, `wave` (Breite und Länge der Schwünge).
-- **`follow` mit `stand`** feste Kamera am Pistenrand bei diesem Meter: schwenkt mit und zoomt. Für Sprünge und Vorbeifahrten.
+- **`follow` mit `stand`** feste Kamera am Pistenrand bei diesem Meter: schwenkt mit und zoomt. Für Sprünge und Vorbeifahrten. `off` (Abstand zur
+  Mitte), `size` (halbe Bildhöhe am Fahrer in Metern, kleiner = näher), `turnMax` (schnellster Schwenk, Grad je Sekunde).
+- **`follow` mit `jump`** (1 = erster Sprung ab `from`): schneidet von selbst von `lead` Sekunden vor dem Absprung (0.8, negativ = erst in der Luft)
+  bis `tail` Sekunden nach der Landung (0.6), `sec` und `pre` entfallen. `slow` (0.5) ist Zeitlupe nur im Flug, mit weichem Übergang.
+- **`trick`** Liste, je Sprung einer: `grab`, `spin`, `360`, `540`, `720`, `1080`, `backflip`, `frontflip`, `double`, `triple`, `cork`, `rodeo` oder
+  eigene `{"flip":-3,"spin":720}` (Minus = rückwärts). Ist der Flug zu kurz, wird der Trick kleiner. Große Tricks: Adlerschanze (4 s Flug),
+  Flugschule ab 200 m und Snowpark ab 20 m (2 s), Skyline Park ab 420 m (2 s).
 - **`orbit`** Bogen um ein Motiv: `at`, `radius`, `h` (Zahl oder `[von,bis]`), `turn` (Grad), `az` (Seite, 0 = Norden; sonst sucht die Regie Sicht und Licht).
 - **`pano`** ruhiger Rundblick: `at`, `h`, `turn`, `to` (Grad oder Ort, sonst dorthin, wo man am meisten sieht), `tilt`.
 
@@ -94,6 +100,7 @@ Tempo und Weg um Hindernisse regelt die Kamera selbst, die Werte sind die Kontro
 | Ganze Strecke von Lift 53 | `{"type":"lift","lift":"Lift 53","from":"valley"}` |
 | Snowparks Polarstern und Adlerschanze, mehrere Perspektiven | Polarstern `quarter` und `side`; Adlerschanze `{"type":"follow","run":"Adlerschanze","from":26,"pre":5.6,"top":30,"view":[{"at":0,"view":"behind"},{"at":0.5,"view":"side"}],"dist":8.5,"sec":8}`, dann `{"type":"follow","run":"Adlerschanze","from":26,"pre":9.4,"top":30,"stand":300,"board":1,"sec":5}` |
 | Promo-Video | [film-promo.json](film-promo.json): fertiger Schnittplan, etwa 58 s |
+| TikTok mit viel Action | [film-action.json](film-action.json): acht schnelle Einstellungen mit Tricks, etwa 29 s hochkant |
 
 ## Aufbau
 

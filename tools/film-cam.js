@@ -251,25 +251,32 @@ function measure(A,rep){const n=A.X.length;let v0=1e9,v1=0,acc=0,low=1e9;const V
 const RKEYS=['KeyA','KeyD','KeyS','KeyW','Space','KeyF','KeyQ'];
 const letGo=()=>{for(const k of RKEYS)K[k]=0;for(const k in KP)delete KP[k];for(const k in KR)delete KR[k];stick.on=false;stick.x=stick.y=0};
 // Fahrweise: folgt der Piste in Schwüngen. carve = Breite der Schwünge in Metern, wave = Länge eines Schwungpaars.
+// Tricks in der Luft: drehen (Grad), Salto (+ vorwärts, - rückwärts), Grab. Reicht die Flugzeit nicht, wird der Trick kleiner.
+const TRICKS={grab:{grab:1},spin:{spin:180},'360':{spin:360},'540':{spin:540},'720':{spin:720},'1080':{spin:1080},backflip:{flip:-1},frontflip:{flip:1},double:{flip:-2},triple:{flip:-3},cork:{flip:-1,spin:360},rodeo:{flip:1,spin:360}};
+function flight(){let {x,y,z}=P.p,{x:a,y:b,z:c}=P.v,t=0;for(;t<9;t+=.03){b-=G*.03;x+=a*.03;y+=b*.03;z+=c*.03;if(y<=H0(x,z))break}return t}
+function airKeys(r,st){
+ if(!st.on){st.on=true;const T0=flight(),list=[].concat(r.trick||[]);st.t=T0;st.k=null;if(T0>.55&&list.length){const n=list[st.n++%list.length],k=typeof n==='object'?n:TRICKS[n];if(!k)throw Error('Trick unbekannt: '+n+'. Es gibt '+Object.keys(TRICKS).join(', '));const room=T0-.62,q=Math.min(Math.abs(k.spin||0)/180,Math.max(0,Math.floor(room*7/PI)+(room>.1?1:0))),f=Math.min(Math.abs(k.flip||0),Math.max(0,Math.floor((T0-.3)*5.4/TAU)));st.k={spin:q*PI*Math.sign(k.spin||1),flip:f*TAU*Math.sign(k.flip||1),grab:k.grab||T0>1.5&&!f}}}
+ const k=st.k;if(!k)return;if(k.spin&&Math.abs(P.spin)<Math.abs(k.spin)-.75)K[k.spin>0?'KeyA':'KeyD']=1;if(k.flip&&Math.abs(P.flip)<Math.abs(k.flip)-1)K[k.flip>0?'KeyW':'KeyS']=1;if(k.grab&&P.airT>.3&&P.toGround>.55)K.KeyF=1
+}
 function pilot(r){
- const p=r.p,off=s=>(r.off||0)+Math.min(r.carve??3.2,p.w*.55)*Math.sin((s-(r.phase||0))/(r.wave??46)*TAU)*sstep(0,25,s-r.from);let s=r.from,trick=0;
+ const p=r.p,off=s=>(r.off||0)+Math.min(r.carve??3.2,p.w*.55)*Math.sin((s-(r.phase||0))/(r.wave??46)*TAU)*sstep(0,25,s-r.from);let s=r.from;const st={n:0,on:false,k:null};
  const spot=q=>{const f=q/p.ds+(p.i0||0),i=clamp(Math.floor(f),0,p.n-1),k=clamp(f-i,0,1),x=lerp(p.X[i],p.X[i+1],k),z=lerp(p.Z[i],p.Z[i+1],k),dx=p.DX[i],dz=p.DZ[i],o=ZT&&p.diff==='gelb'?Zirbe.lane(q):off(q);return {x:x-dz*o,z:z+dx*o,dx,dz}};
  return {spot,get s(){return s},step(){
   for(let k=0;k<20;k++){const q=pisteAt(p,s+1);if((P.p.x-q.x)*q.dx+(P.p.z-q.z)*q.dz>0)s+=1;else break}
   const v=P.v.length(),a=spot(s+5+v*.62),d=wrapA(Math.atan2(a.x-P.p.x,a.z-P.p.z)-P.yaw-(P.sw&&!gear.board?0:0)),air=P.mode==='air',top=r.top??15;
   for(const k of RKEYS)K[k]=0;stick.on=true;stickSharp=10;stick.x=stick.y=0;
-  if(air){const free=P.toGround>.42&&P.airT>.12;if(r.trick==='grab'&&P.maxAlt>1&&free)K.KeyF=1;if(r.trick==='spin'&&P.maxAlt>1.6&&(trick||P.toGround>1)){trick=1;stick.on=false;if(Math.abs(P.spin)<PI*.72&&P.toGround>.6)K.KeyA=1}}
-  else{trick=0;stick.x=-clamp(d*2.3,-1,1);if(v>top){K.KeyS=1;stick.y=clamp(.42+(v-top)*.16,.42,.9)}else if(v<Math.min(top-2,9))K.KeyW=1}
+  if(air){stick.on=false;airKeys(r,st)}
+  else{st.on=false;stick.x=-clamp(d*2.3,-1,1);if(v>top){K.KeyS=1;stick.y=clamp(.42+(v-top)*.16,.42,.9)}else if(v<Math.min(top-2,9))K.KeyW=1}
  }}
 }
 function setRider(r){applyGear({...gear,board:r.board??0,poles:r.poles??1});const o=OUTFITS.find(q=>norm(q.name)===norm(r.kit||'Cobalt'));if(o)OUT=o;repaint();showEquipment()}
 function drop(r){letGo();const pl=pilot(r),a=pl.spot(r.from),b=pl.spot(r.from+4);teleport(a.x,a.z,Math.atan2(b.x-a.x,b.z-a.z));P.v.set(Math.sin(P.yaw),0,Math.cos(P.yaw)).projectOnPlane(normalAt(a.x,a.z,P.n)).setLength(r.speed??7);waiting=paused=done=false;P.tuck=P.brake=0;P.idleT=1;Object.assign(AN,{cr:.2,crV:0,phi:0,ctr:0,wob:0,land:0});return pl}
 // Generalprobe: fährt die Strecke einmal ohne Bild und merkt sich jede 1/60 s. Bei einem Sturz neuer Versuch, etwas ruhiger.
-function rehearse(r,steps){
+function rehearse(r,steps,R=60){
  const real=crash,log1=[];
  for(let go=0;go<9;go++){
   setRider(r);RS=r.seed=90001+go*77;const pl=drop(r),T0=[];let why='';r.t0=time;r.c0=ST.clock;crash=q=>{why=why||q;real(q)};
-  try{for(let i=0;i<steps&&!why;i++){pl.step();time+=1/60;ST.clock+=1000/60;simulate(1/60);T0.push({x:P.p.x,y:P.p.y,z:P.p.z,vx:P.v.x,vy:P.v.y,vz:P.v.z,yaw:P.yaw,mode:P.mode,s:pl.s,pk:i%2?null:packet()});if(pl.s>r.p.L-8)why='Ziel erreicht'}}
+  try{for(let i=0;i<steps&&!why;i++){pl.step();time+=1/R;ST.clock+=1000/R;simulate(1/R);T0.push({x:P.p.x,y:P.p.y,z:P.p.z,vx:P.v.x,vy:P.v.y,vz:P.v.z,yaw:P.yaw,mode:P.mode,s:pl.s,pk:i%(R/30)?null:packet()});if(pl.s>r.p.L-8)why='Ziel erreicht'}}
   finally{crash=real;letGo();time=r.t0;ST.clock=r.c0}
   if(!why)return T0;log1.push(why+' bei '+Math.round(pl.s)+' m');
   if(why==='Ziel erreicht'){r.from=Math.max((r.p._start??6)+2,r.from-120);continue}
@@ -357,36 +364,45 @@ async function plan(sh,k,total){
   const G={DX:F(frames),DY:F(frames),DZ:F(frames)},tilt=(sh.tilt??-7)*RAD;for(let i=0;i<frames;i++){const t=(U[i]-U[0])/(U[frames-1]-U[0]),a=t0+turn*RAD*t;A.X[i]=c.x+mx*drift*(t-.5);A.Z[i]=c.z+mz*drift*(t-.5);A.Y[i]=y0+h+(sh.rise??h*.12)*t;G.DX[i]=Math.sin(a)*Math.cos(tilt);G.DY[i]=Math.sin(tilt);G.DZ[i]=-Math.cos(a)*Math.cos(tilt)}
   await dodge(A,sh.gap??4,rep,{up:.8});steady(A,G,rep,{max:20,sig:.4,bank:0});rep.richtung=to;rep.ort=c.name;shot.ground=h;shot.reach=sh.reach??900
  }else if(sh.type==='follow'){
-  const {hit}=lookup(sh.run),p=hit.p;if(!p)throw Error(sh.run+' ist keine Piste');frames=Math.round((sec??10)*FPS);const per=60/FPS,pre=Math.round((sh.pre??3)*60),s0=sh.from??(p._start??6)+10,ride=(o,i)=>({p,from:s0,board:0,kit:['Cobalt','Ember','Moss','Glacier'][i%4],top:15,...o});
+  const {hit}=lookup(sh.run),p=hit.p;if(!p)throw Error(sh.run+' ist keine Piste');frames=Math.round((sec??10)*FPS);const R=sh.slow?240:60,per=R/FPS;let pre=Math.round((sh.pre??3)*60)*R/60;const s0=sh.from??(p._start??6)+10,ride=(o,i)=>({p,from:s0,board:0,kit:['Cobalt','Ember','Moss','Glacier'][i%4],top:15,...o});
   const lead=ride({board:sh.board??0,kit:sh.kit||'Cobalt',top:sh.top??15,carve:sh.carve,wave:sh.wave,trick:sh.trick},0);
-  shot.rider=lead;shot.pre=pre;shot.track=rehearse(lead,pre+frames*per+2);
-  shot.mates=(sh.riders||[]).slice(0,5).map((o,i)=>{const q=ride({off:(i%2?-1:1)*Math.min(4,p.w*.4),...o,top:lead.top*(o.top?o.top/15:1)},i+1);q.from=Math.max((p._start??6)+2,s0+(o.gap??(/behind|drone/.test(Array.isArray(sh.view)?sh.view[0].view:sh.view||'side')?1:-1)*(i%2?10:17)*(1+(i>>1)*.8)));return {r:q,track:rehearse(q,pre+frames*per+2)}});
-  const Q=shot.track.filter((_,i)=>i>=pre&&(i-pre)%per===0).slice(0,frames),pull=k=>{const a=F(frames);Q.forEach((q,i)=>a[i]=q[k]);return a},X=pull('x'),Yr=pull('y'),Z=pull('z'),sx=gauss(X,FPS*.45),sz=gauss(Z,FPS*.45),sy=gauss(Yr,FPS*.4),hx=gauss(pull('vx'),FPS*1.1),hz=gauss(pull('vz'),FPS*1.1);
-  const keys=(Array.isArray(sh.view)?sh.view:[{at:0,view:sh.view||'side'}]).map(k=>{const v=VIEWS[k.view];if(!v)throw Error('Blickwinkel unbekannt: '+k.view+'. Es gibt '+Object.keys(VIEWS).join(', '));return {at:k.at??0,over:k.over??.35,v:[k.angle??v[0],k.dist??sh.dist??v[1],k.h??sh.h??v[2],k.lead??v[3]],free:!['left','right'].includes(k.view)&&k.angle==null}});
+  shot.rider=lead;shot.R=R;const TR=shot.track=rehearse(lead,sh.jump?(sh.within??15)*R:pre+frames*per+R/30,R);
+  // Zeitlupe: In jedem längeren Flug läuft die Zeit langsamer, mit weichem Übergang kurz nach dem Absprung und vor der Landung.
+  const pace=F(TR.length).fill(1);if(sh.slow)for(let i=0;i<TR.length;i++)if(TR[i].mode==='air'){let e=i;while(e<TR.length&&TR[e].mode==='air')e++;if(e-i>R*.55)for(let k=i+Math.round(R*.1);k<e-R*.16;k++)pace[k]=sh.slow;i=e}
+  const PC=sh.slow?gauss(pace,R*.07):pace;
+  // jump: der wievielte Sprung ab „from“. Schnitt kurz vor dem Absprung (lead) bis kurz nach der Landung (tail).
+  if(sh.jump){const J=[];for(let i=1;i<TR.length;i++)if(TR[i].mode==='air'&&TR[i-1].mode!=='air'){let e=i;while(e<TR.length&&TR[e].mode==='air')e++;if(e-i>R*.55&&e<TR.length)J.push([i,e]);i=e}const j=J[sh.jump-1];if(!j)throw Error('Sprung '+sh.jump+' nicht gefunden, ab '+Math.round(s0)+' m gibt es '+J.length);
+   pre=Math.max(R/60,Math.round((j[0]-(sh.lead??.8)*R)/(R/60))*R/60);const end=Math.min(TR.length-2,j[1]+(sh.tail??.6)*R);let n=0;for(let at=pre;at<end;n++)at+=Math.max(1,PC[Math.round(at)]*per);frames=n;rep.flug=+((j[1]-j[0])/R).toFixed(1)}
+  shot.pre=pre;const S=shot.S=new Int32Array(frames);let at=pre;for(let i=0;i<frames;i++){S[i]=Math.round(at);at+=Math.max(1,PC[Math.min(TR.length-1,Math.round(at))]*per)}
+  shot.mates=(sh.riders||[]).slice(0,5).map((o,i)=>{const q=ride({off:(i%2?-1:1)*Math.min(4,p.w*.4),...o,top:lead.top*(o.top?o.top/15:1)},i+1);q.from=Math.max((p._start??6)+2,s0+(o.gap??(/behind|drone/.test(Array.isArray(sh.view)?sh.view[0].view:sh.view||'side')?1:-1)*(i%2?10:17)*(1+(i>>1)*.8)));return {r:q,track:rehearse(q,pre+frames*per+R/30,R)}});
+  const Q=[...S].map(i=>TR[i]),pull=(k,sig=0)=>{const i0=sig?Math.max(0,pre-R):0,a=gauss(F(TR.length-i0).map((_,i)=>TR[i+i0][k]),sig*R),o=F(frames);for(let i=0;i<frames;i++)o[i]=a[S[i]-i0];return o},X=pull('x'),Yr=pull('y'),Z=pull('z'),sx=pull('x',.45),sz=pull('z',.45),sy=pull('y',.4),hx=pull('vx',1.1),hz=pull('vz',1.1);
+  const keys=(Array.isArray(sh.view)?sh.view:[{at:0,view:sh.view||'side'}]).map(k=>{const v=VIEWS[k.view];if(!v)throw Error('Blickwinkel unbekannt: '+k.view+'. Es gibt '+Object.keys(VIEWS).join(', '));return {at:k.at??0,over:k.over??.35,v:[k.angle??v[0],k.dist??sh.dist??v[1],k.h??sh.h??v[2],k.lead??v[3]*(H>W?1-.8*Math.abs(Math.sin((k.angle??v[0])*RAD)):1)],free:!['left','right'].includes(k.view)&&k.angle==null}});
   const mk=sg=>{const o={X:F(frames),Y:F(frames),Z:F(frames)},AX=F(frames),AY=F(frames),AZ=F(frames);for(let i=0;i<frames;i++){const u=i/(frames-1);let v=[...keys[0].v];if(keys[0].free)v[0]*=sg;for(let k=1;k<keys.length;k++){const w=keys[k].over,m=sstep(keys[k].at-w/2,keys[k].at+w/2,u),b=[...keys[k].v];if(keys[k].free)b[0]*=sg;if(b[0]-v[0]>180)b[0]-=360;if(v[0]-b[0]>180)b[0]+=360;v=v.map((q,j)=>lerp(q,b[j],m))}
     const l=Math.hypot(hx[i],hz[i])||1,fx=hx[i]/l,fz=hz[i]/l,a=v[0]*RAD,dx=fx*Math.cos(a)+fz*Math.sin(a),dz=fz*Math.cos(a)-fx*Math.sin(a);
     // Hinter oder vor dem Fahrer zählt die Neigung des Hangs mit, sonst taucht die Kamera im Steilen unter.
     const cx=sx[i]+dx*v[1],cz=sz[i]+dz*v[1],g=H0(cx,cz);o.X[i]=cx;o.Z[i]=cz;o.Y[i]=Math.max(lerp(sy[i],Math.max(g,sy[i]-3),Math.abs(Math.cos(a))*.85)+v[2],g+Math.min(v[2],1.1));AX[i]=lerp(X[i],sx[i],.6)+fx*v[3];AY[i]=lerp(Yr[i],sy[i],.6)+.95;AZ[i]=lerp(Z[i],sz[i],.6)+fz*v[3]}
-   o.Y=gauss(o.Y,FPS*.45);o.X=gauss(o.X,FPS*.25);o.Z=gauss(o.Z,FPS*.25);o.aim=[AX,AY,AZ];
+   const sm=sh.slow?.35:1;o.Y=gauss(o.Y,FPS*.45*sm);o.X=gauss(o.X,FPS*.25*sm);o.Z=gauss(o.Z,FPS*.25*sm);o.aim=[AX,AY,AZ];
    let c=0;for(let i=0;i<frames;i+=Math.round(FPS/5)){const e={x:o.X[i],y:o.Y[i],z:o.Z[i]},h={x:X[i],y:Yr[i]+1,z:Z[i]};c+=1-sight(e,h,1.2)+Math.max(0,1.2-clear(e.x,e.y,e.z,4).d)*.6;const az=Math.atan2(e.x-h.x,-(e.z-h.z))/RAD;c-=.12*sunSide(az)}o.cost=c;return o};
   // Feste Kamera am Rand (stand: Meter auf der Piste): schwenkt mit und zoomt so, dass der Fahrer immer gleich groß bleibt.
   if(sh.stand!=null){const tries=sh.off!=null?[[sh.off,sh.h??2.4]]:[1,-1].flatMap(sg=>[5,11,18].flatMap(e=>[2.4,5.5].map(h=>[sg*(p.w+e),sh.h??h]))),o=tries.map(([d,h])=>{const q=pisteAt(p,sh.stand),x=q.x-q.dz*d,z=q.z+q.dx*d,y=H0(x,z)+h,o={X:F(frames).fill(x),Y:F(frames).fill(y),Z:F(frames).fill(z)};let c=Math.abs(d)*.02+h*.05+Math.max(0,3-clear(x,y,z,4).d);for(let i=0;i<frames;i+=6)c+=(1-sight({x,y,z},{x:X[i],y:Yr[i]+1,z:Z[i]},1.2))*2;
    // Schilder und Netze haben keine Hitbox: dafür das echte Bild rundum, aus Richtung jedes zehnten Fahrerbilds.
    lodAt(tv4.set(x,y,z));probe(x,y,z);for(let i=0;i<frames;i+=10){const vx=X[i]-x,vy=Yr[i]+1-y,vz=Z[i]-z,l=Math.hypot(vx,vy,vz);let hid=0;for(let q=0;q<pb.length;q+=4)if(pb[q+3]>.5){const e=Math.hypot(pb[q],pb[q+1],pb[q+2]);if(e<l-1.5&&(pb[q]*vx+pb[q+1]*vy+pb[q+2]*vz)/(e*l)>.9985){hid=1;break}}c+=hid}
    o.cost=c;o.aim=[gauss(X,FPS*.12),gauss(Yr,FPS*.12).map(v=>v+1),gauss(Z,FPS*.12)];return o}).sort((a,b)=>a.cost-b.cost)[0];A=o;
-   const fv=F(frames);for(let i=0;i<frames;i++)fv[i]=clamp(2*Math.atan((sh.size??5.5)/Math.max(4,Math.hypot(X[i]-A.X[0],Yr[i]-A.Y[0],Z[i]-A.Z[0])))/RAD,9,58);shot.fovs=gauss(fv,FPS*.35)}
+   const fv=F(frames);for(let i=0;i<frames;i++)fv[i]=clamp(2*Math.atan((sh.size??(H>W?4.6:5.5))/Math.max(4,Math.hypot(X[i]-A.X[0],Yr[i]-A.Y[0],Z[i]-A.Z[0])))/RAD,H>W?4.5:9,58);shot.fovs=gauss(fv,FPS*.35)}
   else A=[1,-1].map(mk).sort((a,b)=>a.cost-b.cost)[0];const aim=A.aim;await dodge(A,sh.gap??1.3,rep,{up:.45});
-  const G={DX:F(frames),DY:F(frames),DZ:F(frames)};for(let i=0;i<frames;i++){G.DX[i]=aim[0][i]-A.X[i];G.DY[i]=aim[1][i]-A.Y[i];G.DZ[i]=aim[2][i]-A.Z[i]}steady(A,G,rep,sh.stand!=null?{max:sh.turnMax??120,sig:.1,bank:0}:{max:sh.turnMax??55,sig:.16,bank:.12});
-  let free=0,m=0,edge=0;for(let i=0;i<frames;i+=Math.round(FPS/6)){const e={x:A.X[i],y:A.Y[i],z:A.Z[i]};free+=sight(e,{x:X[i],y:Yr[i]+1,z:Z[i]},1)>.98;m++;const dx=X[i]-e.x,dy=Yr[i]+1-e.y,dz=Z[i]-e.z,a=Math.abs(wrapA(Math.atan2(dx,dz)-A.yaw[i])),b=Math.abs(Math.atan2(dy,Math.hypot(dx,dz))-A.pitch[i]);edge=Math.max(edge,a/RAD,b/RAD)}
+  const G={DX:F(frames),DY:F(frames),DZ:F(frames)};for(let i=0;i<frames;i++){G.DX[i]=aim[0][i]-A.X[i];G.DY[i]=aim[1][i]-A.Y[i];G.DZ[i]=aim[2][i]-A.Z[i]}// So ruhig wie möglich, aber der Fahrer bleibt im Bild: Reicht das Tempo des Schwenks nicht, darf er schneller werden.
+  let free,m,edge;const room=Math.min(26,Math.atan(Math.tan(22*RAD)*(H>W?.9:W/H))/RAD*.62);
+  for(const max of sh.stand!=null?[sh.turnMax??120]:[sh.turnMax??55,90,140,220]){steady(A,G,rep,sh.stand!=null?{max,sig:.1,bank:0}:{max,sig:max>55?.1:.16,bank:.12});
+  free=m=edge=0;for(let i=0;i<frames;i+=Math.round(FPS/12)){const e={x:A.X[i],y:A.Y[i],z:A.Z[i]};free+=sight(e,{x:X[i],y:Yr[i]+1,z:Z[i]},1)>.98;m++;const dx=X[i]-e.x,dy=Yr[i]+1-e.y,dz=Z[i]-e.z,a=Math.abs(wrapA(Math.atan2(dx,dz)-A.yaw[i])),b=Math.abs(Math.atan2(dy,Math.hypot(dx,dz))-A.pitch[i]);edge=Math.max(edge,a/RAD,b/RAD)}if(edge<room)break}
   // Kommt ein Mitfahrer dem Objektiv zu nah?
-  let close=99;for(const mt of shot.mates)for(let i=0;i<frames;i+=6){const q=mt.track[pre+i*per];if(q)close=Math.min(close,Math.hypot(q.x-A.X[i],q.y+1-A.Y[i],q.z-A.Z[i]))}if(shot.mates.length)rep.mitfahrer=+close.toFixed(1);
-  Object.assign(rep,{piste:p.name,sicht:Math.round(free/m*100),versatz:Math.round(edge),kmh:Math.round(Math.max(...Q.map(q=>Math.hypot(q.vx,q.vy,q.vz)))*3.6),luft:+(Q.filter(q=>q.mode==='air').length/FPS).toFixed(1)});shot.ground=4;shot.tight=1;shot.reach=50
+  let close=99;for(const mt of shot.mates)for(let i=0;i<frames;i+=6){const q=mt.track[S[i]];if(q)close=Math.min(close,Math.hypot(q.x-A.X[i],q.y+1-A.Y[i],q.z-A.Z[i]))}if(shot.mates.length)rep.mitfahrer=+close.toFixed(1);
+  Object.assign(rep,{piste:p.name,sicht:Math.round(free/m*100),versatz:Math.round(edge),kmh:Math.round(Math.max(...Q.map(q=>Math.hypot(q.vx,q.vy,q.vz)))*3.6),luft:+(Q.filter(q=>q.mode==='air').length/FPS).toFixed(1)});shot.ground=4;shot.tight=1;shot.reach=50;if(sh.slow)rep.zeitlupe=sh.slow;const air0=Q.findIndex(q=>q.mode==='air');if(air0>=0)rep.absprung=+(air0/FPS).toFixed(1)
  }else throw Error('Art der Einstellung unbekannt: '+sh.type+'. Es gibt fly, run, lift, follow, orbit, pano');
  measure(A,rep);rep.sek=+(frames/FPS).toFixed(1);await clutter(A,rep,shot);
  // Aus großer Entfernung dünnt der Dunst aus, sonst verschwindet das Gebiet im Weiß.
  shot.haze=sh.haze??clamp(420/shot.reach,.3,1);const far=Math.max(1,shot.reach/60);
  // Hinweise für die nächste Runde: Was ein Kameramann noch einmal drehen würde.
- const rat=[],T9=rep.tempo[1];if(sh.type!=='follow'&&T9>Math.max(16,8+shot.ground*1.1))rat.push('zu schnell für die Höhe, besser '+Math.ceil(rep.sek*T9/Math.max(16,8+shot.ground*1.1))+' s oder kürzere Strecke');if(rep.ruck>(shot.tight?26:11*far))rat.push('unruhig, mehr Zeit oder weniger Kurven');if(rep.drehung>(shot.fovs?125:shot.tight?60:30))rat.push('dreht zu schnell');if(rep.abstand<(shot.tight?.8:1.8))rat.push('sehr nah an einem Hindernis bei '+rep.engste+' s');if(rep.sicht!=null&&rep.sicht<85)rat.push('Motiv zeitweise verdeckt');if(rep.mitfahrer<3.4)rat.push('Mitfahrer dicht vor der Kamera, „gap“ oder „off“ ändern');if(rep.versatz>28)rat.push('Fahrer weit am Bildrand');if(rep.vorn>(shot.tight?14:22))rat.push('etwas steht groß im Vordergrund bei '+rep.vornBei+' s');if(rat.length)rep.rat=rat;return Object.assign(shot,{A,frames})
+ const rat=[],T9=rep.tempo[1];if(sh.type!=='follow'&&T9>Math.max(16,8+shot.ground*1.1))rat.push('zu schnell für die Höhe, besser '+Math.ceil(rep.sek*T9/Math.max(16,8+shot.ground*1.1))+' s oder kürzere Strecke');if(rep.ruck>(sh.slow?110:shot.tight?26:11*far))rat.push('unruhig, mehr Zeit oder weniger Kurven');if(rep.drehung>(shot.fovs?125:shot.tight?60:30))rat.push('dreht zu schnell');if(rep.abstand<(shot.tight?.8:1.8))rat.push('sehr nah an einem Hindernis bei '+rep.engste+' s');if(rep.sicht!=null&&rep.sicht<85)rat.push('Motiv zeitweise verdeckt');if(rep.mitfahrer<3.4)rat.push('Mitfahrer dicht vor der Kamera, „gap“ oder „off“ ändern');if(rep.versatz>(H>W?19:28))rat.push('Fahrer weit am Bildrand');if(rep.vorn>(shot.tight?14:22))rat.push('etwas steht groß im Vordergrund bei '+rep.vornBei+' s');if(rat.length)rep.rat=rat;return Object.assign(shot,{A,frames})
 }
 // Wie viel vom Bild verdeckt etwas ganz Nahes (Dach, Ast, Mast)? Anteil in Prozent an der schlimmsten Stelle, Boden zählt nicht.
 async function clutter(A,rep,shot){
@@ -412,9 +428,9 @@ const fovOf=(f,i,n)=>{const v=Array.isArray(f)?lerp(f[0],f.at(-1),sstep(0,1,i/(n
 function aimCam(shot,i){
  const A=shot.A;cam.position.set(A.X[i],A.Y[i],A.Z[i]);cam.up.set(0,1,0);cam.quaternion.setFromEuler(te.set(A.pitch[i],A.yaw[i]+PI,-A.roll[i],'YXZ'));cam.fov=fovOf(shot.fovs?shot.fovs[i]:shot.fov,i,shot.frames);cam.zoom=1;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);partU.uScale.value=H*.5/Math.tan(cam.fov*RAD/2)
 }
-// Welt um dt weiter. Der Fahrer wiederholt genau die Fahrt aus der Generalprobe.
-function live(dt,shot,step){
- const n=Math.max(1,Math.round(dt*60)),T0=shot&&shot.track;
+// Welt um dt weiter. Der Fahrer wiederholt genau die Fahrt aus der Generalprobe (Schritte „step“ bis „last“ zu 1/R s).
+function live(dt,shot,step,last){
+ const T0=shot&&shot.track,n=T0?last-step+1:Math.max(1,Math.round(dt*60));if(T0)dt=n/shot.R;
  for(let k=0;k<n;k++){const h=dt/n;time+=h;ST.clock+=h*1000;
   if(T0&&step+k<T0.length){const q=T0[step+k];shot.pl.step();simulate(h);if(P.mode==='crash'){shot.bad='Sturz bei der Aufnahme';P.mode='ski'}
    shot.off=Math.max(shot.off||0,Math.hypot(P.p.x-q.x,P.p.y-q.y,P.p.z-q.z));P.p.set(q.x,q.y,q.z);P.v.set(q.vx,q.vy,q.vz);P.yaw=q.yaw}
@@ -433,7 +449,7 @@ function draw(shot,i){
 }
 function begin(shot){
  for(const id of [...peers.keys()])removePeer(id,peers.get(id));clearTracks(shot);aimCam(shot,0);camSnap=true;
- if(shot.track){setRider(shot.rider);RS=shot.rider.seed;shot.pl=drop(shot.rider);(shot.mates||[]).forEach((m,i)=>{m.id='film'+i+'000000';m.name='Rider'+i});for(let i=0;i<shot.pre;i++){live(1/60,shot,i)}}
+ if(shot.track){setRider(shot.rider);RS=shot.rider.seed;shot.pl=drop(shot.rider);(shot.mates||[]).forEach((m,i)=>{m.id='film'+i+'000000';m.name='Rider'+i});const c=shot.R/60;for(let i=0;i<shot.pre;i+=c)live(0,shot,i,i+c-1)}
  else{teleport(cam.position.x,cam.position.z,0);hideAll();for(let i=0;i<40;i++)live(1/30)}
  aimCam(shot,0)
 }
@@ -489,7 +505,7 @@ const send=async(name,blob)=>{const r=await fetch('/film-save?name='+encodeURICo
 async function stills(o){
  const shots=await prepare(o),per=o.stills??Math.max(3,Math.min(7,Math.round(14/shots.length)));canvases();const S=sheetMaker(shots.length*per,shots,H>W?6:4);
  for(let k=0;k<shots.length;k++){const s=shots[k];air(o,o.shots[k]);begin(s);const want=new Set([...Array(per).keys()].map(i=>Math.round((per===1?.5:i/(per-1))*(s.frames-1))));let last=-99;
-  for(let i=0;i<s.frames;i++){const hot=want.has(i);if(s.track)live(1/FPS,s,s.pre+i*60/FPS);else if(hot){aimCam(s,i);for(let j=0;j<6;j++)live(1/30)}
+  for(let i=0;i<s.frames;i++){const hot=want.has(i);if(s.track)live(0,s,i?s.S[i-1]+1:s.pre,s.S[i]);else if(hot){aimCam(s,i);for(let j=0;j<6;j++)live(1/30)}
    if(hot){draw(s,i);draw(s,i);out.x.drawImage($('gl'),0,0,W,H);S.add(out.c,(k+1)+', '+(i/FPS).toFixed(1)+' s');await sleep()}}
   if(s.track)s.rep.wiederholung=+(s.off||0).toFixed(2)}
  return {bogen:await send(o.name+'-probe.jpg',await S.done()),einstellungen:shots.map(s=>s.rep),hinweise:[...new Set(NOTES)],fehler:DEV.errors.splice(0)}
@@ -506,7 +522,7 @@ async function shoot(o){
   if(realNow()-said>8000){said=realNow();log('Bild '+n+' von '+outLen+', '+(n/(said-busy)*1000).toFixed(0)+' Bilder/s')}};
  for(let k=0;k<shots.length;k++){const s=shots[k],end=k===shots.length-1;air(o,o.shots[k]);begin(s);const want=new Set([...Array(per).keys()].map(i=>Math.round(i/(per-1)*(s.frames-1)))),keep=[];s.at=n;
   for(let i=0;i<s.frames;i++){
-   aimCam(s,i);live(1/FPS,s,s.pre+i*60/FPS);draw(s,i);out.x.globalAlpha=1;out.x.drawImage($('gl'),0,0,W,H);if(want.has(i))S.add(out.c,(k+1)+', '+(n/FPS).toFixed(1)+' s');
+   aimCam(s,i);if(s.track)live(0,s,i?s.S[i-1]+1:s.pre,s.S[i]);else live(1/FPS,s);draw(s,i);out.x.globalAlpha=1;out.x.drawImage($('gl'),0,0,W,H);if(want.has(i))S.add(out.c,(k+1)+', '+(n/FPS).toFixed(1)+' s');
    // Weicher Übergang: die letzten Bilder der vorigen Einstellung blenden in die neue.
    if(i<held.length){out.x.globalAlpha=1-sstep(0,1,(i+1)/(held.length+1));out.x.drawImage(held[i],0,0);out.x.globalAlpha=1;held[i].close()}
    if(!end&&i>=s.frames-mix){keep.push(await createImageBitmap(out.c));continue}
