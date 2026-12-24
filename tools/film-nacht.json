@@ -1,0 +1,11 @@
+{"name":"Freeride-TikTok-Nacht","format":"tiktok","tod":"nacht","blend":0,"fade":0,"shots":[
+ {"type":"follow","run":"Flugschule","view":"front","board":2,"kit":"Ember","top":21,"from":620,"jump":1,"lead":0.35,"tail":0.3,"dist":7,"h":1,"fov":54,"slow":0.7},
+ {"type":"follow","run":"Snowpark","view":"front","board":1,"kit":"Glacier","top":18,"from":20,"trick":["cork"],"slow":0.6,"jump":1,"lead":0.3,"tail":0.15,"dist":5.5,"h":0.9},
+ {"type":"follow","run":"Kristallpass","view":"behind","kit":"Cobalt","from":330,"top":20,"sec":3.2,"dist":5,"h":1.6,"fov":56,"pre":2.5},
+ {"type":"follow","run":"Adlerschanze","view":"left","board":1,"kit":"Glacier","from":26,"top":30,"trick":["double"],"jump":1,"lead":0.3,"tail":0.1,"dist":5.5},
+ {"type":"follow","run":"Skicross","view":"behind","top":17,"from":25,"pre":1.9,"dist":4.6,"h":1.7,"fov":54,"riders":[{"board":1,"gap":6,"off":2.6},{"board":0,"gap":10,"off":-2.4}],"sec":2.2},
+ {"type":"follow","run":"Skyline Park","view":"quarter","board":1,"kit":"Ember","top":22,"from":420,"trick":["rodeo"],"jump":1,"slow":0.6,"lead":0.3,"tail":0.15,"dist":5.6,"h":0.9},
+ {"type":"follow","run":"Kristallpass","view":"front","board":2,"kit":"Ember","from":330,"top":22,"sec":2.4,"dist":6.5,"h":1.3,"fov":56,"pre":3},
+ {"type":"follow","run":"West Face","view":"quarter","kit":"Moss","top":21,"from":250,"dist":5,"h":1.1,"fov":54,"carve":4.5,"pre":3.6,"sec":2.2},
+ {"type":"orbit","at":"Dorfplatz","sec":4.5,"radius":30,"h":[4,11],"turn":60,"weather":"schnee"}
+],"stills":5}

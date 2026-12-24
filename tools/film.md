@@ -83,7 +83,7 @@ Tempo und Weg um Hindernisse regelt die Kamera selbst, die Werte sind die Kontro
 - **Ein Gedanke je Einstellung,** 5 bis 8 Sekunden in Schnittfolgen, 15 bis 60 Sekunden für eine ganze Fahrt. Lieber langsamer: Lifte brauchen
   etwa 8 s je 100 m, sonst `part` nehmen.
 - **Rhythmus:** Überblick, Bewegung, Nahes, Höhepunkt, ruhiger Schluss. Nie zweimal hintereinander dieselbe Art oder denselben Blickwinkel.
-- **Licht:** `gold` für Überblick und Panorama, `tag` für Action auf den Südhängen (dort abends Schatten), `nacht` für das Dorf. `sonne` beachten.
+- **Licht:** `gold` für Überblick und Panorama, `tag` für Action auf den Südhängen (dort abends Schatten), `nacht` für das Dorf, Tunnel (Kristallpass ab 330 m) und Sprünge von nah, nicht mit `stand` gegen den dunklen Himmel. `sonne` beachten.
 - **Tiefschnee** nie von hinten, die Schneewolke verdeckt den Fahrer: `quarter` oder `side`.
 - **Mitfahrer** kommen mit `drone` und `behind` gut ins Bild, sie fahren dann von selbst voraus.
 - **Hochformat:** hohe Motive und Fahrten von hinten, weniger breite Panoramen, 15 bis 30 Sekunden, nach einer Sekunde muss etwas passieren.
@@ -101,6 +101,7 @@ Tempo und Weg um Hindernisse regelt die Kamera selbst, die Werte sind die Kontro
 | Snowparks Polarstern und Adlerschanze, mehrere Perspektiven | Polarstern `quarter` und `side`; Adlerschanze `{"type":"follow","run":"Adlerschanze","from":26,"pre":5.6,"top":30,"view":[{"at":0,"view":"behind"},{"at":0.5,"view":"side"}],"dist":8.5,"sec":8}`, dann `{"type":"follow","run":"Adlerschanze","from":26,"pre":9.4,"top":30,"stand":300,"board":1,"sec":5}` |
 | Promo-Video | [film-promo.json](film-promo.json): fertiger Schnittplan, etwa 58 s |
 | TikTok mit viel Action | [film-action.json](film-action.json): acht schnelle Einstellungen mit Tricks, etwa 29 s hochkant |
+| TikTok bei Nacht | [film-nacht.json](film-nacht.json): Sprünge im Mondlicht, Tunnel, verschneites Dorf, etwa 29 s hochkant |
 
 ## Aufbau
 
