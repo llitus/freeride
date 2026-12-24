@@ -309,6 +309,8 @@ function trackStep(key,dist,x,z,yaw,board,skid,brakeYaw,lean=0,cut=false,skis=nu
   return
  }
  if(plow){swap('C',['L','R']);trkSeg(key+'C','plow',x,z,.75+1.45*side,Math.min(1,soft*alpha*1.1),lead,turn<0);return}
+ // Braking, both skis sweep the same snow: one wide band (since 1.8.55), wider the further sideways they stand.
+ if(!deep&&side>(trPrev[key+'C']?.kind==='scrape'?.3:.42)){swap('C',['L','R']);trkSeg(key+'C','scrape',x,z,.62+1.75*Math.max(0,side-.42),alpha*(.84+.24*side),lead,turn<0);return}
  // Two skis leave two tracks, each right under its ski. A band gets wider the further sideways the ski slides. Far across the
  // way the two move apart just enough to leave a clean ridge between them, and stay within the length of the skis.
  const lanes=skiLanes(skis,root,ux,uz),mid=(lanes[0]+lanes[1])/2,gap=Math.max(lanes[0]-lanes[1],deep?0:.13+.45*side);lanes[0]=mid+gap/2;lanes[1]=mid-gap/2;

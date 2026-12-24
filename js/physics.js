@@ -147,12 +147,14 @@ function crash(reason){liftBonus=0;hill.active=false;P.mode='crash';P.crashT=Tum
  P.combo=0;P.comboT=0;say('WIPEOUT',reason,'bad');sfx.land(14);burst(26,P.p,P.v,4,.6);camShake=.45}
 function stepCrash(h){const p=P.p,v=P.v,gh=hAt(p.x,p.z);P.crashT-=h;
  // Thrown through the air: the fall only counts from the snow on.
- if(!P.fallen&&p.y>gh+.5&&(P.fallAir+=h)<1.6)P.crashT=Math.max(P.crashT,Tumble.RISE+.7);
+ if(!P.fallen&&p.y>gh+.5&&(P.fallAir+=h)<3)P.crashT=Math.max(P.crashT,Tumble.RISE+.7);
  if(p.y>gh+.05){v.y-=G*h}else{const n=normalAt(p.x,p.z,P.n);v.y-=G*h;vt.copy(v).addScaledVector(n,-v.dot(n));const l=vt.length();if(l>1e-4)v.addScaledVector(vt,-Math.min(l/h,G*.52+.026*l*l)*h/l)}
  // The last part belongs to getting up (tumble.js): the slide ends and the rider turns downhill.
- if(P.crashT<Tumble.RISE){v.multiplyScalar(Math.exp(-6*h));if(!P.fallen){P.fallen=true;P.sw=false;P.yaw=downhillYaw(p.x,p.z)}}
+ if(P.crashT<Tumble.RISE){const down=downhillYaw(p.x,p.z),go=1-P.crashT/.4;if(!P.fallen){P.fallen=true;P.sw=false;P.yaw=down+Tumble.side(BONES,down)*1.25}
+  // Skis stay across the slope while getting up, then they turn downhill and glide off.
+  if(go<=0)v.multiplyScalar(Math.exp(-6*h));else{P.yaw+=wrapA(down-P.yaw)*(1-Math.exp(-11*h));if(!isFoot())v.set(Math.sin(P.yaw),0,Math.cos(P.yaw)).projectOnPlane(normalAt(p.x,p.z,P.n)).setLength(6*go*go)}}
  p.addScaledVector(v,h);clampWorld();const g2=hAt(p.x,p.z);if(p.y<g2){p.y=g2;normalAt(p.x,p.z,tv3);const vn=v.dot(tv3);if(vn<0){v.addScaledVector(tv3,-vn*1.12);const l=v.length();if(l>.1)v.multiplyScalar(1-Math.min(.6,-vn*.4/l))}}
- if(P.crashT<=0){P.mode='ski';P.v.multiplyScalar(0);P.sw=false;P.yaw=downhillYaw(p.x,p.z);P.steer=P.edge=P.skidT=0;P.v.set(Math.sin(P.yaw),0,Math.cos(P.yaw)).projectOnPlane(normalAt(p.x,p.z,P.n)).setLength(6);resetAir()}}
+ if(P.crashT<=0){P.mode='ski';P.v.multiplyScalar(0);P.sw=false;P.yaw=downhillYaw(p.x,p.z);P.steer=P.edge=P.skidT=0;P.v.set(Math.sin(P.yaw),0,Math.cos(P.yaw)).projectOnPlane(normalAt(p.x,p.z,P.n)).setLength(isFoot()?.4:6);resetAir()}}
 let collisionPass=0;
 function collide(){const stamp=++collisionPass,p=P.p,i0=Math.floor(p.x/CBS),j0=Math.floor(p.z/CBS);
  for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++){const a=COLB.get(ckey(i,j));if(!a)continue;for(const o of a){if(p.y>o.top||o.pass===stamp)continue;

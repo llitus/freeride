@@ -2,6 +2,7 @@
 // and leaves by itself; Settings (N) → "What's new" brings it back. Newest entry first, English here, German in lang.js.
 const News=(()=>{
  const LOG=[
+  {v:'1.8.55',t:'Calmer falls',l:['Falls no longer shake and the skis stay on.','You get up for real: onto the hip, push off, stand.','Braking on skis leaves one wide track.']},
   {v:'1.8.54',t:'Real falls',l:['Riders tumble, slide and brace themselves, every fall is different.','Skis come off, the snowmobile rolls on alone, then you get up again.']},
   {v:'1.8.53',t:'Zirbental belongs to you',l:['No more figures: everyone you meet there is a player.','The Gipfelstube there is empty too, drinks and darts stay.']},
   {v:'1.8.52',t:'Easier to read',l:['Menus, signs and messages no longer put dots between the details.','More run descriptions and messages are now in German.']},

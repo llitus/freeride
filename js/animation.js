@@ -21,7 +21,7 @@ function poseRider(dt,{P,AN,SK,BONES,gear,deck,bootGaiters}){
  AN.bar=damp(AN.bar||0,m0(P)?clamp(P.steer,-1,1):0,9,dt);
  const m=tow||P.mode==='crash'?'ski':P.mode,sp=P.v.length(),air=m==='air',lift=m==='lift'||gear.board===2,crashM=P.mode==='crash',grind=m==='grind',idle=m==='ski'&&sp<.3&&P.idleT>.6,ch=m==='ski'?P.charge:0,realAir=air&&(P.airT>.22||!P.ollie&&P.maxAlt>.5||P.ollie);
  let crT=.2,phiT=0,ctrT=0,tuckT=0,spread=0,leanT=0,windT=0;
- if(crashM)crT=.95;/* the squat a fallen rider gets up from, see tumble.js */else if(m==='ski'){crT=idle?.04:.22+Math.min(.12,sp*.005)+Math.abs(AN.phi)*.28+ch*.62+P.tuck*.58+P.brake*.2;phiT=clamp(Math.atan2(P.latA,G),-1.05,1.05);ctrT=-P.edge*.16-AN.brakeYaw*.8;
+ if(crashM)crT=Tumble.up(BONES)>.74?.3:.95;/* the squat a fallen rider gets up from, see tumble.js */else if(m==='ski'){crT=idle?.04:.22+Math.min(.12,sp*.005)+Math.abs(AN.phi)*.28+ch*.62+P.tuck*.58+P.brake*.2;phiT=clamp(Math.atan2(P.latA,G),-1.05,1.05);ctrT=-P.edge*.16-AN.brakeYaw*.8;
   if(ch>.02){windT=-P.pre.s*ch;leanT=P.pre.f*ch}}
  else if(air){const spinning=Math.abs(P.spinV)>2,flipping=Math.abs(P.flipV)>1.5;tuckT=realAir&&P.airT>.12?Math.min(1,.3+(P.grab>=0?.65:0)+(flipping?.6:0)+(spinning?.15:0)):0;if(P.toGround<.22)tuckT*=.15;
   crT=realAir?.24+AN.tuck*.3+(P.grab>=0?.22:0):.25;ctrT=spinning?clamp(P.spinV*.06,-.45,.45):0;leanT=flipping?clamp(P.flipV*.06,-.3,.3):0}
@@ -219,7 +219,7 @@ function placeRig(dt){
   rig.quaternion.slerp(qT,1-Math.exp(-20*dt));AN.spinPitch=damp(AN.spinPitch,0,11,dt);spinner.quaternion.setFromAxisAngle(XAX,AN.spinPitch)}
  else if(m==='air'){qT.setFromAxisAngle(UPV,P.yaw+P.spin+(P.sw&&!gear.board?PI:0));rig.quaternion.slerp(qT,1-Math.exp(-30*dt));AN.spinPitch=P.flip+P.pitch;spinner.quaternion.setFromAxisAngle(XAX,AN.spinPitch)}
  else if(m==='grind'){const r=P.grind;tv1.copy(r.dir);tv2.crossVectors(UPV,tv1).normalize();tv3.crossVectors(tv1,tv2).normalize();tm4.makeBasis(tv2,tv3,tv1);qT.setFromRotationMatrix(tm4);tq1.setFromAxisAngle(UPV,AN.slide+(P.sw?PI:0));qT.multiply(tq1);rig.quaternion.slerp(qT,1-Math.exp(-25*dt));spinner.quaternion.identity();AN.spinPitch=0}
- else if(m==='crash'){AN.nrm.copy(normalAt(P.p.x,P.p.z,tv4));if(isFoot())rig.quaternion.setFromAxisAngle(UPV,P.yaw);else groundQuat(P.yaw,AN.nrm,rig.quaternion);AN.spinPitch=0;spinner.quaternion.identity()}}
+ else if(m==='crash'){AN.nrm.copy(normalAt(P.p.x,P.p.z,tv4));groundQuat(P.yaw,AN.nrm,rig.quaternion);if(isFoot())rig.quaternion.slerp(qT.setFromAxisAngle(UPV,P.yaw),sstep(.55,.95,Tumble.up(BONES)));AN.spinPitch=0;spinner.quaternion.identity()}}
 
 const fpQ=new T.Quaternion(),FPOFF=new T.Quaternion().setFromEuler(new T.Euler(-.2,PI,0,'YXZ'));let fpSnap=true;
 let camShake=0,camSnap=true;const cs={yaw:0,look:new V3(),tri:new V3(),triOK:false,sl:0};
@@ -256,11 +256,12 @@ function updateCam(dt){
  cam.position.set(p.x,p.y+1.53-.23*P.tuck+(P.rise||0)-.75*(P.sink||0),p.z);const trick=P.mode==='air';
  // Compose the skier's yaw and somersault in local axes, keeping the horizon unlocked.
  const spin=trick?P.spin:0,flip=trick?P.flip:0;
- fpQ.setFromEuler(te.set(cs.pitch-.13-flip,facing+PI+spin,-P.edge*(isSled()?.1:.055),'YXZ'));
+ const eye=Tumble.eye();cs.roll=eye?damp(cs.roll||0,eye.roll*eye.w,9,dt):0;
+ fpQ.setFromEuler(te.set(cs.pitch-.13-flip,facing+PI+spin,cs.roll-P.edge*(isSled()?.1:.055),'YXZ'));
  if(camSnap||fpSnap||trick)cam.quaternion.copy(fpQ);
  else cam.quaternion.slerp(fpQ,1-Math.exp(-19*dt));
  // Lying in the snow: the eyes are where the head is.
- const eye=Tumble.eye();if(eye){cam.position.x+=(eye.x-p.x)*eye.w*.7;cam.position.z+=(eye.z-p.z)*eye.w*.7;cam.position.y=Math.max(hAt(cam.position.x,cam.position.z)+.25,lerp(cam.position.y,eye.y,eye.w));cs.roll=damp(cs.roll||0,eye.roll*eye.w,9,dt);cam.rotateZ(cs.roll)}else cs.roll=0;
+ if(eye){cam.position.x+=(eye.x-p.x)*eye.w*.7;cam.position.z+=(eye.z-p.z)*eye.w*.7;cam.position.y=Math.max(hAt(cam.position.x,cam.position.z)+.25,lerp(cam.position.y,eye.y,eye.w));}
  fpSnap=false;camSnap=false;cam.fov=62+(camDist-5)*3;cam.updateProjectionMatrix();return}
 fpSnap=true;let ty=hs>1.5&&!isFoot()?Math.atan2(v.x,v.z):P.yaw+(P.mode==='ski'&&P.sw&&hs<1.5?0:0);
  if(camSnap)cs.yaw=ty;cs.yaw+=wrapA(ty-cs.yaw)*(1-Math.exp(-(air?1.4:P.mode==='crash'?.8:3)*dt));

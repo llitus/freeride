@@ -1,6 +1,6 @@
 (async()=>{enterAs("Tester");retryAt=Infinity;waiting=false;
 const test=(a,m)=>{if(!a)throw Error('FAILED '+m);console.log('PASS',m)};
-test(VERSION==='1.8.54','version');
+test(VERSION==='1.8.55','version');
 test(!OFFLINE||wallet()===100000,'opening balance');
 const press=c=>{vkey(c,true);vkey(c,false)}
 setLang('de',true);press('KeyN');test(picker==='settings','N opens the settings');
@@ -112,12 +112,13 @@ press('Digit6');press('KeyF');test(LANG==='en','language toggle');press('KeyF');
  for(const h of vilPlan().homes)for(const o of [-14,14])near.push([h.x+o,h.z]);for(let x=-180;x<=180;x+=20)for(let z=950;z<=1060;z+=20)near.push([x,z]);
  const most=Math.max(...near.map(([x,z])=>Powder.depth(x,z)));let far=0,all=0;for(let i=0;i<6000;i++){const x=((i*73.31)%4400)-2200,z=((i*191.7)%4400)-2200;if(Powder.wild(x,z)>.99&&Powder.stone(x,z)<.1){all++;if(Powder.depth(x,z)>.4)far++}}
  test(most<.2&&far/all>.8,'no deep snow beside runs, at lifts or in the village ('+most.toFixed(2)+'), plenty out in the open');
- const a=pisteAt(PISTES[0],60),y=Math.atan2(a.dx,a.dz),firm=ride(a.x,a.z,y,14,['KeyD'],1.2),brake=ride(a.x,a.z,y,14,['KeyS'],1);test(firm.hi<.08&&!firm.merged&&!brake.merged,'two ski tracks on the run, no sinking in');
+ const a=pisteAt(PISTES[0],60),y=Math.atan2(a.dx,a.dz),firm=ride(a.x,a.z,y,14,['KeyD'],1.2),brake=ride(a.x,a.z,y,14,['KeyS'],1);test(firm.hi<.08&&!firm.merged&&brake.merged,'two ski tracks on the run, one wide band when braking, no sinking in');
  // The tracks lie under the skis: carving right under the edge each ski stands on, sliding within the room the skis sweep.
- {let carve=0,mean=0,slide=-9,n=0,m=0;for(const key of ['','KeyA','KeyD','KeyS']){ride(a.x,a.z,y,12,[],.1);if(key)K[key]=1;for(let i=0;i<110;i++){const was=[trPrev.meL,trPrev.meR];simulate(1/60);placeRig(1/60);poseSkier(1/60);
+ {let carve=0,mean=0,slide=-9,n=0,m=0;for(const key of ['','KeyA','KeyD','KeyS']){ride(a.x,a.z,y,12,[],.1);if(key)K[key]=1;for(let i=0;i<110;i++){const was=[trPrev.meL,trPrev.meR,trPrev.meC];simulate(1/60);placeRig(1/60);poseSkier(1/60);
    const h=Math.atan2(P.v.x,P.v.z),lat=p=>(p.x-P.p.x)*Math.cos(h)-(p.z-P.p.z)*Math.sin(h),at=(k,x,z)=>SK.ski[k].localToWorld(new V3(x,0,z)),flat=Math.abs(wrapA(skiHead(SK.ski)-h))<.1;
    if(P.mode!=='ski'||P.v.length()<3)continue;const ends=[0,1].flatMap(k=>[lat(at(k,0,.94)),lat(at(k,0,-.84))]);
    // Measured across the way, at the moment a new piece of track is laid.
+   const band=trPrev.meC;if(band&&band!==was[2]){slide=Math.max(slide,lat(band)+band.w/2-Math.max(...ends),Math.min(...ends)-lat(band)+band.w/2);m++}
    [trPrev.meL,trPrev.meR].forEach((l,k)=>{if(!l||l===was[k])return;const e=[at(k,-.045,0),at(k,.045,0)],d=e[0].y-e[1].y,q=Math.abs(d)<.01?e[0].lerp(e[1],.5):d<0?e[0]:e[1];
     if(flat){const c=Math.abs(lat(l)-lat(q));carve=Math.max(carve,c);mean+=c;n++}else{slide=Math.max(slide,lat(l)+l.w/2-Math.max(...ends),Math.min(...ends)-lat(l)+l.w/2);m++}})}if(key)K[key]=0}
   test(n>20&&m>20&&carve<.06&&mean/n<.015&&slide<.08,'the tracks lie under the skis: '+(mean/n).toFixed(3)+' m off the edge, '+carve.toFixed(3)+' at most, sliding '+slide.toFixed(3)+' m beyond the skis ('+n+', '+m+')')}
@@ -284,16 +285,18 @@ enterAs('Tester');test(acctSpent===100000&&wallet()===20000&&BEST.ski===13&&gear
  const gs=lbGroups();let ok=lbBoards().length===gs.reduce((n,g)=>n+g.items.length,0)&&PISTES.every((p,i)=>!p.timed||lbBoards().includes(i));gs.forEach((g,n)=>{press('Digit'+(n+1));ok=ok&&lbBoards()[lbView.i]===g.items[0]});test(ok,'a number key per difficulty, no run missing');
  press('KeyD');test(/_0$/.test(seen.at(-1)),'A D change the mode');press('KeyL');test(!helpOn(),'L closes the boards');lbShow=keep
 }
-{ // Falls (js/tumble.js): the body stays whole and near the rider, skis let go and come back, every sport gets up again.
+{ // Falls (js/tumble.js): the body stays whole and near the rider, skis stay on, nothing shakes, every sport gets up again.
  const kit={...gear},p=PISTES[0],at=pisteAt(p,p.L*.4),dt=1/60,bad=[],kids=()=>SK.ski.map(g=>g.children.length).join(),had=kids();let flew=0;
  const tickFall=()=>{simulate(dt);time+=dt;placeRig(dt);poseSkier(dt);rig.updateMatrixWorld(true)};
  for(let board=0;board<4;board++)for(const [sp,up] of [[2,0],[18,0],[34,0],[24,3]]){
   applyGear({...gear,board});teleport(at.x,at.z,Math.atan2(at.dx,at.dz));waiting=paused=false;P.v.set(at.dx*sp,0,at.dz*sp);for(let i=0;i<3;i++)tickFall();P.p.y+=up;crash('Test');
-  let n=0,low=0,far=0;for(;n<600&&(P.mode==='crash'||Tumble.on(BONES));n++){tickFall();
+  let n=0,low=0,far=0,last=null,jump=0;for(;n<600&&(P.mode==='crash'||Tumble.on(BONES));n++){tickFall();
    for(const b of BONES.slice(0,10))if(!Number.isFinite(b.position.lengthSq()+b.quaternion.lengthSq()))bad.push('NaN');
-   if(Tumble.on(BONES)){const st=Tumble.states.get(BONES);if(!board&&kids()!==had)flew++;for(let i=0;i<13;i++){far=Math.max(far,st.p[i].distanceTo(P.p));if(!st.u)low=Math.max(low,hAt(st.p[i].x,st.p[i].z)-st.p[i].y)}}}
-  if(n>=600||P.mode==='crash')bad.push('stays down '+board+' '+sp);if(far>4.5)bad.push('far '+far.toFixed(1)+' '+board+' '+sp);if(low>.25)bad.push('under the snow '+low.toFixed(2)+' '+board+' '+sp);if(kids()!==had)bad.push('skis lost')}
- test(!bad.length,'falls '+[...new Set(bad)].join(', '));test(flew>20,'bindings let go');
+   // Shaking showed as limbs that turned over from one frame to the next.
+   const now=BONES.slice(0,10).map(b=>rig.getWorldQuaternion(new T.Quaternion()).multiply(b.quaternion));if(last)now.forEach((q,i)=>jump=Math.max(jump,q.angleTo(last[i])));last=now;
+   if(Tumble.on(BONES)){const st=Tumble.states.get(BONES);if(!board&&kids()===had)flew++;for(let i=0;i<13;i++){far=Math.max(far,st.p[i].distanceTo(P.p));if(!st.u)low=Math.max(low,hAt(st.p[i].x,st.p[i].z)-st.p[i].y)}}}
+  if(jump>1.6)bad.push('shakes '+jump.toFixed(1)+' '+board+' '+sp);if(n>=600||P.mode==='crash')bad.push('stays down '+board+' '+sp);if(far>4.5)bad.push('far '+far.toFixed(1)+' '+board+' '+sp);if(low>.25)bad.push('under the snow '+low.toFixed(2)+' '+board+' '+sp);if(kids()!==had)bad.push('skis lost')}
+ test(!bad.length,'falls '+[...new Set(bad)].join(', '));test(flew>20,'skis stay on in a fall');
  // Leaving in the middle of a fall puts everything back at once.
  applyGear({...gear,board:0});teleport(at.x,at.z);P.v.set(at.dx*20,0,at.dz*20);crash('Test');for(let i=0;i<30;i++)tickFall();teleport(at.x+80,at.z+80);for(let i=0;i<30;i++)tickFall();test(kids()===had&&!Tumble.on(BONES),'teleport ends a fall');
  // A friend falls with the state 5 that every version sends.
